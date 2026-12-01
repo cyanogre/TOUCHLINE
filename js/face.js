@@ -144,13 +144,13 @@
               <button class="fe-snap" type="button" data-fe="snap" id="fe-snap" hidden aria-label="Hacer foto"><i></i></button>
               <div class="fe-hint" id="fe-hint"></div>
             </div>
+            </div>
+            <div class="fe-side">
             <div class="fe-row">
               <button class="btn" type="button" data-fe="cam" id="fe-cam">📷 Cámara</button>
               <label class="btn" for="fe-file">🖼️ Subir foto</label><input class="vh" type="file" id="fe-file" accept="image/*">
               <label class="btn" for="fe-shoot" id="fe-shoot-l" hidden>📷 Hacer foto</label><input class="vh" type="file" id="fe-shoot" accept="image/*" capture="user">
             </div>
-            </div>
-            <div class="fe-side">
             <div class="fe-label">Silueta</div>
             <div class="chips">${chips}</div>
             <div class="seg">
@@ -173,6 +173,7 @@
               <button class="btn sm" type="button" data-fe="match">Igualar encuadre con la otra</button>
               <button class="btn sm" type="button" data-fe="flip">Voltear</button>
             </div>
+            <div class="fe-more" aria-hidden="true"><button type="button" data-fe="more" tabindex="-1">Más opciones<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div>
             </div>
           </section>
 
@@ -236,6 +237,7 @@
                 </div>
                 <p class="note">Por defecto, 4 colores: un retrato de tonos cálidos. Sube los colores si quieres más detalle. Tus retoques se mantienen aunque cambies el estilo.</p>
               </details>
+              <div class="fe-more" aria-hidden="true"><button type="button" data-fe="more" tabindex="-1">Más opciones<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div>
             </div>
           </section>
         </div>
@@ -270,6 +272,7 @@
         else if (a === 'save') this.save();
         else if (a === 'cam') this.camToggle();
         else if (a === 'snap') this.snap();
+        else if (a === 'more') this.sideMore();
         else if (a === 'corner') { if (this.sel >= 0) { const v = !this.pts[this.sel].c; this.pts[this.sel].c = v; if (this.symOn()) this.pts[this.mirror(this.sel)].c = v; this.update(true); } }
         else if (a === 'delpt') { if (this.sel >= 0) { this.deletePoint(this.sel); this.refreshTools(); this.update(true); } }
         else if (a === 'resetsil') this.usePreset(this.preset);
@@ -310,9 +313,12 @@
       for (const id of ['outline', 'clean']) this.$('fe-' + id).addEventListener('change', () => this.update(true));
       this.$('fe-both').addEventListener('change', e => { this.both = e.target.checked; });
       this.$('fe-pxonion').addEventListener('change', () => this.renderPx());
-      this.onResize = () => this.pxResized();
+      this.onResize = () => { this.pxResized(); this.sideCue(); };
+      // Panel de ajustes con scroll propio: velo y «Más opciones» mientras quede algo por debajo
+      this.sides = [...r.querySelectorAll('.fe-side')];
+      [...this.sides, ...r.querySelectorAll('.fe-sec')].forEach(sd => sd.addEventListener('scroll', () => this.sideCue(), { passive: true }));
       window.addEventListener('resize', this.onResize);
-      if (window.ResizeObserver) { this.ro = new ResizeObserver(this.onResize); this.ro.observe(this.$('fe-pxwrap')); }
+      if (window.ResizeObserver) { this.ro = new ResizeObserver(this.onResize); this.ro.observe(this.$('fe-pxwrap')); this.sides.forEach(sd => { this.ro.observe(sd); [...sd.children].forEach(c => this.ro.observe(c)); }); }
       this.$('fe-addcolor').addEventListener('change', e => {
         const h = e.target.value, c = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16), 255];
         if (!this.extra.some(x => x.join() === c.join())) this.extra.push(c);
@@ -333,7 +339,21 @@
       this.root.querySelectorAll('[data-fe-step]').forEach(b => b.classList.toggle('on', +b.dataset.feStep === i));
       this.root.querySelectorAll('.fe-sec').forEach(s => { s.hidden = +s.dataset.step !== i; });
       if (i === 1) { this.camOff(); this.process(); this.view = null; requestAnimationFrame(() => { this.renderPx(); }); this.renderPalette(); this.talkLoop(); }
-      this.root.querySelector('.fe-body').scrollTop = 0;
+      const sd = this.side(); if (sd) { sd.scrollTop = 0; sd.parentElement.scrollTop = 0; }
+      this.sideCue();
+    }
+    side() { return this.root.querySelector(`.fe-sec[data-step="${this.step}"] .fe-side`); }
+    // Lo que hace scroll: el panel de ajustes (vertical y ordenador) o toda la columna derecha (móvil en horizontal)
+    sideScroller(sd) { return getComputedStyle(sd).overflowY === 'visible' ? sd.parentElement : sd; }
+    sideCue() {
+      const sd = this.side(); if (!sd) return;
+      const sc = this.sideScroller(sd), rest = sc.scrollHeight - sc.clientHeight - sc.scrollTop;
+      sd.classList.toggle('more', rest > 12);
+    }
+    sideMore() {
+      const sd = this.side(); if (!sd) return;
+      const sc = this.sideScroller(sd), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sc.scrollBy({ top: Math.max(120, sc.clientHeight * 0.7), behavior: calm ? 'auto' : 'smooth' });
     }
     setHint() {
       const h = this.$('fe-hint');
