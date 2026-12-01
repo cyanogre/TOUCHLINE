@@ -1786,6 +1786,12 @@ body.shake-s { animation: shake-s .35s; }
 .pr-a.locked small{font-size:.72em;opacity:.9}
 .pr-v{font-weight:700}.pr-v.win{color:#4ade80}.pr-v.lose{color:#f87171}
 .pr-offer{display:flex;gap:6px;margin-bottom:8px}.pr-offer .btn{flex:1}
+.pr-wait { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-align: center; text-wrap: balance; }
+.pr-alt { display: flex; gap: 6px; margin-bottom: 8px; }
+.pr-alt .btn { flex: 1; }
+/* Irse sin pasar por la sala tiene castigo: se ofrece, pero en tono de aviso */
+.btn.pr-leave { color: #ff9a8a; border-color: rgb(255 93 93 / 0.35); }
+.btn.pr-leave:hover { border-color: var(--danger); }
 .pr-stage.murmur{animation:prMur .5s ease 2}
 @keyframes prMur{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
 .pr-a.mule{border-color:#facc15;color:#fde68a;font-style:italic;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
