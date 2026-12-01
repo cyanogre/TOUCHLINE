@@ -591,9 +591,9 @@
       <div class="col mt">${v.opts.map(o => `<button class="btn block office-opt ev-opt" data-act="ev-do" data-k="${o.k}"><b>${esc(o.l)}</b>${o.d ? `<small>${esc(o.d)}</small>` : ''}</button>`).join('')}</div>
     </div>`, { onClose: () => { if (UI.tab === 'home') render(false); } });
     speakEl(document.querySelector('.sheet .ev-body'), v.pid != null ? { pid: v.pid, fem: S.gender === 'F' } : null, 450);
-    // Decoración: un diorama de pixel art de la escena (vestuario, casa, calle de noche, prensa, despacho o campo)
-    UI.evArt = { cat: v.cat, pid: v.pid };
-    if (TL.Diorama) { try { TL.Diorama.mount(document.querySelector('.sheet .ev-art canvas'), v.cat, { S, pid: v.pid }); } catch (e) { const a = document.querySelector('.sheet .ev-art'); if (a) a.remove(); } }
+    // Decoración: un diorama de pixel art de lo que cuenta el evento (paritorio, streaming, boda, carretera…); si no hay uno propio, el de su categoría
+    UI.evArt = { cat: v.cat, pid: v.pid, id: v.id };
+    if (TL.Diorama) { try { TL.Diorama.mount(document.querySelector('.sheet .ev-art canvas'), v.cat, { S, pid: v.pid, id: v.id }); } catch (e) { const a = document.querySelector('.sheet .ev-art'); if (a) a.remove(); } }
   }
   UI.openEvent = openEvent;
   A['ev-open'] = () => openEvent(G.S);
@@ -632,7 +632,7 @@
         <button class="btn primary" data-act="ev-continue">${then ? 'Seguir hacia el partido' : 'Cerrar'}</button></div>
     </div>`, { onClose: () => { UI.afterEv = null; if (UI.tab === 'home') render(false); } });
     TL.Face.mount(document.querySelector('.sheet'), S.face);
-    if (TL.Diorama && UI.evArt && !mm) { try { TL.Diorama.mount(document.querySelector('.sheet .ev-art canvas'), UI.evArt.cat, { S, pid: UI.evArt.pid }); } catch (e) { /* sin diorama */ } }
+    if (TL.Diorama && UI.evArt && !mm) { try { TL.Diorama.mount(document.querySelector('.sheet .ev-art canvas'), UI.evArt.cat, { S, pid: UI.evArt.pid, id: UI.evArt.id }); } catch (e) { /* sin diorama */ } }
     const sh = document.querySelector('.sheet');
     const reveal = () => {
       sh.querySelectorAll('[hidden]').forEach(x => { x.hidden = false; });
