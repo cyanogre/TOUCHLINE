@@ -875,7 +875,7 @@
 
     const conf = S.board.conf;
     const played = tab.some(r => r.pj > 0);
-    const board = `<section class="card"><div class="card-head"><h2>Directiva</h2><span class="muted">${played ? posOf(S.user) + 'º de ' + tab.length : 'Pretemporada'}</span></div>
+    const board = `<section class="card home-board"><div class="card-head"><h2>Directiva</h2><span class="muted">${played ? posOf(S.user) + 'º de ' + tab.length : 'Pretemporada'}</span></div>
       <div style="font-weight:700;font-size:16px">${esc(S.board.text)}</div>
       <div class="row between mt"><span class="muted" style="font-size:13px">Confianza</span><b class="feel ${TL.Feel.board(conf).cls}">${TL.Feel.board(conf).word}</b></div>
       <div class="bar ${conf < 30 ? 'bad' : conf < 50 ? 'warn' : ''}" style="margin-top:6px"><i style="width:${conf}%"></i></div>
@@ -914,7 +914,7 @@
     const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
     const momNote = nMom ? `<button class="lk-office span2 home-mo" data-act="tab" data-tab="squad"><span>💬</span><span><b>${nMom === 1 ? '1 momento en el vestuario' : nMom + ' momentos en el vestuario'}</b><small>Alguien necesita una charla. Caducan pronto.</small></span><span class="go">›</span></button>` : '';
     const hudBtn = `<button class="lk-office span2 home-hud" data-act="tab" data-tab="stats"><span>📊</span><span><b>Panel · TOUCHLINE//OS</b><small>Directiva, afición, vestuario, prensa y tu historial.</small></span><span class="go">›</span></button>`;
-    return `<div class="grid two three">${next}${momNote}${hudBtn}${board}${school}${inbox}${news}${results}${mini}${fin}</div>`;
+    return `<div class="grid two three home-grid">${next}<div class="span2 home-stack">${momNote}${hudBtn}</div>${board}${school}${inbox}${news}${results}${mini}${fin}</div>`;
   };
   VIEWS.homeAfter = S => {
     // Lo mostrado en Inicio queda como leído
@@ -1691,7 +1691,7 @@
     const banner = `<div class="card" style="margin-bottom:12px;border-color:${open ? '#2f6b45' : 'var(--line)'}">
       <div class="row between wrap"><div><b style="color:${open ? 'var(--accent2)' : 'var(--warn)'}">${open ? '● Mercado abierto' : '● Mercado cerrado'}</b>
       <div class="note">${open ? (S.week <= 3 ? 'Cierra tras la jornada 3' : `Cierra tras la jornada ${mid + 2}`) : (S.week < mid ? `Reabre en la jornada ${mid}` : 'Reabre en verano')} · Los agentes libres se pueden fichar siempre.</div></div>
-      <div class="num" style="text-align:right"><div style="font-size:20px;font-weight:700">${U.money(TL.Commerce.transferBudget(S))}</div><div class="note">para fichajes · salarios ${U.money(W.wageBill(S, S.user))} / ${U.money(c.wageBudget)}</div></div></div></div>`;
+      <div class="num" style="text-align:right;margin-left:auto"><div style="font-size:20px;font-weight:700">${U.money(TL.Commerce.transferBudget(S))}</div><div class="note" style="text-align:right">para fichajes · salarios ${U.money(W.wageBill(S, S.user))} / ${U.money(c.wageBudget)}</div></div></div></div>`;
     const seg = `<div class="seg" style="margin-bottom:12px">${[['search', 'Buscar'], ['sale', 'En venta'], ['free', 'Libres'], ['loans', 'Cesiones'], ['mine', 'Mis ventas'], ['log', 'Historial']]
       .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="mk-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
     let body;
@@ -1774,14 +1774,16 @@
   A['club-tab'] = el => { UI.clubTab = el.dataset.k; UI.refresh(); };
 
   // ------------------------------------------------------------ Gráficas de dinero
-  const shortMoney = v => { const a = Math.abs(v); const s = v < 0 ? '−' : ''; return a >= 1e6 ? s + (a / 1e6).toFixed(a >= 1e8 ? 0 : 1).replace('.', ',') + 'M' : a >= 1e3 ? s + Math.round(a / 1e3) + 'K' : s + Math.round(a); };
+  const shortMoney = (v, dec) => { const a = Math.abs(v); const s = v < 0 ? '−' : ''; return a >= 1e6 ? s + (a / 1e6).toFixed(dec != null ? dec : a >= 1e8 ? 0 : 1).replace('.', ',') + 'M' : a >= 1e3 ? s + Math.round(a / 1e3) + 'K' : s + Math.round(a); };
+  /** Formato para los ejes: con los decimales que hagan falta para que dos marcas no se lean igual. */
+  const axisMoney = vals => { const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo; const dec = span >= 4e7 ? 0 : span >= 2e6 ? 1 : 2; return v => shortMoney(v, Math.abs(v) >= 1e6 ? dec : null); };
   function moneyCharts(S) {
     const h = (S.hist && S.hist.cash) || [];
     if (h.length < 2) return `<section class="card span2"><div class="card-head"><h2>Evolución del dinero</h2></div><div class="empty">Las gráficas aparecerán tras las primeras jornadas.</div></section>`;
     const pts = h.slice(-40);
     const net = pts.slice(1).map((p, i) => ({ v: p[2] - pts[i][2], l: 'J' + p[1], t: `J${p[1]}: ${U.money(p[2] - pts[i][2])}` })).slice(-20);
     return `<section class="card span2"><div class="card-head"><h2>Evolución del dinero</h2><span class="muted">Últimas ${pts.length} jornadas</span></div>
-      <div class="chart-grid"><div><div class="group-title">Saldo</div>${TL.Charts.line([{ name: 'Saldo', color: 'var(--accent2)', data: pts.map(p => p[2]) }], { fmt: shortMoney, xl: pts.map(p => (p[1] === 1 ? U.seasonLabel(p[0]) : 'J' + p[1])), zero: true })}</div>
+      <div class="chart-grid"><div><div class="group-title">Saldo</div>${TL.Charts.line([{ name: 'Saldo', color: 'var(--accent2)', data: pts.map(p => p[2]) }], { fmt: axisMoney(pts.map(p => p[2])), xl: pts.map(p => (p[1] === 1 ? U.seasonLabel(p[0]) : 'J' + p[1])), zero: true })}</div>
       <div><div class="group-title">Balance de cada jornada</div>${TL.Charts.bars(net, { fmt: shortMoney })}</div></div></section>`;
   }
 
