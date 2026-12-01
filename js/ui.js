@@ -2918,7 +2918,7 @@
         <div class="nm-team">${crest(S.clubs[m.teams[1].club], 'lg')}<span class="nm-name">${esc(S.clubs[m.teams[1].club].name)}</span></div></div>
         <p class="center" style="margin:0;font-weight:700;color:${res === 'V' ? 'var(--accent2)' : res === 'D' ? 'var(--danger)' : 'var(--muted)'}">${res === 'V' ? 'Victoria' : res === 'D' ? 'Derrota' : 'Empate'}${decided ? (through ? ' · ¡Pasamos de ronda!' : ' · Eliminados') : ''}</p></div>
       <div class="card" style="padding:6px 10px">${round.ties.map(x => tieHtml(S, p.cup, x, round)).join('')}</div>
-      ${pressBtns(S)}<button class="btn primary block mt" data-act="close-sheet">Continuar</button>`, { onClose: () => { pressSkipCheck(S); render(false); celebrate(S); } });
+      ${pressFoot(S, '', '<button class="btn primary block mt" data-act="close-sheet">Continuar</button>')}`, { onClose: () => { pressSkipCheck(S); render(false); celebrate(S); } });
     setTimeout(() => { if (res === 'V' || through) { TL.FX.confetti({ palette: through && p.cup.champ === S.user ? 'gold' : 'green' }); TL.SFX.goal(true); } else if (res === 'D') TL.SFX.groan(); }, 150);
   }
   UI.showCupResult = showCupResult;
@@ -2937,10 +2937,20 @@
   }
   UI.celebrate = celebrate;
 
-  /** Botones de la sala de prensa tras un resultado rápido. Irte sin pasar por ella tiene castigo (salvo con Portavoz). */
-  function pressBtns(S) {
-    if (!UI.pressPending || !TL.Prensa) return '';
-    return `<div class="pr-offer mt"><button class="btn block" data-act="qp-press">🎤 Rueda de prensa</button>${TL.Prensa.canDelegate(S) ? '<button class="btn block ghost" data-act="qp-delegate">Mandar al portavoz</button>' : ''}</div>`;
+  /** Pie de la hoja de resultados. Con la rueda de prensa pendiente, lo que brilla es la sala; irte sin pasar por ella
+   *  (que tiene castigo, salvo con Portavoz) queda como opción discreta. Sin prensa pendiente, el pie normal (cont). */
+  function pressFoot(S, extra, cont) {
+    if (!UI.pressPending || !TL.Prensa) return cont;
+    return `<div class="pr-pend"><p class="pr-wait mt">La sala de prensa te espera. Si te vas sin pasar, lo notarán.</p>
+      <div class="btn-row">${extra}<button class="btn ghost pr-leave" data-act="close-sheet">Irte sin hablar</button>${TL.Prensa.canDelegate(S) ? '<button class="btn ghost" data-act="qp-delegate">Mandar al portavoz</button>' : ''}</div>
+      <button class="btn primary block mt" data-act="qp-press">🎤 Rueda de prensa</button></div><template class="pr-cont">${cont}</template>`;
+  }
+  // Tras pasar por la sala (o mandar al portavoz), el pie vuelve a ser «Continuar»
+  function pressDone(note) {
+    const box = document.querySelector('.sheet .pr-pend'), tpl = document.querySelector('.sheet template.pr-cont');
+    if (!box) return;
+    box.outerHTML = (note ? `<p class="note mt">${esc(note)}</p>` : '') + (tpl ? tpl.innerHTML : '');
+    if (tpl) tpl.remove();
   }
   function pressSkipCheck(S) {
     const pp = UI.pressPending;
@@ -2951,15 +2961,14 @@
     const pp = UI.pressPending, S = G.S;
     if (!pp) return;
     UI.pressPending = null;
-    const box = document.querySelector('.sheet .pr-offer'); if (box) box.remove();
+    pressDone('');
     TL.Prensa.open(S, pp.m, pp.me, () => { G.save(); });
   };
   A['qp-delegate'] = () => {
     const pp = UI.pressPending, S = G.S;
     if (!pp) return;
     UI.pressPending = null;
-    const box = document.querySelector('.sheet .pr-offer');
-    if (box) box.outerHTML = `<p class="note mt">${esc(TL.Prensa.skip(S, pp.m, pp.me))}</p>`;
+    pressDone(TL.Prensa.skip(S, pp.m, pp.me));
   };
   function showRoundResults(S, r, my) {
     const L = W.userLeague(S);
@@ -2975,7 +2984,7 @@
     }
     const rv = my && S.reviews && S.reviews[0] && S.reviews[0].w === r && S.reviews[0].s === S.season;
     sheet(sheetHead(`Jornada ${r + 1}`) + head + `<div class="card" style="padding:6px 10px">${S.fixtures[r].map(m => fixtureHtml(S, m)).join('')}</div>
-      ${pressBtns(S)}<div class="btn-row mt">${rv ? `<button class="btn" data-act="review-open">${profeIc()} Repaso del Profe</button>` : ''}<button class="btn primary" data-act="close-sheet">Continuar</button></div>`, { onClose: () => { pressSkipCheck(S); render(false); celebrate(S); } });
+      ${pressFoot(S, rv ? `<button class="btn" data-act="review-open">${profeIc()} Repaso del Profe</button>` : '', `<div class="btn-row mt">${rv ? `<button class="btn" data-act="review-open">${profeIc()} Repaso del Profe</button>` : ''}<button class="btn primary" data-act="close-sheet">Continuar</button></div>`)}`, { onClose: () => { pressSkipCheck(S); render(false); celebrate(S); } });
     mountFaces(document.querySelector('.sheet'));
     if (my) {
       const res = resultLetter(S, my);

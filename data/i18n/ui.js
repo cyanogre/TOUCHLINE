@@ -64,6 +64,8 @@ TL_I18N_ADD([
   ['Minuto {}.', 'Minute {}.', '{}e minute.', 'Minute {}.', 'Minuto {}.'],
   ['Continuar', 'Continue', 'Continuer', 'Weiter', 'Continua'],
   ['Ver resumen', 'View summary', 'Voir le résumé', 'Zusammenfassung', 'Vedi riepilogo'],
+  ['Irte sin hablar', 'Leave without talking', 'Partir sans parler', 'Ohne Worte gehen', 'Andartene senza parlare'],
+  ['La sala de prensa te espera. Si te vas sin pasar, lo notarán.', 'The press room is waiting. If you leave without going in, they will notice.', 'La salle de presse vous attend. Si vous partez sans passer, ça se saura.', 'Der Presseraum wartet. Wenn du ohne vorbeizuschauen gehst, fällt das auf.', 'La sala stampa ti aspetta. Se te ne vai senza passare, se ne accorgeranno.'],
   ['Cambios {}/{}', 'Subs {}/{}', 'Changements {}/{}', 'Wechsel {}/{}', 'Cambi {}/{}'],
   ['⏭ Saltar', '⏭ Skip', '⏭ Passer', '⏭ Überspringen', '⏭ Salta'],
   ['Posesión', 'Possession', 'Possession', 'Ballbesitz', 'Possesso'],

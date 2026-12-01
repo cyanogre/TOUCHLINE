@@ -500,9 +500,13 @@
     if (!foot) return;
     if (MV.finished) {
       pr.innerHTML = '';
-      // Una vez visto el resumen, solo queda salir (la jornada ya se ha jugado)
+      // Una vez visto el resumen, solo queda salir (la jornada ya se ha jugado). Al pitido final, la sala de prensa
+      // ya se ofrece al lado del resumen, para que no pase desapercibida
+      const press = !MV.summary && TL.Prensa && TL.Prensa.offered(G.S, m, MV.me);
       foot.innerHTML = MV.summary ? `<button class="btn primary block" data-act="mv-close">Continuar</button>`
+        : press ? `<div class="pr-offer"><button class="btn block" data-act="mv-press-now">🎤 Rueda de prensa</button><button class="btn primary block" data-act="mv-done">Ver resumen</button></div>`
         : `<button class="btn primary block" data-act="mv-done">Ver resumen</button>`;
+      MV.footAt = performance.now();
       return;
     }
     pr.innerHTML = promptHtml();
@@ -1006,22 +1010,35 @@
     const press = TL.Prensa && TL.Prensa.offered(S, m, MV.me);
     MV.press = press ? 'pending' : null;
     const deleg = press && TL.Prensa.canDelegate(S);
-    el('mv-foot').innerHTML = (press ? `<div class="pr-offer"><button class="btn block" data-act="mv-press">🎤 Rueda de prensa</button>${deleg ? '<button class="btn block ghost" data-act="mv-delegate">Mandar al portavoz</button>' : ''}</div>` : '') + `<button class="btn primary block" data-act="mv-close">Continuar</button>`;
+    // Con la prensa pendiente, lo que brilla es la sala (abajo, donde estaba «Ver resumen»); irse sin hablar queda discreto
+    el('mv-foot').innerHTML = press ? `<p class="pr-wait">La sala de prensa te espera. Si te vas sin pasar, lo notarán.</p>
+      <div class="pr-alt"><button class="btn ghost pr-leave" data-act="mv-close">Irte sin hablar</button>${deleg ? '<button class="btn ghost" data-act="mv-delegate">Mandar al portavoz</button>' : ''}</div>
+      <button class="btn primary block" data-act="mv-press">🎤 Rueda de prensa</button>`
+      : `<button class="btn primary block" data-act="mv-close">Continuar</button>`;
+    // «Continuar» cae justo donde estaba «Ver resumen»: un doble toque no debe saltarse la prensa
+    MV.footAt = performance.now();
     document.querySelectorAll('#mv-tabs button').forEach(x => { x.disabled = true; x.classList.remove('on'); });
   };
+  const footContinue = (note = '') => { el('mv-foot').innerHTML = note + `<button class="btn primary block" data-act="mv-close">Continuar</button>`; MV.footAt = performance.now(); };
   A['mv-press'] = b => {
     if (!MV.m || !TL.Prensa) return;
     MV.press = 'done';
-    const o = document.querySelector('#mv-foot .pr-offer'); if (o) o.remove();
+    footContinue();
     TL.Prensa.open(G.S, MV.m, MV.me, null);
+  };
+  // Desde el pitido final: primero se cierra la jornada (resumen) y se entra directamente en la sala
+  A['mv-press-now'] = () => {
+    if (!MV.m || !TL.Prensa) return;
+    A['mv-done']();
+    if (MV.press === 'pending') A['mv-press']();
   };
   A['mv-delegate'] = () => {
     if (!MV.m || !TL.Prensa) return;
     MV.press = 'done';
-    const o = document.querySelector('#mv-foot .pr-offer');
-    if (o) o.outerHTML = `<p class="muted small" style="margin:0 0 8px">${U.esc(TL.Prensa.skip(G.S, MV.m, MV.me))}</p>`;
+    footContinue(`<p class="pr-wait">${U.esc(TL.Prensa.skip(G.S, MV.m, MV.me))}</p>`);
   };
   A['mv-close'] = () => {
+    if (MV.footAt && performance.now() - MV.footAt < 650) return;
     if (MV.press === 'pending' && TL.Prensa && MV.m) { MV.press = 'done'; UI.toast && UI.toast(TL.Prensa.skip(G.S, MV.m, MV.me)); }
     clearTimeout(MV.timer);
     clearInterval(MV.ballTimer);
