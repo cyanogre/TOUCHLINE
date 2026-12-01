@@ -1,0 +1,116 @@
+# Rueda de prensa: equilibrio del minijuego de cartas
+
+## Lo que fallaba (medido)
+
+Simulación de 20.000 ruedas de prensa con el sistema anterior (`scratchpad`, réplica de `js/prensa.js`):
+
+| Forma de jugar | Éxito | 3 estrellas | Se queda en blanco |
+|---|---|---|---|
+| Al azar | 48 % | 17 % | 38 % |
+| Siempre la carta con ♥ | 78 % | 72 % | 23 % |
+| ♥ y además mirando el objetivo | 87 % | 79 % | 22 % |
+
+- **No había decisión.** Bastaba con tocar la carta marcada con ♥: tres de cada cuatro ruedas acababan con tres estrellas.
+- **La mano la decidía la pregunta, no tú.** Cada pregunta traía de dos a tres estilos al azar. La Técnica, que es lo que más gusta al periodista serio, solo salía en el 6 % de las preguntas; la Polémica, en el 20 %.
+- **La «cabeza» castigaba sin avisar.** Como no sabías qué cartas vendrían, no podías ahorrar. Una de cada cuatro ruedas te quedabas en blanco aunque jugaras bien.
+- **Había factores ocultos.** La calidad de cada respuesta (`g`) y los gustos de ±1 de cada periodista contaban, pero no se veían.
+- **El objetivo era trivial.** Se cumplía en el 65 % de las ruedas jugando al azar.
+
+## Sistema nuevo: una mano para toda la rueda de prensa
+
+1. **Cinco cartas de estilo** para toda la rueda: Humilde, Protectora, Exigente, Polémica, Técnica, Ambiciosa o Humor.
+   - Se reparten al entrar.
+   - Al menos una ayuda de verdad al objetivo de la semana.
+   - No se roba más.
+2. **Las cartas se gastan.** Cada carta tiene tres puntos de fuerza y pierde uno al jugarla.
+   - Con ●●● está **fresca**: rinde entera.
+   - Con ●● está **floja**: un grado peor y menos efecto en los públicos.
+   - Con ● está **gastada**: dos grados peor y casi sin efecto.
+   - Cuando llega a cero, se va de la mano.
+3. **🤐 Evasiva siempre está** y no se gasta, pero nunca pasa de «Regular» y al sensacionalista le sienta mal. Es la salida cuando no te queda nada bueno.
+4. **Cómo sale una respuesta.** Solo cuentan cosas que se ven en la carta:
+   - si al periodista le encanta (♥), le da igual o no lo soporta (✕);
+   - lo gastada que está;
+   - si «viene a por ti», que lo empeora todo un grado.
+
+   | Carta | Fresca | Floja | Gastada |
+   |---|---|---|---|
+   | ♥ | ¡Redonda! | Bien | Regular |
+   | Sin marca | Regular | Mal | Desastre |
+   | ✕ | Mal | Desastre | Desastre |
+5. **Cada tipo de periodista tiene dos estilos que le encantan y dos que no soporta**, y cada estilo encanta a alguien:
+
+   | Periodista | Le encanta | No soporta |
+   |---|---|---|
+   | Serio | Técnica, Humilde | Polémica, Humor |
+   | De la casa | Protectora, Ambiciosa | Exigente, Técnica |
+   | Sensacionalista | Polémica, Humor | Humilde, Evasiva |
+   | Del rival | Humilde, Exigente | Ambiciosa, Protectora |
+6. **Ves quién pregunta después.** Esa es la gestión: ¿gastas ya tu ♥ o la guardas para el siguiente?
+7. **Objetivo de la semana (directiva, afición o vestuario).**
+   - Cada carta lo sube mucho (▲▲), algo (▲) o lo baja (▼).
+   - Hacen falta unas tres jugadas buenas para llenar la barra, así que a veces toca jugar para el objetivo y no para el periodista.
+8. **Repreguntas.** Polémica, Exigente, Evasiva, Ambiciosa y Humor dan cuerda: a veces el mismo periodista repregunta, y eso te gasta más la mano.
+9. **La sala** empieza más caliente tras una derrota (y algo tras un empate). A la tercera mala te echas a perder.
+10. **Memoria entre semanas.** Si abusas de un estilo una semana tras otra, llega «flojo» a la siguiente rueda de prensa. Hay que rotar.
+11. **Cartas de un solo uso, que no se gastan:**
+    - el comodín del acompañante;
+    - tu muletilla;
+    - la frase propia;
+    - la salida de tono, que solo aparece con la sala ardiendo.
+12. **Estrellas:**
+    - objetivo cumplido;
+    - sala tranquila al final;
+    - racha de tres buenas seguidas.
+
+## Números del sistema nuevo (6.000 ruedas por forma de jugar)
+
+| Forma de jugar | Éxito | 3 estrellas | Te levantas y te vas |
+|---|---|---|---|
+| Al azar | 11 % | 2 % | 9 % |
+| Siempre la carta con ♥ | 48 % | 47 % | 0 % |
+| Planificando dos preguntas por delante | 91 % | 67 % | 0 % |
+
+Seguir los corazones ya no basta: hay que mirar el objetivo y guardar cartas. Quien planifica casi siempre gana.
+
+Valores elegidos:
+
+| Valor | Cantidad |
+|---|---|
+| Preguntas | 4 (más la de sociedad o personalidad, si toca) |
+| Mano | 5 cartas |
+| Fuerza por carta | 3 puntos |
+| Objetivo | 5 |
+| Repregunta tras un estilo que da cuerda | 40 % |
+| Sala al empezar | 25 (victoria), 40 (empate), 55 (derrota) |
+| Sala tranquila | por debajo de 40 |
+
+## Habilidades del mánager (rama Medios)
+
+| Habilidad | Antes | Ahora |
+|---|---|---|
+| Don de gentes | Más cabeza y más tiempo | Más tiempo y, desde el nivel 2, una carta más en la mano |
+| Mente fría | Repetir el mismo estilo agota menos | Las cartas llegan menos vistas a la rueda de prensa (niveles 1 y 3) y aguantan un uso más (nivel 2) |
+| Discurso renovado | — | Sin cambios: la prensa olvida antes tus estilos de siempre |
+| Tu sello: Showman | — | Humor y Ambiciosa con un punto más de fuerza |
+
+## Pantalla: solo lo justo
+
+- **Arriba:**
+  - objetivo de la semana (icono y barra);
+  - sala (barra);
+  - pregunta n de m;
+  - 🔥 si vas en racha.
+
+  Se quitan la cabeza y los otros tres públicos, que se ven al final, en la portada.
+- **Pregunta:**
+  - quién pregunta, con lo que le encanta y lo que no soporta;
+  - la pregunta;
+  - en pequeño, quién viene después.
+- **Carta:**
+  - icono y nombre del estilo;
+  - puntos de fuerza;
+  - sello ♥ o ✕;
+  - flecha del objetivo.
+
+  Se quitan los cuatro iconos de públicos, los subtítulos y las cartas bloqueadas.
