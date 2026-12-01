@@ -25,3 +25,7 @@ node tools/build-crest-atlas.js
 ```
 
 **Ojo:** ese comando sobrescribe los PNG y se pierden los retoques hechos a mano.
+
+## Escudos propios
+
+En `propios/` están los escudos dibujados aparte (FC Balcerona, Real Matled y Varensia CF), ya recortados y con fondo transparente. Están pegados en sus casillas de las dos imágenes (masculino y femenino). Si vuelves a generar las imágenes con `tools/build-crest-atlas.js`, hay que volver a pegarlos.
