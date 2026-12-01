@@ -143,24 +143,32 @@
     // Como en la vida real: crece el que juega (y más si juega bien y en una categoría exigente); el que no juega se estanca
     const L = S.ac && S.ac.last, g = L && L[p.id];
     const play = !L ? 1 : !g ? 0.45 : g.min >= 60 ? 1.2 + U.clamp((g.r - 6.5) * 0.15, -0.2, 0.3) : 0.85;
-    const lg = S.ac && S.ac.lg, divF = lg ? [1.12, 1, 0.9][lg.div] : 1;
+    // Cuanto más alta la división del primer equipo (y la de sus filiales), más crecen los canteranos
+    const lg = S.ac && S.ac.lg, divF = !lg ? 1 : lg.tier != null ? (lg.tier <= 1 ? 1.12 : lg.tier === 2 ? 1 : 0.9) : [1.12, 1, 0.9][lg.div] || 1;
     return room * 0.016 * ageF * 0.95 * morF * growth * youthSkill * play * divF;
   }
 
   // ------------------------------------------------------------ La liga del filial
-  // El filial compite de verdad: su propia liga (Primera, Segunda o Tercera Federación) contra otros filiales y
-  // clubes modestos, con calendario, resultados, clasificación, ascensos y descensos. Los rivales no tienen
-  // jugadores propios (solo un nivel); el filial juega con sus canteranos de verdad: minutos, goles, notas,
-  // cansancio y alguna lesión. Nunca puede estar en la misma categoría que el primer equipo.
-  const DIVS = ['Primera Federación', 'Segunda Federación', 'Tercera Federación'];
-  const TOWNS = ['CD Ribera', 'UD Sierra Alta', 'Atlético Vegalonga', 'CF Puerto Viejo', 'SD Robledal', 'Real Arenales', 'CD Monteluz', 'UD Campomar',
-    'CF Villanegra', 'Racing Costabrava', 'CD Pinarejo', 'UD Almenara', 'Deportivo Valdecruz', 'CF Torreblanca', 'SD Castrillo', 'Arenas de Río',
-    'CD Navalsol', 'UD Fuenteluna', 'Club Peñaroja', 'CF Lagunilla', 'Sporting Marisma', 'Atlético Mirasierra', 'CD Olmedilla', 'UD Barrancos'];
+  // El filial compite contra los filiales de los mismos clubes que tu primer equipo: si en tu liga juega el Chelsea,
+  // en la liga de filiales juega el filial del Chelsea. Calendario, resultados y clasificación de verdad. Los filiales
+  // rivales no tienen jugadores propios (solo un nivel, que sale de la plantilla de su primer equipo); el tuyo juega
+  // con sus canteranos de verdad: minutos, goles, notas, cansancio y alguna lesión. Si el primer equipo sube o baja,
+  // la temporada siguiente el filial cambia de liga con él.
+  const DIVS = ['Primera Federación', 'Segunda Federación', 'Tercera Federación'];   // partidas guardadas con la liga antigua
   const lgOf = S => (S.ac && S.ac.lg && S.ac.lg.s === S.season ? S.ac.lg : null);
-  function firstLevel(S) {
-    const sq = W().squad(S, S.user).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 14);
-    return sq.length ? U.sum(sq, p => p.ovr) / sq.length : 65;
+  /** Nivel de un club: la media de sus 14 mejores (o su reputación si no hay plantilla). */
+  function clubLevel(S, id) {
+    const sq = W().squad(S, id).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 14);
+    return sq.length >= 8 ? U.sum(sq, p => p.ovr) / sq.length : (S.clubs[id].rep || 65) - 4;
   }
+  const firstLevel = S => clubLevel(S, S.user);
+  /** Cómo se llama el filial según el país: «B», «II», «Sub-21» o «Primavera». */
+  function resName(S, c) {
+    const a = (S.leagues[c.league] || {}).assoc, nm = c.short || c.name;
+    return a === 'ENG' || a === 'SCO' ? `${nm} Sub-21` : a === 'GER' || a === 'AUT' ? `${nm} II` : a === 'ITA' ? `${nm} Primavera` : `${nm} B`;
+  }
+  /** Nombre de la liga del filial. */
+  const lgName = lg => lg.name || DIVS[lg.div] || 'Liga del filial';
   /** Calendario de ida y vuelta (método del círculo). */
   function roundRobin(n) {
     const ids = Array.from({ length: n }, (_, i) => i), half = [];
@@ -174,17 +182,15 @@
   }
   function buildLeague(S) {
     S.ac = S.ac || {};
-    const prev = S.ac.lg, rep = S.clubs[S.user].rep;
-    const div = prev ? (prev.next != null ? prev.next : prev.div) : rep >= 84 ? 0 : rep >= 70 ? 1 : 2;
-    let n = Math.round((S.fixtures ? S.fixtures.length : 38) / 2) + 1;
-    n = U.clamp(n % 2 ? n + 1 : n, 10, 22);
-    const base = firstLevel(S) - [17, 22, 27][div];
-    const own = S.clubs[S.user];
-    const bs = U.shuffle(W().userLeague(S).clubs.filter(id => id !== S.user).map(id => S.clubs[id])).slice(0, Math.floor(n / 2) - 1).map(c => `${c.short || c.name} B`);
-    const names = bs.concat(U.shuffle(TOWNS.slice())).slice(0, n - 1);
-    const teams = [{ n: `${own.short || own.name} B`, me: true, str: 0 }].concat(names.map(nm => ({ n: nm, str: Math.round((base + U.rand(-5, 5)) * 10) / 10 })));
+    const L = W().userLeague(S), own = S.clubs[S.user];
+    // Un filial por cada club de la división del primer equipo. Su nivel se mide contra el tuyo: el filial de un club
+    // más grande que el tuyo es algo mejor que tus canteranos de ahora; el de uno más pequeño, algo peor.
+    const base = Math.max(50, lineup(S).str), mine = firstLevel(S);
+    const teams = L.clubs.map(id => id === S.user ? { n: resName(S, own), me: true, club: id, str: 0 }
+      : { n: resName(S, S.clubs[id]), club: id, str: Math.round(U.clamp(base + (clubLevel(S, id) - mine) * 0.5 + U.rand(-2.5, 2.5), 40, 80) * 10) / 10 });
+    if (teams.length % 2) teams.push({ n: '', bye: true, str: 0 });   // con equipos impares, cada jornada descansa uno
     U.shuffle(teams);
-    S.ac.lg = { s: S.season, div, teams, fx: roundRobin(n), st: {}, news: [] };
+    S.ac.lg = { s: S.season, name: `Liga de filiales · ${L.name}`, tier: L.div || 1, teams, fx: roundRobin(teams.length), st: {}, news: [] };
     return S.ac.lg;
   }
   const meIdx = lg => lg.teams.findIndex(t => t.me);
@@ -213,8 +219,9 @@
     S.ac.last = {};
     let mine = null;
     for (const m of rd) {
-      const [h, a] = m, sh = lg.teams[h].str, sa = lg.teams[a].str;
-      [m[2], m[3]] = score(sh, sa, true);
+      const [h, a] = m;
+      if (lg.teams[h].bye || lg.teams[a].bye) continue;   // a quien le toca descansar
+      [m[2], m[3]] = score(lg.teams[h].str, lg.teams[a].str, true);
       if (h === me || a === me) mine = m;
     }
     if (mine && L.xi.length) {
@@ -247,30 +254,28 @@
   function table(S) {
     const lg = lgOf(S);
     if (!lg) return [];
-    const rows = lg.teams.map((t, i) => ({ i, n: t.n, me: !!t.me, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pts: 0, form: [] }));
+    const rows = lg.teams.map((t, i) => ({ i, n: t.n, me: !!t.me, bye: !!t.bye, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pts: 0, form: [] }));
     for (const rd of lg.fx) for (const [h, a, hg, ag] of rd) {
       if (hg < 0) continue;
       const H = rows[h], A = rows[a];
       H.pj++; A.pj++; H.gf += hg; H.gc += ag; A.gf += ag; A.gc += hg;
       if (hg > ag) { H.g++; A.p++; H.pts += 3; H.form.push('V'); A.form.push('D'); } else if (hg < ag) { A.g++; H.p++; A.pts += 3; H.form.push('D'); A.form.push('V'); } else { H.e++; A.e++; H.pts++; A.pts++; H.form.push('E'); A.form.push('E'); }
     }
-    return rows.sort((x, y) => y.pts - x.pts || (y.gf - y.gc) - (x.gf - x.gc) || y.gf - x.gf);
+    return rows.filter(r => !r.bye).sort((x, y) => y.pts - x.pts || (y.gf - y.gc) - (x.gf - x.gc) || y.gf - x.gf);
   }
   /** Fin de temporada: ascenso, permanencia o descenso del filial. */
   function leagueEnd(S) {
     const lg = lgOf(S);
     if (!lg) return null;
     const T = table(S), n = T.length, pos = T.findIndex(r => r.me) + 1;
-    let next = lg.div, what = 'se mantiene';
-    if (pos <= 2 && lg.div > 0) { next = lg.div - 1; what = `asciende a ${DIVS[next]}`; }
-    else if (pos > n - 3 && lg.div < 2) { next = lg.div + 1; what = `desciende a ${DIVS[next]}`; }
-    lg.next = next;
-    (S.ac.hist = S.ac.hist || []).push({ s: S.season, div: lg.div, pos, n });
+    // Sin ascensos ni descensos: el filial sigue la división del primer equipo
+    const what = pos === 1 ? 'se proclama campeón' : pos <= 3 ? 'acaba en el podio' : pos > n - 3 ? 'acaba en la cola' : 'acaba en mitad de la tabla';
+    (S.ac.hist = S.ac.hist || []).push({ s: S.season, name: lgName(lg), pos, n });
     const best = Object.entries(lg.st).filter(([id]) => S.players[id]).sort((a, b) => b[1][1] - a[1][1])[0];
-    TL.Game.mail(S, `El filial acaba ${pos}º en ${DIVS[lg.div]}`, `El filial termina ${pos}º de ${n} y ${what}.${best && best[1][1] ? ` Máximo goleador: ${S.players[best[0]].short} (${best[1][1]}).` : ''}`, pos <= 2 ? 'good' : 'club');
-    if (TL.News && next !== lg.div) TL.News.add(S, 'club', `El filial del ${S.clubs[S.user].name} ${what}`, `Temporada ${pos <= 2 ? 'para enmarcar' : 'para olvidar'} en el filial, que terminó ${pos}º.`, S.user, null, pos <= 2 ? 'pos' : 'neg');
-    return { pos, n, what, div: lg.div, next };
+    TL.Game.mail(S, `El filial acaba ${pos}º en la ${lgName(lg)}`, `El filial termina ${pos}º de ${n} y ${what}.${best && best[1][1] ? ` Máximo goleador: ${S.players[best[0]].short} (${best[1][1]}).` : ''}`, pos <= 3 ? 'good' : 'club');
+    if (TL.News && pos === 1) TL.News.add(S, 'club', `El filial del ${S.clubs[S.user].name} gana su liga`, 'Los canteranos terminan primeros en la liga de filiales. En la ciudad deportiva ya se habla de la próxima generación.', S.user, null, 'pos');
+    return { pos, n, what, name: lgName(lg) };
   }
 
-  TL.Academy = { DIVS, playRound, table, leagueEnd, lineup, lg: lgOf, buildLeague, RES_WAGE, CAP, PROMOTE_AGE, DEMOTE_MAX_AGE, MAX_RES, on, reserve, capOf, atCap, makeYouth, intake, start, promoteAged, fillFirst, MIN_FIRST, promote, demote, canDemote, grow };
+  TL.Academy = { DIVS, lgName, playRound, table, leagueEnd, lineup, lg: lgOf, buildLeague, RES_WAGE, CAP, PROMOTE_AGE, DEMOTE_MAX_AGE, MAX_RES, on, reserve, capOf, atCap, makeYouth, intake, start, promoteAged, fillFirst, MIN_FIRST, promote, demote, canDemote, grow };
 })();

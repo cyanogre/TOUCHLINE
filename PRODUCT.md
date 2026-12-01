@@ -45,6 +45,7 @@ Dos cosas que otro juego de mánager no puede copiar tal cual:
 - **Solo sabes lo que sabría un mánager:**
   - nada de pronósticos de resultado antes del partido;
   - los valores internos (porcentajes, probabilidades, medias ocultas) se cuentan con palabras;
+  - excepción: la forma física y la energía en el partido se ven en porcentaje, porque así se gestiona mejor el cansancio;
   - rasgos, estilos de prensa y caracteres se descubren al usarlos.
 - **Sin compilación:** HTML, CSS y JavaScript sin framework; se abre `index.html` y funciona, también sin conexión.
 - **Traducciones al final:** el contenido nuevo se escribe en castellano y se traduce después.
