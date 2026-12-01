@@ -551,7 +551,7 @@
     const S = R.c.S, head = twist(S, a, R.c);
     R.twisted = head;
     const panel = document.querySelector('#prensa .pr-panel');
-    panel.querySelector('.pr-q').innerHTML = `<small>${esc(pick(SLY))} · ${esc(pick(TABLOIDS))} <span class="pr-n">repregunta</span></small>`
+    panel.querySelector('.pr-q').innerHTML = `<small>${esc(pick(SLY))} · ${esc(pick(TABLOIDS))} <span class="pr-n">repregunta</span></small>${taste('sensa')}`
       + `<span class="pr-head">${esc(head)}</span> Así titularemos mañana. ¿Algo que añadir?`;
     const calm = lv(S, 'pre1') >= 1 || lv(S, 'dis3') >= 1;
     const opts = [
@@ -603,6 +603,7 @@
     hu: { n: 'Humor', ic: '😂', cost: 8, cap: 2, aud: { vest: 0.5, dir: 0, afi: 1, sala: 1.5 } }
   };
   const AUD = { vest: 'el vestuario', dir: 'la directiva', afi: 'la afición', sala: 'la prensa' };
+  const GOAL = 1.2;   // lo que necesita el público objetivo para dar la rueda de prensa por buena
   const AUD_T = { vest: 'Vestuario', dir: 'Directiva', afi: 'Afición', sala: 'Prensa' };
   // Lo que aún no conoces está oculto: el estilo de cada respuesta y el carácter de cada acompañante se aprenden
   // usándolos (la primera vez que contestas con un estilo, o tras ir a la sala con alguien).
@@ -791,7 +792,8 @@
     const panel = document.querySelector('#prensa .pr-panel');
     panel.querySelector('.pr-meter').innerHTML = '';
     panel.querySelector('.pr-q').innerHTML = `<small>${R.pre ? esc('Previa · ' + R.pre.big.label) : 'Antes de salir'}</small>¿Quién te acompaña en la sala?
-      <span class="pr-prio">Esta semana te conviene contentar a <b>${esc(AUD[R.prio])}</b>.</span>`;
+      <span class="pr-prio">Esta semana te conviene contentar a <b>${esc(AUD[R.prio])}</b>.</span>
+      <span class="pr-rules"><b>Cómo se juega.</b> Cada respuesta es una carta de un estilo. Si le das al periodista el estilo que le encanta, la sala se calma; si le das el que no soporta, se calienta. Cada carta dice a qué público contenta: llena la barra de tu objetivo. Cada respuesta cansa la cabeza, y dos buenas seguidas te ponen en racha.</span>`;
     panel.querySelector('.pr-as').innerHTML = R.cand.map((x, k) => { const no = x.times >= lim, kn = persKnown(S, x.p.id); return `<button class="btn block pr-a pr-comp ${no ? 'tired' : ''}" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>
         <span><b>${esc(x.p.short)}</b> · ${esc(x.why)} · <i class="pr-pers ${kn ? '' : 'unk'}">${kn ? esc(PERS[x.pers].n) : 'carácter: ???'}</i></span><small>${esc(no ? 'Se niega a volver: está harto de micrófonos.' : x.times >= lim - 1 ? 'Ya ha venido mucho: saldrá quemado y de mal humor.' : x.times >= 1 ? 'Repite: se desgastará más que la última vez.' : kn ? PERS[x.pers].d : 'Aún no sabes cómo se maneja ante los micros.')}</small></button>`; }).join('')
       + '<button class="btn block ghost pr-a" data-act="pr-comp" data-k="-1">Voy solo</button>';
@@ -822,7 +824,10 @@
     if (!el0) return;
     musicMood();
     const en = Math.max(0, Math.round(R.en)), tp = Math.min(100, Math.round(R.temp));
-    const aud = Object.keys(R.aud).map(k => `<span class="pr-aud ${k === R.prio ? 'prio' : ''} ${R.aud[k] > 0.4 ? 'up' : R.aud[k] < -0.4 ? 'dn' : ''}" title="${AUD_T[k]}">${AUD_T[k]} ${R.aud[k] > 0.4 ? '▲' : R.aud[k] < -0.4 ? '▼' : '·'}</span>`).join('');
+    // El objetivo de la semana: una barra que se llena al contentar a ese público (sin números)
+    const goal = Math.max(0, Math.min(1, R.aud[R.prio] / GOAL));
+    const aud = Object.keys(R.aud).map(k => `<span class="pr-aud ${k === R.prio ? 'prio' : ''} ${R.aud[k] > 0.4 ? 'up' : R.aud[k] < -0.4 ? 'dn' : ''}" title="${AUD_T[k]}">${AUD_IC[k]} ${AUD_T[k]} ${R.aud[k] > 0.4 ? '▲' : R.aud[k] < -0.4 ? '▼' : '·'}${k === R.prio ? `<span class="pr-goal ${goal >= 1 ? 'done' : ''}"><i style="width:${Math.round(goal * 100)}%"></i></span>` : ''}</span>`).join('')
+      + (R.streak >= 2 ? `<span class="pr-aud streak">🔥 En racha</span>` : '');
     el0.innerHTML = `<div class="pr-bars"><label>🧠 Cabeza<span class="pr-bar en"><i style="width:${Math.min(100, en)}%"></i></span></label>
       <label>🌡️ Sala<span class="pr-bar tp ${tp >= 70 ? 'hot' : ''}"><i style="width:${tp}%"></i></span></label>
       <button class="pr-tmr ${timerOn() ? 'on' : ''}" data-act="pr-tmr" title="Tiempo para responder">⏱</button></div>
@@ -853,11 +858,23 @@
   }
   // ---- Las respuestas son cartas: ves el estilo, el esfuerzo y los avisos; la frase solo se oye al jugarla
   const NUKE_L = { pres: 'Contra el presidente', walk: 'Tirar el micro', ref: 'Contra el árbitro' };
+  // Los cuatro públicos, con su icono: las cartas dicen a quién gustan (▲) y a quién molestan (▼)
+  const AUD_IC = { vest: '👕', dir: '💼', afi: '📣', sala: '🎙️' };
+  function audRow(aud) {
+    const big = Object.keys(AUD_IC).filter(k => Math.abs(aud[k] || 0) >= 1).sort((a, b) => Math.abs(aud[b]) - Math.abs(aud[a])).slice(0, 3);
+    return big.length ? `<span class="pc-aud">${big.map(k => `<i class="${aud[k] > 0 ? 'up' : 'dn'}" title="${AUD_T[k]} ${aud[k] > 0 ? 'a favor' : 'en contra'}">${AUD_IC[k]}</i>`).join('')}</span>` : '';
+  }
+  // Lo que le gusta y lo que no soporta a cada tipo de periodista (sale en la pregunta)
+  function taste(t) {
+    const P = PREF[t] || PREF.serio, love = Object.keys(P).filter(k => P[k] >= 2), hate = Object.keys(P).filter(k => P[k] <= -2);
+    const ic = ks => ks.map(k => `<i title="${esc(CATS[k].n)}">${CATS[k].ic}</i>`).join('');
+    return `<span class="pr-taste">${love.length ? `Le encanta ${ic(love)}` : ''}${hate.length ? ` · No soporta ${ic(hate)}` : ''}</span>`;
+  }
   function card(o) {
     const lab = [o.name, o.sub, o.flag, o.dots ? `esfuerzo ${o.dots}` : ''].filter(Boolean).join(', ');
     return `<button type="button" class="pr-card ${o.cls || ''}" data-act="${o.act}" ${o.k != null ? `data-k="${o.k}"` : ''} ${o.off ? 'disabled' : ''} aria-label="${esc(lab)}">
       <span class="pc-face"><span class="pc-corner tl" aria-hidden="true">${o.ic}</span><span class="pc-corner br" aria-hidden="true">${o.ic}</span>
-      ${o.flag ? `<i class="pc-flag">${esc(o.flag)}</i>` : ''}<span class="pc-ic" aria-hidden="true">${o.ic}</span><b class="pc-n">${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.dots ? `<span class="pc-cost" aria-hidden="true">${'●'.repeat(o.dots)}</span>` : ''}</span></button>`;
+      ${o.flag ? `<i class="pc-flag">${esc(o.flag)}</i>` : ''}<span class="pc-ic" aria-hidden="true">${o.ic}</span><b class="pc-n">${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.aud || ''}${o.dots ? `<span class="pc-cost" aria-hidden="true">${'●'.repeat(o.dots)}</span>` : ''}</span></button>`;
   }
   function btnHtml(a, k, extra) {
     const cat = a.cat, C = CATS[cat], used = R.uses[cat] || 0, cost = costOf(cat, extra);
@@ -865,8 +882,10 @@
     const flag = out ? 'Ya no te sale' : poor ? 'Sin fuerzas' : kn && satOf(cat) >= 3 ? 'Muy vista' : '';
     const o = { act: 'pr-answer', k, off: out || poor, flag, dots: Math.max(1, Math.round(cost / 8)), cls: `c-${kn ? cat : 'unk'}${out || poor ? ' tired' : ''}` };
     if (a.nuke) return card(Object.assign(o, { ic: '💣', name: 'Salida de tono', sub: NUKE_L[a.nuke], cls: o.cls + ' nuke' }));
-    if (a.mule) return card(Object.assign(o, { ic: '🗣️', name: 'Tu muletilla', sub: kn ? C.n : '', cls: o.cls + ' mule' }));
-    return card(Object.assign(o, { ic: kn ? C.ic : '❔', name: kn ? C.n : 'Sin probar' }));
+    if (a.mule) return card(Object.assign(o, { ic: '🗣️', name: 'Tu muletilla', sub: kn ? C.n : '', aud: audRow(C.aud), cls: o.cls + ' mule' }));
+    // Le encanta / no soporta al periodista que pregunta: la carta lo dice con una marca en la esquina
+    const pr = R.rep && PREF[R.rep.t] ? PREF[R.rep.t][cat] || 0 : 0;
+    return card(Object.assign(o, { ic: kn ? C.ic : '❔', name: kn ? C.n : 'Sin probar', aud: audRow(C.aud), cls: o.cls + (pr >= 2 ? ' love' : pr <= -2 ? ' hate' : '') }));
   }
   /** La mano: hasta 4 cartas en una fila; con más, en dos filas para que todo quepa sin scroll. */
   function hand(html) {
@@ -931,7 +950,7 @@
       { t: 'Ustedes y el árbitro van en el mismo autobús. Y yo sé quién conduce.', cat: 'pol', g: 0, nuke: 'ref', fx: {} });
     const extra = rep.g >= 2 ? 6 : 0;
     meter();
-    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ' <i class="pr-grudge">🎯 viene a por ti</i>' : ''} <span class="pr-n">${esc(tag)}</span></small>${(q && (q.id.startsWith('rom') || q.id.startsWith('aff'))) ? '<img class="pr-gif" src="assets/almas/gif/flechazo.gif" alt="">' : ''}${esc(qtxt)}`;
+    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ' <i class="pr-grudge">🎯 viene a por ti</i>' : ''} <span class="pr-n">${esc(tag)}</span></small>${taste(rep.t)}${(q && (q.id.startsWith('rom') || q.id.startsWith('aff'))) ? '<img class="pr-gif" src="assets/almas/gif/flechazo.gif" alt="">' : ''}${esc(qtxt)}`;
     hands();
     panel.querySelector('.pr-as').innerHTML = hand(R.cur.map((a, k) => btnHtml(a, k, extra)).join('')
       + (!S.mule && !R.muleUsed && R.k === Math.max(2, R.qs.length - 1) ? card({ act: 'pr-mule-new', ic: '✍️', name: 'Frase propia', sub: 'Puede hacerse famosa', cls: 'mule' }) : '')
@@ -1007,11 +1026,13 @@
     answer(a);
   };
   /** Lo que acabas de decir, a la vista: debajo de la pregunta (además del bocadillo de la sala). */
-  function said(a) {
+  const HOW = s => (s >= 2 ? ['¡Redonda!', 'top'] : s === 1 ? ['Bien', 'ok'] : s === 0 ? ['Regular', 'meh'] : s === -1 ? ['Mal', 'bad'] : ['Desastre', 'bad']);
+  function said(a, score) {
     const q = document.querySelector('#prensa .pr-q'); if (!q) return;
+    const how = score == null ? null : HOW(score);
     const C = CATS[a.cat] || CATS.eva, kn = true;
     const t = String(a.t || '…').replace(/^«|»$/g, '');
-    q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span>«${esc(t)}»</span></p>`);
+    q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span>«${esc(t)}»</span>${how ? `<b class="ps-how ${how[1]}">${how[0]}${R.streak >= 3 && score >= 1 ? ' · 🔥 racha' : ''}</b>` : ''}</p>`);
   }
   /** Cómo le sienta a la sala: sube o baja la temperatura y queda en la memoria del periodista. */
   function reaction(score, a) {
@@ -1053,9 +1074,9 @@
     }
     R.en -= a.silence ? 0 : costOf(cat, rep && rep.g >= 2 ? 6 : 0);
     R.uses[cat] = (R.uses[cat] || 0) + 1;
-    const w = a.g === 0 ? 0.6 : 1;
+    const w = (a.g === 0 ? 0.6 : 1), combo = R.streak >= 2 ? 1.5 : 1;
     const goma = cat === 'eva' && !a.silence && lv(S, 'se_goma');   // Tu sello: Muro de goma
-    for (const k in C.aud) R.aud[k] += (goma && C.aud[k] < 0 ? 0 : C.aud[k]) * w * (a.silence ? 0 : 1);
+    for (const k in C.aud) R.aud[k] += (goma && C.aud[k] < 0 ? 0 : C.aud[k]) * w * (C.aud[k] > 0 ? combo : 1) * (a.silence ? 0 : 1);
     if ((cat === 'pol' || cat === 'dur') && !a.silence && lv(S, 'se_sincomplejos')) R.aud.afi += 0.8;   // Tu sello: Sin complejos
     let score = (PREF[rep ? rep.t : 'serio'][cat] || 0) + ((a.g == null ? 1 : a.g) - 1) - (rep && rep.g >= 2 ? 1 : 0);
     if (!a.silence && satOf(cat) >= 3) { score -= 1; a.react = a.react || pick(['«¡Siempre dice lo mismo!», se oye al fondo.', 'La sala bosteza: esa ya se la sabían.', 'Alguien hace como que ronca. Ese discurso está muy visto.']); }
@@ -1079,7 +1100,7 @@
     const stage = document.querySelector('#prensa .pr-stage');
     if (stage) { stage.classList.remove('murmur'); if (score < 0) { void stage.offsetWidth; stage.classList.add('murmur'); } }
     meter();
-    said(a);
+    said(a, score);
     document.querySelectorAll('#prensa .pr-a, #prensa .pr-card').forEach(x => { x.disabled = true; });
     const hd = document.querySelector('#prensa .pr-hand'); if (hd) hd.classList.add('spent');
     if (TL.SFX && TL.SFX.click) TL.SFX.click();
@@ -1126,7 +1147,7 @@
       TL.News.add(S, 'polemica', `${S.manager} abandona la rueda de prensa`, `El técnico de ${club.name} se levanta a mitad de las preguntas. La sala, en llamas.`, club.id, null, 'neg');
       return { win: false, title: 'Te has levantado y te has ido', text: 'La sala estaba al rojo vivo. Mañana se hablará más de tu salida que del partido.' };
     }
-    const ok = A0[R.prio] >= 1.2 && R.temp < 70;
+    const ok = A0[R.prio] >= GOAL && R.temp < 70;
     if (ok) {
       ps.wins++;
       TL.News.add(S, 'club', `${S.manager}, sobresaliente ante los micrófonos`, `El técnico de ${club.name} firmó una rueda de prensa impecable ${R.pre ? 'en la previa del partido' : 'tras el partido'}.`, club.id, null, 'pos');
@@ -1172,7 +1193,12 @@
     if (lp) fame.push('💡 ' + lp);
     if (R.pre && !S.fired) fame.push(...preSettle(S, v));
     meter();
-    panel.querySelector('.pr-q').innerHTML = `<small>Fin de la rueda de prensa</small><span class="pr-v ${v.win ? 'win' : 'lose'}">${esc(v.title)}</span> ${esc(v.text)}`;
+    const stars = R.walk ? 0 : (R.aud[R.prio] >= GOAL ? 1 : 0) + (R.temp < 50 ? 1 : 0) + (R.best >= 3 ? 1 : 0);
+    const starTip = ['Objetivo de la semana', 'Sala tranquila', 'Racha de tres buenas'];
+    if (stars === 3 && S.prensaStats) S.prensaStats.rep = Math.min(100, (S.prensaStats.rep || 50) + 3);
+    panel.querySelector('.pr-q').innerHTML = `<small>Fin de la rueda de prensa</small><span class="pr-stars" aria-label="${stars} de 3 estrellas">${[0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}">★</i>`).join('')}</span>
+      <span class="pr-v ${v.win ? 'win' : 'lose'}">${esc(v.title)}</span> ${esc(v.text)}
+      <span class="pr-star-why">${starTip.map((t, k) => `${[R.aud[R.prio] >= GOAL, R.temp < 50, R.best >= 3][k] && !R.walk ? '★' : '☆'} ${t}`).join(' · ')}</span>`;
     panel.querySelector('.pr-as').innerHTML = portada(S, v) + `<ul class="pr-sum">${fame.map(x => `<li class="pr-fame">${esc(x)}</li>`).join('')}${summary(S, R.log).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <button class="btn primary block" data-act="pr-close">${v.fired ? 'Recoger tus cosas' : 'Salir de la sala'}</button>`;
     burst(v.win ? 4 : 8);
