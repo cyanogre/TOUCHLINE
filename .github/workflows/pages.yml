@@ -56,6 +56,8 @@ jobs:
         run: |
           mkdir -p _site/data
           cp -r index.html manifest.webmanifest sw.js .nojekyll css js assets _site/
+          # Laboratorios (pruebas fuera del juego: lab/3d, lab/citas…)
+          cp -r lab _site/
           # Datos del juego (base nueva), base antigua (para abrir partidas guardadas con ella) y traducciones
           cp -r data/game data/legacy data/i18n _site/data/
           # Versión del caché offline = commit actual
