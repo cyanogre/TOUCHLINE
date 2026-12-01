@@ -30,10 +30,10 @@
       { id: 'neg3', name: 'Mano con la directiva', max: 3, desc: '+5% de presupuesto salarial y -0,5 puntos de interés en préstamos por nivel.' }
     ] },
     { id: 'pre', name: 'Medios', icon: '🎤', nodes: [
-      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'En rueda de prensa tienes más cabeza y más tiempo para contestar, por nivel.' },
+      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'En rueda de prensa tienes más tiempo para contestar y, desde el nivel 2, una carta más en la mano.' },
       { id: 'pre2', name: 'Portavoz', max: 1, desc: 'Puedes mandar al jefe de prensa a la rueda de prensa y saltártela sin consecuencias.' },
       { id: 'pre3', name: 'Rotación mediática', max: 3, desc: 'Los jugadores que te acompañan a la prensa se desgastan menos y se hartan más despacio de repetir, por nivel.' },
-      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'Repetir el mismo estilo de respuesta te agota menos y se te gasta más tarde, por nivel.' },
+      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'Tus cartas de prensa se gastan menos: llegan menos vistas a cada rueda de prensa (niveles 1 y 3) y aguantan una respuesta más (nivel 2).' },
       { id: 'pre5', name: 'Discurso renovado', max: 2, desc: 'La prensa tarda más en cansarse de tus estilos de siempre entre una rueda de prensa y otra, por nivel.' }
     ] },
     { id: 'arb', name: 'Árbitros', icon: '⚖️', nodes: [
@@ -49,7 +49,7 @@
     // Ninguna pide la anterior. Si cambias de personalidad, la que compraste se queda dormida hasta que vuelvas a serlo.
     { id: 'sel', name: 'Tu sello', icon: '🎭', free: true, nodes: [
       { id: 'se_show', name: 'Showman', max: 1, persona: ['gracioso', 'chulo', 'bocazas'], pista: 'Para quien convierte cada rueda de prensa en un monólogo.',
-        desc: 'Las respuestas de humor y las ambiciosas te cansan la mitad en la sala, y tu muletilla se hace famosa el doble de rápido.' },
+        desc: 'Tus cartas de Humor y Ambiciosa aguantan una respuesta más, y tu muletilla se hace famosa el doble de rápido.' },
       { id: 'se_goma', name: 'Muro de goma', max: 1, persona: ['tibio', 'timido', 'pasota'], pista: 'Para quien no se moja ni bajo la lluvia.',
         desc: 'Las respuestas evasivas ya no enfadan a la sala: rebotan.' },
       { id: 'se_puno', name: 'Puño de hierro', max: 1, persona: ['despota', 'profesor'], pista: 'Para quien manda con la pizarra… o con el látigo.',

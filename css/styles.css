@@ -1971,15 +1971,17 @@ body.shake-s { animation: shake-s .35s; }
 .pr-bars label{flex:1;display:flex;flex-direction:column;gap:3px;font:700 11px var(--font-c);text-transform:uppercase;letter-spacing:.06em;opacity:.85}
 .pr-bar{height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
 .pr-bar i{display:block;height:100%;transition:width .5s}
-.pr-bar.en i{background:linear-gradient(90deg,#a78bfa,#60a5fa)}
+.pr-bar.gl i{background:linear-gradient(90deg,var(--accent),#7dd3fc)}
+.pr-bar.gl.done i{background:var(--accent2);box-shadow:0 0 10px var(--accent2)}
+.pr-obj{color:var(--text)}
+.pr-bars label > span:first-child{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.pr-card .pc-pips.lost { animation: prLost .6s ease both; }
+@keyframes prLost { 0% { transform: scale(1.5); color: #b91c1c; } 100% { transform: none; } }
+.pr-streak{font-size:18px;line-height:1;animation:prLearn .4s ease both}
 .pr-bar.tp i{background:linear-gradient(90deg,#facc15,#fb923c,#ef4444)}
 .pr-bar.tp.hot{animation:hudBlink 1s infinite}
 .pr-tmr{background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:3px 7px;font-size:14px;opacity:.5}
 .pr-tmr.on{opacity:1;border-color:var(--accent)}
-.pr-auds{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
-.pr-aud{font:700 10px var(--font-c);text-transform:uppercase;letter-spacing:.05em;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);opacity:.75}
-.pr-aud.prio{outline:1.5px solid var(--accent);opacity:1}
-.pr-aud.up{color:#86efac}.pr-aud.dn{color:#fca5a5}
 .pr-clock{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
 .pr-clock i{display:block;height:100%;width:100%;background:#f97316;transition:width .1s linear}
 .pr-a{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
@@ -2175,13 +2177,11 @@ body.shake-s { animation: shake-s .35s; }
 .pr-card:hover:not(:disabled), .pr-card:focus-visible { transform: translateY(calc(var(--y, 0px) - 14px)) rotate(0deg) scale(1.04); z-index: 20 !important; }
 .pr-card:focus-visible { outline: none; }
 .pr-card:focus-visible .pc-face { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18), inset 0 0 0 4px #fbf8f1, inset 0 0 0 5.5px var(--ci), 0 0 0 3px var(--accent); }
-.pc-corner { position: absolute; font-size: 12px; line-height: 1; }
-.pc-corner.tl { top: 8px; left: 8px; }
-.pc-corner.br { bottom: 8px; right: 8px; transform: rotate(180deg); }
 .pr-card .pc-ic { font-size: calc(var(--w, 86px) * .32); line-height: 1; filter: drop-shadow(0 2px 0 rgb(0 0 0 / .08)); }
-.pr-card .pc-n { font: 800 clamp(10px, calc(var(--w, 86px) * .145), 14px)/1.02 var(--font-c); text-transform: uppercase; letter-spacing: .02em; color: var(--ci); max-width: 100%; overflow-wrap: anywhere; }
+.pr-card .pc-n { font: 800 clamp(9px, calc(var(--w, 86px) * .14), 14px)/1.02 var(--font-c); text-transform: uppercase; letter-spacing: 0; color: var(--ci); max-width: 100%; overflow-wrap: anywhere; }
 .pr-card small { font: 600 clamp(9px, calc(var(--w, 86px) * .12), 11px)/1.12 var(--font); color: #5b5448; max-width: 100%; overflow-wrap: anywhere; }
-.pr-card .pc-cost { font-size: 7.5px; letter-spacing: 2.5px; color: var(--ci); opacity: .75; line-height: 1; }
+.pr-card .pc-pips { font-size: 8px; letter-spacing: 2px; color: var(--ci); line-height: 1; margin-top: 2px; }
+.pr-card .pc-pips s { text-decoration: none; opacity: .22; }
 .pr-card .pc-flag { position: absolute; top: 22%; left: -4px; right: -4px; transform: rotate(-12deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font: 800 9.5px/1 var(--font-c); text-transform: uppercase; letter-spacing: .06em; padding: 3px 0; background: #b91c1c; color: #fff; z-index: 1; }
 .pr-card.c-hum { --ci: #1d4ed8; --ct: #dbeafe; } .pr-card.c-pro { --ci: #15803d; --ct: #dcfce7; } .pr-card.c-dur { --ci: #c2410c; --ct: #ffedd5; }
@@ -2192,9 +2192,12 @@ body.shake-s { animation: shake-s .35s; }
 .pr-card.nuke .pc-face { background: radial-gradient(110% 70% at 50% 35%, #5b1010, #1a0b0b 75%); color: #ff8a80;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 0 0 4px #1a0b0b, inset 0 0 0 5.5px #ff5d5d; }
 .pr-card.nuke { --ci: #ff8a80; } .pr-card.nuke small { color: #ffb4a8; }
-.pr-card.locked { --ci: #6b7280; --ct: #e5e7eb; cursor: not-allowed; }
 .pr-card:disabled { cursor: default; }
-.pr-card.tired, .pr-card.locked { filter: grayscale(.85) brightness(.7) drop-shadow(0 4px 8px rgb(0 0 0 / .4)); }
+/* Carta gastada: el color se apaga y la cinta lo dice (floja en ámbar, gastada en rojo) */
+.pr-card.worn .pc-face { background: radial-gradient(110% 70% at 50% 35%, #ece6da, #f3efe6 75%); }
+.pr-card.worn .pc-ic { filter: grayscale(.55); opacity: .8; }
+.pr-card.worn .pc-flag { background: #b45309; }
+.pr-card.worn.p1 .pc-flag { background: #b91c1c; }
 /* Al jugarla: la carta sale de la mano hacia la mesa y el resto se apaga */
 .pr-hand.spent .pr-card { opacity: .3; filter: grayscale(.7) brightness(.7); transform: translateY(calc(var(--y, 0px) + 10px)) rotate(var(--r, 0deg)) scale(.95); }
 .pr-hand.spent .pr-card.played { opacity: 1; filter: drop-shadow(0 16px 22px rgb(0 0 0 / .55)); transform: translateY(-26px) rotate(0deg) scale(1.1); z-index: 30 !important; }
@@ -2204,23 +2207,35 @@ body.shake-s { animation: shake-s .35s; }
 .pr-said.comp { background: #ede9fe; }
 @keyframes prSaid { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .pr-card, .pr-said { transition: none; animation: none; } }
-/* Prensa · el sistema a la vista: a quién gusta cada carta, qué quiere el periodista, el objetivo y la racha */
-.pr-card .pc-aud { display: flex; gap: 2px; justify-content: center; margin-top: 1px; }
-.pr-card .pc-aud i { position: relative; font-style: normal; font-size: clamp(9px, calc(var(--w, 86px) * .13), 12px); line-height: 1; padding-right: 7px; }
-.pr-card .pc-aud i::after { position: absolute; right: 0; top: 0; font-size: .62em; font-weight: 900; }
-.pr-card .pc-aud i.up::after { content: '▲'; color: #15803d; }
-.pr-card .pc-aud i.dn::after { content: '▼'; color: #b91c1c; }
+/* Prensa · lo justo a la vista: qué le gusta al periodista (sello), lo gastada que está (puntos) y tu objetivo (flecha) */
+.pr-card .pc-obj { font: 900 clamp(9px, calc(var(--w, 86px) * .13), 12px)/1 var(--font); letter-spacing: -.02em; padding: 2px 5px; border-radius: 999px; margin-top: 1px; }
+.pr-card .pc-obj.up { background: #dcfce7; color: #15803d; } .pr-card .pc-obj.dn { background: #fee2e2; color: #b91c1c; }
+/* Fichas: lo que no se gasta (Evasiva) y lo de un solo uso (comodín, muletilla, frase propia, salida de tono) */
+.pr-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; transition: opacity .25s; }
+.pr-chips:empty { display: none; }
+.pr-chips.spent { opacity: .3; pointer-events: none; }
+.pr-chip { --ci: #475569; position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 5px 10px 5px 8px; border: 0; border-radius: 9px; cursor: pointer;
+  background: #f4f1ea; color: #15130f; box-shadow: inset 3px 0 0 var(--ci), 0 3px 8px rgb(0 0 0 / .35); font: 800 12.5px/1.1 var(--font); text-align: left; transition: transform .15s; }
+.pr-chip > span { font-size: 16px; line-height: 1; }
+.pr-chip small { font: 600 10.5px/1.1 var(--font); color: #6b6357; }
+.pr-chip:hover:not(:disabled), .pr-chip:focus-visible { transform: translateY(-2px); }
+.pr-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pr-chip.joker { --ci: #7c3aed; } .pr-chip.mule { --ci: #a16207; } .pr-chip.c-eva { --ci: #475569; } .pr-chip.back { --ci: #6b7280; }
+.pr-chip.nuke { --ci: #ff5d5d; background: #2a1010; color: #ffb4a8; } .pr-chip.nuke small { color: #ff8a80; }
+.pr-chip.love::after, .pr-chip.hate::after { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 900 10px/1 var(--font); color: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / .4); }
+.pr-chip.love::after { content: '♥'; background: #16a34a; } .pr-chip.hate::after { content: '✕'; background: #b91c1c; }
+.pr-next { display: block; margin-top: 8px; font: 600 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.pr-next i { font-style: normal; font-size: 13px; margin-left: 1px; }
 /* Le encanta / no soporta al periodista: un sello en la esquina */
-.pr-card.love::after, .pr-card.hate::after { position: absolute; top: -7px; right: -5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+.pr-card.love::after, .pr-card.hate::after { position: absolute; top: -7px; left: -5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
   font: 900 12px/1 var(--font); color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .4); z-index: 2; }
 .pr-card.love::after { content: '♥'; background: #16a34a; }
 .pr-card.hate::after { content: '✕'; background: #b91c1c; }
 .pr-taste { display: block; margin: -2px 0 6px; font: 700 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .pr-taste i { font-style: normal; font-size: 14px; margin-left: 2px; }
-.pr-aud .pr-goal { display: inline-block; vertical-align: middle; width: 34px; height: 6px; margin-left: 5px; border-radius: 9px; background: rgb(255 255 255 / .14); overflow: hidden; }
-.pr-aud .pr-goal i { display: block; height: 100%; background: var(--accent); border-radius: 9px; transition: width .4s ease-out; }
-.pr-aud .pr-goal.done i { background: var(--accent2); }
-.pr-aud.streak { color: #ffb347; border-color: rgb(255 179 71 / .5); }
+.pr-taste .ht { margin-left: 10px; }
+.pr-taste b, .pr-next b, .pr-rules b.lv, .pr-rules b.ht { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font: 900 9.5px/1 var(--font); color: #fff; vertical-align: 1px; }
+.pr-taste .lv, .pr-next .lv, .pr-rules b.lv { background: #16a34a; } .pr-taste .ht, .pr-rules b.ht { background: #b91c1c; }
 .pr-said .ps-how { flex: none; margin-left: auto; align-self: center; font: 800 11px/1 var(--font-c); text-transform: uppercase; letter-spacing: .05em; padding: 4px 7px; border-radius: 999px; color: #fff; }
 .pr-said .ps-how.top { background: #16a34a; } .pr-said .ps-how.ok { background: #2563eb; } .pr-said .ps-how.meh { background: #6b7280; } .pr-said .ps-how.bad { background: #b91c1c; }
 .pr-stars { display: block; font-size: 30px; line-height: 1; letter-spacing: 4px; margin: 2px 0 6px; }
@@ -2228,7 +2243,9 @@ body.shake-s { animation: shake-s .35s; }
 .pr-stars i.on { color: var(--gold); text-shadow: 0 0 12px rgb(242 201 76 / .5); }
 .pr-star-why { display: block; margin-top: 6px; font: 600 12px/1.4 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .pr-rules { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font: 500 13.5px/1.45 var(--font); letter-spacing: 0; text-transform: none; color: var(--text); }
-.pr-rules b { color: var(--accent); }
+.pr-rules > b { display: block; color: var(--accent); margin-bottom: 2px; }
+.pr-rules > span { display: block; margin-top: 3px; }
+.pr-rules i { font-style: normal; color: var(--accent); letter-spacing: 1px; }
 
 /* Eventos: diorama de pixel art de la escena, flotando sobre la hoja (sin papel blanco) */
 .ev-art { display: flex; justify-content: center; margin: 4px 0 10px; pointer-events: none; }
