@@ -565,8 +565,7 @@
     R.cur = opts.sort(() => Math.random() - 0.5);
     R.rep = { n: pick(SLY), m: pick(TABLOIDS), t: 'sensa', g: 0 };
     meter();
-    panel.querySelector('.pr-as').innerHTML = R.cur.map((o, k) => btnHtml(o, k)).join('')
-      + (open ? '' : `<button class="btn block pr-a locked" disabled><span>${esc(pro.t)}</span><small>Requiere: ${esc(skillName('pre2'))} 1</small></button>`);
+    panel.querySelector('.pr-as').innerHTML = hand(R.cur.map((o, k) => btnHtml(o, k)).join('') + (open ? '' : lockedCard(pro)));
     const stage = document.querySelector('#prensa .pr-stage');
     if (stage) { stage.classList.remove('murmur'); void stage.offsetWidth; stage.classList.add('murmur'); }
     burst(9); react(RX.scoop, 4);
@@ -852,12 +851,40 @@
     const S = R.c.S, k = (cat === 'hu' || cat === 'amb') && lv(S, 'se_show') ? 0.5 : 1;   // Tu sello: Showman
     return Math.max(4, Math.round(k * (CATS[cat].cost + (6 - 1.5 * lv(S, 'pre4')) * (R.uses[cat] || 0) + 3 * satOf(cat) + (extra || 0) + (TL.Persona ? TL.Persona.costMod(S, cat) : 0))));
   }
+  // ---- Las respuestas son cartas: ves el estilo, el esfuerzo y los avisos; la frase solo se oye al jugarla
+  const NUKE_L = { pres: 'Contra el presidente', walk: 'Tirar el micro', ref: 'Contra el árbitro' };
+  function card(o) {
+    const lab = [o.name, o.sub, o.flag, o.dots ? `esfuerzo ${o.dots}` : ''].filter(Boolean).join(', ');
+    return `<button type="button" class="pr-card ${o.cls || ''}" data-act="${o.act}" ${o.k != null ? `data-k="${o.k}"` : ''} ${o.off ? 'disabled' : ''} aria-label="${esc(lab)}">
+      <span class="pc-face"><span class="pc-corner tl" aria-hidden="true">${o.ic}</span><span class="pc-corner br" aria-hidden="true">${o.ic}</span>
+      ${o.flag ? `<i class="pc-flag">${esc(o.flag)}</i>` : ''}<span class="pc-ic" aria-hidden="true">${o.ic}</span><b class="pc-n">${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.dots ? `<span class="pc-cost" aria-hidden="true">${'●'.repeat(o.dots)}</span>` : ''}</span></button>`;
+  }
   function btnHtml(a, k, extra) {
     const cat = a.cat, C = CATS[cat], used = R.uses[cat] || 0, cost = costOf(cat, extra);
-    const out = used >= capOf(cat), poor = R.en < cost;
-    return `<button class="btn block pr-a ${out || poor ? 'tired' : ''}" data-act="pr-answer" data-k="${k}" ${out || poor ? 'disabled' : ''}>
-      <span>${esc(a.t)}</span><small class="pr-cat ${styleKnown(R.c.S, cat) ? 'c-' + cat : 'c-unk'}">${styleKnown(R.c.S, cat) ? `${C.ic} ${C.n}` : '❔ Sin probar'}${styleKnown(R.c.S, cat) && satOf(cat) >= 3 && !out && !poor ? ' · muy vista' : ''}${out ? ' · ya no te sale' : poor ? ' · sin fuerzas' : ` · ${'●'.repeat(Math.max(1, Math.round(cost / 8)))}`}</small></button>`;
+    const out = used >= capOf(cat), poor = R.en < cost, kn = true;   // con las cartas, el estilo se ve siempre
+    const flag = out ? 'Ya no te sale' : poor ? 'Sin fuerzas' : kn && satOf(cat) >= 3 ? 'Muy vista' : '';
+    const o = { act: 'pr-answer', k, off: out || poor, flag, dots: Math.max(1, Math.round(cost / 8)), cls: `c-${kn ? cat : 'unk'}${out || poor ? ' tired' : ''}` };
+    if (a.nuke) return card(Object.assign(o, { ic: '💣', name: 'Salida de tono', sub: NUKE_L[a.nuke], cls: o.cls + ' nuke' }));
+    if (a.mule) return card(Object.assign(o, { ic: '🗣️', name: 'Tu muletilla', sub: kn ? C.n : '', cls: o.cls + ' mule' }));
+    return card(Object.assign(o, { ic: kn ? C.ic : '❔', name: kn ? C.n : 'Sin probar' }));
   }
+  /** La mano: hasta 4 cartas en una fila; con más, en dos filas para que todo quepa sin scroll. */
+  function hand(html) {
+    const n = (html.match(/class="pr-card/g) || []).length;
+    R.timers.push(setTimeout(fan, 0));
+    return `<div class="pr-hand" style="--n:${n}">${html}</div>`;
+  }
+  /** Abanico: cada carta un poco girada y en arco; si no caben, se montan unas sobre otras (como en la mano). */
+  function fan() {
+    const h = document.querySelector('#prensa .pr-hand'); if (!h) return;
+    const cs = Array.from(h.querySelectorAll('.pr-card')), n = cs.length; if (!n) return;
+    const avail = h.clientWidth - 30, w = Math.max(70, Math.min(98, avail / Math.min(n, 4) - 10));
+    const ov = n > 1 ? Math.max(-8, (n * w - avail) / (n - 1)) : 0;
+    h.style.setProperty('--w', w + 'px'); h.style.setProperty('--ov', ov + 'px');
+    cs.forEach((c, i) => { const d = i - (n - 1) / 2; c.style.setProperty('--r', (d * (n > 4 ? 4 : 3)) + 'deg'); c.style.setProperty('--y', (d * d * (n > 4 ? 2.4 : 3)) + 'px'); c.style.zIndex = i + 1; });
+  }
+  addEventListener('resize', () => fan());
+  const lockedCard = a => card({ act: 'pr-locked', off: true, ic: '🔒', name: 'Bloqueada', sub: `${TL.t ? TL.t(skillName(a.need[0])) : skillName(a.need[0])} ${a.need[1]}`, cls: 'locked' });
   /** Quién pregunta: un periodista con carácter y memoria (si le dejaste mal, viene a por ti). */
   function reporter(forced) {
     if (forced) return forced;
@@ -906,10 +933,10 @@
     meter();
     panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ' <i class="pr-grudge">🎯 viene a por ti</i>' : ''} <span class="pr-n">${esc(tag)}</span></small>${(q && (q.id.startsWith('rom') || q.id.startsWith('aff'))) ? '<img class="pr-gif" src="assets/almas/gif/flechazo.gif" alt="">' : ''}${esc(qtxt)}`;
     hands();
-    panel.querySelector('.pr-as').innerHTML = R.cur.map((a, k) => btnHtml(a, k, extra)).join('')
-      + (!S.mule && !R.muleUsed && R.k === Math.max(2, R.qs.length - 1) ? `<button class="btn block pr-a mule" data-act="pr-mule-new">Soltar una frase propia…<small>Puede hacerse famosa</small></button>` : '')
-      + (R.joker && R.comp ? `<button class="btn block pr-a joker" data-act="pr-joker">🃏 Que conteste ${esc(R.comp.p.short)}<small>${persKnown(S, R.comp.p.id) ? esc(PERS[R.comp.pers].n) : '¿Qué hará? Ni idea'}</small></button>` : '')
-      + locked.map(a => `<button class="btn block pr-a locked" disabled><span>${esc(a.t)}</span><small>Requiere: ${esc(TL.t ? TL.t(skillName(a.need[0])) : skillName(a.need[0]))} ${a.need[1]}</small></button>`).join('');
+    panel.querySelector('.pr-as').innerHTML = hand(R.cur.map((a, k) => btnHtml(a, k, extra)).join('')
+      + (!S.mule && !R.muleUsed && R.k === Math.max(2, R.qs.length - 1) ? card({ act: 'pr-mule-new', ic: '✍️', name: 'Frase propia', sub: 'Puede hacerse famosa', cls: 'mule' }) : '')
+      + (R.joker && R.comp ? card({ act: 'pr-joker', ic: '🃏', name: 'Comodín', sub: `Que conteste ${R.comp.p.short}${persKnown(S, R.comp.p.id) ? ' · ' + PERS[R.comp.pers].n : ''}`, cls: 'joker' }) : '')
+      + locked.map(lockedCard).join(''));
     // Sin fuerzas para nada: te quedas en blanco
     if (!R.cur.some(a => (R.uses[a.cat] || 0) < capOf(a.cat) && R.en >= costOf(a.cat, extra))) {
       R.timers.push(setTimeout(() => answer({ t: '… (te quedas en blanco)', cat: 'eva', g: 0, silence: true, blank: true, fx: {} }), 1400));
@@ -955,7 +982,10 @@
     R.cur = null;
     companionLine(L[0], L[1]);
     reaction(L[2], { t: L[0] });
-    document.querySelectorAll('#prensa .pr-a').forEach(x => { x.disabled = true; });
+    const qj = document.querySelector('#prensa .pr-q');
+    if (qj) qj.insertAdjacentHTML('beforeend', `<p class="pr-said comp"><span class="ps-ic" aria-hidden="true">🃏</span><span>${esc(L[0])}</span></p>`);
+    document.querySelectorAll('#prensa .pr-a, #prensa .pr-card').forEach(x => { x.disabled = true; });
+    const hj = document.querySelector('#prensa .pr-hand'); if (hj) hj.classList.add('spent');
     R.timers.push(setTimeout(ask, 2300));
   };
   A['pr-mule-new'] = () => {
@@ -972,8 +1002,17 @@
   };
   A['pr-answer'] = b => {
     const a = R.cur && R.cur[+b.dataset.k];
-    if (a) answer(a);
+    if (!a) return;
+    b.classList.add('played');
+    answer(a);
   };
+  /** Lo que acabas de decir, a la vista: debajo de la pregunta (además del bocadillo de la sala). */
+  function said(a) {
+    const q = document.querySelector('#prensa .pr-q'); if (!q) return;
+    const C = CATS[a.cat] || CATS.eva, kn = true;
+    const t = String(a.t || '…').replace(/^«|»$/g, '');
+    q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span>«${esc(t)}»</span></p>`);
+  }
   /** Cómo le sienta a la sala: sube o baja la temperatura y queda en la memoria del periodista. */
   function reaction(score, a) {
     const S = R.c.S, rep = R.rep;
@@ -1040,7 +1079,9 @@
     const stage = document.querySelector('#prensa .pr-stage');
     if (stage) { stage.classList.remove('murmur'); if (score < 0) { void stage.offsetWidth; stage.classList.add('murmur'); } }
     meter();
-    document.querySelectorAll('#prensa .pr-a').forEach(x => { x.disabled = true; });
+    said(a);
+    document.querySelectorAll('#prensa .pr-a, #prensa .pr-card').forEach(x => { x.disabled = true; });
+    const hd = document.querySelector('#prensa .pr-hand'); if (hd) hd.classList.add('spent');
     if (TL.SFX && TL.SFX.click) TL.SFX.click();
     if (a.react) { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-react">${esc(a.react)}</em>`); }
     if (learnedSt) { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-learn">💡 ${esc(learnedSt)}</em>`); }

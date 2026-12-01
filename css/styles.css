@@ -2155,3 +2155,52 @@ body.shake-s { animation: shake-s .35s; }
   .chip { min-height: 36px; }
   .card-head .link { padding: 8px 0 8px 12px; margin: -8px 0; }
 }
+
+/* ================================================================ Rueda de prensa: juego de cartas
+   Todo en una pantalla (sin scroll en el móvil): la sala arriba, la pregunta y lo que dices en medio y tu mano abajo.
+   Las cartas enseñan el estilo y el esfuerzo; la frase se oye al jugarla. */
+.prensa { overflow-y: auto; }
+.prensa .pr-stage { width: min(100%, 980px, calc((100dvh - 330px) * 1376 / 768)); }
+.prensa .pr-panel { flex: 1 0 auto; min-height: 0; }
+.prensa .pr-as { margin-top: auto; }
+.pr-hand { display: flex; justify-content: center; align-items: flex-end; padding: 18px 4px 6px; min-height: calc(var(--w, 86px) * 1.4 + 24px); }
+/* Naipe: cara clara con marco del color del estilo, icono en las esquinas y en grande en el centro */
+.pr-card { --ci: #475569; --ct: #eef1f4; position: relative; flex: none; width: var(--w, 86px); aspect-ratio: 5 / 7; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
+  margin-left: calc(-1 * var(--ov, 0px)); transform: translateY(var(--y, 0)) rotate(var(--r, 0deg)); transform-origin: 50% 120%;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / .45)); transition: transform .2s cubic-bezier(.2, .9, .3, 1.2), opacity .25s, filter .25s; }
+.pr-card:first-child { margin-left: 0; }
+.pc-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 14px 6px 12px; border-radius: 10px; overflow: hidden;
+  background: radial-gradient(110% 70% at 50% 35%, var(--ct), #fbf8f1 75%); color: var(--ci); text-align: center;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18), inset 0 0 0 4px #fbf8f1, inset 0 0 0 5.5px var(--ci); }
+.pr-card:hover:not(:disabled), .pr-card:focus-visible { transform: translateY(calc(var(--y, 0px) - 14px)) rotate(0deg) scale(1.04); z-index: 20 !important; }
+.pr-card:focus-visible { outline: none; }
+.pr-card:focus-visible .pc-face { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18), inset 0 0 0 4px #fbf8f1, inset 0 0 0 5.5px var(--ci), 0 0 0 3px var(--accent); }
+.pc-corner { position: absolute; font-size: 12px; line-height: 1; }
+.pc-corner.tl { top: 8px; left: 8px; }
+.pc-corner.br { bottom: 8px; right: 8px; transform: rotate(180deg); }
+.pr-card .pc-ic { font-size: calc(var(--w, 86px) * .32); line-height: 1; filter: drop-shadow(0 2px 0 rgb(0 0 0 / .08)); }
+.pr-card .pc-n { font: 800 clamp(10px, calc(var(--w, 86px) * .145), 14px)/1.02 var(--font-c); text-transform: uppercase; letter-spacing: .02em; color: var(--ci); max-width: 100%; overflow-wrap: anywhere; }
+.pr-card small { font: 600 clamp(9px, calc(var(--w, 86px) * .12), 11px)/1.12 var(--font); color: #5b5448; max-width: 100%; overflow-wrap: anywhere; }
+.pr-card .pc-cost { font-size: 7.5px; letter-spacing: 2.5px; color: var(--ci); opacity: .75; line-height: 1; }
+.pr-card .pc-flag { position: absolute; top: 22%; left: -4px; right: -4px; transform: rotate(-12deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 800 9.5px/1 var(--font-c); text-transform: uppercase; letter-spacing: .06em; padding: 3px 0; background: #b91c1c; color: #fff; z-index: 1; }
+.pr-card.c-hum { --ci: #1d4ed8; --ct: #dbeafe; } .pr-card.c-pro { --ci: #15803d; --ct: #dcfce7; } .pr-card.c-dur { --ci: #c2410c; --ct: #ffedd5; }
+.pr-card.c-pol { --ci: #b91c1c; --ct: #fee2e2; } .pr-card.c-eva { --ci: #475569; --ct: #e2e8f0; } .pr-card.c-tec { --ci: #6d28d9; --ct: #ede9fe; }
+.pr-card.c-amb { --ci: #a16207; --ct: #fef3c7; } .pr-card.c-hu { --ci: #be185d; --ct: #fce7f3; }
+.pr-card.mule { --ci: #a16207; --ct: #fef08a; }
+.pr-card.joker { --ci: #7c3aed; --ct: #ddd6fe; }
+.pr-card.nuke .pc-face { background: radial-gradient(110% 70% at 50% 35%, #5b1010, #1a0b0b 75%); color: #ff8a80;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 0 0 4px #1a0b0b, inset 0 0 0 5.5px #ff5d5d; }
+.pr-card.nuke { --ci: #ff8a80; } .pr-card.nuke small { color: #ffb4a8; }
+.pr-card.locked { --ci: #6b7280; --ct: #e5e7eb; cursor: not-allowed; }
+.pr-card:disabled { cursor: default; }
+.pr-card.tired, .pr-card.locked { filter: grayscale(.85) brightness(.7) drop-shadow(0 4px 8px rgb(0 0 0 / .4)); }
+/* Al jugarla: la carta sale de la mano hacia la mesa y el resto se apaga */
+.pr-hand.spent .pr-card { opacity: .3; filter: grayscale(.7) brightness(.7); transform: translateY(calc(var(--y, 0px) + 10px)) rotate(var(--r, 0deg)) scale(.95); }
+.pr-hand.spent .pr-card.played { opacity: 1; filter: drop-shadow(0 16px 22px rgb(0 0 0 / .55)); transform: translateY(-26px) rotate(0deg) scale(1.1); z-index: 30 !important; }
+.pr-said { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #f4f1ea; color: #15130f;
+  font: 600 15.5px/1.35 var(--font); text-transform: none; letter-spacing: 0; animation: prSaid .35s cubic-bezier(.2, .9, .3, 1.1) both; }
+.pr-said .ps-ic { font-size: 18px; line-height: 1.2; flex: none; }
+.pr-said.comp { background: #ede9fe; }
+@keyframes prSaid { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .pr-card, .pr-said { transition: none; animation: none; } }

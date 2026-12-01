@@ -55,7 +55,7 @@
     root.querySelector('.gar-n').textContent = `${I.k + 1}/${I.qs.length}`;
     root.querySelector('.gar-body').innerHTML = `<div class="gar-q">${esc(fillT(I.S, q.q))}</div>
       <div class="gar-as">${q.o.map((o, k) => `<button class="btn block gar-a" data-act="gar-a" data-k="${k}"><span>${esc(fillT(I.S, o.t))}</span>
-        <small>${!STYLE[o.cat] ? '' : TL.Prensa && !TL.Prensa.styleKnown(I.S, o.cat) ? '❔ Sin probar' : STYLE[o.cat][0] + ' ' + esc(STYLE[o.cat][1])}</small></button>`).join('')}</div>`;
+        <small>${!STYLE[o.cat] ? '' : STYLE[o.cat][0] + ' ' + esc(STYLE[o.cat][1])}</small></button>`).join('')}</div>`;
   }
   A['gar-a'] = b => {
     const q = I.qs[I.k], o = q && q.o[+b.dataset.k], S = I.S, P = PE();
