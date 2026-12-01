@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Citas y líos</title>
+<meta name="description" content="Laboratorio de TOUCHLINE: eventos de citas e infidelidad dibujados con el motor de Pixel Plays.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08110d; --bg2: #0d1a14; --surface: #12221a; --surface2: #182c22; --line: #24392e;
+    --text: #e8f1ec; --muted: #8ea79a; --faint: #7d9688; --accent: #b8f53d; --accent-ink: #0b1606;
+    --good: #2fd17c; --bad: #ff5d5d;
+    --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-c: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.45 var(--font); -webkit-tap-highlight-color: transparent; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  .wrap { max-width: 720px; margin: 0 auto; padding: env(safe-area-inset-top, 0px) 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  header { padding: 16px 0 10px; }
+  .back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 0; }
+  .back:hover, .back:focus-visible { color: var(--text); }
+  h1 { font: 800 30px/1 var(--font-c); text-transform: uppercase; letter-spacing: .02em; margin: 6px 0 0; text-wrap: balance; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+  .evs { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 12px; scrollbar-width: none; }
+  .evs::-webkit-scrollbar { display: none; }
+  .evs button { flex: none; font: 700 14px/1 var(--font-c); text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
+  .evs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .evs button:focus-visible, .choice:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* El diorama flota sobre papel blanco, como en Pixel Plays; a sangre en el móvil para que quepa a escala entera */
+  .stage { position: relative; margin: 0 -16px; background: #fff; overflow: hidden; height: 260px; }
+  @media (min-width: 640px) { .stage { margin: 0; border-radius: 16px; } }
+  canvas { position: absolute; display: block; image-rendering: pixelated; outline: none; }
+  .stage.play canvas { touch-action: none; cursor: crosshair; }
+  .hint { position: absolute; left: 14px; right: 14px; bottom: 8px; text-align: center; font: 600 13px/1.3 var(--font); color: #6b665d; pointer-events: none; min-height: 1.3em; }
+  .card { margin-top: 14px; background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card h2 { font: 800 26px/1.02 var(--font-c); text-transform: uppercase; letter-spacing: .01em; margin: 0; text-wrap: balance; }
+  .when { color: var(--muted); font-size: 13.5px; margin: 6px 0 12px; }
+  .txt { margin: 0 0 14px; font-size: 16.5px; line-height: 1.45; text-wrap: pretty; }
+  .choices { display: grid; gap: 8px; }
+  .choice { text-align: left; font: 600 15.5px/1.3 var(--font); color: var(--text); background: var(--surface2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px 14px; cursor: pointer; transition: border-color .15s, transform .1s; }
+  .choice:hover { border-color: var(--accent); }
+  .choice:active { transform: translateY(1px); }
+  .choice.go { background: var(--accent); color: var(--accent-ink); border-color: transparent; font: 800 17px/1 var(--font-c); text-transform: uppercase; letter-spacing: .03em; text-align: center; padding: 14px; }
+  .choice.ghost { background: none; text-align: center; color: var(--muted); }
+  .fx { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+  .fx li { font-size: 13.5px; padding: 6px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+  .fx li::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--muted); }
+  .fx li.pos::before { background: var(--good); }
+  .fx li.neg::before { background: var(--bad); }
+  .fx b { font-weight: 700; }
+  .wait { color: var(--muted); font-size: 14px; margin: 0; }
+  .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 16px; color: var(--muted); font-size: 14px; align-items: center; }
+  .opts label { display: inline-flex; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg2); }
+  .seg button { font: 600 13.5px/1 var(--font); color: var(--muted); background: none; border: 0; padding: 8px 11px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface2); color: var(--text); }
+  footer { margin-top: 22px; color: var(--faint); font-size: 13px; line-height: 1.5; }
+  footer a { color: var(--muted); text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="../../">← Volver al juego</a>
+    <h1>Citas y líos</h1>
+    <p>Prueba de eventos de pareja dibujados con el motor de Pixel Plays. Está fuera del juego: aquí no cuenta nada.</p>
+  </header>
+  <nav class="evs" role="tablist" aria-label="Eventos" id="evs"></nav>
+  <div class="stage" id="stage">
+    <canvas id="c" tabindex="0" aria-label="Diorama del evento"></canvas>
+    <div class="hint" id="hint" aria-live="polite"></div>
+  </div>
+  <section class="card" aria-live="polite">
+    <h2 id="ev-title"></h2>
+    <div class="when" id="ev-when"></div>
+    <p class="txt" id="ev-text"></p>
+    <ul class="fx" id="ev-fx" hidden></ul>
+    <div class="choices" id="ev-choices"></div>
+  </section>
+  <div class="opts">
+    <label>Plantilla <span class="seg" id="opt-squad"><button type="button" data-v="F" aria-pressed="true">Femenina</button><button type="button" data-v="M" aria-pressed="false">Masculina</button></span></label>
+    <label>Tú <span class="seg" id="opt-me"><button type="button" data-v="M" aria-pressed="true">Entrenador</button><button type="button" data-v="F" aria-pressed="false">Entrenadora</button></span></label>
+    <label>Sonido <span class="seg" id="opt-snd"><button type="button" data-v="1" aria-pressed="true">Sí</button><button type="button" data-v="0" aria-pressed="false">No</button></span></label>
+  </div>
+  <footer>
+    Motor de render: <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> de AmirMushich (licencia MIT), sin imágenes: todo se dibuja en tiempo real a 360×280 píxeles.
+    Los textos y las escenas son de TOUCHLINE.
+  </footer>
+</div>
+<script>window.PP_SCENE = { originY: 16 };</script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+/* =====================================================================================================================
+ * Piezas comunes: suelo en isla, luz de noche, figuras que andan, iconos en píxeles y fogonazos de cámara
+ * ===================================================================================================================== */
+const pristine = new Uint32Array(W * H), pristineZ = new Float32Array(W * H);
+const lightBuf = new Float32Array(W * H), lightCol = new Uint8Array(W * H);
+const LIGHT_TINT = [[1.08, .96, .78], [1.12, 1.16, 1.3], [1.18, .9, .62], [.8, 1.05, 1.2]]; // cálida, linterna, vela, piscina
+const OPT = { squad: 'F', me: 'M', snd: true };
+let SC = null, ST = {}, sceneT0 = 0, lastNow = 0, flashT = -9, flashAt = null;
+
+function resetEngine() {
+  zb.fill(-1e9); pix.fill(PAPER); ground.fill(0); kinds.fill(0); shadowMask.fill(0); staticShadow.fill(0);
+  tufts.length = 0; leaves.length = 0; pendingShadows.length = 0;
+}
+// la isla: un trozo de mundo que se deshace en blanco con un borde tramado
+function bakeGround(rx, ry, surface) {
+  for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
+    const g = unproject(ix + .5, iy + .5), i = iy * W + ix;
+    const edge = Math.pow(Math.pow(Math.abs(g.x) / rx, 4) + Math.pow(Math.abs(g.y) / ry, 4), .25);
+    const rough = edge + (noise(g.x * 1.3, g.y * 1.3) - .5) * .13;
+    if (rough > 1.04) continue;
+    if (rough > .93 && hash(ix, iy) < (rough - .93) / .11) continue;
+    const c = surface(g.x, g.y, ix, iy, i, rough);
+    if (!c) continue;
+    pix[i] = c; ground[i] = 1; zb[i] = (g.x + g.y) / R2 * COS;
+  }
+  growGrass();
+  groundZ.set(zb);
+}
+const insideIsland = (x, y, rx, ry, m = .86) => Math.pow(Math.pow(Math.abs(x) / rx, 4) + Math.pow(Math.abs(y) / ry, 4), .25) < m;
+function grassAt(x, y, ix, iy, i) {
+  kinds[i] = KIND_GRASS;
+  const t = noise(x * .9, y * .9) * 1.15 + (hash(ix, iy) - .5) * .55 - .08;
+  return rgb(...GRASS[clamp(Math.floor(t * 4.2), 0, 3)]);
+}
+// baldosas con junta: tonos muy juntos para que el tramado no parezca un tablero de ajedrez
+function tileAt(x, y, ix, iy, tones, size, grout) {
+  const fx = x / size - Math.floor(x / size), fy = y / size - Math.floor(y / size);
+  if (Math.min(fx, 1 - fx, fy, 1 - fy) * size < .06 && hash(ix, iy) > .15) return rgb(...grout);
+  const v = .5 + (noise(x * .7, y * .9) - .5) * .7 + (hash(Math.floor(x / size), Math.floor(y / size) + 31) - .5) * .45;
+  return rgb(...tones[clamp(Math.floor(v * tones.length + (bayerAt(ix, iy) - .5) * .6), 0, tones.length - 1)]);
+}
+function flatAt(x, y, ix, iy, tones, scale = .8) {
+  const v = .5 + (noise(x * scale, y * scale) - .5) * .8 + (hash(ix, iy) - .5) * .3;
+  return rgb(...tones[clamp(Math.floor(v * tones.length + (bayerAt(ix, iy) - .5) * .6), 0, tones.length - 1)]);
+}
+// sombras cortas (de noche y bajo techo no hay sol que las estire)
+function shortShadows(k) {
+  for (let i = 0; i < pendingShadows.length; i += 4) {
+    const a = pendingShadows[i], ra = pendingShadows[i + 1], c = pendingShadows[i + 2];
+    const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / .25));
+    for (let s = 0; s <= n; s++) { const t = s / n; castShadow(lerp(a[0], c[0], t), lerp(a[1], c[1], t), lerp(a[2], c[2], t) * k, ra * .9, 1, 0); }
+    if (a[2] < .25) castShadow(a[0], a[1], 0, .2, 2, 0);
+  }
+}
+function propShadow(x0, y0, x1, y1, z, k) { for (let x = x0; x <= x1 + 1e-6; x += .3) for (let y = y0; y <= y1 + 1e-6; y += .3) castShadow(x, y, z * k, .32); }
+function hedge(x0, y0, x1, y1, hgt, seed, flowers) {
+  box(x0, y0, 0, x1, y1, hgt * .45, [74, 58, 44], seed);
+  for (let x = x0 + .2; x <= x1 - .1; x += .42) for (let y = y0 + .2; y <= y1 - .1; y += .42) {
+    const k = (x * 7 + y * 13 + seed) | 0, zz = hgt * (.55 + hash(k, 3) * .35);
+    const c = flowers && hash(k, 9) > .78 ? (hash(k, 5) > .5 ? [214, 56, 66] : [240, 236, 224]) : (hash(k, 4) > .5 ? [62, 104, 64] : [84, 126, 70]);
+    sphere(x + (hash(k, 1) - .5) * .2, y + (hash(k, 2) - .5) * .2, zz, .32 + hash(k, 6) * .12, c, 'rough');
+  }
+  propShadow(x0, y0, x1, y1, hgt * .8, .35);
+}
+
+/* ---------- personas ---------- */
+const SKINS = [[222, 172, 136], [198, 146, 110], [168, 118, 86], [122, 84, 62]];
+function pal(shirt, stripe, legs, hair, skin, long) { return { shirt, stripe: stripe || shirt, legs, hair, skin, long }; }
+function people() {
+  const F = OPT.squad === 'F', kit = [44, 122, 76], white = [234, 236, 226], shorts = [36, 46, 44];
+  return {
+    you: pal([42, 50, 72], null, [32, 36, 48], [52, 38, 28], SKINS[0], OPT.me === 'F'),
+    lozano: pal([206, 72, 80], null, [54, 66, 98], [104, 62, 34], SKINS[1], F),
+    lozanoKit: pal(kit, white, shorts, [104, 62, 34], SKINS[1], F),
+    arteaga: pal([222, 178, 70], null, [44, 46, 54], [28, 24, 22], SKINS[2], F),
+    arteagaKit: pal(kit, white, shorts, [28, 24, 22], SKINS[2], F),
+    mates: [pal(kit, white, shorts, [190, 150, 90], SKINS[0], F), pal(kit, white, shorts, [20, 18, 18], SKINS[3], false), pal(kit, white, shorts, [70, 44, 30], SKINS[1], F)],
+    pap: pal([128, 116, 92], null, [52, 50, 48], [36, 34, 32], SKINS[0], false),
+  };
+}
+function headPos(o) {
+  const pose = o.pose || {}, k = pose.scale || 1, base = pose.z || 0, crouch = pose.crouch || 0, lean = pose.lean || 0;
+  const shA = -crouch * .15 + Math.sin(lean) * .95, shZ = 1.28 - crouch * .4 + Math.cos(lean) * .95;
+  const a = shA + Math.sin(lean) * .32, fx = Math.cos(o.yaw), fy = Math.sin(o.yaw);
+  return [o.x + fx * a * k, o.y + fy * a * k, (shZ + .36) * k + base];
+}
+function drawPerson(o) {
+  if (o.hidden) return null;
+  const hand = figure(o.x, o.y, o.yaw, o.pose || {}, o.pal, dynamicAdd);
+  if (o.pal.long) {
+    const h = headPos(o), fx = Math.cos(o.yaw), fy = Math.sin(o.yaw), hair = () => o.pal.hair;
+    dynamicAdd([h[0] - fx * .2, h[1] - fy * .2, h[2] + .04], [h[0] - fx * .36, h[1] - fy * .36, h[2] - .48], .11, .07, hair);
+  }
+  return hand;
+}
+const actor = (x, y, yaw, palette, pose) => ({ x, y, yaw, pal: palette, pose: pose || {}, ph: 0 });
+function walkTo(a, tx, ty, speed, dt) {
+  const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+  if (d < .04) { a.x = tx; a.y = ty; a.pose = { stance: .2 }; return true; }
+  const st = Math.min(d, speed * dt);
+  a.x += dx / d * st; a.y += dy / d * st; a.yaw = Math.atan2(dy, dx); a.ph += st * 3.4;
+  const s = Math.sin(a.ph);
+  a.pose = { stance: s * .3, armR: -s * .42, armL: .08 + s * .42 };
+  return false;
+}
+const faceTo = (a, x, y) => { a.yaw = Math.atan2(y - a.y, x - a.x); };
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1); // avance de un tramo de la animación
+
+/* ---------- iconos en píxeles (con halo blanco, como las señales de Pixel Plays) ---------- */
+const SPR = {
+  heart: ['.oo.oo.', 'oXXoXXo', 'oXXXXXo', '.oXXXo.', '..oXo..', '...o...'],
+  broken: ['.oo.oo.', 'oXXoXXo', 'oXoXXXo', '.oXoXo.', '..oXo..', '...o...'],
+  bang: ['ooo', 'oXo', 'oXo', 'oXo', 'ooo', 'oXo', 'ooo'],
+  ask: ['.oooo.', 'oXXXXo', 'oooXXo', '.oXXoo', '.oXo..', '.ooo..', '.oXo..', '.ooo..'],
+  dots: ['ooooooooooo', 'oXXoXXoXXoo', 'ooooooooooo'],
+  zz: ['ooooo....', 'oXXXo....', 'ooXoooooo', 'oXooXXXXo', 'oXXXooXoo', 'oooooXooo', '....oXXXo', '....ooooo'],
+};
+const SPR_COL = { heart: rgb(226, 54, 74), broken: rgb(226, 54, 74), bang: SIGNAL, ask: SIGNAL, dots: rgb(246, 244, 238), zz: rgb(150, 190, 255) };
+function sprite(name, sx, sy) {
+  const rows = SPR[name], h = rows.length, w = rows[0].length, left = Math.round(sx - w / 2), top = Math.round(sy - h);
+  const ink = [], fill = [];
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'o') ink.push([left + x, top + y]); else if (c === 'X') fill.push([left + x, top + y]); }));
+  haloDots(ink); drawDots(ink, INK); drawDots(fill, SPR_COL[name]);
+}
+function over(o, name, lift = 0) {
+  if (!o || o.hidden) return;
+  const h = headPos(o), p = project(h[0], h[1], h[2] + .42);
+  sprite(name, p.sx, p.sy - lift);
+}
+function youMark(o, t) { if (!o.hidden) { const h = headPos(o), p = project(h[0], h[1], h[2] + .5); drawArrow(p.sx, p.sy, t); } }
+
+/* ---------- noche: todo se enfría y solo brillan los focos de luz (en 4 niveles tramados) ---------- */
+function pointLight(l) {
+  const p = project(l.x, l.y, 0), rx = l.r * S, rd = l.r * S * SIN, ru = l.r * S * (l.up == null ? .9 : l.up);
+  const x0 = Math.max(0, Math.floor(p.sx - rx)), x1 = Math.min(W - 1, Math.ceil(p.sx + rx));
+  const y0 = Math.max(0, Math.floor(p.sy - ru)), y1 = Math.min(H - 1, Math.ceil(p.sy + rd));
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) {
+    const dx = (ix + .5 - p.sx) / rx, dy = (iy + .5 - p.sy) / (iy < p.sy ? ru : rd), v = (1 - dx * dx - dy * dy) * l.k, i = iy * W + ix;
+    if (v > lightBuf[i]) { lightBuf[i] = v; lightCol[i] = l.col || 0; }
+  }
+}
+function coneLight(l) {
+  const pts = [[l.x, l.y], [l.x + Math.cos(l.dir - l.half) * l.len, l.y + Math.sin(l.dir - l.half) * l.len],
+    [l.x + Math.cos(l.dir + l.half) * l.len, l.y + Math.sin(l.dir + l.half) * l.len], [l.x + Math.cos(l.dir) * l.len, l.y + Math.sin(l.dir) * l.len]].map(q => project(q[0], q[1], 0));
+  const x0 = Math.max(0, Math.floor(Math.min(...pts.map(q => q.sx)) - 4)), x1 = Math.min(W - 1, Math.ceil(Math.max(...pts.map(q => q.sx)) + 4));
+  const y0 = Math.max(0, Math.floor(Math.min(...pts.map(q => q.sy)) - 30)), y1 = Math.min(H - 1, Math.ceil(Math.max(...pts.map(q => q.sy)) + 4));
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) {
+    const g = unproject(ix + .5, iy + .5), dx = g.x - l.x, dy = g.y - l.y, d = Math.hypot(dx, dy);
+    if (d > l.len || d < .15) continue;
+    let a = Math.atan2(dy, dx) - l.dir; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (Math.abs(a) > l.half) continue;
+    const v = Math.pow(1 - d / l.len, .45) * Math.pow(1 - Math.abs(a) / l.half, .35) * l.k, i = iy * W + ix;
+    if (v > lightBuf[i]) { lightBuf[i] = v; lightCol[i] = 1; }
+  }
+}
+function nightPass(lights) {
+  lightBuf.fill(0);
+  for (const l of lights) (l.cone ? coneLight : pointLight)(l);
+  for (let i = 0; i < W * H; i++) {
+    if (zb[i] < -1e8) continue;
+    const ix = i % W, iy = (i / W) | 0;
+    const lv = clamp(Math.floor(lightBuf[i] * 3.2 + (bayerAt(ix, iy) - .5) * .9), 0, 3) / 3;
+    const c = pix[i], r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255, tt = LIGHT_TINT[lightCol[i]];
+    let R = lerp(r * .36 + 8, r * tt[0], lv), G = lerp(g * .4 + 10, g * tt[1], lv), B = lerp(b * .6 + 26, b * tt[2], lv);
+    if (lightCol[i] === 1) { const k = .3 * lv; R = lerp(R, 226, k); G = lerp(G, 238, k); B = lerp(B, 255, k); } // la linterna, fría y propia
+    pix[i] = rgb(R, G, B);
+  }
+}
+/* ---------- fogonazo de cámara: destello, rayos y clic ---------- */
+let audio = null;
+function shutter() {
+  if (!OPT.snd) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const n = audio.sampleRate * .09, buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * (i < n * .3 ? 1 : .45);
+    const src = audio.createBufferSource(), g = audio.createGain(); g.gain.value = .32; src.buffer = buf; src.connect(g).connect(audio.destination); src.start();
+  } catch (e) { /* sin audio */ }
+}
+function flash(t, at) { flashT = t; flashAt = at; shutter(); }
+function flashPass(t) {
+  const f = 1 - (t - flashT) / .4;
+  if (f <= 0) return;
+  for (let i = 0; i < W * H; i++) {
+    if (zb[i] < -1e8) continue;
+    const c = pix[i];
+    pix[i] = rgb(lerp(c & 255, 255, f * .7), lerp(c >> 8 & 255, 252, f * .7), lerp(c >> 16 & 255, 236, f * .7));
+  }
+  if (flashAt) {
+    const p = project(...flashAt), rays = [];
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (let r = 2; r < 2 + f * 9; r++) rays.push([p.sx + Math.cos(a) * r, p.sy + Math.sin(a) * r * .8]); }
+    haloDots(rays); drawDots(rays, SIGNAL);
+  }
+}
+
+/* =====================================================================================================================
+ * Evento 1 · Croquetas a las dos (flechazo: la primera cita)
+ * ===================================================================================================================== */
+const TABLE = [.6, -2.0];
+const TASCA = {
+  id: 'tasca', tab: 'Tasca', night: true, shadowK: .3, rx: 9.4, ry: 8.4,
+  title: 'Croquetas a las dos', when: 'Flechazo · martes, 2:07',
+  label: 'Terraza de una tasca de noche: tú y Lozano en una mesa alta con un plato de croquetas; un fotógrafo escondido tras la jardinera.',
+  text: () => 'Después del entreno has acabado con Lozano en la terraza de una tasca. Queda una croqueta en el plato. Tras la jardinera, algo se mueve.',
+  surface(x, y, ix, iy, i, rough) {
+    if (rough > .86) return grassAt(x, y, ix, iy, i);
+    if (y < 2.6) return tileAt(x, y, ix, iy, [[170, 92, 64], [178, 99, 69], [186, 106, 74], [192, 113, 80]], 1.3, [140, 82, 60]);
+    if (y < 3.0) return flatAt(x, y, ix, iy, [[178, 174, 164], [188, 184, 174]]);
+    if (Math.abs(y - 6.0) < .07 && ((x + 40) % 2) < 1.1) return rgb(226, 220, 196);
+    return flatAt(x, y, ix, iy, [[62, 64, 72], [68, 70, 78], [74, 76, 84]], 1.6);
+  },
+  bake() {
+    const cream = [222, 206, 176], wood = [118, 80, 52];
+    box(-7.6, -6.4, 0, 6.2, -6.0, 3.4, cream, 1);
+    box(-8.0, -6.4, 0, -7.6, 2.6, 3.4, [210, 194, 164], 2);
+    box(-7.6, -6.05, 0, 6.2, -5.98, .5, [150, 92, 66], 3); // zócalo
+    box(-4.6, -6.03, 0, -3.4, -5.96, 2.3, [70, 46, 34], 4); // puerta
+    for (let k = 0, x = -5.0; x < 1.6; x += .55, k++) box(x, -6.0, 2.55, Math.min(x + .55, 1.6), -5.1, 2.7, k % 2 ? [236, 230, 214] : [196, 52, 48], 9 + k);
+    // pizarra del menú junto a la puerta
+    box(-2.9, -5.6, 0, -2.3, -5.45, 1.3, [52, 46, 40], 6);
+    // la mesa vacía de al lado
+    capsule([-4.4, -2.4, 0], [-4.4, -2.4, 1.0], .36, .36, () => wood, 'rough');
+    box(-4.9, -2.9, 1.0, -3.9, -1.9, 1.07, [96, 64, 42], 7);
+    propShadow(-4.6, -2.6, -4.2, -2.2, 1.0, .3);
+    // la mesa de la cita
+    const [tx, ty] = TABLE;
+    capsule([tx, ty, 0], [tx, ty, 1.0], .38, .38, () => wood, 'rough');
+    box(tx - .5, ty - .5, 1.0, tx + .5, ty + .5, 1.07, [96, 64, 42], 8);
+    box(tx - .28, ty - .28, 1.07, tx + .28, ty + .28, 1.1, [238, 234, 224], 9);
+    capsule([tx + .32, ty + .3, 1.07], [tx + .32, ty + .3, 1.24], .06, .06, () => [240, 232, 210], 'solid');
+    propShadow(tx - .4, ty - .4, tx + .4, ty + .4, 1.0, .3);
+    // jardinera con geranios
+    hedge(1.6, 2.0, 6.2, 2.6, 1.0, 11, true);
+    // farola de la acera
+    capsule([5.6, 3.3, 0], [5.6, 3.3, 3.5], .08, .07, () => [42, 46, 52], 'solid');
+    capsule([5.6, 3.3, 3.5], [5.1, 2.9, 3.6], .06, .06, () => [42, 46, 52], 'solid');
+    growTree(-6.2, 5.6, .55, 220, 3);
+  },
+  init() {
+    const P = people(), [tx, ty] = TABLE;
+    ST.you = actor(tx - .72, ty + .72, -Math.PI / 4, P.you);
+    ST.loz = actor(tx + .72, ty - .72, 3 * Math.PI / 4, P.lozano);
+    ST.pap = actor(3.7, 3.6, Math.atan2(ty - 3.6, tx - 3.7), P.pap, { crouch: .95 });
+    ST.cro = [[-.12, -.1], [.12, -.1], [-.12, .1], [.1, .12]].map(([a, b]) => ({ x: tx + a, y: ty + b, z: 1.18, on: true }));
+  },
+  choices: [
+    { t: 'Ofrecerle la última croqueta', act: 'croqueta' },
+    { t: 'Explicarle la defensa de cuatro con las croquetas', act: 'defensa' },
+    { t: 'Pedir la cuenta: mañana hay entreno', act: 'cuenta' },
+  ],
+  outcome: {
+    croqueta: { dur: 4.2, text: 'Lozano se ríe y se la come de un bocado. Tras la jardinera salta un fogonazo: mañana, «Croquetas a medias» en portada.',
+      fx: [['Lozano', 'ilusión por las nubes', 'pos'], ['Afición', 'encantada con el culebrón', 'pos'], ['Prensa', 'ya tiene titular', 'neg']] },
+    defensa: { dur: 4.4, text: 'Cuatro croquetas en línea y una de pivote imaginaria. Lozano no entiende nada, pero no para de reírse. Te dice que eres «muy raro». En esta historia, eso es bueno. El fotógrafo solo saca un plato de croquetas.',
+      fx: [['Lozano', 'con ganas de repetir', 'pos'], ['Prensa', 'foto inservible', 'pos']] },
+    cuenta: { dur: 4.4, text: 'Profesional hasta el final. Te vas y, justo entonces, fogonazo: la foto de mañana es Lozano sin compañía frente a un plato vacío. Titular: «Plantón en la tasca».',
+      fx: [['Lozano', 'con el orgullo tocado', 'neg'], ['Afición', 'indignada con el plantón', 'neg'], ['Directiva', 'tranquila', 'pos']] },
+  },
+  update(t, dt) {
+    const { you, loz, pap } = ST, [tx, ty] = TABLE, a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    // de fondo: Lozano se ríe de vez en cuando y el fotógrafo asoma la cabeza
+    const laugh = (t % 3.2) < .5 ? Math.abs(Math.sin(t * 18)) * .12 : 0;
+    loz.pose = { lean: laugh, armL: .1, armR: .25 };
+    you.pose = { armR: .3 + Math.sin(t * 2.2) * .12, armL: .1 };
+    pap.pose = { crouch: (t % 4.5) > 3.6 ? .55 : .95, armR: 1.1 };
+    if (!a) return;
+    if (a === 'croqueta') {
+      you.pose = { armR: lerp(.3, 1.35, seg(u, 0, .7)) - lerp(0, 1.2, seg(u, 1.6, 2.2)), armL: .1 };
+      const c = ST.cro[3], h = headPos(loz), s = seg(u, .5, 1.5);
+      if (u < 1.55) { c.x = lerp(tx + .1, h[0], s); c.y = lerp(ty + .12, h[1], s); c.z = lerp(1.18, h[2] - .1, s) + Math.sin(s * Math.PI) * .5; } else c.on = false;
+      if (u > 1.5 && u < 2.4) loz.pose = { lean: Math.abs(Math.sin(u * 16)) * .14, armL: .1, armR: .25 };
+      pap.pose = { crouch: u > 2.3 ? .2 : .95, armR: 1.4 };
+      if (u > 2.7 && !ST.flashed) { ST.flashed = true; const hp = headPos(pap); flash(t, [hp[0] + .2, hp[1] - .3, hp[2]]); }
+    } else if (a === 'defensa') {
+      const s = ease(seg(u, .2, 1.4));
+      ST.cro.forEach((c, k) => { const ox = [-.21, -.07, .07, .21][k]; c.x = lerp(c.x0, tx + ox / R2, s); c.y = lerp(c.y0, ty - ox / R2, s); });
+      you.pose = { armR: lerp(.3, 1.2, seg(u, 0, .5)), armL: .1 };
+      if (u > 2.3) loz.pose = { lean: Math.abs(Math.sin(u * 16)) * .14, armL: .1, armR: .25 };
+      pap.pose = { crouch: u > 2.6 ? .3 : .95, armR: 1.4 };
+      if (u > 3.1 && !ST.flashed) { ST.flashed = true; const hp = headPos(pap); flash(t, [hp[0] + .2, hp[1] - .3, hp[2]]); }
+    } else if (a === 'cuenta') {
+      if (u > .4) walkTo(you, -4.0, -5.4, 1.9, dt) && (you.hidden = true);
+      loz.pose = u > .3 && u < 1.6 ? { armL: 2.6 + Math.sin(u * 12) * .3, armR: .2 } : { armL: .1, armR: .25 };
+      if (u > .3 && u < 1.6) faceTo(loz, you.x, you.y);
+      pap.pose = { crouch: u > 2.6 ? .2 : .95, armR: 1.4 };
+      if (u > 3.0 && !ST.flashed) { ST.flashed = true; const hp = headPos(pap); flash(t, [hp[0] + .2, hp[1] - .3, hp[2]]); }
+    }
+  },
+  start(a) { if (a === 'defensa') ST.cro.forEach(c => { c.x0 = c.x; c.y0 = c.y; }); },
+  draw(t) {
+    drawPerson(ST.you); drawPerson(ST.loz); drawPerson(ST.pap);
+    if (!ST.pap.hidden) { const h = headPos(ST.pap); sphere(h[0] + Math.cos(ST.pap.yaw) * .28, h[1] + Math.sin(ST.pap.yaw) * .28, h[2] - .12, .14, [30, 30, 34], 'gloss'); }
+    for (const c of ST.cro) if (c.on) sphere(c.x, c.y, c.z, .095, [178, 112, 50], 'solid');
+  },
+  lights(t) {
+    const [tx, ty] = TABLE, flick = Math.sin(t * 13) * .05 + Math.sin(t * 7.3) * .04;
+    return [{ x: -.2, y: -5.0, r: 3.4, k: .95 }, { x: -4.0, y: -5.3, r: 2.2, k: .8 }, { x: 5.0, y: 2.7, r: 4.4, k: 1.05 }, { x: -6.8, y: -.9, r: 2.8, k: .85 },
+      { x: tx + .3, y: ty + .3, r: 1.9 + flick, k: .95, col: 2 }];
+  },
+  emissive(t) {
+    box(-1.6, -5.98, 1.0, 1.2, -5.94, 2.25, [255, 210, 140], 20); // ventanas encendidas
+    box(-7.6, -2.0, 1.0, -7.55, .2, 2.2, [255, 204, 132], 22);
+    box(-4.45, -5.95, .05, -3.55, -5.92, 2.15, [255, 196, 120], 21); // puerta abierta
+    sphere(5.1, 2.9, 3.48, .2, [255, 236, 180], 'gloss');
+    const [tx, ty] = TABLE; sphere(tx + .32, ty + .3, 1.3 + Math.sin(t * 13) * .01, .05, [255, 200, 90], 'solid');
+    // verbena de bombillas de la puerta a la farola
+    const A = [-3.6, -5.9, 3.0], B = [5.4, 3.2, 3.3];
+    for (let k = 1; k < 22; k++) { const s = k / 22, sag = Math.sin(s * Math.PI) * .9;
+      sphere(lerp(A[0], B[0], s), lerp(A[1], B[1], s), lerp(A[2], B[2], s) - sag, .07, [[255, 214, 120], [255, 120, 100], [150, 230, 140]][k % 3], 'solid'); }
+  },
+  overlay(t) {
+    const a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    if (!a) { youMark(ST.you, t); return; }
+    if (a === 'croqueta' && u > 1.6 && u < 4) over(ST.loz, 'heart', Math.floor(seg(u, 1.6, 4) * 8));
+    if (a === 'defensa') { if (u > 1.2 && u < 2.3) over(ST.loz, 'ask'); if (u > 2.4 && u < 4.2) over(ST.loz, 'heart', Math.floor(seg(u, 2.4, 4.2) * 6)); }
+    if (a === 'cuenta' && u > 3.3) over(ST.loz, 'dots');
+  },
+};
+
+/* =====================================================================================================================
+ * El vestuario (eventos 2 y 4)
+ * ===================================================================================================================== */
+// la pizarra táctica va sobre ruedas y de cara a la cámara: así nadie tapa lo que hay dibujado
+const EASEL = [.8, -3.4], RT = Math.SQRT1_2;
+function bplot(sx, z, c) { plot(EASEL[0] + sx * RT + .02, EASEL[1] - sx * RT + .02, z, c); }
+function bline(s0, z0, s1, z1, c, upto = 1) { const n = Math.ceil(Math.hypot(s1 - s0, z1 - z0) / .035); for (let k = 0; k <= n * upto; k++) bplot(lerp(s0, s1, k / n), lerp(z0, z1, k / n), c); }
+function bakeLockerRoom(seedOff) {
+  const wall = [182, 194, 186], kit = [44, 122, 76];
+  box(-6.8, -6.4, 0, 6.2, -6.0, 3.6, wall, 1 + seedOff);
+  box(-6.8, -6.4, 0, -6.4, 6.2, 3.6, [170, 182, 174], 2 + seedOff);
+  box(-6.4, -6.03, 1.05, 6.2, -5.98, 1.3, kit, 3);
+  box(3.6, -6.04, 0, 4.8, -5.96, 2.4, [96, 74, 56], 4); // puerta
+  for (let k = 0, y = -5.4; y < 5.2; y += 1.0, k++) {
+    box(-6.4, y, 0, -5.85, y + .92, 2.7, k % 2 ? [40, 112, 70] : [46, 126, 78], 10 + k);
+    box(-5.86, y + .42, 1.9, -5.83, y + .5, 2.4, [24, 50, 34], 30 + k);
+  }
+  // banco
+  box(-4.7, -3.8, .44, -4.0, 3.8, .58, [156, 112, 66], 5);
+  for (const y of [-3.5, 0, 3.4]) box(-4.6, y, 0, -4.1, y + .2, .44, [70, 66, 62], 6);
+  propShadow(-4.7, -3.8, -4.0, 3.8, .5, .45);
+  // pizarra con ruedas
+  const [ex, ey] = EASEL;
+  for (const sx of [-1.5, 1.5]) {
+    const lx = ex + sx * RT, ly = ey - sx * RT;
+    capsule([lx, ly, .12], [lx, ly, .98], .06, .06, () => [74, 78, 86], 'solid');
+    capsule([lx - .28, ly - .28, .08], [lx + .28, ly + .28, .08], .07, .07, () => [48, 50, 56], 'solid');
+    castShadow(lx, ly, .3, .3);
+  }
+  for (let sx = -1.85; sx <= 1.85; sx += .03) for (let z = .95; z <= 3.05; z += .03) {
+    const fr = Math.abs(sx) > 1.77 || z < 1.03 || z > 2.97;
+    bplot(sx, z, fr ? rgb(70, 74, 82) : (z < 1.25 ? rgb(226, 228, 222) : rgb(240, 242, 236)));
+  }
+  const blue = rgb(40, 70, 150), red = rgb(190, 40, 50), ink = rgb(40, 40, 46);
+  const o = (x, z) => { for (let a = 0; a < 6.3; a += .3) bplot(x + Math.cos(a) * .12, z + Math.sin(a) * .12, blue); };
+  for (const [x, z] of [[.35, 1.35], [.35, 1.95], [.35, 2.55], [.85, 1.2], [.85, 1.75], [.85, 2.3], [.85, 2.8], [1.4, 1.6], [1.4, 2.4]]) o(x, z);
+  for (const [x, z] of [[.6, 1.5], [1.15, 2.05], [1.5, 2.85]]) { bline(x - .09, z - .09, x + .09, z + .09, red); bline(x - .09, z + .09, x + .09, z - .09, red); }
+  bline(.85, 1.75, 1.6, 1.3, ink); bline(1.6, 1.3, 1.47, 1.4, ink); bline(1.6, 1.3, 1.46, 1.22, ink);
+  bline(.35, 2.55, 1.1, 2.88, ink); bline(1.1, 2.88, .96, 2.93, ink); bline(1.1, 2.88, .99, 2.76, ink);
+  // balón y bolsa
+  sphere(2.6, 2.4, .3, .3, [240, 240, 236], 'gloss');
+  box(-3.6, 3.0, 0, -2.6, 3.6, .5, [36, 44, 70], 12);
+  propShadow(-3.6, 3.0, -2.6, 3.6, .5, .45);
+}
+const ROOM_SURF = (x, y, ix, iy) => tileAt(x, y, ix, iy, [[84, 98, 94], [90, 104, 100], [96, 110, 106]], 1.5, [70, 82, 78]);
+// el corazón de la pizarra y sus variantes (rombo, flecha)
+const HEART_PTS = [];
+for (let k = 0; k <= 120; k++) { const t = k / 120 * Math.PI * 2; HEART_PTS.push([16 * Math.pow(Math.sin(t), 3), 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t), t]); }
+function boardHeart(progress, morph, color, from = 0) {
+  const cx = -.8, cz = 2.0, s = .045, n = Math.floor(HEART_PTS.length * progress);
+  for (let k = Math.floor(HEART_PTS.length * from); k < n; k++) {
+    const [hx, hz, t] = HEART_PTS[k];
+    const dx = Math.sin(t), dz = Math.cos(t), q = 1 / (Math.abs(dx) / 16 + Math.abs(dz) / 15);
+    const x = lerp(hx, dx * q, morph), z = lerp(hz + 3, dz * q, morph);
+    bplot(cx + x * s, cz + z * s, color);
+    bplot(cx + x * s + .03, cz + z * s, color);
+  }
+}
+const PIZARRA = {
+  id: 'pizarra', tab: 'Pizarra', night: false, shadowK: .45, rx: 8.6, ry: 8.6,
+  title: 'Corazones en la pizarra', when: 'Flechazo · miércoles, antes del entreno',
+  label: 'Vestuario: Lozano dibuja un corazón en la pizarra táctica, entre las flechas del 4-4-2; tú acabas de entrar.',
+  text: () => 'Entras en el vestuario y Lozano está en la pizarra táctica. Entre las flechas del 4-4-2 hay un corazón. Lozano todavía no te ha visto.',
+  surface: ROOM_SURF,
+  bake() { bakeLockerRoom(0); },
+  init() {
+    const P = people();
+    ST.loz = actor(-.72, -1.46, -Math.PI / 4, P.lozanoKit);
+    ST.you = actor(4.2, -5.4, Math.PI / 2, P.you);
+    ST.heart = 0; ST.morph = 0; ST.erase = 0; ST.arrow = 0;
+  },
+  choices: [
+    { t: 'Borrarlo con la manga, muy serio', act: 'borrar' },
+    { t: 'Atravesarlo con una flecha: «desmarque de ruptura»', act: 'flecha' },
+    { t: '«Eso es un rombo. Muy bien visto»', act: 'rombo' },
+  ],
+  outcome: {
+    borrar: { dur: 4.8, text: 'Borrado. Lozano baja la mirada y sigue con las flechas como si nada. Dos compañeros lo han visto desde la puerta: a la hora de comer lo sabrá todo el vestuario.',
+      fx: [['Lozano', 'se viene abajo', 'neg'], ['Vestuario', 'cuchichea', 'neg']] },
+    flecha: { dur: 4.9, text: 'Cupido táctico. Lozano se ríe tanto que tiene que apoyarse en la taquilla. Desde hoy, en este vestuario los desmarques de ruptura se llaman «flechazos».',
+      fx: [['Lozano', 'en una nube', 'pos'], ['Vestuario', 'de buen humor', 'pos']] },
+    rombo: { dur: 4.4, text: 'El corazón se convierte en un rombo. Lozano no sabe si reírse o llorar. Eso sí: el rombo en el centro del campo, la verdad, no está nada mal.',
+      fx: [['Lozano', 'desconcierto total', 'neg'], ['Táctica', 'idea nueva: el rombo', 'pos']] },
+  },
+  update(t, dt) {
+    const { loz, you } = ST, a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    if (!a) {
+      ST.heart = Math.min(1, t / 2.6);
+      loz.pose = { armR: ST.heart < 1 ? 1.75 + Math.sin(t * 9) * .14 : 1.6 + Math.sin(t * 3) * .05, armL: .1 };
+      if (t > .6) walkTo(you, 3.4, -1.2, 1.6, dt) && faceTo(you, -.72, -1.46);
+      return;
+    }
+    ST.heart = 1;
+    // Lozano se aparta un paso y tú te pones en su sitio, junto a la pizarra
+    const step = () => { if (walkTo(loz, -1.9, -.2, 1.6, dt)) { faceTo(loz, .8, -3.4); return true; } return false; };
+    if (a === 'borrar') {
+      step();
+      if (u < .5 || !walkTo(you, -.72, -1.46, 2.2, dt)) return;
+      you.yaw = -Math.PI / 4;
+      you.pose = { armR: 1.75 + Math.sin(u * 14) * .3, armL: .1 };
+      ST.erase = Math.max(ST.erase, seg(u, 2.0, 3.2));
+      if (u > 2.4) { faceTo(loz, you.x, you.y); loz.pose = { lean: .3, armR: .1, armL: .1 }; }
+    } else if (a === 'flecha') {
+      step();
+      if (u < .5 || !walkTo(you, -.72, -1.46, 2.2, dt)) return;
+      you.yaw = -Math.PI / 4;
+      you.pose = { armR: 1.85, armL: .1 };
+      ST.arrow = Math.max(ST.arrow, seg(u, 2.0, 2.9));
+      if (u > 3.0) { faceTo(loz, you.x, you.y); const j = Math.max(0, Math.sin((u - 3.0) * 9)) * .35 * (u < 4.0 ? 1 : 0); loz.pose = { z: j, armR: 2.8, armL: 2.8 }; }
+    } else if (a === 'rombo') {
+      faceTo(you, .8, -3.4);
+      you.pose = { armR: lerp(.1, 1.5, seg(u, 0, .5)), armL: .1 };
+      ST.morph = ease(seg(u, .6, 1.9));
+      if (u > 1.2) { faceTo(loz, you.x, you.y); loz.pose = { armR: .2, armL: .2, lean: u > 2.6 ? -.08 : 0 }; }
+    }
+  },
+  draw(t) {
+    const red = rgb(214, 40, 66);
+    if (ST.erase < 1) boardHeart(ST.heart, ST.morph, red, ST.erase);
+    if (ST.arrow > 0) {
+      const ink = rgb(40, 40, 46);
+      bline(-1.7, 1.4, .1, 2.72, ink, ST.arrow); bline(-1.7, 1.43, .1, 2.75, ink, ST.arrow);
+      if (ST.arrow >= 1) { bline(.1, 2.72, -.2, 2.72, ink); bline(.1, 2.72, .02, 2.45, ink); bline(-1.7, 1.4, -1.72, 1.65, ink); bline(-1.7, 1.4, -1.45, 1.38, ink); }
+    }
+    drawPerson(ST.loz); drawPerson(ST.you);
+  },
+  overlay(t) {
+    const a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    if (!a) { youMark(ST.you, t); return; }
+    if (a === 'borrar' && ST.erase > .6) over(ST.loz, 'dots');
+    if (a === 'flecha' && u > 3.1) over(ST.loz, 'heart', Math.floor(seg(u, 3.1, 4.8) * 8));
+    if (a === 'rombo') { if (u > 1.4 && u < 2.8) over(ST.loz, 'ask'); if (u > 2.9) over(ST.loz, 'dots'); }
+  },
+};
+
+/* =====================================================================================================================
+ * Evento 3 · Concentración en el hotel (el lío a escondidas, con minijuego)
+ * ===================================================================================================================== */
+const POOL = [-2.2, -1.4, 2.8, 1.4], DECK = [-3.2, -2.4, 3.8, 2.4];
+const HEDGES = [[-6.0, -2.6, -4.6, 2.4], [-2.0, 4.4, 2.6, 5.2], [5.0, -5.4, 5.8, -1.2]];
+const CONE = { len: 4.8, half: .5 }, CAR = [6.6, 5.4], ROUTE = [[-3.6, -2.9], [4.3, -2.9], [4.3, 3.4], [-3.8, 3.6]];
+const WIN_LIT = [];
+for (let k = 0; k < 40; k++) WIN_LIT.push(hash(k, 77) > .62);
+const inRect = (x, y, r, m = 0) => x > r[0] - m && x < r[2] + m && y > r[1] - m && y < r[3] + m;
+function segHitsRect(ax, ay, bx, by, r) {
+  for (let s = 0; s <= 24; s++) { const q = s / 24; if (inRect(lerp(ax, bx, q), lerp(ay, by, q), r)) return true; }
+  return false;
+}
+const HOTEL = {
+  id: 'hotel', tab: 'Hotel', night: true, shadowK: .3, rx: 9.4, ry: 9.4,
+  title: 'Concentración en el hotel', when: 'Lío a escondidas · sábado, 3:12',
+  label: 'Jardín del hotel de noche: piscina iluminada, setos, un fotógrafo que patrulla con una linterna y un coche en la esquina.',
+  text: () => 'Noche antes del partido. Arteaga te ha escrito: «¿Bajas al jardín?». Abajo, un fotógrafo hace guardia con su linterna. Y Lozano duerme dos plantas más arriba.',
+  surface(x, y, ix, iy, i, rough) {
+    if (inRect(x, y, POOL)) { kinds[i] = 6; return flatAt(x, y, ix, iy, [[46, 128, 170], [54, 140, 180], [64, 152, 190]], 1.4); }
+    if (inRect(x, y, DECK)) return tileAt(x, y, ix, iy, [[196, 186, 166], [204, 194, 174], [210, 200, 180]], 1.0, [168, 158, 140]);
+    if (x > 4.6 && y > 3.8 && rough < .9) return flatAt(x, y, ix, iy, [[78, 78, 82], [86, 86, 90]], 2);
+    if (Math.abs(x + 4.8) < .55 && y < -2.4) return tileAt(x, y, ix, iy, [[176, 166, 148], [184, 174, 156]], .9, [150, 140, 124]);
+    return grassAt(x, y, ix, iy, i);
+  },
+  bake() {
+    const wall = [214, 204, 186];
+    box(-7.4, -6.6, 0, 6.4, -6.2, 4.4, wall, 1);
+    box(-7.4, -6.6, 0, -7.0, 6.0, 4.4, [200, 190, 172], 2);
+    let k = 0;
+    for (const z of [1.3, 2.9]) for (let x = -3.4; x < 6; x += 1.6, k++) if (!WIN_LIT[k]) box(x, -6.22, z, x + .8, -6.17, z + .8, [60, 70, 92], 40 + k);
+    for (const z of [1.3, 2.9]) for (let y = -5.2; y < 5.6; y += 1.7, k++) if (!WIN_LIT[k]) box(-7.02, y, z, -6.97, y + .8, z + .8, [60, 70, 92], 40 + k);
+    box(-5.4, -6.24, 0, -4.2, -6.16, 2.4, [86, 64, 48], 5); // marco de la puerta de atrás
+    for (const h of HEDGES) hedge(h[0], h[1], h[2], h[3], 1.3, h[0] * 3 | 0, false);
+    // tumbonas
+    for (const x of [-1.6, .4]) { box(x, -2.3, .3, x + 1.2, -1.75, .42, [236, 232, 222], 60); box(x, -2.3, .42, x + .3, -1.75, .9, [236, 232, 222], 61); }
+    // farola del aparcamiento
+    capsule([4.9, 3.6, 0], [4.9, 3.6, 3.0], .07, .06, () => [42, 46, 52], 'solid');
+    growTree(-5.6, 5.6, .5, 200, 9);
+  },
+  init() {
+    const P = people();
+    ST.you = actor(-4.8, -5.4, Math.PI / 2, P.you);
+    ST.art = actor(-4.8, -5.4, Math.PI / 2, P.arteaga); ST.art.hidden = true;
+    ST.pap = actor(4.3, -2.9, Math.PI / 2, P.pap);
+    ST.leg = 1; ST.pause = 0; ST.look = 0; ST.trail = []; ST.target = null; ST.car = 0; ST.caught = false; ST.won = false;
+    ST.mode = 'idle';
+  },
+  choices: [
+    { t: 'Bajar al jardín y salir a escondidas', act: 'jugar' },
+    { t: 'Quedarse en la habitación', act: 'quedarse' },
+    { t: 'Salir por la puerta principal, como si nada', act: 'puerta' },
+  ],
+  outcome: {
+    gana: { text: 'Llegáis al coche sin una sola foto. El fotógrafo jura que vio algo, pero no tiene nada. El rumor se apaga… por ahora.',
+      fx: [['Prensa', 'sin pruebas', 'pos'], ['Lozano', 'no sospecha nada', 'pos'], ['Arteaga', 'quiere repetir', 'neg']] },
+    pillado: { text: '¡Fogonazo! La linterna os ha encontrado a los dos en el jardín. Mañana estará en todas partes.', next: 'vestuario',
+      fx: [['Prensa', 'exclusiva', 'neg'], ['Lozano', 'se va a enterar', 'neg'], ['Directiva', 'furiosa', 'neg']] },
+    quedarse: { dur: 6.2, text: 'Arteaga espera veinte minutos junto a la piscina y vuelve a subir. En el desayuno no te mira. El lío se queda en nada.',
+      fx: [['Arteaga', 'con el orgullo herido', 'neg'], ['Riesgo', 'ninguno', 'pos']] },
+    puerta: { dur: 4.6, text: 'Salís por el jardín como si fuera lo más normal del mundo, sin esconderos. El fotógrafo no da crédito y dispara diez veces.', next: 'vestuario',
+      fx: [['Prensa', 'exclusiva', 'neg'], ['Directiva', 'furiosa', 'neg'], ['Lozano', 'se va a enterar', 'neg']] },
+  },
+  hint: 'Toca el suelo para moverte. Que no os pille la linterna.',
+  howto: 'Toca o arrastra sobre el suelo para moverte (en el ordenador, también con las flechas). Arteaga te sigue a un par de pasos. Escondeos tras los setos: si la linterna del fotógrafo os pilla a cualquiera de los dos, hay foto. El coche está en la esquina de delante.',
+  free(x, y) {
+    if (!insideIsland(x, y, this.rx, this.ry, .87)) return false;
+    if (x < -6.55 || y < -5.8) return false;
+    if (inRect(x, y, POOL, .1)) return false;
+    for (const h of HEDGES) if (inRect(x, y, h, .3)) return false;
+    if (x > CAR[0] - 1.3 && x < CAR[0] + 1.2 && y > CAR[1] - .9 && y < CAR[1] + .9) return false;
+    return true;
+  },
+  patrol(t, dt) {
+    const p = ST.pap;
+    if (ST.pause > 0) { ST.pause -= dt; const nx = ROUTE[ST.leg]; const base = Math.atan2(nx[1] - p.y, nx[0] - p.x); ST.look = base + Math.sin(t * 1.15) * 1.6; p.yaw = ST.look; p.pose = { armR: 1.3 }; return; }
+    const tg = ROUTE[ST.leg];
+    if (walkTo(p, tg[0], tg[1], 1.15, dt)) { ST.leg = (ST.leg + 1) % ROUTE.length; ST.pause = 2.6; }
+    ST.look = p.yaw + Math.sin(t * 1.3) * .35;
+    p.pose = Object.assign({}, p.pose, { armR: 1.3 });
+  },
+  seen(o) {
+    const p = ST.pap; if (o.hidden) return false;
+    const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
+    if (d < 1.1) return true;
+    if (d > CONE.len) return false;
+    let a = Math.atan2(dy, dx) - ST.look; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (Math.abs(a) > CONE.half) return false;
+    return !HEDGES.some(h => segHitsRect(p.x, p.y, o.x, o.y, h));
+  },
+  start(a) {
+    if (a === 'jugar') { ST.mode = 'play'; ST.art.hidden = false; ST.art.x = -4.8; ST.art.y = -5.0; setHint(this.hint); stage.classList.add('play'); canvas.focus({ preventScroll: true }); }
+  },
+  update(t, dt) {
+    const { you, art, pap } = ST, a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    if (ST.caught) { faceTo(pap, you.x, you.y); pap.pose = { armR: 1.5 }; if (!ST.flashN || (ST.flashN < 3 && t - flashT > .45)) { ST.flashN = (ST.flashN || 0) + 1; const h = headPos(pap); flash(t, [h[0] + Math.cos(pap.yaw) * .3, h[1] + Math.sin(pap.yaw) * .3, h[2]]); } return; }
+    if (ST.won) { ST.car += dt; return; }
+    this.patrol(t, dt);
+    if (!a) { you.pose = { stance: .2 }; return; }
+    if (a === 'jugar') {
+      // tú: hacia donde toques; con teclado, flechas
+      const kx = (KEYS.ArrowRight ? 1 : 0) - (KEYS.ArrowLeft ? 1 : 0), ky = (KEYS.ArrowDown ? 1 : 0) - (KEYS.ArrowUp ? 1 : 0);
+      if (kx || ky) { const wx = (kx + ky) / R2, wy = (ky - kx) / R2; ST.target = [you.x + wx * .6, you.y + wy * .6]; }
+      if (ST.target) {
+        const px = you.x, py = you.y, done = walkTo(you, ST.target[0], ST.target[1], 2.5, dt), nx = you.x, ny = you.y;
+        if (!this.free(nx, ny)) {
+          // contra un seto o una pared: se resbala por él; si no puede, se para
+          you.x = px; you.y = py;
+          if (this.free(nx, py)) you.x = nx; else if (this.free(px, ny)) you.y = ny; else { ST.target = null; you.pose = { stance: .2 }; }
+        } else if (done) ST.target = null;
+      }
+      // Arteaga sigue tu rastro a un par de pasos
+      const last = ST.trail[ST.trail.length - 1];
+      if (!last || Math.hypot(last[0] - you.x, last[1] - you.y) > .12) ST.trail.push([you.x, you.y]);
+      let dist = 0, goal = ST.trail[0] || [you.x, you.y];
+      for (let k = ST.trail.length - 1; k > 0; k--) { dist += Math.hypot(ST.trail[k][0] - ST.trail[k - 1][0], ST.trail[k][1] - ST.trail[k - 1][1]); if (dist > 1.1) { goal = ST.trail[k - 1]; break; } }
+      if (dist > 1.1) walkTo(art, goal[0], goal[1], 2.6, dt); else art.pose = { stance: .2 };
+      if (this.seen(you) || this.seen(art)) { ST.caught = true; ST.flashN = 0; stage.classList.remove('play'); setHint(''); finishSoon('pillado', 1.6); }
+      else if (Math.hypot(you.x - CAR[0], you.y - CAR[1]) < 1.9) { ST.won = true; ST.car = 0; you.hidden = true; art.hidden = true; stage.classList.remove('play'); setHint(''); finishSoon('gana', 1.6); }
+    } else if (a === 'quedarse') {
+      art.hidden = u < .3 || u > 5.6;
+      if (u < 2.6) walkTo(art, -4.6, -3.2, 1.6, dt); else if (u < 3.8) { faceTo(art, -4.6, -6); art.pose = { stance: .2, lean: .05 }; } else walkTo(art, -4.8, -5.7, 1.6, dt);
+    } else if (a === 'puerta') {
+      art.hidden = false;
+      walkTo(you, 2.0, 3.6, 2.0, dt); walkTo(art, 1.3, 3.4, 2.0, dt);
+      if (u > 1.2) { ST.caught = true; ST.flashN = 0; }
+    }
+  },
+  draw(t) {
+    drawPerson(ST.you); drawPerson(ST.art); drawPerson(ST.pap);
+    const p = ST.pap, h = headPos(p); sphere(h[0] + Math.cos(p.yaw) * .3, h[1] + Math.sin(p.yaw) * .3, h[2] - .15, .13, [30, 30, 34], 'gloss');
+    // el coche (se va si escapáis)
+    const off = ST.won ? Math.pow(Math.max(0, ST.car - .5), 2) * 3 : 0, [cx, cy] = [CAR[0] + off, CAR[1] - off * .2];
+    if (cx < 14) {
+      box(cx - 1.1, cy - .75, .32, cx + 1.1, cy + .75, .95, [176, 44, 44], 70);
+      box(cx - .6, cy - .62, .95, cx + .55, cy + .62, 1.45, [56, 66, 84], 71);
+      for (const [wx, wy] of [[-.7, -.78], [.7, -.78], [-.7, .78], [.7, .78]]) capsule([cx + wx, cy + wy - .08, .3], [cx + wx, cy + wy + .08, .3], .3, .3, () => [26, 26, 30], 'solid');
+      pendingShadows.push([cx - .9, cy, .6], .9, [cx + .9, cy, .6], .9);
+    }
+  },
+  lights(t) {
+    const L = [{ x: .3, y: 0, r: 3.6, k: .9, col: 3 }, { x: -4.8, y: -5.6, r: 2.4, k: .9 }, { x: 4.8, y: 3.5, r: 2.2, k: .8 }];
+    L.push({ cone: true, x: ST.pap.x, y: ST.pap.y, dir: ST.look, half: CONE.half, len: CONE.len, k: 1.4 });
+    return L;
+  },
+  emissive(t) {
+    let k = 0;
+    for (const z of [1.3, 2.9]) for (let x = -3.4; x < 6; x += 1.6, k++) if (WIN_LIT[k]) box(x, -6.21, z, x + .8, -6.16, z + .8, [255, 212, 140], 40 + k);
+    for (const z of [1.3, 2.9]) for (let y = -5.2; y < 5.6; y += 1.7, k++) if (WIN_LIT[k]) box(-7.01, y, z, -6.96, y + .8, z + .8, [255, 212, 140], 40 + k);
+    box(-5.25, -6.2, .05, -4.35, -6.15, 2.25, [255, 200, 126], 80);
+    sphere(4.9, 3.6, 3.05, .18, [255, 236, 180], 'gloss');
+    // bordes punteados de la linterna, solo donde se ve el suelo (los setos los tapan)
+    const p = ST.pap, edge = rgb(214, 232, 255);
+    const dots = [];
+    for (const side of [-1, 1]) for (let r = .7, k = 0; r < CONE.len; r += .1, k++) if (!(k % 2)) dots.push([ST.look + side * CONE.half, r]);
+    for (let a = -CONE.half, k = 0; a <= CONE.half; a += .05, k++) if (!(k % 2)) dots.push([ST.look + a, CONE.len]);
+    for (const [a, r] of dots) {
+      const q = project(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 0), ix = q.sx | 0, iy = q.sy | 0;
+      if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+      const i = iy * W + ix; if (zb[i] === groundZ[i]) pix[i] = edge;
+    }
+  },
+  overlay(t) {
+    const a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    // Lozano duerme en la ventana de la segunda planta
+    const zp = project(.2 + .4, -6.2, 3.3 + .8 + .35); sprite('zz', zp.sx, zp.sy - (Math.floor(t * 1.5) % 2));
+    if (!a || a === 'jugar') { if (!ST.won && !ST.caught) youMark(ST.you, t); }
+    if (ST.caught) { over(ST.you, 'bang'); over(ST.art, 'bang'); }
+    if (a === 'quedarse' && u > 2.6 && u < 3.8) over(ST.art, 'dots');
+  },
+};
+
+/* =====================================================================================================================
+ * Evento 4 · Triángulo en el vestuario (el lío sale a la luz)
+ * ===================================================================================================================== */
+const TRIANGULO = {
+  id: 'vestuario', tab: 'Vestuario', night: false, shadowK: .45, rx: 8.6, ry: 8.6,
+  title: 'Triángulo en el vestuario', when: 'El lío sale a la luz · lunes',
+  label: 'Vestuario en silencio: Lozano mira su taquilla, Arteaga tiene la bolsa hecha junto a la puerta y tres compañeros cuchichean.',
+  text: () => 'Las fotos del hotel están en todas las portadas. En el vestuario nadie habla. Lozano mira su taquilla; Arteaga tiene la bolsa hecha.',
+  surface: ROOM_SURF,
+  bake() {
+    bakeLockerRoom(0);
+    box(-4.6, -1.2, .58, -4.1, -.5, .6, [232, 230, 222], 90); // el periódico, en el banco
+  },
+  init() {
+    const P = people();
+    ST.you = actor(1.2, -.6, Math.PI / 4 + .2, P.you);
+    ST.loz = actor(-3.4, 2.3, Math.PI, P.lozanoKit);
+    ST.art = actor(3.4, -4.4, -Math.PI / 2 - .3, P.arteagaKit);
+    ST.mates = [actor(1.4, 3.0, -2.2, P.mates[0]), actor(2.5, 3.5, -2.9, P.mates[1]), actor(1.8, 4.3, -1.9, P.mates[2])];
+    ST.bag = [3.75, -4.15, 0];
+  },
+  choices: [
+    { t: 'Reunir a todo el vestuario y dar la cara', act: 'reunir' },
+    { t: 'Hablar a solas con Lozano', act: 'hablar' },
+    { t: 'Poner a Arteaga en la lista de transferibles', act: 'vender' },
+  ],
+  outcome: {
+    reunir: { dur: 5.2, text: 'Lo cuentas antes de que lo cuente otro. Silencio, alguna broma nerviosa y un aplauso tímido al final. El vestuario queda tocado, pero en pie.',
+      fx: [['Vestuario', 'tocado, pero unido', 'pos'], ['Directiva', 'valora que des la cara', 'pos'], ['Lozano', 'necesita tiempo', 'neg']] },
+    hablar: { dur: 5.4, text: 'Lozano te escucha sin mirarte. Solo pregunta: «Lo de la pizarra era un rombo, ¿no?». Se acabó el flechazo. Mientras, Arteaga se va sin hacer ruido.',
+      fx: [['Flechazo', 'roto', 'neg'], ['Lozano', 'por los suelos', 'neg'], ['Arteaga', 'pide salir', 'neg']] },
+    vender: { dur: 5.0, text: 'Arteaga coge la bolsa y se va sin despedirse. El vestuario toma nota: aquí paga el que no es el míster. Mala señal.',
+      fx: [['Arteaga', 'se marcha', 'neg'], ['Vestuario', 'desconfía de ti', 'neg'], ['Directiva', 'incómoda', 'neg']] },
+  },
+  update(t, dt) {
+    const { you, loz, art, mates } = ST, a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    mates.forEach((m, k) => { m.pose = { lean: Math.sin(t * 2 + k) > .6 ? .12 : 0, armR: .15, armL: .1 }; });
+    loz.pose = { lean: .1, armR: .1, armL: .1 }; art.pose = { stance: .2 };
+    if (!a) return;
+    const leave = (o, at) => { if (u > at && !o.hidden) { const arrived = walkTo(o, 4.2, -5.9, 1.8, dt); if (o === art) ST.bag = [o.x + .3, o.y + .2, .5]; if (arrived) o.hidden = true; } };
+    if (a === 'reunir') {
+      const ring = [loz, art, ...mates];
+      ring.forEach((o, k) => { const ang = k / ring.length * Math.PI * 2 + .6, tx = .6 + Math.cos(ang) * 2.1, ty = .2 + Math.sin(ang) * 2.1;
+        if (u > .2 + k * .15 && walkTo(o, tx, ty, 1.9, dt)) { faceTo(o, .6, .2); o.pose = u > 3.4 ? { armR: 1.4 + Math.sin(u * 20 + k) * .25, armL: 1.4 + Math.sin(u * 20 + k + 1) * .25 } : { stance: .2 }; } });
+      if (u > .2) walkTo(you, .6, .2, 1.6, dt) && (you.pose = { armR: .6 + Math.sin(u * 4) * .3, armL: .1 }, you.yaw += dt * .6);
+    } else if (a === 'hablar') {
+      if (walkTo(you, -2.3, 1.5, 1.8, dt)) { faceTo(you, loz.x, loz.y); if (u > 1.8 && u < 2.8) { faceTo(loz, you.x, you.y); loz.pose = {}; } if (u >= 2.8) loz.yaw = Math.PI - .4; }
+      mates.forEach(m => faceTo(m, you.x, you.y));
+      leave(art, 1.0);
+    } else if (a === 'vender') {
+      faceTo(you, art.x, art.y); you.pose = { armR: u < 1 ? 1.3 : .1, armL: .1 };
+      leave(art, .9);
+      if (u > 1.4) mates.forEach(m => faceTo(m, you.x, you.y));
+    }
+  },
+  draw(t) {
+    for (const o of [ST.you, ST.loz, ST.art, ...ST.mates]) drawPerson(o);
+    if (!ST.art.hidden) { const [bx, by, bz] = ST.bag; box(bx - .32, by - .2, bz, bx + .32, by + .2, bz + .4, [36, 44, 70], 95); }
+  },
+  overlay(t) {
+    const a = ST.act, u = ST.at == null ? 0 : t - ST.at;
+    if (!a) { youMark(ST.you, t); over(ST.mates[1], 'dots'); return; }
+    if (a === 'reunir' && u > 1.6 && u < 3.2) ST.mates.forEach(m => over(m, 'bang'));
+    if (a === 'hablar' && u > 2.8) over(ST.loz, 'broken', Math.floor(seg(u, 2.8, 4.6) * 6));
+    if (a === 'vender' && u > 1.6 && u < 3.6) ST.mates.forEach(m => over(m, 'bang'));
+  },
+};
+
+/* =====================================================================================================================
+ * Interfaz: pestañas, tarjeta del evento, elecciones y bucle
+ * ===================================================================================================================== */
+const EVENTS = [TASCA, PIZARRA, HOTEL, TRIANGULO];
+const KEYS = {};
+const stage = document.getElementById('stage');
+const $ = id => document.getElementById(id);
+function setHint(s) { $('hint').textContent = s; }
+// encuadre: se recorta el papel blanco sobrante y la isla se amplía todo lo que quepa, siempre a escala entera de píxeles
+let VIEW = { x0: 0, y0: 0, x1: W, y1: H };
+function frameScene() {
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++) if (pristineZ[iy * W + ix] > -1e8) { if (ix < x0) x0 = ix; if (ix > x1) x1 = ix; if (iy < y0) y0 = iy; if (iy > y1) y1 = iy; }
+  VIEW = { x0: Math.max(0, x0 - 4), y0: Math.max(0, y0 - 16), x1: Math.min(W, x1 + 5), y1: Math.min(H, y1 + 4) };
+}
+function fitStage() {
+  const dpr = window.devicePixelRatio || 1, sw = stage.clientWidth, bw = VIEW.x1 - VIEW.x0, bh = VIEW.y1 - VIEW.y0;
+  const maxH = Math.max(220, innerHeight * .55), hintH = 26;
+  const scale = Math.max(1, Math.floor(Math.min((sw - 8) / bw, maxH / bh) * dpr)) / dpr;
+  const px = v => Math.round(v * dpr) / dpr;
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  stage.style.height = px(bh * scale + hintH + 8) + 'px';
+  canvas.style.left = px(sw / 2 - (VIEW.x0 + bw / 2) * scale) + 'px';
+  canvas.style.top = px(6 - VIEW.y0 * scale) + 'px';
+}
+function tabs() {
+  $('evs').innerHTML = '';
+  EVENTS.forEach((e, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = (k + 1) + ' · ' + e.tab;
+    b.setAttribute('aria-selected', String(SC === e));
+    b.addEventListener('click', () => load(e));
+    $('evs').append(b);
+  });
+}
+function card() {
+  $('ev-title').textContent = SC.title; $('ev-when').textContent = SC.when;
+  const box = $('ev-choices'); box.innerHTML = ''; $('ev-fx').hidden = true; $('ev-fx').innerHTML = '';
+  if (!ST.act) {
+    $('ev-text').textContent = SC.text();
+    for (const c of SC.choices) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = c.t;
+      b.addEventListener('click', () => choose(c.act)); box.append(b);
+    }
+    return;
+  }
+  if (!ST.result) {
+    $('ev-text').textContent = SC.text();
+    const p = document.createElement('p'); p.className = 'wait';
+    p.textContent = ST.act === 'jugar' ? SC.howto : '…';
+    box.append(p);
+    return;
+  }
+  const o = SC.outcome[ST.result];
+  $('ev-text').textContent = o.text;
+  $('ev-fx').hidden = false;
+  for (const [who, what, tone] of o.fx) { const li = document.createElement('li'); li.className = tone; li.innerHTML = '<b></b> '; li.firstChild.textContent = who + ':'; li.append(what); $('ev-fx').append(li); }
+  const idx = EVENTS.indexOf(SC);
+  const nextEv = o.next ? EVENTS.find(e => e.id === o.next) : EVENTS[idx + 1];
+  if (nextEv) { const b = document.createElement('button'); b.type = 'button'; b.className = 'choice go'; b.textContent = o.next ? 'Ver qué pasa en el vestuario' : 'Siguiente evento'; b.addEventListener('click', () => load(nextEv)); box.append(b); }
+  const r = document.createElement('button'); r.type = 'button'; r.className = 'choice ghost'; r.textContent = 'Repetir este evento'; r.addEventListener('click', () => load(SC)); box.append(r);
+}
+let finishTimer = null;
+function finishSoon(result, delay) { clearTimeout(finishTimer); finishTimer = setTimeout(() => { ST.result = result; card(); }, delay * 1000); }
+function choose(act) {
+  ST.act = act; ST.at = clock(); ST.flashed = false;
+  SC.start && SC.start(act);
+  card();
+  const o = SC.outcome[act];
+  if (o && o.dur) finishSoon(act, o.dur);
+}
+const clock = () => (performance.now() - sceneT0) / 1000;
+function load(ev) {
+  clearTimeout(finishTimer);
+  SC = ev; ST = {}; flashT = -9; flashAt = null; sceneT0 = performance.now();
+  stage.classList.remove('play'); setHint('');
+  resetEngine();
+  bakeGround(ev.rx, ev.ry, ev.surface);
+  ev.bake();
+  shortShadows(ev.shadowK); pendingShadows.length = 0;
+  bakeOcclusion(); staticShadow.set(shadowMask); applyShadows(groundZ);
+  pristine.set(pix); pristineZ.set(zb);
+  frameScene(); fitStage();
+  ev.init();
+  canvas.setAttribute('aria-label', ev.label);
+  tabs(); card();
+  try { history.replaceState(null, '', '#' + ev.id); } catch (e) { /* file:// */ }
+}
+function render(t) {
+  pix.set(pristine); zb.set(pristineZ);
+  pendingShadows.length = 0;
+  SC.draw(t);
+  const windT = STILL ? 0 : Math.floor(t * WIND_FPS) / WIND_FPS;
+  drawLeaves(windT); drawTufts(windT);
+  shortShadows(SC.shadowK); pendingShadows.length = 0;
+  applyShadows(pristineZ); shadeEdges();
+  if (SC.night) { nightPass(SC.lights(t)); SC.emissive(t); }
+  flashPass(t);
+  SC.overlay(t);
+  ctx.putImageData(image, 0, 0);
+}
+function frame(now) {
+  const dt = Math.min(.05, (now - lastNow) / 1000 || 0); lastNow = now;
+  const t = clock();
+  SC.update(t, dt);
+  render(t);
+  requestAnimationFrame(frame);
+}
+// el minijuego: tocar o arrastrar sobre el suelo
+function toGround(e) {
+  const r = canvas.getBoundingClientRect();
+  const g = unproject((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height);
+  return [g.x, g.y];
+}
+let dragging = false;
+canvas.addEventListener('pointerdown', e => { if (SC !== HOTEL || ST.act !== 'jugar' || ST.caught || ST.won) return; dragging = true; ST.target = toGround(e); try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* */ } });
+canvas.addEventListener('pointermove', e => { if (dragging && SC === HOTEL && ST.act === 'jugar') ST.target = toGround(e); });
+for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { dragging = false; });
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow') && SC === HOTEL && ST.act === 'jugar') { KEYS[e.key] = true; e.preventDefault(); } });
+addEventListener('keyup', e => { KEYS[e.key] = false; });
+// opciones: plantilla, tú y sonido
+for (const [id, key] of [['opt-squad', 'squad'], ['opt-me', 'me'], ['opt-snd', 'snd']]) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    OPT[key] = key === 'snd' ? b.dataset.v === '1' : b.dataset.v;
+    [...$(id).children].forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    if (key !== 'snd') load(SC);
+  });
+}
+addEventListener('resize', fitStage);
+fitStage();
+load(EVENTS.find(e => '#' + e.id === location.hash) || TASCA);
+requestAnimationFrame(frame);
+window.__citas = { EVENTS, get ST() { return ST; }, get SC() { return SC; }, load, choose, render };
+</script>
+</body>
+</html>
