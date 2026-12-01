@@ -583,6 +583,7 @@
     const lb = v.lb ? `<div class="ev-lb"><b>Potencial ${v.lb.from} ➜ ${v.lb.to}</b><span>Media ${v.lb.o0} ➜ ${v.lb.o1}</span><span>Ahora crecerá a toda velocidad.</span></div>` : '';
     sheet(`<div class="ev-sheet cat-${v.cat} tone-${v.tone}">
       <div class="ev-top"><span class="ev-cat">${v.icon} <span>${esc(v.catName)}</span></span><span class="ev-date">${esc(U.fmtDate(v.date))}</span><button class="icon-btn" data-act="close-sheet" aria-label="Cerrar">${icon('close')}</button></div>
+      ${TL.Diorama ? '<div class="ev-art" aria-hidden="true"><canvas></canvas></div>' : ''}
       <h2 class="ev-title">${esc(v.title)}</h2>
       ${v.pid != null || v.qid != null ? `<div class="ev-whos">${evWho(S, v.pid)}${evWho(S, v.qid)}</div>` : ''}
       <p class="ev-body">${esc(v.body)}</p>${lb}
@@ -590,6 +591,9 @@
       <div class="col mt">${v.opts.map(o => `<button class="btn block office-opt ev-opt" data-act="ev-do" data-k="${o.k}"><b>${esc(o.l)}</b>${o.d ? `<small>${esc(o.d)}</small>` : ''}</button>`).join('')}</div>
     </div>`, { onClose: () => { if (UI.tab === 'home') render(false); } });
     speakEl(document.querySelector('.sheet .ev-body'), v.pid != null ? { pid: v.pid, fem: S.gender === 'F' } : null, 450);
+    // Decoración: un diorama de pixel art de la escena (vestuario, casa, calle de noche, prensa, despacho o campo)
+    UI.evArt = { cat: v.cat, pid: v.pid };
+    if (TL.Diorama) { try { TL.Diorama.mount(document.querySelector('.sheet .ev-art canvas'), v.cat, { S, pid: v.pid }); } catch (e) { const a = document.querySelector('.sheet .ev-art'); if (a) a.remove(); } }
   }
   UI.openEvent = openEvent;
   A['ev-open'] = () => openEvent(G.S);
@@ -618,6 +622,7 @@
     const then = UI.afterEv;
     sheet(`<div class="ev-sheet ev-res ${r.tone ? 'res-' + r.tone : ''}">
       <div class="ev-top"><span class="ev-cat">${esc(r.title || '')}</span><button class="icon-btn" data-act="close-sheet" aria-label="Cerrar">${icon('close')}</button></div>
+      ${TL.Diorama && UI.evArt && !mm ? '<div class="ev-art sm" aria-hidden="true"><canvas></canvas></div>' : ''}
       ${said ? meSay(S, '«' + said + '»') : ''}
       ${board}
       <p class="ev-body ev-msg" ${mm ? 'hidden' : ''}>${esc(r.msg || '')}</p>
@@ -627,6 +632,7 @@
         <button class="btn primary" data-act="ev-continue">${then ? 'Seguir hacia el partido' : 'Cerrar'}</button></div>
     </div>`, { onClose: () => { UI.afterEv = null; if (UI.tab === 'home') render(false); } });
     TL.Face.mount(document.querySelector('.sheet'), S.face);
+    if (TL.Diorama && UI.evArt && !mm) { try { TL.Diorama.mount(document.querySelector('.sheet .ev-art canvas'), UI.evArt.cat, { S, pid: UI.evArt.pid }); } catch (e) { /* sin diorama */ } }
     const sh = document.querySelector('.sheet');
     const reveal = () => {
       sh.querySelectorAll('[hidden]').forEach(x => { x.hidden = false; });
