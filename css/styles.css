@@ -79,6 +79,8 @@ p, .note { text-wrap: pretty; }
 .mt { margin-top: 12px; }
 .pos-ok { color: var(--accent2); }
 .neg { color: var(--danger); }
+.warn-note { color: var(--warn); margin: 4px 0 8px; }
+.fitn { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent2); white-space: nowrap; } .fitn.mid { color: var(--warn); } .fitn.low { color: var(--danger); }
 
 /* ---------------------------------------------------------------- Botones */
 .btn {
@@ -1073,6 +1075,8 @@ button .ic, .btn .ic { margin-right: 0.15em; }
 .lu-en > i { display: block; height: 100%; border-radius: inherit; background: var(--accent2); transition: width 0.6s; }
 .lu-en.mid > i { background: var(--warn); }
 .lu-en.low > i { background: var(--danger); }
+.lu-pct { flex: none; width: 30px; margin: 0 6px 0 -4px; font: 700 11px/1 var(--font); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.lu-pct.mid { color: var(--warn); } .lu-pct.low { color: var(--danger); }
 .lu-key .lu-en { margin: 0 4px; }
 .lu-en.big { width: 46px; height: 7px; margin: 0 10px 0 6px; align-self: center; }
 

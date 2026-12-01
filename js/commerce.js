@@ -45,12 +45,60 @@
     { id: 'tour', name: 'Gira de pretemporada (Asia/EE. UU.)', cost: 0, weeks: 0, preseason: true, desc: 'Ingreso inmediato y +2% de afición, pero la plantilla empieza cansada (-12 de forma física).' }
   ];
 
+  // ------------------------------------------------------------ Entradas
+  // El precio medio sube con la categoría (lo rica que es la liga) y con la talla del club dentro de su liga, y cada
+  // partido en casa cuesta según el rival: contra los grandes, más; contra los pequeños, menos.
+  function leagueMedian(S, L) { const r = L.clubs.map(id => S.clubs[id].rep).sort((a, b) => a - b); return r.length ? r[Math.floor(r.length / 2)] : 70; }
+  /** Precio medio de la entrada del club del usuario (sin tu ajuste de precio). */
+  function avgPrice(S) {
+    const c = S.clubs[S.user], L = S.leagues[c.league], fem = S.gender === 'F';
+    const cat = fem ? 2 + 5 * L.wealth : 5 + 10 * L.wealth;
+    const rel = U.clamp(Math.pow(1.045, (c.stature != null ? c.stature : c.rep) - leagueMedian(S, L)), 0.75, 1.7);
+    return Math.round(U.clamp(cat * rel, fem ? 3 : 6, fem ? 40 : 120));
+  }
+  /** Lo que cuesta la entrada contra un rival concreto. */
+  function rivalFactor(S, opp) { const L = S.leagues[S.clubs[S.user].league]; return U.clamp(1 + 0.04 * (opp.rep - leagueMedian(S, L)), 0.8, 1.5); }
+  function matchPrice(S, opp) { return Math.round(avgPrice(S) * (opp ? rivalFactor(S, opp) : 1) * (S.com ? S.com.ticketMult : 1)); }
+  /** El próximo partido de liga en casa (para enseñar su precio). */
+  function nextHome(S) {
+    for (let w = S.week; w < (S.fixtures || []).length; w++) { const m = (S.fixtures[w] || []).find(f => f[0] === S.user); if (m) return S.clubs[m[1]]; }
+    return null;
+  }
+  const homeShare = S => 0.5;   // la mitad de las jornadas se juegan en casa
+  /** Puesto esperado en la liga según la talla del club (0 = el primero, 1 = el último). */
+  function rankShare(S) {
+    const c = S.clubs[S.user], L = S.leagues[c.league], n = L.clubs.length;
+    return n > 1 ? L.clubs.filter(id => S.clubs[id].rep > c.rep).length / (n - 1) : 0.5;
+  }
+  /** Premio medio por semana: el de fin de temporada (según el puesto esperado) repartido en las semanas de liga. */
+  function prizeWeekly(S) { const n = S.fixtures ? S.fixtures.length : 38; return W.wageBill(S, S.user) * 52 * 0.15 * (1 - rankShare(S) * 0.7) / Math.max(1, n); }
+  /** Asistencia media esperada (la misma cuenta que el día de partido, con un rival medio). */
+  function expFill(S) {
+    const c = S.clubs[S.user], L = S.leagues[c.league], com = S.com;
+    const avgRep = U.sum(L.clubs, id => S.clubs[id].rep) / L.clubs.length;
+    let f = 0.72 + (c.rep - avgRep) * 0.02;
+    if (com) f += Math.log(com.fans / com.fans0) * 0.6 + fx(S, 'att') - (com.ticketMult - 1) * 0.45;
+    return U.clamp(f, 0.25, 1);
+  }
+
   // ------------------------------------------------------------ Estado
-  /** Ingreso comercial de referencia: depende de la talla del club (estable), no de la media del momento. */
-  function base(S) {
+  /** Ingreso comercial de referencia: depende de la talla del club (estable), no de la media del momento.
+   *  El factor k reparte los ingresos para que un club que no ficha cuadre sus cuentas con un pequeño margen: los
+   *  clubes pequeños con un estadio grande viven más de la taquilla; los grandes, de la tele y los patrocinios. */
+  function rawBase(S) {
     const c = S.clubs[S.user];
     return c.revScale * W.revenueCurve(c.stature != null ? c.stature : c.rep);
   }
+  function econK(S) {
+    const c = S.clubs[S.user], com = S.com;
+    if (com && com.k != null && com.kClub === c.id) return com.k;
+    const Wb = W.wageBill(S, S.user), raw = rawBase(S);
+    const tix = c.capacity * expFill(S) * avgPrice(S) * homeShare(S);
+    const k = raw > 0 ? U.clamp((1.09 * Wb - tix - prizeWeekly(S)) / (0.92 * raw), 0.35, 1.3) : 1;
+    if (com) { com.k = Math.round(k * 1000) / 1000; com.kClub = c.id; }
+    return k;
+  }
+  function base(S) { return rawBase(S) * econK(S); }
 
   function init(S) {
     if (S.com) return S.com;
@@ -58,7 +106,7 @@
     const C = base(S);
     const fans = Math.round(c.capacity * (1.1 + Math.max(0, c.rep - 60) / 18) * U.rand(0.9, 1.1) / 10) * 10;
     S.com = {
-      fans, fans0: fans, merchPerFan: (C * 0.2) / fans, ticketMult: 1,
+      fans, fans0: fans, merchPerFan: (C * 0.2) / fans, ticketMult: 1, k: econK(S), kClub: c.id,
       sponsors: [], offers: {}, campaigns: [], tour: -1, loans: [], expansion: null, closure: 0, loanId: 1
     };
     // Contratos heredados: camiseta y proveedor técnico activos; naming y manga, libres
@@ -250,9 +298,9 @@
     const c = S.clubs[S.user];
     const n = S.fixtures ? S.fixtures.length : 38;
     const e = estimate(S);
-    const recurring = e.tv + e.spons + e.merch + e.tickets - e.loans;
-    const savings = Math.max(0, c.cash) / (n * 3);
-    return Math.round(Math.max(0, (recurring * 1.05 + savings) * TL.Manager.B(S).wageBudget) / 1000) * 1000;
+    const recurring = e.tv + e.spons + e.merch + e.tickets + e.prize - e.loans - e.staff;
+    const savings = Math.max(0, c.cash) / (n * 4);   // gastar ahorros: repartidos en cuatro temporadas
+    return Math.round(Math.max(0, recurring * TL.Manager.B(S).wageBudget + savings) / 1000) * 1000;
   }
   function wageBudget(S) { return boardWageBudget(S) + (S.wageShift || 0); }
   /** Dinero disponible para traspasos: saldo menos lo reservado para la ampliación salarial. */
@@ -289,13 +337,14 @@
     if (m) {
       const avgRep = U.sum(L.clubs, id => S.clubs[id].rep) / L.clubs.length;
       const opp = S.clubs[m[1]];
-      let fill = 0.72 + (c.rep - avgRep) * 0.02 + (opp.rep - avgRep) * 0.015 + U.rand(-0.05, 0.05);
+      // Contra un rival grande la entrada es más cara pero viene más gente; tu ajuste de precio sí espanta
+      let fill = 0.72 + (c.rep - avgRep) * 0.02 + (opp.rep - avgRep) * 0.01 + U.rand(-0.05, 0.05);
       fill += Math.log(com.fans / com.fans0) * 0.6 + fx(S, 'att') - (com.ticketMult - 1) * 0.45;
       fill = U.clamp(fill, 0.25, 1);
       if (com.closure > 0) { fill *= 0.5; com.closure--; }
       const att = Math.round(c.capacity * fill);
-      tickets = Math.round(att * c.price * com.ticketMult);
-      S.lastAttendance = att;
+      tickets = Math.round(att * matchPrice(S, opp));
+      S.lastAttendance = att; S.lastPrice = matchPrice(S, opp);
     }
     let loans = 0;
     for (const l of com.loans) {
@@ -359,13 +408,15 @@
     const C = base(S);
     const spons = U.sum(com.sponsors, s => s.weekly);
     const merch = com.fans * com.merchPerFan * (1 + fx(S, 'merch'));
-    const tickets = c.capacity * 0.75 * c.price * com.ticketMult / 2;
-    return { tv: C * 0.45, spons, merch, tickets, loans: U.sum(com.loans, l => l.weekly), wages: W.wageBill(S, S.user) };
+    const tickets = c.capacity * expFill(S) * avgPrice(S) * com.ticketMult * homeShare(S);
+    return { tv: C * 0.45, spons, merch, tickets, prize: prizeWeekly(S), loans: U.sum(com.loans, l => l.weekly), wages: W.wageBill(S, S.user), staff: TL.Staff ? TL.Staff.weeklyCost(S) : 0 };
   }
+  /** Lo que ganas o pierdes por semana con lo que hay ahora (ingresos medios menos sueldos, cuerpo técnico y préstamos). */
+  function projection(S) { const e = estimate(S); return Math.round(e.tv + e.spons + e.merch + e.tickets + e.prize - e.wages - e.staff - e.loans); }
 
   TL.Commerce = {
     SLOTS, CAMPAIGNS, SECTOR_NAME, init, base, sponsor, signSponsor, endSponsor, offersFor, campaignCost, launch, fx,
     maxDebt, debt, loanRate, loanQuote, takeLoan, repayLoan, expansionOptions, expand, weekly, newSeason, estimate,
-    weeksLeft, boardWageBudget, wageBudget, transferBudget, refreshBudget, setWageShift
+    weeksLeft, boardWageBudget, wageBudget, transferBudget, refreshBudget, setWageShift, avgPrice, matchPrice, rivalFactor, nextHome, projection
   };
 })();

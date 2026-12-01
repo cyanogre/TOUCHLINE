@@ -90,9 +90,11 @@
   function posB(pos) { return `<span class="pos l${F.LINE[pos]}">${F.POS_ES[pos]}</span>`; }
   function ovrCls(v) { return v >= 85 ? 't1' : v >= 75 ? 't2' : v >= 65 ? 't3' : 't4'; }
   function ovrB(v) { return `<span class="ovr ${ovrCls(v)}">${v}</span>`; }
-  function fitB(f) { return `<span class="fit ${f < 60 ? 'low' : f < 80 ? 'mid' : ''}" title="${TL.Feel.fit(G.S, f).word}"><i style="width:${f}%"></i></span>`; }
-  /** Barra de forma y su palabra («Fresco», «Cansado»…): nunca el número. */
-  function fitW(S, f) { const w = TL.Feel.fit(S, f); return `${fitB(f)} <span class="feel ${w.cls}">${w.word}</span>`; }
+  function fitB(f) { return `<span class="fit ${f < 60 ? 'low' : f < 80 ? 'mid' : ''}" title="Forma física ${Math.round(f)} %"><i style="width:${f}%"></i></span>`; }
+  /** Solo el porcentaje de forma, con su color (para filas estrechas). */
+  function fitN(f) { return `<span class="fitn ${f < 60 ? 'low' : f < 80 ? 'mid' : ''}" title="Forma física">${Math.round(f)} %</span>`; }
+  /** Barra de forma con su porcentaje (se gestiona mejor con el número a la vista). */
+  function fitW(S, f) { const w = TL.Feel.fit(S, f); return `${fitB(f)} <span class="feel ${w.cls}" title="${w.word}">${Math.round(f)} %</span>`; }
   /** Horquilla de potencial («78–85»), o la cifra si ya no hay duda. */
   function potTxt(S, p) { return TL.Feel.potential(S, p).txt; }
   function flagImg(code, title) {
@@ -872,7 +874,7 @@
           if (!tired.length) return '';
           const fem = S.gender === 'F';
           const head = tired.length === 1 ? (fem ? '1 titular llega cansada' : '1 titular llega cansado') : tired.length + (fem ? ' titulares llegan cansadas' : ' titulares llegan cansados');
-          return `<button class="nm-warn" data-act="tab" data-tab="tactics">⚠️ <span><b>${head}</b> (${tired.slice(0, 4).map(p => esc(p.short)).join(', ')}${tired.length > 4 ? '…' : ''}). <i>Rota o rendirán menos y se lesionarán más.</i></span></button>`;
+          return `<button class="nm-warn" data-act="tab" data-tab="tactics">⚠️ <span><b>${head}</b> (${tired.slice(0, 4).map(p => esc(p.short) + ' ' + Math.round(p.fit) + ' %').join(', ')}${tired.length > 4 ? '…' : ''}). <i>Rota o rendirán menos y se lesionarán más.</i></span></button>`;
         })()}
         ${expiringWarn(S)}
         <div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
@@ -1281,10 +1283,10 @@
         const sub = `${flag(S, p)} <span class="res-cap ${room.cls}">${room.word}</span> · <span title="Moral: ${ml}">${me}</span>`;
         return playerRow(S, p, { cols, sub });
       }
-      const cols = `<span class="w-s">${p.age}</span><span class="w-s">${fitB(p.fit)}</span><span>${U.money(W.value(S, p))}</span>
+      const cols = `<span class="w-s">${p.age}</span><span class="w-s">${fitN(p.fit)}</span><span>${U.money(W.value(S, p))}</span>
         <span>${U.money(p.wage)}</span><span class="w-s">${p.contract}</span><span class="w-s">${st ? st[0] + 'pj ' + st[1] + 'g' : '—'}</span>`;
       const yel = st && st[4] ? ` · 🟨${st[4]}` : '';
-      const sub = `${flag(S, p)} ${p.age} años · ${U.money(W.value(S, p))} · <span title="Moral: ${ml}">${me}</span> ${fitB(p.fit)}${yel}`;
+      const sub = `${flag(S, p)} ${p.age} años · ${U.money(W.value(S, p))} · <span title="Moral: ${ml}">${me}</span> · ${fitN(p.fit)}${yel}`;
       return playerRow(S, p, { cols, sub });
     };
     let list = '';
@@ -1829,19 +1831,20 @@
     const AC = TL.Academy, lg = AC.lg && AC.lg(S);
     if (!lg) return '<section class="card mt"><div class="card-head"><h2>Liga del filial</h2></div><p class="note">El filial empieza a competir en la primera jornada.</p></section>';
     const T = AC.table(S), n = T.length, pos = T.findIndex(r => r.me) + 1, me = T[pos - 1];
-    const lr = lg.lastRes, nx = lg.fx[S.week] && lg.fx[S.week].find(m => lg.teams[m[0]].me || lg.teams[m[1]].me);
+    const lr = lg.lastRes, nx0 = lg.fx[S.week] && lg.fx[S.week].find(m => lg.teams[m[0]].me || lg.teams[m[1]].me);
+    const rest = nx0 && (lg.teams[nx0[0]].bye || lg.teams[nx0[1]].bye), nx = rest ? null : nx0;
     const around = T.map((r, i) => ({ r, i })).filter(({ i }) => i < 3 || Math.abs(i - (pos - 1)) <= 2 || i >= n - 2);
     let last = -1;
     const rows = around.map(({ r, i }) => { const gap = last >= 0 && i - last > 1 ? '<tr class="gap"><td colspan="5">…</td></tr>' : ''; last = i;
-      const zone = i < 2 && lg.div > 0 ? 'up' : i >= n - 3 && lg.div < 2 ? 'dn' : '';
+      const zone = lg.name ? '' : i < 2 && lg.div > 0 ? 'up' : i >= n - 3 && lg.div < 2 ? 'dn' : '';
       return `${gap}<tr class="${r.me ? 'me' : ''} ${zone}"><td>${i + 1}</td><td class="l">${esc(r.n)}</td><td>${r.pj}</td><td>${r.gf - r.gc > 0 ? '+' : ''}${r.gf - r.gc}</td><td><b>${r.pts}</b></td></tr>`; }).join('');
     const sc = Object.entries(lg.st).filter(([id]) => S.players[id] && S.players[id].res).map(([id, st]) => ({ p: S.players[id], st })).sort((a, b) => b.st[1] - a.st[1] || b.st[3] / b.st[0] - a.st[3] / a.st[0]).slice(0, 6);
-    return `<section class="card mt fil-lg"><div class="card-head"><h2>🏟️ ${esc(AC.DIVS[lg.div])}</h2><span class="muted">${pos}º de ${n} · ${me ? me.pts : 0} pts</span></div>
+    return `<section class="card mt fil-lg"><div class="card-head"><h2>🏟️ ${esc(AC.lgName(lg))}</h2><span class="muted">${pos}º de ${n} · ${me ? me.pts : 0} pts</span></div>
       <div class="fil-strip">${lr ? `<div><small>Último</small><b>${lr.home ? 'vs' : 'en'} ${esc(lr.opp)}</b><span class="fil-res ${lr.gf > lr.ga ? 'w' : lr.gf < lr.ga ? 'l' : 'd'}">${lr.gf}-${lr.ga}</span></div>` : ''}
-        ${nx ? `<div><small>Próximo</small><b>${lg.teams[nx[0]].me ? 'vs ' + esc(lg.teams[nx[1]].n) : 'en ' + esc(lg.teams[nx[0]].n)}</b></div>` : ''}
+        ${rest ? '<div><small>Próximo</small><b>Jornada de descanso</b></div>' : ''}${nx ? `<div><small>Próximo</small><b>${lg.teams[nx[0]].me ? 'vs ' + esc(lg.teams[nx[1]].n) : 'en ' + esc(lg.teams[nx[0]].n)}</b></div>` : ''}
         ${me ? `<div class="hud-form">${me.form.slice(-5).map(f => `<i class="${f}">${f}</i>`).join('')}</div>` : ''}</div>
       <table class="table fil-t"><thead><tr><th>#</th><th class="l">Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="note">${lg.div > 0 ? 'Los 2 primeros ascienden. ' : ''}${lg.div < 2 ? 'Los 3 últimos descienden. ' : ''}Cuanto más alta la categoría, más crecen tus canteranos.</p>
+      <p class="note">${lg.name ? 'Juegan los filiales de los mismos clubes que tu primer equipo: si subes o bajas de división, el filial cambia de liga contigo. Cuanto más alta la división, más crecen tus canteranos.' : `${lg.div > 0 ? 'Los 2 primeros ascienden. ' : ''}${lg.div < 2 ? 'Los 3 últimos descienden. ' : ''}Cuanto más alta la categoría, más crecen tus canteranos.`}</p>
       ${sc.length ? `<div class="group-title">Quién está jugando</div><table class="table"><thead><tr><th class="l">Jugador</th><th>PJ</th><th>Goles</th><th>Asist.</th><th>Nota</th></tr></thead><tbody>
         ${sc.map(({ p, st }) => `<tr data-act="player" data-id="${p.id}"><td class="l">${esc(p.short)} <small class="muted">${esc(F.POS_ES ? F.POS_ES[p.pos] : p.pos)}</small></td><td>${st[0]}</td><td>${st[1]}</td><td>${st[2]}</td><td>${(st[3] / Math.max(1, st[0])).toFixed(1)}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
   }
@@ -1914,7 +1917,7 @@
       <section class="card"><div class="card-head"><h2>Estadio</h2><button class="link" data-act="rename-stadium">Renombrar</button></div>
         <div style="font-weight:700;font-size:17px">${esc(c.stadium)}</div>
         <div class="info mt"><div><div class="k">Aforo</div><div class="v">${U.num(c.capacity)}</div></div>
-        <div><div class="k">Entrada media</div><div class="v">€${Math.round(c.price * S.com.ticketMult)}</div></div>
+        <div><div class="k">Entrada media</div><div class="v">€${Math.round(TL.Commerce.avgPrice(S) * S.com.ticketMult)}</div></div>
         <div><div class="k">Última asistencia</div><div class="v">${S.lastAttendance ? U.num(S.lastAttendance) : '—'}</div></div></div></section>
       <section class="card"><div class="card-head"><h2>Directiva</h2><span class="feel ${TL.Feel.board(S.board.conf).cls}">${TL.Feel.board(S.board.conf).word}</span></div>
         <div style="font-weight:700;font-size:16px">${esc(S.board.text)}</div>
@@ -1952,11 +1955,12 @@
     return `<section class="card span2"><div class="card-head"><h2>Presupuestos</h2><span class="muted">${wl} semanas de temporada</span></div>
       <div class="row between"><span>Salarios actuales</span><b class="num">${U.money(bill)} / ${U.money(total)} por semana</b></div>
       <div class="bar ${bill > total ? 'bad' : bill > total * 0.95 ? 'warn' : ''}" style="margin:6px 0 10px"><i style="width:${Math.min(100, bill / Math.max(1, total) * 100)}%"></i></div>
+      ${(() => { const pj = CM.projection(S); return `<div class="row between"><span>Balance previsto</span><b class="num ${pj < 0 ? 'neg' : 'pos-ok'}">${pj >= 0 ? '+' : '−'}${U.money(Math.abs(pj))} por semana</b></div>${pj < 0 ? `<p class="note warn-note">Con estos sueldos gastas más de lo que ingresas: tiras de ahorros (unos ${U.money(-pj * CM.weeksLeft(S))} hasta final de temporada).</p>` : ''}`; })()}
       <div class="info">
         <div><div class="k">Base de la directiva</div><div class="v">${U.money(base)}/sem</div></div>
         <div><div class="k">Ampliación tuya</div><div class="v">${shift ? '+' + U.money(shift) + '/sem' : '—'}</div></div>
         <div><div class="k">Libre para fichajes</div><div class="v">${U.money(CM.transferBudget(S))}</div></div></div>
-      <p class="note mt">La directiva calcula el presupuesto salarial con tus <b>ingresos recurrentes</b> (TV, patrocinios, merchandising y taquilla) más una parte de tus <b>ahorros</b>. Si ganas dinero, firmas patrocinios o vendes jugadores, sube. Si gastas en fichajes, baja.</p>
+      <p class="note mt">La directiva calcula el presupuesto salarial con tus <b>ingresos recurrentes</b> (TV, patrocinios, merchandising, taquilla y premios) más una parte pequeña de tus <b>ahorros</b>. Por encima de lo que ingresas pierdes dinero cada semana. Si firmas patrocinios o vendes jugadores, sube; si gastas en fichajes, baja.</p>
       <div class="group-title">Subir sueldos a costa del dinero de fichajes</div>
       <div class="btn-row">${steps.map(v => `<button class="btn sm" data-act="wage-shift" data-v="${shift + v}">+${U.money(v)}/sem</button>`).join('')}
         ${shift ? '<button class="btn sm ghost" data-act="wage-shift" data-v="0">Quitar ampliación</button>' : ''}</div>
@@ -2014,7 +2018,7 @@
         <p class="note mt">Las ofertas arriesgadas (criptomonedas, apuestas, moda rápida) pagan más pero pueden quebrar y molestan a parte de la afición. Las casas de apuestas no pueden patrocinar en España ni en Italia.</p></section>
       <section class="card"><div class="card-head"><h2>Precio de las entradas</h2><b class="num">${tm}%</b></div>
         <input type="range" min="50" max="200" step="5" value="${tm}" data-change="ticket" aria-label="Precio de las entradas">
-        <p class="note">Entrada media: €${Math.round(c.price * com.ticketMult)} (base €${c.price}). Más caro = más ingresos por espectador pero menos asistencia${tm > 130 ? '; la afición empieza a protestar' : ''}.</p></section>
+        ${(() => { const nh = CM.nextHome(S), ap = CM.avgPrice(S); return `<p class="note">Entrada media: <b>€${Math.round(ap * com.ticketMult)}</b> (base €${ap}, según la categoría y la talla del club).${nh ? ` Próximo partido en casa, contra ${esc(nh.name)}: <b>€${CM.matchPrice(S, nh)}</b>.` : ''} Contra los rivales grandes la entrada es más cara; contra los pequeños, más barata. Más caro = más ingresos por espectador pero menos asistencia${tm > 130 ? '; la afición empieza a protestar' : ''}.</p>`; })()}</section>
       <section class="card"><div class="card-head"><h2>Préstamos</h2><span class="muted">Deuda ${U.money(debt)} / ${U.money(maxD)}</span></div>
         ${loans || '<p class="note">Sin préstamos activos.</p>'}
         <div class="row wrap mt" style="gap:8px">
@@ -2293,8 +2297,11 @@
     }
     const wage = M.wageDemand(S, p, S.user);
     const err = M.canAfford(S, n.fee, wage);
+    // Cómo quedan las cuentas con su sueldo: si pasas a perder dinero cada semana, se dice antes de firmar
+    const after = TL.Commerce.projection(S) - wage;
     return `<div class="nego"><b>${free ? 'Fichar agente libre' : 'Contrato'}</b>
       <p class="note">${n.fee ? `Traspaso acordado: ${U.money(n.fee)}. ` : ''}${esc(p.short)} pide ${U.money(wage)}/sem.</p>
+      <p class="note ${after < 0 ? 'warn-note' : ''}">Con su sueldo, el club ${after >= 0 ? `sigue ganando unos ${U.money(after)} por semana` : `pasa a perder unos ${U.money(-after)} por semana (tiras de ahorros)`}.</p>
       <div class="row"><select data-change="nego-years" aria-label="Años">${Array.from({ length: M.maxYears(p) }, (_, i) => i + 1).map(y =>
         `<option value="${y}" ${n.years === y ? 'selected' : ''}>${y} año${y > 1 ? 's' : ''} (hasta ${S.season + y})</option>`).join('')}</select>
       <button class="btn primary" data-act="sign" data-id="${p.id}" ${err ? 'disabled' : ''}>Firmar</button></div>
@@ -2495,7 +2502,7 @@
       </div>
       ${sum.left.length ? `<p class="note mt">Se van libres (fin de contrato): ${esc(sum.left.join(', '))}.</p>` : ''}
       ${sum.retired.length ? `<p class="note mt">Se retiran: ${esc(sum.retired.join(', '))}.</p>` : ''}
-      ${sum.filial ? `<p class="note mt">🌱 El filial termina ${sum.filial.pos}º de ${sum.filial.n} en ${esc(TL.Academy.DIVS[sum.filial.div])} y ${esc(sum.filial.what)}.</p>` : ''}
+      ${sum.filial ? `<p class="note mt">🌱 El filial termina ${sum.filial.pos}º de ${sum.filial.n} en la ${esc(sum.filial.name || TL.Academy.DIVS[sum.filial.div] || 'liga del filial')} y ${esc(sum.filial.what)}.</p>` : ''}
       ${sum.promoted && sum.promoted.length ? `<p class="note mt">Suben del filial al primer equipo (${TL.Academy.PROMOTE_AGE} años): ${esc(sum.promoted.join(', '))}.</p>` : ''}
       ${youth.length ? `<div class="group-title">${TL.Academy && TL.Academy.on(S) ? 'Llegan al filial' : 'Llegan de la cantera'}</div>${youth.map(p => playerRow(S, p, { act: 'noop', sub: `${p.age} años · potencial ${potTxt(S, p)}` })).join('')}` : ''}
       ${sum.lastChance ? '<p class="note bad mt">La directiva está muy descontenta, pero te da una última oportunidad. Otra temporada así y estarás fuera.</p>' : ''}

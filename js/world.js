@@ -545,9 +545,10 @@
     S.log = S.log || { crowd: {} };
     S.fin = Object.assign(newFin(), S.fin || {});
     if (S.user != null) {
+      // Primero el filial (también en partidas de antes de la cantera): sus sueldos cuentan al cuadrar los ingresos del club
+      if (TL.Academy) TL.Academy.start(S);
       TL.Commerce.init(S);
       for (const p of squad(S, S.user)) if (p.mor == null) p.mor = Math.round(U.rand(62, 80));
-      if (TL.Academy) TL.Academy.start(S);   // el filial (también en partidas de antes de la cantera)
     }
     return S;
   }
