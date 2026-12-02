@@ -28,7 +28,7 @@
   // Hitos: cuándo llegan y cómo los presenta el Profe
   const STEPS = [
     { id: 'm1', at: 1, feats: ['prensa'], lines: [
-      { text: 'Primer partido en el bolsillo. Ahora viene lo que nadie te cuenta: desde el próximo, al pitido final te espera la **sala de prensa**.', emo: 'thinking' },
+      { sel: '[data-act="qp-press"], [data-act="mv-press-now"], [data-act="mv-press"]', text: 'Primer partido en el bolsillo. Y ahora viene lo que nadie te cuenta: al pitido final de cada partido te espera la **sala de prensa**. Empieza hoy mismo.', emo: 'thinking' },
       { text: 'Contestas con cartas: cada una es un estilo, y cada periodista tiene sus gustos. Y no te escaquees, que se nota.', emo: 'laugh' }] },
     { id: 'm2', at: 2, feats: ['eventos'], lines: [
       { text: 'El club no se acaba en el césped. Entre partido y partido te irán pasando **cosas**: líos de jugadores, la directiva, la afición…', emo: 'neutral' },
@@ -92,17 +92,32 @@
     const u = st(S);
     if (u.season !== S.season) { u.base += u.lastWeek || 0; u.season = S.season; }
     u.lastWeek = S.week || 0;
+    const early = u.early || {};
     for (const s of STEPS) {
-      if (u.done[s.id] || !due(S, s)) continue;
-      const nuevo = s.feats.filter(id => !u.got[id]);
+      const pre = s.feats.some(id => early[id]);
+      if (u.done[s.id] || (!due(S, s) && !pre)) continue;
+      // Si estás en la sala de prensa, el Profe espera a que salgas
+      if (document.getElementById('prensa')) { if (!check._w) check._w = setTimeout(() => { check._w = 0; if (TL.Game.S === S && check(S) && TL.UI.render) TL.UI.render(true); }, 2500); return false; }
+      const nuevo = s.feats.filter(id => !u.got[id] || early[id]);
       u.done[s.id] = 1;
       if (!nuevo.length) continue;
-      for (const id of nuevo) { u.got[id] = [S.season, S.week]; if (FEAT[id].tab) u.fresh[id] = 1; }
+      for (const id of nuevo) { if (!u.got[id]) u.got[id] = [S.season, S.week]; delete early[id]; if (FEAT[id].tab) u.fresh[id] = 1; }
       announce(S, s, nuevo);
       return true;
     }
     return false;
   }
+  /** Se abre ya (sin esperar a la comprobación de después de la jornada) y el Profe lo presenta en cuanto pueda.
+   *  Lo usa la rueda de prensa: el primer partido ya la tiene, justo cuando el Profe dice que viene. */
+  function grantEarly(S, id) {
+    if (!on(S) || !FEAT[id]) return;
+    const u = st(S);
+    if (u.got[id]) return;
+    u.got[id] = [S.season, S.week];
+    (u.early || (u.early = {}))[id] = 1;
+  }
+  /** ¿Toca ya presentarlo? (el hito aún no se ha anunciado) */
+  const pending = (S, id) => on(S) && !STEPS.filter(x => x.feats.includes(id) && x.id !== 'rojo').every(x => st(S).done[x.id]);
   function announce(S, s, nuevo) {
     const names = nuevo.map(id => FEAT[id].n);
     TL.Game.mail(S, `Nuevo: ${names.join(' · ')}`, `${s.lines.map(l => l.text.replace(/\*\*/g, '')).join(' ')}`, 'good');
@@ -146,5 +161,5 @@
   }
   TL.UI.actions.locked = el => { const S = TL.Game.S, id = el.dataset.id; TL.UI.toast(`🔒 ${FEAT[id] ? FEAT[id].n : 'Esto'} llega ${whenTxt(S, id)}.`); };
 
-  TL.Unlock = { FEAT, STEPS, init, check, has, whenTxt, seen, isFresh, next, played };
+  TL.Unlock = { FEAT, STEPS, init, check, has, whenTxt, seen, isFresh, next, played, grantEarly, pending };
 })();

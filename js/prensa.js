@@ -550,7 +550,7 @@
     R.twisted = head;
     const panel = document.querySelector('#prensa .pr-panel');
     panel.querySelector('.pr-q').innerHTML = `<small>${esc(pick(SLY))} · ${esc(pick(TABLOIDS))} <span class="pr-n">repregunta</span></small>${taste('sensa')}`
-      + `<span class="pr-head">${esc(head)}</span> Así titularemos mañana. ¿Algo que añadir?`;
+      + `<span class="pr-head">${esc(head)}</span> <span class="pr-qt"></span>`;
     const calm = lv(S, 'pre1') >= 1 || lv(S, 'dis3') >= 1;
     const opts = [
       { t: 'Lo tienen grabado. Pongan la frase entera y que la gente juzgue.', cat: 'tec', g: calm ? 2 : 1, kill: calm ? 0.8 : 0.45, fx: { board: 0.3 } },
@@ -569,7 +569,7 @@
     if (stage) { stage.classList.remove('murmur'); void stage.offsetWidth; stage.classList.add('murmur'); }
     burst(9); react(RX.scoop, 4);
     R.temp += 8; meter();
-    startClock();
+    typeIn(panel.querySelector('.pr-qt'), 'Así titularemos mañana. ¿Algo que añadir?', repVoice(R.rep), () => { if (R.cur) startClock(); });
   }
   function settleTwist(S, a) {
     const club = S.clubs[S.user];
@@ -727,6 +727,44 @@
     return { bg, ring: c2 };
   }
   const R = { c: null, qs: [], k: 0, log: {}, timers: [], raf: 0, onDone: null };
+  // ---- Voces (animalés) y frases que se escriben: cada frase sale en un solo sitio, a su ritmo, con la voz de quien habla
+  const FEM_REP = /^(Marta|Nerea|Lucía|Irene|Sonia|Vero|Ana|Laura|Carmen|Elena|Paula|Sara|Clara|Rosa|Eva|Julia|María|Raquel|Alba|Lola|Pepa|Mari)\b/;
+  const seedOf = s => { let h = 7; for (const ch of String(s || '')) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+  const repVoice = rep => ({ seed: seedOf(rep && rep.n), fem: FEM_REP.test((rep && rep.n) || '') });
+  const plVoice = p => ({ pid: p ? p.id : 7, fem: !!(R.c && R.c.S.gender === 'F') });
+  /** Escribe el texto letra a letra con la voz de quien habla. Tocar el panel lo termina de golpe. done() al acabar. */
+  function typeIn(el, text, who, done) {
+    text = String(text || '');
+    if (!el) { if (done) done(); return; }
+    if (R.typingFin) R.typingFin();
+    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const B = TL.SFX && TL.SFX.babble && TL.SFX.on && TL.SFX.on() ? TL.SFX.babble : null;
+    if (reduced || !text) { el.textContent = text; if (done) done(); return; }
+    const voice = B ? B.typer(text, who) : null;
+    const tok = {};
+    let i = 0;
+    const fin = () => { if (R.typing !== tok) return; R.typing = null; R.typingFin = null; el.textContent = text; el.classList.remove('typing'); if (done) done(); };
+    R.typing = tok; R.typingFin = fin;
+    el.textContent = ''; el.classList.add('typing');
+    const tick = () => {
+      if (R.typing !== tok) return;
+      if (!el.isConnected) { R.typing = null; R.typingFin = null; return; }
+      i++; el.textContent = text.slice(0, i);
+      if (voice) voice(i - 1);
+      const ch = text[i - 1];
+      if (i < text.length) R.timers.push(setTimeout(tick, /[.!?…]/.test(ch) ? 240 : /[,;:]/.test(ch) ? 130 : 32)); else fin();
+    };
+    tick();
+  }
+  /** Lo siguiente (otra pregunta, el titular, el final) llega cuando tú quieras: botón al pie de lo que se ha dicho. */
+  function waitNext(fn, label) {
+    const q = document.querySelector('#prensa .pr-q');
+    if (!q) { fn(); return; }
+    R.goNext = fn;
+    q.insertAdjacentHTML('beforeend', `<button class="btn primary block pr-go" data-act="pr-go">${esc(label || 'Siguiente')} ▸</button>`);
+    const b = q.querySelector('.pr-go');
+    if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
   function el(id) { return document.getElementById(id); }
   const timerOn = () => { try { return localStorage.getItem('touchline.prTimer') !== '0'; } catch (e) { return true; } };
 
@@ -769,6 +807,9 @@
       <div class="pr-panel"><div class="pr-meter"></div><div class="pr-q"></div><div class="pr-as"></div></div>`;
     document.body.appendChild(root);
     requestAnimationFrame(() => root.classList.add('on'));
+    if (TL.SFX && TL.SFX.babble && TL.SFX.babble.load) TL.SFX.babble.load();   // la voz (animalés), antes de la primera pregunta
+    R.typing = null; R.typingFin = null; R.goNext = null;
+    root.querySelector('.pr-panel').addEventListener('click', e => { if (R.typingFin && !e.target.closest('button')) R.typingFin(); });
     // Música propia de la sala (assets/music/prensa, prensa-previa y, si se calienta, prensa-tensa)
     const M = UI.Music;
     R.music = pre ? 'prensa-previa' : 'prensa'; R.musicNow = null; R.ducked = !!(M && M.vol < 1);
@@ -994,12 +1035,12 @@
     meter();
     // Quién viene después: para decidir si gastas ya tu mejor carta o la guardas
     const nx = R.k < R.qs.length ? R.reps[R.k] : null;
-    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ' <i class="pr-grudge">🎯 viene a por ti</i>' : ''} <span class="pr-n">${esc(tag)}</span></small>${taste(rep.t)}${(q && (q.id.startsWith('rom') || q.id.startsWith('aff'))) ? '<img class="pr-gif" src="assets/almas/gif/flechazo.gif" alt="">' : ''}${esc(qtxt)}`
+    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ' <i class="pr-grudge">🎯 viene a por ti</i>' : ''} <span class="pr-n">${esc(tag)}</span></small>${taste(rep.t)}${(q && (q.id.startsWith('rom') || q.id.startsWith('aff'))) ? '<img class="pr-gif" src="assets/almas/gif/flechazo.gif" alt="">' : ''}<span class="pr-qt"></span>`
       + (nx ? `<span class="pr-next">Después: ${esc(REP_T[nx.t])} <b class="lv">♥</b>${icons(loves(nx.t))}</span>` : '');
     hands();
     renderHand();
     flash();
-    startClock();
+    typeIn(panel.querySelector('.pr-qt'), qtxt, repVoice(rep), () => { if (R.cur) startClock(); });
     // El tímido: a veces le preguntan a él y se bloquea. El bocazas: a veces se arranca solo.
     if (R.comp && !tag.startsWith('rep')) {
       const P = R.comp.pers, p = R.comp.p;
@@ -1009,12 +1050,14 @@
       if ((p.mor == null ? 70 : p.mor) < 35 && Math.random() < 0.1) R.timers.push(setTimeout(() => companionLine(`${p.short} resopla en el micro: «Ya veremos si sigo aquí en enero…»`, { temp: 14, aud: { vest: -1, dir: -1 } }), 1500));
     }
   }
-  function companionLine(text, fx) {
+  function companionLine(text, fx, done) {
     const lp = R.comp && R.c && /bloque|conteste el míster|sin que nadie le pregunte/.test(text) ? learnPers(R.c.S, R.comp) : null;
     if (lp) R.timers.push(setTimeout(() => { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-learn">💡 ${esc(lp)}</em>`); }, 600));
     if (!document.getElementById('prensa')) return;
-    const say = document.querySelector('#prensa .pr-say');
-    if (say) { say.textContent = text; say.classList.remove('on'); void say.offsetWidth; say.classList.add('on'); }
+    const q = document.querySelector('#prensa .pr-q');
+    let line = null;
+    if (q) { q.insertAdjacentHTML('beforeend', '<p class="pr-said comp"><span class="ps-ic" aria-hidden="true">🗣️</span><span class="ps-t"></span></p>'); line = q.lastElementChild; typeIn(line.querySelector('.ps-t'), text, plVoice(R.comp && R.comp.p), () => { if (done) done(line); }); }
+    else if (done) done(null);
     const g = document.querySelector('#prensa .pr-r'); if (g) { g.classList.remove('talk'); void g.offsetWidth; g.classList.add('talk'); }
     if (fx.temp) R.temp += fx.temp;
     for (const k in fx.aud || {}) R.aud[k] += fx.aud[k];
@@ -1043,12 +1086,12 @@
     }[P];
     if (!L) return;
     R.cur = null;
-    companionLine(L[0], L[1]);
-    reaction(L[2], { t: L[0] });
-    const qj = document.querySelector('#prensa .pr-q');
     spend();
-    if (qj) qj.insertAdjacentHTML('beforeend', `<p class="pr-said comp"><span class="ps-ic" aria-hidden="true">🃏</span><span>${esc(L[0])}</span><b class="ps-how ${HOW(L[2])[1]}">${HOW(L[2])[0]}</b></p>`);
-    R.timers.push(setTimeout(ask, 2300));
+    reaction(L[2], { t: L[0] });
+    companionLine(L[0], L[1], line => {
+      if (line) { line.querySelector('.ps-ic').textContent = '🃏'; line.insertAdjacentHTML('beforeend', `<b class="ps-how ${HOW(L[2])[1]}">${HOW(L[2])[0]}</b>`); }
+      waitNext(ask, R.k < R.qs.length ? 'Siguiente pregunta' : 'Terminar');
+    });
   };
   A['pr-mule-new'] = () => {
     if (!R.cur) return;
@@ -1100,13 +1143,18 @@
   }
   /** Lo que acabas de decir, a la vista: debajo de la pregunta (además del bocadillo de la sala). */
   const HOW = s => (s >= 2 ? ['¡Redonda!', 'top'] : s === 1 ? ['Bien', 'ok'] : s === 0 ? ['Regular', 'meh'] : s === -1 ? ['Mal', 'bad'] : ['Desastre', 'bad']);
-  function said(a, score) {
-    const q = document.querySelector('#prensa .pr-q'); if (!q) return;
+  function said(a, score, done) {
+    const q = document.querySelector('#prensa .pr-q'); if (!q) { if (done) done(); return; }
     const how = score == null ? null : HOW(score);
     const C = CATS[a.cat] || CATS.eva, kn = true;
     const t = String(a.t || '…').replace(/^«|»$/g, '');
     const nx = q.querySelector('.pr-next'); if (nx) nx.remove();
-    q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span>«${esc(t)}»</span>${how ? `<b class="ps-how ${how[1]}">${how[0]}${R.streak >= 3 && score >= 1 ? ' · 🔥 racha' : ''}</b>` : ''}</p>`);
+    q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span class="ps-t"></span></p>`);
+    const p = q.lastElementChild;
+    typeIn(p.querySelector('.ps-t'), `«${t}»`, 'me', () => {
+      if (how) p.insertAdjacentHTML('beforeend', `<b class="ps-how ${how[1]}">${how[0]}${R.streak >= 3 && score >= 1 ? ' · 🔥 racha' : ''}</b>`);
+      if (done) done();
+    });
   }
   /** Cómo le sienta a la sala: sube o baja la temperatura y queda en la memoria del periodista. */
   function reaction(score, a) {
@@ -1163,8 +1211,7 @@
     if (soc && lv(S, 'se_causa')) score = Math.max(1, score);
     reaction(score, a);
     // En escena
-    const say = document.querySelector('#prensa .pr-say'), me = document.querySelector('#prensa .pr-c');
-    if (say) { say.textContent = a.t; say.classList.remove('on'); void say.offsetWidth; say.classList.add('on'); }
+    const me = document.querySelector('#prensa .pr-c');
     if (me) { me.classList.remove('talk', 'happy', 'sad'); void me.offsetWidth; me.classList.add('talk', score >= 1 ? 'happy' : score < 0 ? 'sad' : 'talk'); }
     lightPulse(0.5, 0.25, 0.5, 0.35, 1400, [255, 236, 200]);
     const gg = document.querySelector('#prensa .pr-r');
@@ -1181,19 +1228,21 @@
     spend();
     const pc = document.querySelector('#prensa .pr-card.played');
     if (pc && e.kind === 'card') { const pp = pc.querySelector('.pc-pips'); if (pp) pp.outerHTML = pipsHtml(e.h.pips, e.h.max).replace('pc-pips', 'pc-pips lost'); }
-    said(a, score);
     if (TL.SFX && TL.SFX.click) TL.SFX.click();
-    if (a.react) { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-react">${esc(a.react)}</em>`); }
-    // La sala se desborda: te levantas y te vas (o te echan)
-    if (R.temp >= 100) { R.walk = true; R.timers.push(setTimeout(end, 1900)); return; }
-    // Titular retorcido (los sensacionalistas, sobre todo)
-    const twistP = rep && rep.t === 'sensa' ? 0.35 : 0.08;
-    if (!R.twisted && !a.react && !a.silence && !a.cat2 && Math.random() < twistP && R.k < R.qs.length) { R.inTwist = true; R.timers.push(setTimeout(() => showTwist(a), 1900)); return; }
-    // Repregunta: si les das cuerda, o si vienen a por ti
-    const fuP = (FU_CATS.includes(cat) ? 0.4 : 0.15) + (rep && rep.g >= 2 ? 0.3 : 0);
-    if (R.fu < 2 && !R.inFollow && !a.silence && !a.nuke && Math.random() < fuP) R.follow = { cat, rep };
-    R.timers.push(setTimeout(ask, a.react ? 2300 : 1700));
+    said(a, score, () => {
+      if (a.react) { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-react">${esc(a.react)}</em>`); }
+      // La sala se desborda: te levantas y te vas (o te echan)
+      if (R.temp >= 100) { R.walk = true; waitNext(end, 'Salir de la sala'); return; }
+      // Titular retorcido (los sensacionalistas, sobre todo)
+      const twistP = rep && rep.t === 'sensa' ? 0.35 : 0.08;
+      if (!R.twisted && !a.react && !a.silence && !a.cat2 && Math.random() < twistP && R.k < R.qs.length) { R.inTwist = true; waitNext(() => showTwist(a), 'Siguiente'); return; }
+      // Repregunta: si les das cuerda, o si vienen a por ti
+      const fuP = (FU_CATS.includes(cat) ? 0.4 : 0.15) + (rep && rep.g >= 2 ? 0.3 : 0);
+      if (R.fu < 2 && !R.inFollow && !a.silence && !a.nuke && Math.random() < fuP) R.follow = { cat, rep };
+      waitNext(ask, R.follow ? 'Siguiente' : R.k < R.qs.length ? 'Siguiente pregunta' : 'Terminar la rueda de prensa');
+    });
   }
+  A['pr-go'] = () => { const f = R.goNext; R.goNext = null; if (R.typingFin) R.typingFin(); if (f) f(); };
 
   // ---- Final: veredicto según a quién necesitabas contentar, y la portada de mañana
   /** ¿Te echan por la rueda de prensa? Si la directiva cae muy abajo (o has cargado contra el presidente), sí. */
@@ -1507,7 +1556,18 @@
 
   /** ¿Hay rueda de prensa hoy? Tras los partidos que dan que hablar, siempre; si no, a veces. */
   // Después de cada partido hay rueda de prensa (no ir tiene castigo), en cuanto el Profe te la presenta (js/unlock.js)
-  function offered(S) { return !TL.Unlock || TL.Unlock.has(S || G.S, 'prensa'); }
+  /** ¿Hay rueda de prensa tras este partido? Desde el primero: el Profe la presenta justo después (js/unlock.js). */
+  function offered(S) {
+    S = S || G.S;
+    if (!TL.Unlock || TL.Unlock.has(S, 'prensa')) return true;
+    if (S && S.mode !== 'tour' && TL.Unlock.pending && TL.Unlock.pending(S, 'prensa')) {
+      TL.Unlock.grantEarly(S, 'prensa');
+      // El Profe la presenta ya, sobre el resultado, señalando el botón de la sala
+      setTimeout(() => { if (TL.Game.S === S) TL.Unlock.check(S); }, 900);
+      return true;
+    }
+    return false;
+  }
 
   /** No ir: con «Portavoz» va el jefe de prensa y no pasa nada; si no, a la directiva y a la prensa no les gusta. */
   function skip(S, m, me, pre) {

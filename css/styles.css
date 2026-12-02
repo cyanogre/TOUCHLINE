@@ -2323,8 +2323,17 @@ body.shake-s { animation: shake-s .35s; }
 .sk-pts-big b { font-size: 24px; line-height: 1; font-family: var(--font-c); }
 .sk-pts-big small { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .sk-pts-big.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); box-shadow: 0 0 22px rgb(184 245 61 / .35); }
-.sk-stage { position: relative; height: min(72vh, 600px); min-height: 420px; margin: 0 -12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #08110d; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-#sk-svg { width: 100%; height: 100%; display: block; cursor: grab; }
+.sk-stage { position: relative; height: min(54vh, 460px); min-height: 330px; margin: 0 -12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #08110d; overflow: hidden; user-select: none; -webkit-user-select: none; }
+#sk-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+/* En grande: toda la pantalla y el grafo se mueve con un dedo */
+.sk-stage.full { position: fixed; inset: 0; z-index: 120; height: 100vh; height: 100dvh; min-height: 0; margin: 0; border: 0; }
+.sk-stage.full #sk-svg { touch-action: none; }
+.sk-stage.full .sk-tools { top: calc(10px + env(safe-area-inset-top, 0px)); }
+.sk-stage.full .sk-panel { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+body.sk-lock { overflow: hidden; }
+.sk-hint { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 70px); font-size: 11.5px; color: var(--muted); background: rgb(8 17 13 / .78); padding: 4px 8px; border-radius: 8px; pointer-events: none; }
+.sk-stage.full .sk-hint { display: none; }
+.sk-tools .sk-full { background: rgb(184 245 61 / .16); border-color: rgb(184 245 61 / .45); }
 #sk-svg:active { cursor: grabbing; }
 .sk-rings circle { fill: none; stroke: rgb(184 245 61 / .07); stroke-width: 1; stroke-dasharray: 2 7; }
 .sk-axes text { fill: var(--c); opacity: .38; font: 700 11px var(--font-c); letter-spacing: .18em; text-anchor: middle; }
@@ -2525,3 +2534,11 @@ body.shake-s { animation: shake-s .35s; }
 .todo-row:first-of-type { border-top: 0; }
 .todo-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--bg2); }
 .todo-go { color: var(--muted); font-size: 20px; }
+
+/* Rueda de prensa: cada frase en un solo sitio (el panel), escrita a su ritmo; lo siguiente, cuando pulses */
+.prensa .pr-say { display: none !important; }
+.pr-qt.typing::after, .ps-t.typing::after { content: '▍'; margin-left: 1px; opacity: .7; animation: prCaret .8s steps(1) infinite; }
+@keyframes prCaret { 50% { opacity: 0; } }
+.pr-go { position: relative; z-index: 6; margin: 10px 0 14px; animation: prGo .3s ease-out; }
+@keyframes prGo { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pr-go { animation: none; } .pr-qt.typing::after, .ps-t.typing::after { animation: none; } }
