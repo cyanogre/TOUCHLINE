@@ -42,6 +42,7 @@
   /** Riesgo de que un patrocinador de imagen revise el contrato tras un escándalo grave. */
   function sponsorReaction(S, severity) {
     if (!S.com || !S.com.sponsors.length) return '';
+    if (TL.Sponsors) return TL.Sponsors.scandal(S, severity);   // relación con cada marca y cláusulas de imagen
     const shield = TL.Commerce.fx(S, 'shield');
     if (Math.random() > severity * (1 - shield) * TL.Manager.B(S).crisis) return '';
     const s = U.pick(S.com.sponsors.filter(x => x.style !== 'risky').concat(S.com.sponsors).slice(0, 4));

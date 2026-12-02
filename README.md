@@ -60,10 +60,10 @@ Después entra en <http://localhost:8000>.
   - Escándalos de vestuario y extradeportivos (indisciplina, redes, fiesta, tráfico, Hacienda, apuestas, dopaje, drogas, violencia, agresión sexual…) con probabilidades realistas por temporada. Ver [docs/POLEMICAS.md](docs/POLEMICAS.md).
   - Las polémicas de tu club llegan como **decisiones** con consecuencias.
 - **Moral** de los jugadores (minutos, resultados, contrato, escándalos), que afecta al rendimiento.
-- **Mánager:** experiencia, niveles y **árbol de habilidades** con 6 ramas (táctica, motivación, preparación física, cantera, negocios, disciplina).
+- **Mánager:** experiencia, niveles y **árbol de habilidades en forma de grafo**: tú en el centro, ocho ramas que se abren en dos, maestrías al final de cada rama, puentes entre ramas vecinas y la órbita secreta de «Tu sello». Lo que aún no conoces está en la niebla y se despliega al aprender lo que tiene al lado. Detalle en `docs/PATROCINIOS_Y_HABILIDADES.md`.
 - **Comercial:**
   - Afición y TV.
-  - **Patrocinios** (camiseta, proveedor técnico, naming del estadio, secundarios). Pueden ser estables, por objetivos o arriesgados; los de criptomonedas y apuestas pueden quebrar, y las apuestas están prohibidas en España e Italia.
+  - **Patrocinios** (camiseta, proveedor técnico, manga y nombre del estadio). Cada espacio lo quieren varias marcas con su logo, su carácter (sólida, por objetivos o arriesgada) y una condición (objetivo deportivo, estrellas en sus anuncios, exclusividad, cláusula de imagen o primas de copa). Firmas su oferta o **negocias** (fijo, años y condición) con una paciencia que se ve en palabras; puedes hacer que **pujen**. Firmada, cada marca tiene una **relación** contigo que decide si renueva. La camiseta se dibuja con tus marcas.
   - Merchandising, **precio de entradas**, **campañas de marketing** y **gira de pretemporada**.
   - **Préstamos** con interés según tu deuda y **ampliación del estadio**.
 - **Carrera de mánager:**
@@ -106,7 +106,10 @@ css/styles.css           Estilos mobile-first (barra inferior en móvil, lateral
 js/formulas.js           Fórmulas compartidas juego/Node: valor, salario, potencial, contrato
 js/util.js               Azar, formato de dinero/fechas, escudos y colores de club
 js/events-data.js        Probabilidades de incidentes y polémicas (calibradas)
-js/manager.js            Experiencia, niveles y árbol de habilidades del mánager
+js/manager.js            Experiencia, niveles y habilidades del mánager (el grafo y sus efectos)
+js/skilltree.js          El grafo de habilidades en pantalla (arrastrar, acercar, desplegar)
+js/sponsors.js           Patrocinios: marcas, condiciones, negociación, relación y la camiseta
+js/setup.js              Pretemporada guiada (antes del primer partido) y tareas pendientes
 js/world.js              Mundo, plantillas mínimas, economía base, guardar/cargar
 js/engine.js             Motor de partido: faltas, tarjetas, árbitro, VAR, penaltis, charla, táctica
 js/season.js             Calendario, clasificación, jornada, fin de temporada, evolución

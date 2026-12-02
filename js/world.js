@@ -548,7 +548,8 @@
     if (S.user != null) {
       // Primero el filial (también en partidas de antes de la cantera): sus sueldos cuentan al cuadrar los ingresos del club
       if (TL.Academy) TL.Academy.start(S);
-      if (TL.Unlock) TL.Unlock.init(S);   // progresión: en partida nueva, lo justo; en partidas empezadas, todo
+      if (TL.Unlock) TL.Unlock.init(S);
+      if (TL.Setup) TL.Setup.init(S);   // pretemporada guiada en partidas nuevas   // progresión: en partida nueva, lo justo; en partidas empezadas, todo
       for (const p of S.players) if (p.res && p.club === S.user && p.cantera == null) p.cantera = S.user;
       TL.Commerce.init(S);
       for (const p of squad(S, S.user)) if (p.mor == null) p.mor = Math.round(U.rand(62, 80));

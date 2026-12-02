@@ -443,6 +443,7 @@
 
   const VIEWS = {};
   UI.VIEWS = VIEWS;
+  UI.VIEWS = VIEWS;
   function render(keepScroll) {
     const S = G.S;
     if (!S) return renderTitle();
@@ -467,6 +468,9 @@
       const more = el.scrollWidth > el.clientWidth + 4;
       el.classList.toggle('more', more);
       if (!more) return;
+      // La pestaña activa siempre a la vista (si quedaba fuera, la fila se desplaza hasta ella)
+      const on = el.querySelector('button.on');
+      if (on && !el._seen) { const r = el.getBoundingClientRect(), b = on.getBoundingClientRect(); if (b.right > r.right - 8 || b.left < r.left + 8) el.scrollLeft += b.left - r.left - (r.width - b.width) / 2; }
       el.classList.toggle('at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
       el.classList.toggle('at-start', el.scrollLeft <= 4);
       if (!el._mk) { el._mk = 1; el.addEventListener('scroll', () => { el.classList.toggle('at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 4); el.classList.toggle('at-start', el.scrollLeft <= 4); }, { passive: true }); }
@@ -551,6 +555,7 @@
   /** Avanza el calendario día a día hasta el partido; si pasa algo, se para y lo enseña. then(): jugar. */
   UI.advance = async function (then) {
     const S = G.S, EV = TL.Events;
+    if (TL.Setup && TL.Setup.blocking(S)) { TL.Setup.nudge(S); return; }   // pretemporada guiada: antes, el club listo
     if (!EV || !S || S.mode === 'tour' || S.over || S.fired) return then();
     if (UI.advancing) return;
     if (EV.st(S).pend) { UI.afterEv = then; openEvent(S); return; }
@@ -864,8 +869,8 @@
         ${calHtml(S)}<div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
         <div class="nm-teams">${[h, a].map(cl => `<div class="nm-team">${crest(cl, 'lg')}<span class="nm-name">${esc(cl.name)}</span><span class="nm-info">${esc(S.leagues[cl.league].country)}</span></div>`).join('<div class="nm-vs">VS</div>')}</div>
         ${expiringWarn(S)}
-        <div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
-        <button class="btn" data-act="play-quick">Resultado rápido</button></div></section>`;
+        ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
+        <button class="btn" data-act="play-quick">Resultado rápido</button></div>`}</section>`;
     } else {
       const h = S.clubs[fx[0]], a = S.clubs[fx[1]];
       const team = (cl) => {
@@ -891,8 +896,8 @@
           return `<button class="nm-warn" data-act="tab" data-tab="tactics">⚠️ <span><b>${head}</b> (${tired.slice(0, 4).map(p => esc(p.short) + ' ' + Math.round(p.fit) + ' %').join(', ')}${tired.length > 4 ? '…' : ''}). <i>Rota o rendirán menos y se lesionarán más.</i></span></button>`;
         })()}
         ${expiringWarn(S)}
-        <div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
-        <button class="btn" data-act="play-quick">Resultado rápido</button></div></section>`;
+        ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
+        <button class="btn" data-act="play-quick">Resultado rápido</button></div>`}</section>`;
     }
 
     const conf = S.board.conf;
@@ -936,7 +941,7 @@
     const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
     const momNote = nMom ? `<button class="lk-office span2 home-mo" data-act="tab" data-tab="squad"><span>💬</span><span><b>${nMom === 1 ? '1 momento en el vestuario' : nMom + ' momentos en el vestuario'}</b><small>Alguien necesita una charla. Caducan pronto.</small></span><span class="go">›</span></button>` : '';
     const hudBtn = has(S, 'panel') ? `<button class="lk-office span2 home-hud" data-act="tab" data-tab="stats"><span>📊</span><span><b>Panel · TOUCHLINE//OS${TL.Unlock && TL.Unlock.isFresh(S, 'stats') ? ' <i class="tag new">Nuevo</i>' : ''}</b><small>Directiva, afición, vestuario, prensa y tu historial.</small></span><span class="go">›</span></button>` : '';
-    return `<div class="grid two three home-grid">${next}<div class="span2 home-stack">${pathCard(S)}${momNote}${hudBtn}</div>${board}${school}${inbox}${news}${results}${mini}${fin}</div>`;
+    return `<div class="grid two three home-grid">${next}<div class="span2 home-stack">${TL.Setup ? TL.Setup.todoCard(S) : ''}${pathCard(S)}${momNote}${hudBtn}</div>${board}${school}${inbox}${news}${results}${mini}${fin}</div>`;
   };
   /** Tu camino: lo próximo que te enseñará el Profe y cuánto falta. */
   function pathCard(S) {
@@ -1797,12 +1802,13 @@
 
   // ------------------------------------------------------------ Club
   VIEWS.club = S => {
-    const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', 'habilidades', S.mgr.points ? ' •' : '']];
+    const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', null, S.mgr.points ? ' •' : '']];
     const t = okTab(S, clubItems, UI.clubTab || 'summary', 'summary');
     UI.clubTab = t;
     if (TL.Unlock) TL.Unlock.seen(S, 'club', t);
     const seg = `<div class="seg" style="margin-bottom:12px">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
     if (t === 'tiendas' && TL.Tiendas) setTimeout(() => TL.Tiendas.mount(G.S), 0);   // el mapa se pinta al montar la pestaña
+    if (t === 'manager' && TL.SkillTree) setTimeout(() => TL.SkillTree.mount(G.S), 0);   // el grafo necesita su tamaño real
     const body = t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
     return pageTitle('Club', esc(S.manager) + ' · ' + esc(S.clubs[S.user].name)) + seg + body;
   };
@@ -2025,19 +2031,6 @@
   function clubCommercial(S) {
     const CM = TL.Commerce, com = S.com, c = S.clubs[S.user];
     const est = CM.estimate(S);
-    const slots = Object.entries(CM.SLOTS).map(([slot, def]) => {
-      const cur = CM.sponsor(S, slot);
-      if (cur) {
-        return `<div class="spon"><div class="row between"><b>${esc(def.name)}</b><span class="tag ${cur.style === 'risky' ? 'exp' : 'new'}">Hasta ${cur.until}</span></div>
-          <div class="row" style="margin-top:4px"><span class="grow"><b>${esc(cur.brand)}</b> <span class="note">· ${esc(CM.SECTOR_NAME[cur.sector])}</span></span>
-          <span class="num">${U.money(cur.weekly)}/sem${cur.winBonus ? ` + ${U.money(cur.winBonus)}/victoria` : ''}</span></div></div>`;
-      }
-      const offers = com.offers[slot] || [];
-      return `<div class="spon open"><div class="row between"><b>${esc(def.name)}</b><span class="tag exp">Libre</span></div>
-        ${offers.map((o, i) => `<div class="offer"><div class="grow"><b>${esc(o.brand)}</b> <span class="note">· ${esc(CM.SECTOR_NAME[o.sector])}${o.style === 'risky' ? ' · ⚠️ riesgo de impago' : o.style === 'perf' ? ' · por objetivos' : ' · estable'}</span>
-          <div class="note">${U.money(o.weekly)}/sem${o.winBonus ? ` + ${U.money(o.winBonus)} por victoria` : ''} · hasta ${o.until}</div></div>
-          <button class="btn sm primary" data-act="sponsor" data-slot="${slot}" data-i="${i}">Firmar</button></div>`).join('')}</div>`;
-    }).join('');
     const camps = CM.CAMPAIGNS.map(k => {
       const active = com.campaigns.find(x => x.id === k.id);
       const disabled = active || (k.preseason && (S.week > 0 || com.tour === S.season));
@@ -2063,8 +2056,7 @@
         <div class="kpi"><div class="k">Merchandising</div><div class="v">${U.money(est.merch)}</div></div></div>
         <p class="note mt">La afición crece con las victorias, los fichajes estrella y el marketing, y cae con las derrotas, las entradas caras y los escándalos. Más afición = más taquilla y merchandising.</p></section>
       ${has(S, 'taquilla') ? sociosCard(S) : ''}
-      <section class="card span2"><div class="card-head"><h2>Patrocinios</h2></div>${slots}
-        <p class="note mt">Las ofertas arriesgadas (criptomonedas, apuestas, moda rápida) pagan más pero pueden quebrar y molestan a parte de la afición. Las casas de apuestas no pueden patrocinar en España ni en Italia.</p></section>
+      ${TL.Sponsors.card(S)}
       ${has(S, 'taquilla') ? `<section class="card"><div class="card-head"><h2>Precio de las entradas</h2><b class="num">${tm}%</b></div>
         <input type="range" min="50" max="200" step="5" value="${tm}" data-change="ticket" aria-label="Precio de las entradas">
         ${(() => { const nh = CM.nextHome(S), ap = CM.avgPrice(S); return `<p class="note">Entrada media: <b>€${Math.round(ap * com.ticketMult)}</b> (base €${ap}, según la categoría y la talla del club).${nh ? ` Próximo partido en casa, contra ${esc(nh.name)}: <b>€${CM.matchPrice(S, nh)}</b>.` : ''} Contra los rivales grandes la entrada es más cara; contra los pequeños, más barata. Más caro = más ingresos por espectador pero menos asistencia${tm > 130 ? '; la afición empieza a protestar' : ''}.</p>`; })()}</section>` : ''}
@@ -2123,35 +2115,10 @@
   C.ticket = el => { G.S.com.ticketMult = +el.value / 100; G.save(); UI.refresh(); };
 
   // ------------------------------------------------------------ Mánager
-  function clubManager(S) {
-    const MG = TL.Manager, m = S.mgr;
-    const need = MG.xpToNext(m.level);
-    const tree = MG.TREE.map(br => `<section class="card branch ${br.free ? 'sello' : ''}"><div class="card-head"><h2>${br.icon} ${esc(br.name)}</h2></div>
-      ${br.free ? '<p class="note sello-intro">Habilidades que solo existen para quien eres de verdad. Se abren cuando la prensa ya te ha puesto mote, y se duermen si cambias.</p>' : ''}
-      ${br.nodes.map((n, i) => {
-        const raw = MG.raw(S, n.id), l = MG.lvl(S, n.id), can = MG.can(S, n.id);
-        // Las de tu sello que no te corresponden no se enseñan: solo una pista
-        if (can.hidden) return `<div class="skill locked secret"><div class="row between"><b>???</b><span class="pips"><i></i></span></div>
-          <div class="note">${esc(n.pista || '')}</div></div>`;
-        const asleep = raw && !l;
-        const pips = Array.from({ length: n.max }, (_, k) => `<i class="${k < raw ? (asleep ? 'off' : 'on') : ''}"></i>`).join('');
-        return `<div class="skill ${l ? 'has' : ''} ${asleep ? 'asleep' : ''} ${can.closed ? 'closed' : ''} ${!can.ok && !raw && can.reason !== 'Sin puntos de habilidad' ? 'locked' : ''}">
-          <div class="row between"><b>${br.free ? '' : (i + 1) + '. '}${esc(n.name)}</b><span class="pips">${pips}</span></div>
-          <div class="note">${esc(n.desc)}</div>
-          <div class="row between" style="margin-top:6px"><span class="faint ${can.closed ? 'closed-why' : ''}" style="font-size:12px">${can.ok ? '' : esc(can.reason)}</span>
-          <button class="btn sm ${can.ok ? 'primary' : ''}" data-act="skill" data-id="${n.id}" ${can.ok ? '' : 'disabled'}>${raw ? 'Mejorar' : 'Aprender'}</button></div></div>`;
-      }).join('')}</section>`).join('');
-    return `<section class="card" style="margin-bottom:12px"><div class="row">
-        <div class="mgr-badge num">${m.level}</div>
-        <div class="grow"><div style="font-family:var(--font-c);font-weight:800;font-size:22px">${esc(S.manager)}</div>
-        <div class="note">Nivel ${m.level} · ${m.xp}/${need} XP · ${m.points} punto${m.points === 1 ? '' : 's'} disponible${m.points === 1 ? '' : 's'}</div>
-        <div class="bar" style="margin-top:6px"><i style="width:${m.xp / need * 100}%"></i></div></div></div>
-        <p class="note mt">Ganas experiencia con cada partido (más con victorias y contra rivales mejores) y al cumplir objetivos, ganar títulos o ascender.</p></section>
-      <div class="grid two three">${tree}</div>`;
-  }
+  function clubManager(S) { return TL.SkillTree.html(S); }
   A.skill = el => {
-    const r = TL.Manager.buy(G.S, el.dataset.id);
-    toast(r.msg || r.reason, !r.ok);
+    const r = TL.SkillTree.learn(G.S, el.dataset.id);
+    toast(r.ok ? (r.revealed && r.revealed.length ? `${r.msg} · Se abre: ${r.revealed.join(', ')}` : r.msg) : r.reason, !r.ok);
     if (r.ok) { TL.FX.sparkle(el); TL.SFX.levelUp(); }
     G.save(); UI.refresh();
   };

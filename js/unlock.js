@@ -21,7 +21,6 @@
     presupuestos: { n: 'Ampliar el presupuesto salarial', tab: 'club', sub: 'summary' },
     prestamos: { n: 'Préstamos', tab: 'club', sub: 'commercial' },
     cesiones: { n: 'Cesiones', tab: 'market', sub: 'loans' },
-    habilidades: { n: 'Habilidades del mánager', tab: 'club', sub: 'manager' },
     estadio: { n: 'Estadio y palcos', tab: 'club', sub: 'commercial' },
     tiendas: { n: 'Tiendas por el mundo', tab: 'club', sub: 'tiendas' }
   };
@@ -51,9 +50,6 @@
       { text: 'Y en Club ya puedes **ampliar el presupuesto salarial** a costa de los fichajes, o pedir un **préstamo**. Herramientas de mayores: úsalas con cabeza.', emo: 'thinking' }] },
     { id: 'm8', at: S => half(S), feats: ['cesiones'], go: ['market', 'loans'], lines: [
       { text: 'Media temporada. Te enseño las **cesiones**: prestar a quien no juega para que crezca, o pedir a alguien que te tape un hueco.', emo: 'thinking' }] },
-    { id: 'skills', when: S => S.mgr && S.mgr.level >= 2 && S.mgr.points > 0, feats: ['habilidades'], go: ['club', 'manager'], lines: [
-      { text: '¡Estás aprendiendo rápido! Has ganado **puntos de habilidad**.', emo: 'happy' },
-      { text: 'Gástalos en Club → Mánager. Yo empezaría por **Pizarra** o **Charla de vestuario**.', emo: 'neutral' }] },
     { id: 'm9', season: 2, feats: ['estadio', 'tiendas'], go: ['club', 'tiendas'], lines: [
       { text: 'Segunda temporada, míster. El club confía en ti para crecer **fuera del campo**.', emo: 'proud' },
       { text: 'Ya puedes **ampliar el estadio** y los palcos, y abrir **tiendas por el mundo**. Empieza cerca de casa: la afición se gana poco a poco.', emo: 'thinking' }] },
@@ -144,7 +140,7 @@
     const byJ = left.filter(s => !s.when && !s.season).sort((a, b) => stepAt(S, a) - stepAt(S, b))[0];
     const s = byJ || left.find(x => x.season) || left[0];
     const prevAt = STEPS.filter(x => !x.when && !x.season && u.done[x.id]).map(x => stepAt(S, x)).sort((a, b) => b - a)[0] || 0;
-    const total = Object.keys(FEAT).length, got = Object.keys(u.got).length;
+    const total = Object.keys(FEAT).length, got = Object.keys(u.got).filter(id => FEAT[id]).length;
     return { names: s.feats.filter(id => !u.got[id]).map(id => FEAT[id].n), when: s.season ? 'la próxima temporada' : s.when ? 'al subir de nivel' : (stepAt(S, s) - played(S) <= 1 ? 'tras la próxima jornada' : `en ${stepAt(S, s) - played(S)} jornadas`),
       pct: s.season || s.when ? 1 : U.clamp((played(S) - prevAt) / Math.max(1, stepAt(S, s) - prevAt), 0, 1), got, total };
   }
