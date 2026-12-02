@@ -455,6 +455,8 @@
     view.classList.toggle('enter', !keepScroll);
     if (UI.tab === 'stats' && !has(S, 'panel')) UI.tab = 'home';   // el panel llega con la progresión
     if (UI.tab === 'stats' && TL.Unlock) TL.Unlock.seen(S, 'stats');
+    document.body.classList.remove('sk-lock');   // el árbol en pantalla completa vuelve a ponerlo si sigue abierto
+    document.querySelectorAll('body > .sk-stage').forEach(n => n.remove());
     view.innerHTML = VIEWS[UI.tab](S);
     if (VIEWS[UI.tab + 'After']) VIEWS[UI.tab + 'After'](S);
     mountFaces(view);

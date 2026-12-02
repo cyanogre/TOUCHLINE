@@ -172,9 +172,10 @@
         <div class="grow"><div class="sk-name">${esc(S.manager)}</div>
           <div class="note">Nivel ${m.level} · ${m.xp}/${need} XP</div><div class="bar" style="margin-top:6px"><i style="width:${m.xp / need * 100}%"></i></div></div>
         <div class="sk-pts-big ${m.points ? 'on' : ''}"><b class="num">${m.points}</b><small>punto${m.points === 1 ? '' : 's'}</small></div></div>
-      <div class="sk-stage" id="sk-stage">${svg(S)}
-        <div class="sk-tools"><button data-skz="in" aria-label="Acercar">+</button><button data-skz="out" aria-label="Alejar">−</button><button data-skz="fit" aria-label="Ver todo">⤢</button></div>
-        <div class="sk-panel" id="sk-panel">${panel(S)}</div></div>
+      <div id="sk-slot"><div class="sk-stage${st.full ? ' full' : ''}" id="sk-stage">${svg(S)}
+        <div class="sk-tools"><button data-skz="full" class="sk-full" aria-label="${st.full ? 'Salir de pantalla completa' : 'Pantalla completa'}">${st.full ? '✕' : '⛶'}</button><button data-skz="in" aria-label="Acercar">+</button><button data-skz="out" aria-label="Alejar">−</button><button data-skz="fit" aria-label="Ver todo">⤢</button></div>
+        <span class="sk-hint">Desliza de lado · ⛶ en grande</span>
+        <div class="sk-panel" id="sk-panel">${panel(S)}</div></div></div>
       <div class="sk-legend"><span><i class="lg own"></i>Aprendida</span><span><i class="lg open"></i>A tu alcance</span><span><i class="lg fog"></i>Por descubrir</span><span><i class="lg ks"></i>Maestría · 2 puntos</span><span><i class="lg br"></i>Puente entre ramas</span></div>
       ${listHtml(S)}
       <p class="note mt">Ganas experiencia con cada partido (más con victorias y contra rivales mejores) y al cumplir objetivos, ganar títulos o ascender.</p></section>`;
@@ -242,9 +243,26 @@
     if (TL.SFX && TL.SFX.click && id) TL.SFX.click();
   }
 
+  /** En grande: el grafo ocupa toda la pantalla y se mueve con un dedo; en la página, deja hacer scroll. */
+  function setFull(S, on) {
+    st.full = !!on;
+    const stage = document.getElementById('sk-stage');
+    document.body.classList.toggle('sk-lock', st.full);
+    if (!stage) return;
+    stage.classList.toggle('full', st.full);
+    // En grande se saca al cuerpo de la página (así nada de la tarjeta le hace sombra); al salir, vuelve a su hueco
+    const slot = document.getElementById('sk-slot');
+    if (st.full && stage.parentNode !== document.body) document.body.appendChild(stage);
+    else if (!st.full && slot && stage.parentNode !== slot) slot.appendChild(stage);
+    const b = stage.querySelector('.sk-full');
+    if (b) { b.textContent = st.full ? '✕' : '⛶'; b.setAttribute('aria-label', st.full ? 'Salir de pantalla completa' : 'Pantalla completa'); }
+    requestAnimationFrame(() => { st.vb = clampVb(fitBox(S)); apply(document.getElementById('sk-svg')); });
+  }
   function mount(S) {
     const stage = document.getElementById('sk-stage'), el = document.getElementById('sk-svg');
-    if (!stage || !el) return;
+    if (!stage || !el) { st.full = false; document.body.classList.remove('sk-lock'); return; }
+    document.body.classList.toggle('sk-lock', !!st.full);
+    if (st.full && stage.parentNode !== document.body) document.body.appendChild(stage);
     // Ajusta la proporción al hueco real (la primera vez, encuadra lo que se ve)
     const ratio = stage.clientWidth / Math.max(1, stage.clientHeight);
     if (!st.fit || st.club !== S.user) {
@@ -303,8 +321,10 @@
       else if (ptr.size === 1) { const [p] = [...ptr.values()]; drag = { x: p[0], y: p[1], vb: st.vb.slice() }; moved = 99; }
     };
     el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
+    // El navegador se queda el gesto (scroll de la página): ni se mueve ni se elige nada
+    el.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); if (!ptr.size) drag = null; });
     el.addEventListener('wheel', e => {
+      if (!st.full && !e.ctrlKey) return;   // en la página, la rueda baja la página (Ctrl o pellizco del trackpad: zoom)
       e.preventDefault();
       const c = toSvg(e.clientX, e.clientY), f = Math.exp(e.deltaY * 0.0015);
       st.vb = clampVb(zoom(U.clamp(f, MINW / st.vb[2], MAXW / st.vb[2]), c[0], c[1]));
@@ -312,6 +332,7 @@
     }, { passive: false });
     stage.querySelectorAll('[data-skz]').forEach(b => b.addEventListener('click', () => {
       const z = b.dataset.skz;
+      if (z === 'full') { setFull(TL.Game.S, !st.full); return; }
       tween(z === 'fit' ? fitBox(TL.Game.S) : zoom(z === 'in' ? 0.75 : 1.33));
     }));
     stage.addEventListener('click', e => { if (e.target.closest('[data-skx]')) select(TL.Game.S, null); });
@@ -334,7 +355,8 @@
   /** ¿Hay algo a tu alcance que puedas pagar? (para avisar de puntos sin gastar) */
   function canSpend(S) { const M = MG(); return Object.keys(M.NODE).some(id => id !== 'root' && M.can(S, id).ok); }
 
-  function reset() { st.vb = null; st.sel = null; st.fit = false; st.club = null; }
+  function reset() { st.vb = null; st.sel = null; st.fit = false; st.club = null; st.full = false; document.body.classList.remove('sk-lock'); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.full && TL.Game && TL.Game.S) setFull(TL.Game.S, false); });
 
   TL.SkillTree = { html, mount, learn, canSpend, reset, _st: st };
 })();

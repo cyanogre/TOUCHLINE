@@ -114,3 +114,15 @@ Valores elegidos:
   - flecha del objetivo.
 
   Se quitan los cuatro iconos de públicos, los subtítulos y las cartas bloqueadas.
+
+## Ritmo y voces
+
+- **Un solo sitio:** cada frase sale debajo de la pregunta, en el panel. Esto vale para la pregunta del periodista, tu respuesta y lo que dice tu acompañante. El bocadillo de la escena ya no repite el texto.
+- **Voces:** las frases se escriben letra a letra con la voz de quien habla (animalés):
+  - cada periodista tiene su tono, más agudo si es mujer;
+  - tú tienes una voz grave;
+  - el jugador o la jugadora que te acompaña tiene la suya.
+- **Tocar el panel** termina de escribir la frase de golpe.
+- **El reloj** de respuesta empieza cuando la pregunta acaba de escribirse.
+- **Lo siguiente llega cuando pulsas:** la siguiente pregunta, el titular retorcido, la repregunta o el final. Ya no pasa solo a los dos segundos.
+- **Primera rueda de prensa:** se ofrece desde el primer partido. El Profe la presenta sobre el resultado, señalando el botón de la sala.
