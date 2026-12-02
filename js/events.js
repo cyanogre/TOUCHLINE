@@ -232,6 +232,7 @@
   /** El día de hoy: ¿pasa algo? Devuelve la instancia del evento (o null). */
   function roll(S, force) {
     const E = st(S);
+    if (!force && TL.Unlock && !TL.Unlock.has(S, 'eventos')) return null;   // la vida del club llega a la segunda jornada
     const now = ABS(S, E.d);
     // Lo que tenía que volver (encadenados) llega puntual, aunque no queden paradas
     const due = E.q.find(x => x.at <= now);

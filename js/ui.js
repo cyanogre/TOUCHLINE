@@ -426,8 +426,20 @@
     if (S.mode === 'tour' && !tabs.some(t => t[0] === UI.tab)) UI.tab = 'home';
     document.getElementById('nav').innerHTML = tabs.map(([k, label]) =>
       `<button class="${UI.tab === k || (UI.tab === 'stats' && k === 'home') ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-current="${UI.tab === k ? 'page' : 'false'}">
-        ${icon(k)}<span>${label}</span>${k === 'home' && unread ? `<span class="badge">${unread > 9 ? '9+' : unread}</span>` : ''}${k === 'market' && offers ? `<span class="badge">${offers}</span>` : ''}</button>`).join('');
+        ${icon(k)}<span>${label}</span>${k === 'home' && unread ? `<span class="badge">${unread > 9 ? '9+' : unread}</span>` : ''}${k === 'market' && offers ? `<span class="badge">${offers}</span>` : ''}${TL.Unlock && TL.Unlock.isFresh(S, k) ? '<i class="new-dot nav-dot" aria-label="nuevo"></i>' : ''}</button>`).join('');
   }
+
+  // ------------------------------------------------------------ Progresión (js/unlock.js)
+  const has = (S, id) => !TL.Unlock || TL.Unlock.has(S, id);
+  /** Sub-pestañas con progresión: lo bloqueado sale con candado (al tocarlo dice cuándo llega); lo nuevo, con punto. */
+  function segItems(S, items, cur, act, tab) {
+    return items.map(([k, l, f, extra]) => {
+      if (f && !has(S, f)) return `<button class="locked" data-act="locked" data-id="${f}" aria-label="${esc(l)}: aún bloqueado">🔒 ${l}</button>`;
+      const fresh = TL.Unlock && TL.Unlock.isFresh(S, tab, k);
+      return `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}">${l}${extra || ''}${fresh ? '<i class="new-dot" aria-label="nuevo"></i>' : ''}</button>`;
+    }).join('');
+  }
+  const okTab = (S, items, cur, def) => { const it = items.find(x => x[0] === cur); return it && (!it[2] || has(S, it[2])) ? cur : def; };
 
   const VIEWS = {};
   UI.VIEWS = VIEWS;
@@ -440,6 +452,8 @@
     renderTop(S);
     const view = document.getElementById('view');
     view.classList.toggle('enter', !keepScroll);
+    if (UI.tab === 'stats' && !has(S, 'panel')) UI.tab = 'home';   // el panel llega con la progresión
+    if (UI.tab === 'stats' && TL.Unlock) TL.Unlock.seen(S, 'stats');
     view.innerHTML = VIEWS[UI.tab](S);
     if (VIEWS[UI.tab + 'After']) VIEWS[UI.tab + 'After'](S);
     mountFaces(view);
@@ -921,9 +935,16 @@
         <button class="btn sm primary block mt" data-act="school">${doneN ? 'Seguir aprendiendo' : 'Empezar la primera lección'}</button></section>` : '';
     const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
     const momNote = nMom ? `<button class="lk-office span2 home-mo" data-act="tab" data-tab="squad"><span>💬</span><span><b>${nMom === 1 ? '1 momento en el vestuario' : nMom + ' momentos en el vestuario'}</b><small>Alguien necesita una charla. Caducan pronto.</small></span><span class="go">›</span></button>` : '';
-    const hudBtn = `<button class="lk-office span2 home-hud" data-act="tab" data-tab="stats"><span>📊</span><span><b>Panel · TOUCHLINE//OS</b><small>Directiva, afición, vestuario, prensa y tu historial.</small></span><span class="go">›</span></button>`;
-    return `<div class="grid two three home-grid">${next}<div class="span2 home-stack">${momNote}${hudBtn}</div>${board}${school}${inbox}${news}${results}${mini}${fin}</div>`;
+    const hudBtn = has(S, 'panel') ? `<button class="lk-office span2 home-hud" data-act="tab" data-tab="stats"><span>📊</span><span><b>Panel · TOUCHLINE//OS${TL.Unlock && TL.Unlock.isFresh(S, 'stats') ? ' <i class="tag new">Nuevo</i>' : ''}</b><small>Directiva, afición, vestuario, prensa y tu historial.</small></span><span class="go">›</span></button>` : '';
+    return `<div class="grid two three home-grid">${next}<div class="span2 home-stack">${pathCard(S)}${momNote}${hudBtn}</div>${board}${school}${inbox}${news}${results}${mini}${fin}</div>`;
   };
+  /** Tu camino: lo próximo que te enseñará el Profe y cuánto falta. */
+  function pathCard(S) {
+    const n = TL.Unlock && TL.Unlock.next(S);
+    if (!n) return '';
+    return `<div class="lk-office span2 path-card" role="status"><span>🧭</span><span class="grow"><b>Tu camino · ${n.got} de ${n.total}</b>
+      <small>Lo próximo: ${esc(n.names.join(' y '))}, ${esc(n.when)}.</small><span class="bar path-bar"><i style="width:${Math.round(n.pct * 100)}%"></i></span></span></div>`;
+  }
   VIEWS.homeAfter = S => {
     // Lo mostrado en Inicio queda como leído
     S.inbox.slice(0, 4).forEach(m => { m.read = true; });
@@ -1251,13 +1272,13 @@
     const fan = TL.Events?.fantasy(S);
     const hasGear = S.mode !== 'tour' && S.ev && (fan || S.ev.items.length);
     const tabs = [['first', 'Primer equipo']];
-    if (hasRes) tabs.push(['res', '🌱 Filial']);
+    if (hasRes) tabs.push(['res', '🌱 Filial', 'filial']);
     if (hasGear) tabs.push(['gear', fan ? '✨ Almas y objetos' : '🎒 Objetos']);
-    const tab = tabs.some(([key]) => key === UI.squadTab) ? UI.squadTab : 'first';
-    const seg = tabs.length > 1 ? `<div class="seg sq-tabs" style="margin-bottom:12px">${tabs.map(([key, label]) =>
-      `<button class="${tab === key ? 'on' : ''}" data-act="sq-tab" data-k="${key}">${label}</button>`).join('')}</div>` : '';
+    const tab = okTab(S, tabs, UI.squadTab, 'first');
+    if (TL.Unlock) TL.Unlock.seen(S, 'squad', tab);
+    const seg = tabs.length > 1 ? `<div class="seg sq-tabs" style="margin-bottom:12px">${segItems(S, tabs, tab, 'sq-tab', 'squad')}</div>` : '';
     if (tab === 'gear') return pageTitle('Plantilla', '') + seg + gearCard(S);
-    const resTab = hasRes && UI.squadTab === 'res';
+    const resTab = hasRes && tab === 'res';
     const sq = resTab ? AC.reserve(S) : W.squad(S, S.user);
     const bill = W.wageBill(S, S.user);
     const total = U.sum(sq, p => W.value(S, p));
@@ -1313,7 +1334,7 @@
             <span class="w-s">Edad</span><span class="w-pot">Potencial</span><span>Salario</span><span class="w-s">Fin</span></div>
           <div class="plist">${list || `<div class="empty">El filial está vacío. Llegarán ${S.gender === 'F' ? 'canteranas' : 'canteranos'} en verano.</div>`}</div></div>`;
     }
-    return pageTitle('Plantilla', `${sq.length}/${S.mode === 'tour' ? sq.length : M.MAX_SQUAD} jugadores`) + seg + (S.mode === 'tour' ? '' : lockerCard(S) + devCard(S)) +
+    return pageTitle('Plantilla', `${sq.length}/${S.mode === 'tour' ? sq.length : M.MAX_SQUAD} jugadores`) + seg + (S.mode === 'tour' ? '' : (has(S, 'vestuario') ? lockerCard(S) : '') + devCard(S)) +
       `<div class="kpis" style="margin-bottom:12px">
         <div class="kpi"><div class="k">Media</div><div class="v">${avg.toFixed(1)}</div></div>
         <div class="kpi"><div class="k">Nivel club</div><div class="v">${S.clubs[S.user].rep.toFixed(1)}</div></div>
@@ -1693,6 +1714,9 @@
 
   VIEWS.market = S => {
     const open = M.windowOpen(S);
+    const mkItems = [['search', 'Buscar'], ['sale', 'En venta', 'enventa'], ['free', 'Libres'], ['loans', 'Cesiones', 'cesiones'], ['mine', 'Mis ventas'], ['log', 'Historial', 'historial']];
+    UI.market.tab = okTab(S, mkItems, UI.market.tab, 'search');
+    if (TL.Unlock) TL.Unlock.seen(S, 'market', UI.market.tab);
     const t = UI.market.tab;
     const c = S.clubs[S.user];
     const n = S.fixtures.length, mid = Math.floor(n / 2);
@@ -1700,8 +1724,8 @@
       <div class="row between wrap"><div><b style="color:${open ? 'var(--accent2)' : 'var(--warn)'}">${open ? '● Mercado abierto' : '● Mercado cerrado'}</b>
       <div class="note">${open ? (S.week <= 3 ? 'Cierra tras la jornada 3' : `Cierra tras la jornada ${mid + 2}`) : (S.week < mid ? `Reabre en la jornada ${mid}` : 'Reabre en verano')} · Los agentes libres se pueden fichar siempre.</div></div>
       <div class="num" style="text-align:right;margin-left:auto"><div style="font-size:20px;font-weight:700">${U.money(TL.Commerce.transferBudget(S))}</div><div class="note" style="text-align:right">para fichajes · salarios ${U.money(W.wageBill(S, S.user))} / ${U.money(c.wageBudget)}</div></div></div></div>`;
-    const seg = `<div class="seg" style="margin-bottom:12px">${[['search', 'Buscar'], ['sale', 'En venta'], ['free', 'Libres'], ['loans', 'Cesiones'], ['mine', 'Mis ventas'], ['log', 'Historial']]
-      .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="mk-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
+    const seg0 = `<div class="seg" style="margin-bottom:12px">${segItems(S, mkItems, UI.market.tab, 'mk-tab', 'market')}</div>`;
+    const seg = seg0;
     let body;
     if (t === 'log') body = transferLog(S);
     else if (t === 'loans') body = loansView(S);
@@ -1773,9 +1797,11 @@
 
   // ------------------------------------------------------------ Club
   VIEWS.club = S => {
-    const t = UI.clubTab || 'summary';
-    const seg = `<div class="seg" style="margin-bottom:12px">${[['summary', 'Resumen'], ['staff', 'Técnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas'], ['manager', 'Mánager']]
-      .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="club-tab" data-k="${k}">${l}${k === 'manager' && S.mgr.points ? ' •' : ''}</button>`).join('')}</div>`;
+    const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', 'habilidades', S.mgr.points ? ' •' : '']];
+    const t = okTab(S, clubItems, UI.clubTab || 'summary', 'summary');
+    UI.clubTab = t;
+    if (TL.Unlock) TL.Unlock.seen(S, 'club', t);
+    const seg = `<div class="seg" style="margin-bottom:12px">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
     if (t === 'tiendas' && TL.Tiendas) setTimeout(() => TL.Tiendas.mount(G.S), 0);   // el mapa se pinta al montar la pestaña
     const body = t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
     return pageTitle('Club', esc(S.manager) + ' · ' + esc(S.clubs[S.user].name)) + seg + body;
@@ -1964,10 +1990,10 @@
         <div><div class="k">Ampliación tuya</div><div class="v">${shift ? '+' + U.money(shift) + '/sem' : '—'}</div></div>
         <div><div class="k">Libre para fichajes</div><div class="v">${U.money(CM.transferBudget(S))}</div></div></div>
       <p class="note mt">La directiva calcula el presupuesto salarial con tus <b>ingresos recurrentes</b> (TV, patrocinios, merchandising, taquilla y premios) más una parte pequeña de tus <b>ahorros</b>. Por encima de lo que ingresas pierdes dinero cada semana. Si firmas patrocinios o vendes jugadores, sube; si gastas en fichajes, baja.</p>
-      <div class="group-title">Subir sueldos a costa del dinero de fichajes</div>
+      ${has(S, 'presupuestos') ? `<div class="group-title">Subir sueldos a costa del dinero de fichajes</div>
       <div class="btn-row">${steps.map(v => `<button class="btn sm" data-act="wage-shift" data-v="${shift + v}">+${U.money(v)}/sem</button>`).join('')}
         ${shift ? '<button class="btn sm ghost" data-act="wage-shift" data-v="0">Quitar ampliación</button>' : ''}</div>
-      <p class="note">Cada ${U.money(steps[0])}/sem de ampliación reserva ${U.money(steps[0] * wl)} del dinero de fichajes hasta final de temporada.</p></section>`;
+      <p class="note">Cada ${U.money(steps[0])}/sem de ampliación reserva ${U.money(steps[0] * wl)} del dinero de fichajes hasta final de temporada.</p>` : `<p class="note">🔒 Ampliar el presupuesto a costa de los fichajes llega ${esc(TL.Unlock.whenTxt(S, 'presupuestos'))}.</p>`}</section>`;
   }
   A['wage-shift'] = el => {
     const r = TL.Commerce.setWageShift(G.S, +el.dataset.v);
@@ -1992,7 +2018,7 @@
       <p class="note">Carné a <b>${U.money(next)}</b>: unos ${U.num(target)} querrían ser socios (${U.money(target * next)} en verano). Más caro, menos socios; más barato, más gente fija en la grada y más dinero seguro aunque el equipo vaya mal. Se cobra en la campaña de abonados de cada verano.</p>
       <div class="group-title">Un partido en casa</div>
       <p class="note">Unas ${U.num(Math.round(md.att))} personas, ${U.num(Math.round(md.socios * 0.88))} de ellas socios. Entradas sueltas ${U.money(md.tickets)} · palcos VIP ${U.money(md.vip)} (${U.num(CM.vipSeats(S))} plazas) · bar y restauración ${U.money(md.bar)}. Fuera de los partidos, el tour del estadio y el museo dejan ${U.money(CM.tourWeekly(S))} a la semana${CM.titles(S) ? ' (más con cada título)' : ''}. En copa y en Europa la entrada es más cara.</p>
-      ${com.vipWork ? `<p class="note ok">Obras de los palcos: faltan ${com.vipWork.weeksLeft} semanas.</p>` : q ? `<div class="offer"><div class="grow"><b>Ampliar la zona VIP</b><div class="note">+${U.num(q.seats)} plazas · ${q.weeks} semanas de obras</div></div><button class="btn sm" data-act="vip-up">${U.money(q.cost)}</button></div>` : '<p class="note">La zona VIP ya está al máximo.</p>'}</section>`;
+      ${!has(S, 'estadio') ? '' : com.vipWork ? `<p class="note ok">Obras de los palcos: faltan ${com.vipWork.weeksLeft} semanas.</p>` : q ? `<div class="offer"><div class="grow"><b>Ampliar la zona VIP</b><div class="note">+${U.num(q.seats)} plazas · ${q.weeks} semanas de obras</div></div><button class="btn sm" data-act="vip-up">${U.money(q.cost)}</button></div>` : '<p class="note">La zona VIP ya está al máximo.</p>'}</section>`;
   }
   C.carne = el => { TL.Commerce.setCarne(G.S, +el.value / 100); G.save(); UI.refresh(); };
   A['vip-up'] = () => { const r = TL.Commerce.upgradeVip(G.S); toast(r.msg, !r.ok); if (r.ok) TL.SFX.coin(); G.save(); UI.refresh(); };
@@ -2036,13 +2062,13 @@
         <div class="kpi"><div class="k">Patrocinios</div><div class="v">${U.money(est.spons)}</div></div>
         <div class="kpi"><div class="k">Merchandising</div><div class="v">${U.money(est.merch)}</div></div></div>
         <p class="note mt">La afición crece con las victorias, los fichajes estrella y el marketing, y cae con las derrotas, las entradas caras y los escándalos. Más afición = más taquilla y merchandising.</p></section>
-      ${sociosCard(S)}
+      ${has(S, 'taquilla') ? sociosCard(S) : ''}
       <section class="card span2"><div class="card-head"><h2>Patrocinios</h2></div>${slots}
         <p class="note mt">Las ofertas arriesgadas (criptomonedas, apuestas, moda rápida) pagan más pero pueden quebrar y molestan a parte de la afición. Las casas de apuestas no pueden patrocinar en España ni en Italia.</p></section>
-      <section class="card"><div class="card-head"><h2>Precio de las entradas</h2><b class="num">${tm}%</b></div>
+      ${has(S, 'taquilla') ? `<section class="card"><div class="card-head"><h2>Precio de las entradas</h2><b class="num">${tm}%</b></div>
         <input type="range" min="50" max="200" step="5" value="${tm}" data-change="ticket" aria-label="Precio de las entradas">
-        ${(() => { const nh = CM.nextHome(S), ap = CM.avgPrice(S); return `<p class="note">Entrada media: <b>€${Math.round(ap * com.ticketMult)}</b> (base €${ap}, según la categoría y la talla del club).${nh ? ` Próximo partido en casa, contra ${esc(nh.name)}: <b>€${CM.matchPrice(S, nh)}</b>.` : ''} Contra los rivales grandes la entrada es más cara; contra los pequeños, más barata. Más caro = más ingresos por espectador pero menos asistencia${tm > 130 ? '; la afición empieza a protestar' : ''}.</p>`; })()}</section>
-      <section class="card"><div class="card-head"><h2>Préstamos</h2><span class="muted">Deuda ${U.money(debt)} / ${U.money(maxD)}</span></div>
+        ${(() => { const nh = CM.nextHome(S), ap = CM.avgPrice(S); return `<p class="note">Entrada media: <b>€${Math.round(ap * com.ticketMult)}</b> (base €${ap}, según la categoría y la talla del club).${nh ? ` Próximo partido en casa, contra ${esc(nh.name)}: <b>€${CM.matchPrice(S, nh)}</b>.` : ''} Contra los rivales grandes la entrada es más cara; contra los pequeños, más barata. Más caro = más ingresos por espectador pero menos asistencia${tm > 130 ? '; la afición empieza a protestar' : ''}.</p>`; })()}</section>` : ''}
+      ${has(S, 'prestamos') ? `<section class="card"><div class="card-head"><h2>Préstamos</h2><span class="muted">Deuda ${U.money(debt)} / ${U.money(maxD)}</span></div>
         ${loans || '<p class="note">Sin préstamos activos.</p>'}
         <div class="row wrap mt" style="gap:8px">
           <select data-change="loan" data-k="pct" style="flex:1 1 140px" aria-label="Importe">${[0.1, 0.25, 0.5, 1].map(v =>
@@ -2050,13 +2076,21 @@
           <select data-change="loan" data-k="seasons" style="flex:1 1 120px" aria-label="Plazo">${[1, 2, 3, 5].map(v =>
             `<option value="${v}" ${UI.loan.seasons === v ? 'selected' : ''}>${v} temporada${v > 1 ? 's' : ''}</option>`).join('')}</select></div>
         ${q ? `<p class="note">Interés ${(q.rate * 100).toFixed(1)}% anual · cuota ${U.money(q.weekly)}/sem · total a devolver ${U.money(q.total)}</p>
-          <button class="btn sm primary" data-act="loan-take">Solicitar préstamo</button>` : '<p class="note bad">Has alcanzado el límite de endeudamiento.</p>'}</section>
-      <section class="card span2"><div class="card-head"><h2>Marketing</h2></div>${camps}</section>
-      <section class="card span2"><div class="card-head"><h2>Ampliar el estadio</h2><span class="muted">${U.num(c.capacity)} localidades</span></div>
+          <button class="btn sm primary" data-act="loan-take">Solicitar préstamo</button>` : '<p class="note bad">Has alcanzado el límite de endeudamiento.</p>'}</section>` : ''}
+      ${has(S, 'marketing') ? `<section class="card span2"><div class="card-head"><h2>Marketing</h2></div>${camps}</section>` : ''}
+      ${has(S, 'estadio') ? `<section class="card span2"><div class="card-head"><h2>Ampliar el estadio</h2><span class="muted">${U.num(c.capacity)} localidades</span></div>
         ${com.expansion ? `<p class="note ok">Obras en marcha: +${U.num(com.expansion.seats)} localidades, faltan ${com.expansion.weeksLeft} semanas.</p>` :
           exp.map((o, i) => `<div class="offer"><div class="grow"><b>+${U.num(o.seats)} localidades</b><div class="note">${o.weeks} semanas de obras</div></div>
-          <button class="btn sm" data-act="expand" data-i="${i}">${U.money(o.cost)}</button></div>`).join('') || '<p class="note">El estadio ya está en su capacidad máxima.</p>'}</section>
+          <button class="btn sm" data-act="expand" data-i="${i}">${U.money(o.cost)}</button></div>`).join('') || '<p class="note">El estadio ya está en su capacidad máxima.</p>'}</section>` : ''}
+      ${soonCard(S, ['taquilla', 'marketing', 'prestamos', 'estadio'])}
     </div>`;
+  }
+  /** Lo que aún no está disponible en esta pantalla, y cuándo llega (con palabras). */
+  function soonCard(S, ids) {
+    const L = ids.filter(id => !has(S, id));
+    if (!L.length || !TL.Unlock) return '';
+    return `<section class="card span2 soon-card"><div class="card-head"><h2>Próximamente</h2></div>
+      ${L.map(id => `<div class="soon-row"><span>🔒</span><b>${esc(TL.Unlock.FEAT[id].n)}</b><small>${esc(TL.Unlock.whenTxt(S, id))}</small></div>`).join('')}</section>`;
   }
   A.sponsor = el => {
     const r = TL.Commerce.signSponsor(G.S, el.dataset.slot, +el.dataset.i);
@@ -2769,7 +2803,7 @@
     if (TL.Cups.pendingUser(S)) {
       TL.SFX.whistle(false);
       const r = G.quickCup();
-      if (r && r.m) { try { r.m.lastRatings = r.m.ratings(); } catch (e) { /* sin notas */ } UI.pressPending = { m: r.m, me: r.m.teams[0].club === S.user ? 0 : 1 }; }
+      if (r && r.m && TL.Prensa && TL.Prensa.offered(S)) { try { r.m.lastRatings = r.m.ratings(); } catch (e) { /* sin notas */ } UI.pressPending = { m: r.m, me: r.m.teams[0].club === S.user ? 0 : 1 }; }
       showCupResult(S, r);
       return;
     }
@@ -2779,7 +2813,7 @@
     let um = null;
     if (fx) { um = new TL.Engine.Match(S, fx[0], fx[1]).simulate(); try { um.lastRatings = um.ratings(); } catch (e) { /* sin notas */ } }
     G.completeRound(um);
-    if (um) UI.pressPending = { m: um, me: um.teams[0].club === S.user ? 0 : 1 };
+    if (um && TL.Prensa && TL.Prensa.offered(S)) UI.pressPending = { m: um, me: um.teams[0].club === S.user ? 0 : 1 };
     const m = S.fixtures[S.week - 1].find(m => m[0] === S.user || m[1] === S.user) || null;
     showRoundResults(S, S.week - 1, m);
   }
@@ -2969,7 +3003,8 @@
       S._levelUp = 0;
       setTimeout(() => { TL.FX.confetti({ palette: 'gold' }); TL.SFX.levelUp(); toast(`¡Nivel ${S.mgr.level} de mánager! Tienes puntos de habilidad.`); }, 400);
     }
-    setTimeout(() => { if (TL.Mentor) TL.Mentor.check(S); }, 1400);
+    // Primero lo que se desbloquea (lo presenta el Profe); si no hay nada nuevo, su ruta de consejos
+    setTimeout(() => { if (TL.Unlock && TL.Unlock.check(S)) { render(true); return; } if (TL.Mentor) TL.Mentor.check(S); }, 1400);
   }
   UI.celebrate = celebrate;
 

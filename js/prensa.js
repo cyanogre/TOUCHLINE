@@ -1506,7 +1506,8 @@
   }
 
   /** ¿Hay rueda de prensa hoy? Tras los partidos que dan que hablar, siempre; si no, a veces. */
-  function offered() { return true; }   // después de cada partido hay rueda de prensa (no ir tiene castigo)
+  // Después de cada partido hay rueda de prensa (no ir tiene castigo), en cuanto el Profe te la presenta (js/unlock.js)
+  function offered(S) { return !TL.Unlock || TL.Unlock.has(S || G.S, 'prensa'); }
 
   /** No ir: con «Portavoz» va el jefe de prensa y no pasa nada; si no, a la directiva y a la prensa no les gusta. */
   function skip(S, m, me, pre) {
@@ -1539,6 +1540,7 @@
   /** Antes de jugar: si es un partido grande, te esperan en la sala (una vez por jornada). Luego, then(). */
   function preview(S, then) {
     const big = bigMatch(S), key = S.season * 1000 + S.week;
+    if (TL.Unlock && !TL.Unlock.has(S, 'previa')) return then();
     if (!big || S.prensaPreDone === key || !PQS.length || document.getElementById('prensa')) return then();
     S.prensaPreDone = key;
     const club = S.clubs[S.user], oc = S.clubs[big.opp], [c1, c2] = U.clubColors(club.name);

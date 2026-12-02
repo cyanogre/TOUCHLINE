@@ -524,8 +524,8 @@
         `Tienes **${U.money(TL.Commerce.transferBudget(S))}** para fichajes. Usa el filtro «Lo que puedo pagar» para no perder el tiempo.`,
         'Si quieres vender, pon al jugador **en venta**: las ofertas llegan mientras el mercado esté abierto.'];
     },
-    club: S => ['Aquí está el **dinero**: el presupuesto salarial sale de tus ingresos y tus ahorros. Si necesitas más, puedes ampliarlo a costa de los fichajes.',
-      'En **Comercial**: patrocinios, entradas, marketing, préstamos y el estadio. En **Mánager**: tus habilidades.',
+    club: S => ['Aquí está el **dinero**: el presupuesto salarial sale de tus ingresos y tus ahorros.',
+      'En **Comercial** empiezas con los patrocinios. Lo demás (socios, marketing, préstamos, el estadio, el cuerpo técnico…) te lo iré enseñando conforme cojas experiencia. Lo que llevas candado dice cuándo llega.',
       { text: 'Un consejo de viejo: los patrocinios de criptomonedas pagan mucho… hasta que dejan de pagar.', emo: 'thinking' }]
   };
 
@@ -569,9 +569,6 @@
       { text: 'No hay respuesta perfecta: proteger al jugador, al vestuario o a la directiva. Elige y sé coherente.', emo: 'neutral' }] },
     { id: 'firstOffer', once: true, when: S => S.inbox.some(m => m.kind === 'offer' && !m.done), lines: [
       { text: 'Hay clubes preguntando por tus jugadores. Las ofertas **caducan en una semana**, así que no las dejes enfriar.', emo: 'thinking' }] },
-    { id: 'firstLevelUp', once: true, when: S => S.mgr.level >= 2 && S.mgr.points > 0, lines: [
-      { text: '¡Estás aprendiendo rápido! Has ganado **puntos de habilidad**.', emo: 'happy' },
-      { text: 'Gástalos en Club → Mánager. Yo empezaría por **Pizarra** o **Charla de vestuario**.', emo: 'neutral' }] },
     { id: 'windowClosing', season: true, when: S => S.week === 3, lines: [
       { text: 'Última semana de mercado de verano. Lo que no hagas ahora, tendrá que esperar al invierno.', emo: 'thinking' }] },
     { id: 'boardLow', cooldown: 10, when: S => S.board.conf < 30, lines: [
