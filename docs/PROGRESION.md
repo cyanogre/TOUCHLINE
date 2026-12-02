@@ -2,6 +2,17 @@
 
 Al empezar, el mánager solo maneja lo esencial. El resto se desbloquea a medida que dirige partidos. Lo cuenta el Profe en `js/unlock.js` y en la tarjeta «Tu camino» de Inicio, y cada hito deja un correo en el buzón. Lo que aún no está disponible se ve con candado y dice cuándo llega: así se sabe qué viene sin que estorbe.
 
+## Pretemporada guiada
+
+En una partida nueva no se juega hasta dejar el club listo. En Inicio, en lugar de «Jugar», sale la lista:
+
+1. **Firmar los patrocinadores**: camiseta, proveedor técnico y manga. El nombre del estadio es opcional, porque cambia el nombre del estadio. Sin esos tres, un club medio pierde algo de dinero en la temporada.
+2. **Aprender las primeras habilidades**: los 2 puntos del principio, en el árbol.
+3. **Equipar el alma** (solo en el modo fantasía).
+4. **Confirmar el once**.
+
+Cada paso te lleva a su sitio y el Profe lo explica señalando dónde tocar (sin Profe, un aviso corto). Al terminar se abre el partido. Después, la tarjeta **Pendiente** de Inicio recuerda lo que conviene atender: puntos sin gastar, camiseta, proveedor o manga sin marca, marcas que quieren renovar, almas sin equipar y la ciudad del club para las tiendas. Código: `js/setup.js`.
+
 ## Desde el primer día
 
 | Pestaña | Disponible |
@@ -11,7 +22,7 @@ Al empezar, el mánager solo maneja lo esencial. El resto se desbloquea a medida
 | Tácticas | Todo |
 | Liga | Todo, copas incluidas |
 | Mercado | Buscar, libres y mis ventas |
-| Club | Resumen y Comercial (solo patrocinios y afición) |
+| Club | Resumen, Comercial (patrocinios y afición) y Mánager (árbol de habilidades) |
 
 ## Hitos
 
@@ -27,7 +38,6 @@ Las jornadas cuentan en liga, sumando todas las temporadas.
 | Jornada 9 | Filial y cantera, y previa de los partidos grandes | Plantilla · Antes del partido |
 | Jornada 11 | Panel TOUCHLINE//OS, ampliar presupuesto salarial y préstamos | Inicio · Club |
 | Mitad de temporada (desde la jornada 12) | Cesiones | Mercado |
-| Primera subida de nivel como mánager | Habilidades | Club → Mánager |
 | Segunda temporada | Ampliar el estadio y los palcos, y tiendas por el mundo | Club → Comercial · Club → Tiendas |
 
 ## Excepciones

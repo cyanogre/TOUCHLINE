@@ -501,6 +501,7 @@
     if (p.home === S.user && !S.mode && TL.Commerce && TL.Commerce.cupGate) TL.Commerce.cupGate(S, p.cup, p.away);   // taquilla en casa
     const hg = res.h === t.h ? res.hg : res.ag, ag = res.h === t.h ? res.ag : res.hg;
     t.s[p.group ? 0 : p.leg] = [hg, ag];
+    if (!S.mode && TL.Sponsors && ((t.h === S.user && hg > ag) || (t.a === S.user && ag > hg))) TL.Sponsors.cupWin(S);   // primas de copa de las marcas
     if (p.group && p.cup.rounds[p.md.r].league && !S.mode) leagueWinBonus(S, p.cup, t);
     if (res.review) TL.Coach.store(S, Object.assign(res.review, { comp: p.cup.short }));
     return playMatchday(S, p.cup, p.md);

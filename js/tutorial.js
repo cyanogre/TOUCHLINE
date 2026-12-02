@@ -21,7 +21,7 @@
       { sel: '.path-card', tab: 'home', text: 'Aquí verás **tu camino**: lo próximo que te voy a enseñar y cuánto falta. Lo que aún no tienes sale con **candado** y te dice cuándo llega.', emo: 'thinking' },
       { sel: '[data-act="news"]', tab: 'home', text: 'Y lee la prensa: fichajes, polémicas, escándalos… Los problemas de tu vestuario te llegarán al buzón como **decisiones**.' },
       { sel: '[data-act="help"]', text: 'Si te pierdes, pulsa el **?** de arriba y vengo corriendo. Ahí también está mi **escuela**: lecciones para aprender a ganar, aunque no sepas nada de fútbol.', emo: 'happy' },
-      { text: 'Primer consejo gratis: firma ya los **patrocinios libres** en Club → Comercial. Es dinero que entra sin jugar. ¡A trabajar, míster!', emo: 'proud' }
+      { sel: '.setup-gate', tab: 'home', text: S => `Y antes del primer partido, deja el club **listo**: patrocinadores, tus primeras habilidades${TL.Events && TL.Events.fantasy(S) ? ', tu alma' : ''} y el once. Te lo he apuntado aquí: empieza por el primero y te acompaño. ¡A trabajar, míster!`, emo: 'proud' }
     ],
     match: [
       { sel: '#pitch', text: 'Bienvenido al **césped**. Cada círculo es un jugador con su dorsal; los tuyos llevan borde blanco. El balón va donde va la jugada.' },

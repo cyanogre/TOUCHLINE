@@ -182,6 +182,7 @@
 
   function init(S) {
     if (S.com) {
+      if (TL.Sponsors) TL.Sponsors.migrate(S);
       // Partidas de antes de los socios: campaña de abonados con lo que queda de temporada
       if (S.com.sociosPaid == null && S.fixtures) {
         const left = Math.max(0, nWeeks(S) - S.week) / nWeeks(S), r = sociosCampaign(S, left);
@@ -196,10 +197,9 @@
       fans, fans0: fans, merchPerFan: (C * 0.2) / fans, ticketMult: 1, k: econK(S), kClub: c.id,
       sponsors: [], offers: {}, campaigns: [], tour: -1, loans: [], expansion: null, closure: 0, loanId: 1
     };
-    // Contratos heredados: camiseta y proveedor técnico activos; naming y manga, libres
-    S.com.sponsors.push(makeOffer(S, 'shirt', 'safe', S.season + 1));
-    S.com.sponsors.push(makeOffer(S, 'kit', 'safe', S.season + 2));
-    for (const sl of ['stadium', 'sleeve']) S.com.offers[sl] = offersFor(S, sl);
+    // Los cuatro espacios empiezan libres: en la pretemporada firmas camiseta y proveedor (js/setup.js)
+    S.com.spv = 2;
+    for (const sl of Object.keys(SLOTS)) S.com.offers[sl] = offersFor(S, sl);
     S.com.carne = 1; S.com.vip = 0;
     if (S.fixtures) sociosCampaign(S, Math.max(0, nWeeks(S) - (S.week || 0)) / nWeeks(S));
     return S.com;
@@ -213,6 +213,8 @@
     const def = SLOTS[slot];
     let sectors = def.sectors.slice();
     if (style === 'risky') sectors = slot === 'kit' ? ['kitRisky'] : (BETTING_BANNED.includes(country(S)) ? ['crypto', 'fashion'] : ['crypto', 'betting', 'fashion']);
+    const veto = S.com ? S.com.sponsors.filter(x => x.dem === 'excl').map(x => x.sector) : [];
+    if (veto.length && sectors.some(x => !veto.includes(x))) sectors = sectors.filter(x => !veto.includes(x));
     // No repetir marcas ya firmadas u ofrecidas
     const used = new Set((S.com ? S.com.sponsors.map(x => x.brand).concat(Object.values(S.com.offers).flat().map(x => x.brand)) : [])
       .concat(makeOffer._batch || []));
@@ -225,8 +227,11 @@
     if (style === 'safe') { o.weekly = F.roundMoney(k * U.rand(0.92, 1.05)); o.until = until || S.season + 3; }
     else if (style === 'perf') { o.weekly = F.roundMoney(k * 0.7); o.winBonus = F.roundMoney(k * U.rand(0.7, 0.85)); o.until = until || S.season + 2; }
     else { o.weekly = F.roundMoney(k * U.rand(1.3, 1.5)); o.risk = sector === 'betting' ? 0.06 : 0.15; o.until = until || S.season + 2; }
+    if (TL.Sponsors && !until) TL.Sponsors.decorate(S, o);   // condición, carácter, techo y paciencia (js/sponsors.js)
     return o;
   }
+  /** Una marca nueva interesada (fuera de la tanda de ofertas). */
+  function makeOne(S, slot, style) { return makeOffer(S, slot, style); }
 
   function offersFor(S, slot) {
     makeOffer._batch = [];
@@ -481,6 +486,7 @@
     if (c.cash < 0) S.board.conf = U.clamp(S.board.conf - 0.6 * TL.Manager.B(S).boardLoss, 0, 100);
     // Si la ampliación salarial ya no se puede cubrir, se reduce
     if (S.wageShift && S.wageShift * weeksLeft(S) > Math.max(0, c.cash)) S.wageShift = F.roundMoney(Math.max(0, c.cash) / weeksLeft(S));
+    if (TL.Sponsors) TL.Sponsors.weekly(S, result);
     refreshBudget(S);
     return { tv, spons, merch, tickets, vip, bar, museo, shops, wages, loans };
   }
@@ -488,11 +494,13 @@
   /** Cambios de temporada: caducan patrocinios y se generan ofertas. */
   function newSeason(S) {
     const com = init(S);
+    const ren = TL.Sponsors ? TL.Sponsors.seasonEnd(S) : [];
     for (const s of com.sponsors.slice()) {
-      if (s.until <= S.season) endSponsor(S, s, `El contrato con ${s.brand} ha terminado.`);
+      if (s.until <= S.season) endSponsor(S, s, TL.Sponsors ? '' : `El contrato con ${s.brand} ha terminado.`);   // js/sponsors.js ya avisa (renueva o no)
     }
-    // Ofertas nuevas cada temporada (las viejas tendrían fechas pasadas)
+    // Ofertas nuevas cada temporada (las viejas tendrían fechas pasadas); las marcas contentas, primero, para renovar
     for (const sl of Object.keys(SLOTS)) if (!sponsor(S, sl)) { delete com.offers[sl]; com.offers[sl] = offersFor(S, sl); }
+    if (TL.Sponsors) TL.Sponsors.addRenewals(S, ren);
     if (S.wageShift && S.wageShift * weeksLeft(S) > Math.max(0, S.clubs[S.user].cash)) S.wageShift = F.roundMoney(Math.max(0, S.clubs[S.user].cash) / weeksLeft(S));
     refreshBudget(S);
     com.campaigns = com.campaigns.filter(k => CAMPAIGNS.find(d => d.id === k.id).weeks !== 99);
@@ -519,7 +527,7 @@
   function projection(S) { const e = estimate(S); return Math.round(incomeOf(e) - e.wages - e.staff - e.loans); }
 
   TL.Commerce = {
-    SLOTS, CAMPAIGNS, SECTOR_NAME, init, base, sponsor, signSponsor, endSponsor, offersFor, campaignCost, launch, fx,
+    SLOTS, CAMPAIGNS, SECTOR_NAME, init, base, sponsor, signSponsor, endSponsor, offersFor, makeOne, campaignCost, launch, fx,
     maxDebt, debt, loanRate, loanQuote, takeLoan, repayLoan, expansionOptions, expand, weekly, newSeason, estimate,
     weeksLeft, boardWageBudget, wageBudget, transferBudget, refreshBudget, setWageShift, avgPrice, matchPrice, rivalFactor, nextHome, projection,
     carnet, carnetBase, sociosTarget, sociosNow, setCarne, matchday, vipSeats, vipQuote, upgradeVip, tourWeekly, tvShare, cupGate, titles, country: c => country(c)
