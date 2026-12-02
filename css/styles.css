@@ -2255,3 +2255,48 @@ body.shake-s { animation: shake-s .35s; }
 .ev-art { display: flex; justify-content: center; margin: 4px 0 10px; pointer-events: none; }
 .ev-art canvas { display: block; image-rendering: pixelated; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .45)); }
 .ev-art.sm { margin-bottom: 6px; }
+
+/* Tiendas por el mundo: mapa con zoom (mundo, continente, país) y puntitos en las ciudades */
+.td-crumbs { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.td-crumbs button { border: 1px solid var(--line); background: var(--bg2); color: var(--muted); border-radius: 999px; padding: 5px 11px; font: 700 12.5px/1 var(--font); }
+.td-crumbs button.on { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.td-crumbs i { color: var(--faint); font-style: normal; }
+.td-map { position: relative; height: 270px; border-radius: 14px; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, #11222d, #0a141b 80%); border: 1px solid var(--line); touch-action: manipulation; }
+@media (min-width: 860px) { .td-map { height: 400px; } }
+.td-map svg { display: block; width: 100%; height: 100%; }
+.td-land path { fill: #1b2a31; stroke: #36505b; stroke-width: .6px; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill .2s; }
+.td-land path:hover { fill: #22363e; }
+.td-land path.mine { fill: #21402e; }
+.td-land path.on { fill: #28503a; stroke: var(--accent); stroke-width: 1.2px; }
+.td-c { cursor: pointer; }
+.td-c .hit { fill: transparent; }
+.td-c .dot { fill: #9fb3ad; stroke: #0a141b; stroke-width: .5px; vector-effect: non-scaling-stroke; }
+.td-c .ring { fill: none; stroke: var(--accent); opacity: .9; }
+.td-c.home .dot { fill: var(--accent); }
+.td-c.win .dot { fill: var(--accent2); } .td-c.win .ring { stroke: var(--accent2); }
+.td-c.lose .dot { fill: var(--danger); } .td-c.lose .ring { stroke: var(--danger); }
+.td-c.work .dot { fill: var(--warn); } .td-c.work .ring { stroke: var(--warn); animation: tdPulse 1.2s ease-in-out infinite; }
+.td-c.sel .dot { stroke: #fff; stroke-width: 2px; }
+.td-c text { fill: #e6efe9; font-family: var(--font); font-weight: 700; paint-order: stroke; stroke: #0a141b; stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+@keyframes tdPulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .td-c.work .ring { animation: none; } }
+.td-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 4px; font: 600 11.5px var(--font); color: var(--muted); }
+.td-legend .lg { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: #9fb3ad; }
+.td-legend .lg.home { background: var(--accent); } .td-legend .lg.win { background: var(--accent2); } .td-legend .lg.lose { background: var(--danger); } .td-legend .lg.work { background: var(--warn); }
+#td-city { margin-top: 8px; }
+.td-hint { margin: 6px 0 0; }
+.td-ch { display: flex; align-items: center; gap: 8px; margin: 6px 0; } .td-ch b { font-size: 17px; }
+.td-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.td-chips span { background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; font: 600 12px/1.25 var(--font); color: var(--text); }
+.td-opt, .td-store { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; margin-bottom: 8px; background: var(--bg2); }
+.td-opt.win { border-color: rgb(61 220 151 / .45); } .td-opt.lose { opacity: .8; }
+.td-opt .note, .td-store .note { margin: 4px 0 6px; }
+.warn-txt { color: var(--warn); }
+.td-spark { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin: 4px 0 8px; }
+.td-spark i { flex: 1; border-radius: 2px; background: var(--accent2); } .td-spark i.dn { background: var(--danger); }
+.td-home { margin-top: 2px; }
+.td-ask { border: 1px solid rgb(190 242 100 / .45); background: rgb(190 242 100 / .07); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font: 500 13.5px/1.4 var(--font); }
+.td-ask .btn-row { margin-top: 8px; align-items: center; } .td-ask .note { margin: 0; }
+.td-list { display: flex; flex-direction: column; gap: 6px; }
+.td-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--bg2); color: var(--text); border-radius: 10px; padding: 8px 10px; font: 600 13px var(--font); }
+.td-row small { display: block; color: var(--muted); font-weight: 600; }

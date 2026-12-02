@@ -9,6 +9,12 @@
   /** Historial de traspasos de la temporada: [jornada, pid, de, a, importe, tipo]. */
   function logMove(S, p, from, to, fee, kind) {
     p.sale = null;
+    // Derechos de formación: si un jugador formado en tu cantera se traspasa entre otros clubes, te llega un 5 %
+    if (fee > 0 && kind !== 'loan' && p.cantera != null && p.cantera === S.user && from !== S.user && to !== S.user && from >= 0 && S.clubs[S.user]) {
+      const share = Math.round(fee * 0.05);
+      S.clubs[S.user].cash += share; S.fin.formacion = (S.fin.formacion || 0) + share;
+      TL.Game.mail(S, `Derechos de formación por ${p.short}`, `${p.name}, formado en tu cantera, pasa del ${S.clubs[from].name} al ${S.clubs[to].name} por ${U.money(fee)}. Al club le corresponde el 5 %: ${U.money(share)}.`, 'good');
+    }
     S.tlog = S.tlog || [];
     S.tlog.push([S.week, p.id, from, to, Math.round(fee || 0), kind || (fee ? 'fee' : 'free')]);
     if (S.tlog.length > 1500) S.tlog.splice(0, S.tlog.length - 1500);
@@ -107,6 +113,7 @@
     p.mor = Math.max(p.mor == null ? 70 : p.mor, 78);
     if (S.com && p.ovr >= S.clubs[S.user].rep + 3) S.com.fans = Math.round(S.com.fans * 1.006);
     (S.prensaFeed || (S.prensaFeed = [])).push({ kind: 'signing', week: S.week, season: S.season, pid: p.id, fee }); if (S.prensaFeed.length > 8) S.prensaFeed.shift();   // para la rueda de prensa
+    if (TL.Tiendas) TL.Tiendas.onSigning(S, p);   // un fichaje de fuera abre mercado para las tiendas
     return { ok: true };
   }
 

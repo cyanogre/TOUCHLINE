@@ -498,6 +498,7 @@
   /** Resultado del usuario + simulación del resto de la jornada de copa. */
   function completeUser(S, res, p) {
     const t = p.tie;
+    if (p.home === S.user && !S.mode && TL.Commerce && TL.Commerce.cupGate) TL.Commerce.cupGate(S, p.cup, p.away);   // taquilla en casa
     const hg = res.h === t.h ? res.hg : res.ag, ag = res.h === t.h ? res.ag : res.hg;
     t.s[p.group ? 0 : p.leg] = [hg, ag];
     if (p.group && p.cup.rounds[p.md.r].league && !S.mode) leagueWinBonus(S, p.cup, t);

@@ -38,7 +38,7 @@
 
   const CAMPAIGNS = [
     { id: 'social', name: 'Campaña en redes sociales', cost: 0.5, weeks: 8, desc: 'Afición +0,4%/sem y merchandising +10% durante 8 semanas.', fx: { fans: 0.004, merch: 0.10 } },
-    { id: 'season', name: 'Campaña de abonados', cost: 0.6, weeks: 99, desc: 'Asistencia +8% hasta final de temporada.', fx: { att: 0.08 } },
+    { id: 'season', name: 'Campaña de abonados', cost: 0.6, weeks: 99, desc: 'Capta socios nuevos ahora (pagan lo que queda de temporada) y +8% de asistencia en las entradas sueltas hasta final de temporada.', fx: { att: 0.08 } },
     { id: 'kit', name: 'Lanzamiento de nueva equipación', cost: 1.0, weeks: 10, desc: 'Merchandising +35% durante 10 semanas.', fx: { merch: 0.35 } },
     { id: 'stars', name: 'Anuncios con las estrellas', cost: 0.7, weeks: 6, desc: 'Merchandising +20% y afición +0,3%/sem, pero las estrellas pierden algo de moral por la agenda.', fx: { merch: 0.2, fans: 0.003 } },
     { id: 'community', name: 'Programa social de la fundación', cost: 0.4, weeks: 12, desc: 'Afición +0,15%/sem, +4 de confianza de la directiva y amortigua el daño de los escándalos.', fx: { fans: 0.0015, shield: 0.3 } },
@@ -72,14 +72,94 @@
   }
   /** Premio medio por semana: el de fin de temporada (según el puesto esperado) repartido en las semanas de liga. */
   function prizeWeekly(S) { const n = S.fixtures ? S.fixtures.length : 38; return W.wageBill(S, S.user) * 52 * 0.15 * (1 - rankShare(S) * 0.7) / Math.max(1, n); }
-  /** Asistencia media esperada (la misma cuenta que el día de partido, con un rival medio). */
-  function expFill(S) {
-    const c = S.clubs[S.user], L = S.leagues[c.league], com = S.com;
-    const avgRep = U.sum(L.clubs, id => S.clubs[id].rep) / L.clubs.length;
-    let f = 0.72 + (c.rep - avgRep) * 0.02;
-    if (com) f += Math.log(com.fans / com.fans0) * 0.6 + fx(S, 'att') - (com.ticketMult - 1) * 0.45;
-    return U.clamp(f, 0.25, 1);
+
+  // ------------------------------------------------------------ Día de partido: socios, entradas sueltas, palcos y bar
+  // Los socios pagan el carné en verano (dinero seguro aunque vayas mal) y ocupan buena parte del estadio; el resto se
+  // vende partido a partido, y ahí sí cuenta el rival. Los palcos y el bar suman cada partido en casa.
+  const nWeeks = S => (S.fixtures && S.fixtures.length) || 38;
+  const homeGames = S => Math.max(1, Math.round(nWeeks(S) / 2));
+  /** Precio del carné de socio (los partidos de liga en casa con descuento) y tu ajuste sobre él. */
+  function carnetBase(S) { return Math.round(avgPrice(S) * homeGames(S) * 0.6); }
+  function carnet(S, mult) { return Math.round(carnetBase(S) * (mult != null ? mult : (S.com && S.com.carne) || 1)); }
+  /** Cuántos querrían ser socios con un precio del carné (la afición, el aforo y la campaña de abonados). */
+  function sociosTarget(S, mult) {
+    const c = S.clubs[S.user], com = S.com, m = mult != null ? mult : (com && com.carne) || 1;
+    const fans = com ? com.fans : c.capacity * 1.2;
+    const el = U.clamp(Math.pow(m, -1.4), 0.35, 1.6), camp = com ? 1 + fx(S, 'att') * 1.2 : 1;
+    return Math.round(Math.min(c.capacity * 0.8, fans * 0.33 * el * camp) / 10) * 10;
   }
+  const sociosNow = S => (S.com && S.com.socios != null ? S.com.socios : sociosTarget(S));
+  const VIP_LV = [1, 1.6, 2.3];
+  const vipSeats = S => Math.max(20, Math.round(S.clubs[S.user].capacity * 0.012 * VIP_LV[(S.com && S.com.vip) || 0]));
+  /** Lo que deja un partido en casa (k = tirón de la competición: copa, Europa). */
+  function matchday(S, opp, k) {
+    const c = S.clubs[S.user], L = S.leagues[c.league], com = S.com, f = k || 1;
+    const avgRep = U.sum(L.clubs, id => S.clubs[id].rep) / L.clubs.length, oppRep = opp ? opp.rep : avgRep, sc = sociosNow(S);
+    let fill = 0.55 + (c.rep - avgRep) * 0.02 + (oppRep - avgRep) * 0.012 + (f - 1) * 0.25;
+    if (com) fill += Math.log(com.fans / com.fans0) * 0.6 + fx(S, 'att') - (com.ticketMult - 1) * 0.45;
+    fill = U.clamp(fill, 0.08, 1);
+    const loose = Math.max(0, c.capacity - sc) * fill, att = Math.min(c.capacity, sc * 0.88 + loose);
+    const price = avgPrice(S) * (opp ? rivalFactor(S, opp) : 1) * (com ? com.ticketMult : 1) * f;
+    const vipOcc = U.clamp(0.6 + (oppRep - avgRep) * 0.02 + (f - 1) * 0.3, 0.3, 1);
+    return { att, socios: sc, loose, price, tickets: loose * price, vip: vipSeats(S) * vipOcc * avgPrice(S) * 7 * f, bar: att * avgPrice(S) * 0.15 };
+  }
+  /** Tour del estadio y museo: visitas cada semana, más con cada título ganado con el club. */
+  function titles(S) { const c = S.clubs[S.user]; return (S.history || []).filter(h => h.club === c.name && h.pos === 1).length; }
+  function tourWeekly(S) {
+    const c = S.clubs[S.user], L = S.leagues[c.league], fans = S.com ? S.com.fans : c.capacity;
+    return fans * 0.004 * (1 + 0.1 * Math.min(10, titles(S))) * (5 + 10 * L.wealth) * (S.gender === 'F' ? 0.5 : 1);
+  }
+  /** La tele reparte una parte fija y otra según el puesto (de media, lo mismo): arriba cobras más. */
+  function tvShare(S) {
+    const n = S.leagues[S.clubs[S.user].league].clubs.length;
+    let r = rankShare(S);
+    try { const T = TL.Season.table(S); if (T.some(x => x.pj > 0)) r = T.findIndex(x => x.id === S.user) / Math.max(1, n - 1); } catch (e) { /* sin tabla todavía */ }
+    return 0.75 + 0.5 * (1 - r);
+  }
+  /** Lo que se espera ingresar cada semana con el estadio: socios, partidos en casa y visitas. */
+  function stadiumWeekly(S) {
+    const d = matchday(S, null, 1);
+    return { socios: sociosNow(S) * carnet(S) / nWeeks(S), tickets: d.tickets * homeShare(S), vip: d.vip * homeShare(S), bar: d.bar * homeShare(S), museo: tourWeekly(S) };
+  }
+  /** Campaña de abonados: renuevan unos, se dan de alta otros y pagan el carné (frac: parte de temporada que queda). */
+  function sociosCampaign(S, frac) {
+    const com = S.com, c = S.clubs[S.user], prev = com.socios;
+    const target = sociosTarget(S);
+    com.socios = prev == null ? target : Math.round((prev * 0.35 + target * 0.65) / 10) * 10;
+    const price = carnet(S), income = Math.round(com.socios * price * (frac == null ? 1 : frac));
+    c.cash += income; S.fin.socios = (S.fin.socios || 0) + income;
+    com.sociosPaid = S.season; com.carnetPaid = price;
+    return { socios: com.socios, prev, income, price };
+  }
+  /** Taquilla de un partido de copa o de Europa en casa (los socios entran; el resto paga más cuanto más grande el torneo). */
+  function cupGate(S, cup, oppId) {
+    if (!S.com || S.user == null) return 0;
+    const C = TL.Cups && TL.Cups.COMPS && TL.Cups.COMPS[cup.id], k = C ? [1.6, 1.6, 1.3, 1.15][C.tier] || 1.2 : 0.85;
+    const d = matchday(S, S.clubs[oppId], k), c = S.clubs[S.user];
+    const t = Math.round(d.tickets), v = Math.round(d.vip), b = Math.round(d.bar);
+    c.cash += t + v + b;
+    S.fin.tickets = (S.fin.tickets || 0) + t; S.fin.vip = (S.fin.vip || 0) + v; S.fin.bar = (S.fin.bar || 0) + b;
+    S.lastAttendance = Math.round(d.att);
+    return t + v + b;
+  }
+  /** Mejorar la zona VIP: más palcos (y más ingresos cada partido en casa). */
+  function vipQuote(S) {
+    const lv = (S.com && S.com.vip) || 0;
+    if (lv >= VIP_LV.length - 1) return null;
+    const seats = Math.round(S.clubs[S.user].capacity * 0.012 * (VIP_LV[lv + 1] - VIP_LV[lv]));
+    return { lv: lv + 1, seats, cost: F.roundMoney(seats * avgPrice(S) * 7 * 0.7 * homeGames(S) * 1.6), weeks: 6 };
+  }
+  function upgradeVip(S) {
+    const q = vipQuote(S), c = S.clubs[S.user];
+    if (!q) return { ok: false, msg: 'La zona VIP ya está al máximo.' };
+    if (S.com.vipWork) return { ok: false, msg: 'Las obras de los palcos ya están en marcha.' };
+    if (c.cash < q.cost) return { ok: false, msg: `Necesitas ${U.money(q.cost)}.` };
+    c.cash -= q.cost; S.fin.other = (S.fin.other || 0) + q.cost;
+    S.com.vipWork = { lv: q.lv, weeksLeft: q.weeks };
+    return { ok: true, msg: `Obras de los palcos en marcha: ${q.weeks} semanas.` };
+  }
+  /** Carné de socio: el precio se aplica en la próxima campaña de abonados. */
+  function setCarne(S, mult) { S.com.carne = U.clamp(Math.round(mult * 20) / 20, 0.6, 1.6); return S.com.carne; }
 
   // ------------------------------------------------------------ Estado
   /** Ingreso comercial de referencia: depende de la talla del club (estable), no de la media del momento.
@@ -91,17 +171,24 @@
   }
   function econK(S) {
     const c = S.clubs[S.user], com = S.com;
-    if (com && com.k != null && com.kClub === c.id) return com.k;
-    const Wb = W.wageBill(S, S.user), raw = rawBase(S);
-    const tix = c.capacity * expFill(S) * avgPrice(S) * homeShare(S);
-    const k = raw > 0 ? U.clamp((1.09 * Wb - tix - prizeWeekly(S)) / (0.92 * raw), 0.35, 1.3) : 1;
-    if (com) { com.k = Math.round(k * 1000) / 1000; com.kClub = c.id; }
+    if (com && com.k != null && com.kClub === c.id && com.kv === 2) return com.k;
+    const Wb = W.wageBill(S, S.user), raw = rawBase(S), st = stadiumWeekly(S);
+    const day = st.socios + st.tickets + st.vip + st.bar + st.museo;
+    const k = raw > 0 ? U.clamp((1.09 * Wb - day - prizeWeekly(S)) / (0.92 * raw), 0.35, 1.3) : 1;
+    if (com) { com.k = Math.round(k * 1000) / 1000; com.kClub = c.id; com.kv = 2; }
     return k;
   }
   function base(S) { return rawBase(S) * econK(S); }
 
   function init(S) {
-    if (S.com) return S.com;
+    if (S.com) {
+      // Partidas de antes de los socios: campaña de abonados con lo que queda de temporada
+      if (S.com.sociosPaid == null && S.fixtures) {
+        const left = Math.max(0, nWeeks(S) - S.week) / nWeeks(S), r = sociosCampaign(S, left);
+        TL.Game.mail(S, 'Campaña de abonados', `El club tiene ${U.num(r.socios)} socios. ${left < 1 ? 'Por lo que queda de temporada, el carné' : `El carné, a ${U.money(r.price)},`} deja ${U.money(r.income)}. Puedes cambiar su precio en Club → Comercial (se aplica la próxima temporada).`, 'club');
+      }
+      return S.com;
+    }
     const c = S.clubs[S.user];
     const C = base(S);
     const fans = Math.round(c.capacity * (1.1 + Math.max(0, c.rep - 60) / 18) * U.rand(0.9, 1.1) / 10) * 10;
@@ -113,6 +200,8 @@
     S.com.sponsors.push(makeOffer(S, 'shirt', 'safe', S.season + 1));
     S.com.sponsors.push(makeOffer(S, 'kit', 'safe', S.season + 2));
     for (const sl of ['stadium', 'sleeve']) S.com.offers[sl] = offersFor(S, sl);
+    S.com.carne = 1; S.com.vip = 0;
+    if (S.fixtures) sociosCampaign(S, Math.max(0, nWeeks(S) - (S.week || 0)) / nWeeks(S));
     return S.com;
   }
 
@@ -204,6 +293,12 @@
     S.com.campaigns.push({ id, weeksLeft: def.weeks === 99 ? S.fixtures.length - S.week : def.weeks });
     (S.prensaFeed || (S.prensaFeed = [])).push({ kind: 'campaign', week: S.week, season: S.season, id, name: def.name }); if (S.prensaFeed.length > 8) S.prensaFeed.shift();   // para la rueda de prensa
     if (id === 'community') S.board.conf = U.clamp(S.board.conf + 4, 0, 100);
+    if (id === 'season') {   // socios nuevos a mitad de temporada: pagan la parte que queda
+      const nuevos = Math.max(0, Math.min(Math.round(club.capacity * 0.8) - sociosNow(S), Math.round(sociosTarget(S) * 0.08 / 10) * 10));
+      const pay = Math.round(nuevos * carnet(S) * Math.max(0, nWeeks(S) - S.week) / nWeeks(S));
+      S.com.socios = sociosNow(S) + nuevos; club.cash += pay; S.fin.socios = (S.fin.socios || 0) + pay;
+      return { ok: true, msg: `Campaña lanzada (${U.money(cost)}): ${U.num(nuevos)} socios nuevos, +${U.money(pay)}` };
+    }
     if (id === 'stars') {
       W.squad(S, S.user).sort((a, b) => b.ovr - a.ovr).slice(0, 4).forEach(p => { p.mor = U.clamp((p.mor || 70) - 4, 0, 100); });
     }
@@ -298,7 +393,7 @@
     const c = S.clubs[S.user];
     const n = S.fixtures ? S.fixtures.length : 38;
     const e = estimate(S);
-    const recurring = e.tv + e.spons + e.merch + e.tickets + e.prize - e.loans - e.staff;
+    const recurring = incomeOf(e) - e.loans - e.staff;
     const savings = Math.max(0, c.cash) / (n * 4);   // gastar ahorros: repartidos en cuatro temporadas
     return Math.round(Math.max(0, recurring * TL.Manager.B(S).wageBudget + savings) / 1000) * 1000;
   }
@@ -327,25 +422,23 @@
     const C = base(S);
     const L = S.leagues[c.league];
     const wages = W.wageBill(S, S.user);
-    const tv = C * 0.45;
+    const tv = C * 0.45 * tvShare(S);
     let spons = 0;
     for (const s of com.sponsors) spons += s.weekly + (result === 'V' ? s.winBonus : 0);
     const top = W.squad(S, S.user).reduce((m, p) => Math.max(m, p.ovr), 0);
     const merch = com.fans * com.merchPerFan * (1 + Math.max(0, top - c.rep) / 40) * (1 + fx(S, 'merch'));
-    let tickets = 0;
+    let tickets = 0, vip = 0, bar = 0;
     const m = round.find(m => m[0] === S.user);
     if (m) {
-      const avgRep = U.sum(L.clubs, id => S.clubs[id].rep) / L.clubs.length;
-      const opp = S.clubs[m[1]];
       // Contra un rival grande la entrada es más cara pero viene más gente; tu ajuste de precio sí espanta
-      let fill = 0.72 + (c.rep - avgRep) * 0.02 + (opp.rep - avgRep) * 0.01 + U.rand(-0.05, 0.05);
-      fill += Math.log(com.fans / com.fans0) * 0.6 + fx(S, 'att') - (com.ticketMult - 1) * 0.45;
-      fill = U.clamp(fill, 0.25, 1);
-      if (com.closure > 0) { fill *= 0.5; com.closure--; }
-      const att = Math.round(c.capacity * fill);
-      tickets = Math.round(att * matchPrice(S, opp));
-      S.lastAttendance = att; S.lastPrice = matchPrice(S, opp);
+      const opp = S.clubs[m[1]], d = matchday(S, opp, 1);
+      let r = 1 + U.rand(-0.06, 0.06);
+      if (com.closure > 0) { r *= 0.5; com.closure--; }
+      tickets = Math.round(d.tickets * r); vip = Math.round(d.vip * r); bar = Math.round(d.bar * r);
+      S.lastAttendance = Math.round(d.att * r); S.lastPrice = Math.round(d.price);
     }
+    const museo = Math.round(tourWeekly(S) * (1 + U.rand(-0.1, 0.1)));
+    const shops = TL.Tiendas ? TL.Tiendas.weekly(S) : 0;   // lo que dejan las tiendas por el mundo, ya con alquileres
     let loans = 0;
     for (const l of com.loans) {
       const pay = Math.min(l.weekly, l.balance);
@@ -353,11 +446,12 @@
     }
     com.loans = com.loans.filter(l => l.balance > 0 && l.weeksLeft > 0);
     const staff = TL.Staff ? TL.Staff.weeklyCost(S) : 0;
-    c.cash += tv + spons + merch + tickets - wages - loans - staff;
+    c.cash += tv + spons + merch + tickets + vip + bar + museo + shops - wages - loans - staff;
     S.fin.staff = (S.fin.staff || 0) + staff;
     Object.assign(S.fin, {
       tv: (S.fin.tv || 0) + tv, sponsors: (S.fin.sponsors || 0) + spons, merch: (S.fin.merch || 0) + merch,
-      tickets: (S.fin.tickets || 0) + tickets, wages: (S.fin.wages || 0) + wages, loans: (S.fin.loans || 0) + loans
+      tickets: (S.fin.tickets || 0) + tickets, wages: (S.fin.wages || 0) + wages, loans: (S.fin.loans || 0) + loans,
+      vip: (S.fin.vip || 0) + vip, bar: (S.fin.bar || 0) + bar, museo: (S.fin.museo || 0) + museo, tiendas: (S.fin.tiendas || 0) + shops
     });
     // Afición
     let g = result === 'V' ? 0.0035 : result === 'E' ? 0.0005 : result === 'D' ? -0.0025 : 0;
@@ -367,6 +461,10 @@
     // Campañas y obras
     for (const k of com.campaigns) k.weeksLeft--;
     com.campaigns = com.campaigns.filter(k => k.weeksLeft > 0);
+    if (com.vipWork && --com.vipWork.weeksLeft <= 0) {
+      com.vip = com.vipWork.lv; com.vipWork = null;
+      TL.Game.mail(S, 'Palcos nuevos', `La zona VIP ya tiene ${U.num(vipSeats(S))} plazas. Más ingresos cada partido en casa.`, 'club');
+    }
     if (com.expansion && --com.expansion.weeksLeft <= 0) {
       c.capacity += com.expansion.seats;
       TL.Game.mail(S, 'Ampliación terminada', `El estadio ya tiene ${U.num(c.capacity)} localidades.`, 'club');
@@ -384,7 +482,7 @@
     // Si la ampliación salarial ya no se puede cubrir, se reduce
     if (S.wageShift && S.wageShift * weeksLeft(S) > Math.max(0, c.cash)) S.wageShift = F.roundMoney(Math.max(0, c.cash) / weeksLeft(S));
     refreshBudget(S);
-    return { tv, spons, merch, tickets, wages, loans };
+    return { tv, spons, merch, tickets, vip, bar, museo, shops, wages, loans };
   }
 
   /** Cambios de temporada: caducan patrocinios y se generan ofertas. */
@@ -399,6 +497,10 @@
     refreshBudget(S);
     com.campaigns = com.campaigns.filter(k => CAMPAIGNS.find(d => d.id === k.id).weeks !== 99);
     com.fans0 = Math.max(com.fans0, Math.round(com.fans * 0.9));
+    // Campaña de abonados del verano: el dinero de los carnés entra de golpe
+    const r = sociosCampaign(S, 1), d = r.prev == null ? 0 : r.socios - r.prev;
+    TL.Game.mail(S, 'Campaña de abonados', `${U.num(r.socios)} socios esta temporada (${d >= 0 ? '+' : ''}${U.num(d)}). Carné a ${U.money(r.price)}: entran ${U.money(r.income)}.`, d >= 0 ? 'good' : 'club');
+    refreshBudget(S);
   }
 
   /** Ingresos semanales estimados (para la UI). */
@@ -408,15 +510,18 @@
     const C = base(S);
     const spons = U.sum(com.sponsors, s => s.weekly);
     const merch = com.fans * com.merchPerFan * (1 + fx(S, 'merch'));
-    const tickets = c.capacity * expFill(S) * avgPrice(S) * com.ticketMult * homeShare(S);
-    return { tv: C * 0.45, spons, merch, tickets, prize: prizeWeekly(S), loans: U.sum(com.loans, l => l.weekly), wages: W.wageBill(S, S.user), staff: TL.Staff ? TL.Staff.weeklyCost(S) : 0 };
+    const st = stadiumWeekly(S), shops = TL.Tiendas ? TL.Tiendas.expected(S) : 0;
+    return { tv: C * 0.45 * tvShare(S), spons, merch, tickets: st.tickets, socios: st.socios, vip: st.vip, bar: st.bar, museo: st.museo, shops,
+      prize: prizeWeekly(S), loans: U.sum(com.loans, l => l.weekly), wages: W.wageBill(S, S.user), staff: TL.Staff ? TL.Staff.weeklyCost(S) : 0 };
   }
+  const incomeOf = e => e.tv + e.spons + e.merch + e.tickets + e.socios + e.vip + e.bar + e.museo + e.shops + e.prize;
   /** Lo que ganas o pierdes por semana con lo que hay ahora (ingresos medios menos sueldos, cuerpo técnico y préstamos). */
-  function projection(S) { const e = estimate(S); return Math.round(e.tv + e.spons + e.merch + e.tickets + e.prize - e.wages - e.staff - e.loans); }
+  function projection(S) { const e = estimate(S); return Math.round(incomeOf(e) - e.wages - e.staff - e.loans); }
 
   TL.Commerce = {
     SLOTS, CAMPAIGNS, SECTOR_NAME, init, base, sponsor, signSponsor, endSponsor, offersFor, campaignCost, launch, fx,
     maxDebt, debt, loanRate, loanQuote, takeLoan, repayLoan, expansionOptions, expand, weekly, newSeason, estimate,
-    weeksLeft, boardWageBudget, wageBudget, transferBudget, refreshBudget, setWageShift, avgPrice, matchPrice, rivalFactor, nextHome, projection
+    weeksLeft, boardWageBudget, wageBudget, transferBudget, refreshBudget, setWageShift, avgPrice, matchPrice, rivalFactor, nextHome, projection,
+    carnet, carnetBase, sociosTarget, sociosNow, setCarne, matchday, vipSeats, vipQuote, upgradeVip, tourWeekly, tvShare, cupGate, titles, country: c => country(c)
   };
 })();
