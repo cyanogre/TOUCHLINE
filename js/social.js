@@ -267,6 +267,7 @@
     const L = st(S);
     // Los que caducan
     for (const m of L.mom.slice()) if (m.s !== S.season || m.exp < S.week) expire(S, m);
+    if (TL.Unlock && !TL.Unlock.has(S, 'vestuario')) return;   // sin vestuario a la vista, no nacen momentos que caduquen solos
     const sq = W().squad(S, S.user);
     const rank = sq.slice().sort((a, b) => b.ovr - a.ovr).map(p => p.id);
     // Candidatos de esta jornada; solo nace el más importante (un vestuario no es un culebrón diario)

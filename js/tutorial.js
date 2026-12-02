@@ -17,7 +17,8 @@
       { sel: '.nav [data-tab="squad"]', text: 'En **Plantilla** ves la moral, la forma física, los contratos y las tarjetas. Ojo con los contratos que acaban: si no renuevas, se van gratis.' },
       { sel: '.nav [data-tab="tactics"]', text: '**Tácticas**: sistema, mentalidad y el once. Después de cada partido te dejo ahí mi **repaso**: qué hizo el rival y qué podríamos haber hecho mejor.', emo: 'thinking' },
       { sel: '.nav [data-tab="market"]', text: 'El **Mercado** abre en verano hasta la jornada 3, y en invierno. Los agentes libres se fichan siempre.' },
-      { sel: '.nav [data-tab="club"]', text: 'En **Club** llevas el dinero: patrocinios, préstamos, marketing… y tu crecimiento como mánager.' },
+      { sel: '.nav [data-tab="club"]', text: 'En **Club** llevas el dinero. Al principio, lo justo: los **patrocinios**. Lo demás te lo iré enseñando **poco a poco**, conforme dirijas partidos.' },
+      { sel: '.path-card', tab: 'home', text: 'Aquí verás **tu camino**: lo próximo que te voy a enseñar y cuánto falta. Lo que aún no tienes sale con **candado** y te dice cuándo llega.', emo: 'thinking' },
       { sel: '[data-act="news"]', tab: 'home', text: 'Y lee la prensa: fichajes, polémicas, escándalos… Los problemas de tu vestuario te llegarán al buzón como **decisiones**.' },
       { sel: '[data-act="help"]', text: 'Si te pierdes, pulsa el **?** de arriba y vengo corriendo. Ahí también está mi **escuela**: lecciones para aprender a ganar, aunque no sepas nada de fútbol.', emo: 'happy' },
       { text: 'Primer consejo gratis: firma ya los **patrocinios libres** en Club → Comercial. Es dinero que entra sin jugar. ¡A trabajar, míster!', emo: 'proud' }
