@@ -45,6 +45,7 @@
       pot, contract: S.season + 1 + U.int(2, 3)
     });
     p.res = true;
+    p.cantera = S.user;   // formado en tu cantera (derechos de formación si luego le traspasan otros)
     p.wage = RES_WAGE;
     p.mor = U.int(66, 82);
     return p;

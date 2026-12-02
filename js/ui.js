@@ -1774,9 +1774,10 @@
   // ------------------------------------------------------------ Club
   VIEWS.club = S => {
     const t = UI.clubTab || 'summary';
-    const seg = `<div class="seg" style="margin-bottom:12px">${[['summary', 'Resumen'], ['staff', 'Cuerpo técnico'], ['commercial', 'Comercial'], ['manager', 'Mánager']]
+    const seg = `<div class="seg" style="margin-bottom:12px">${[['summary', 'Resumen'], ['staff', 'Técnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas'], ['manager', 'Mánager']]
       .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="club-tab" data-k="${k}">${l}${k === 'manager' && S.mgr.points ? ' •' : ''}</button>`).join('')}</div>`;
-    const body = t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : clubSummary(S);
+    if (t === 'tiendas' && TL.Tiendas) setTimeout(() => TL.Tiendas.mount(G.S), 0);   // el mapa se pinta al montar la pestaña
+    const body = t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
     return pageTitle('Club', esc(S.manager) + ' · ' + esc(S.clubs[S.user].name)) + seg + body;
   };
   A['club-tab'] = el => { UI.clubTab = el.dataset.k; UI.refresh(); };
@@ -1883,8 +1884,9 @@
     const c = S.clubs[S.user];
     const bill = W.wageBill(S, S.user);
     const fin = S.fin;
-    const inc = fin.tickets + fin.tv + fin.sponsors + fin.merch + fin.tour + fin.prizes + fin.sales + (fin.commercial || 0);
-    const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0);
+    const inc = fin.tickets + fin.tv + fin.sponsors + fin.merch + fin.tour + fin.prizes + fin.sales + (fin.commercial || 0)
+      + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0);
+    const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0) + Math.max(0, -(fin.tiendas || 0));
     const line = (k, v, cls) => `<tr><td class="l" style="text-align:left;width:auto">${k}</td><td class="${cls || ''}">${U.money(v)}</td></tr>`;
     const total = U.sum(W.squad(S, S.user), p => W.value(S, p));
     const debt = TL.Commerce.debt(S);
@@ -1905,14 +1907,15 @@
         <div class="kpi"><div class="k">Deuda</div><div class="v ${debt ? 'neg' : ''}">${U.money(debt)}</div></div></div>
         <div class="grid two mt">
           <table class="table"><thead><tr><th class="l" style="text-align:left">Ingresos</th><th></th></tr></thead><tbody>
-            ${line('Taquilla', fin.tickets)}${line('Derechos de TV', fin.tv)}${line('Patrocinios', fin.sponsors)}${line('Merchandising', fin.merch)}
-            ${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line('Ventas de jugadores', fin.sales)}
+            ${line('Socios (carnés)', fin.socios || 0)}${line('Taquilla (entradas sueltas)', fin.tickets)}${line('Palcos VIP', fin.vip || 0)}${line('Bar y restauración', fin.bar || 0)}
+            ${line('Derechos de TV', fin.tv)}${line('Patrocinios', fin.sponsors)}${line('Merchandising', fin.merch)}${(fin.tiendas || 0) > 0 ? line('Tiendas por el mundo', fin.tiendas) : ''}
+            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line('Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}
             <tr><td class="l" style="text-align:left"><b>Total</b></td><td><b>${U.money(inc)}</b></td></tr></tbody></table>
           <table class="table"><thead><tr><th class="l" style="text-align:left">Gastos</th><th></th></tr></thead><tbody>
             ${line('Salarios', fin.wages)}${line('Fichajes', fin.buys)}${line('Préstamos', fin.loans)}${line('Marketing', fin.marketing)}
-            ${line('Multas', fin.fines)}${line('Rescisiones y obras', fin.other)}${fin.staff ? line('Cuerpo técnico', fin.staff) : ''}
+            ${line('Multas', fin.fines)}${line('Rescisiones y obras', fin.other)}${fin.staff ? line('Cuerpo técnico', fin.staff) : ''}${(fin.tiendas || 0) < 0 ? line('Tiendas por el mundo (pérdidas)', -fin.tiendas) : ''}
             <tr><td class="l" style="text-align:left"><b>Balance</b></td><td class="${inc - exp < 0 ? 'neg' : 'pos-ok'}"><b>${U.money(inc - exp)}</b></td></tr></tbody></table>
-        </div><p class="note mt">Valor de la plantilla: ${U.money(total)}. Gestiona patrocinios, marketing, entradas y préstamos en la pestaña Comercial.</p></section>
+        </div><p class="note mt">Valor de la plantilla: ${U.money(total)}. Gestiona socios, patrocinios, marketing, entradas y préstamos en Comercial, y las tiendas por el mundo en Tiendas.</p></section>
       ${budgetCard(S)}
       <section class="card"><div class="card-head"><h2>Estadio</h2><button class="link" data-act="rename-stadium">Renombrar</button></div>
         <div style="font-weight:700;font-size:17px">${esc(c.stadium)}</div>
@@ -1974,6 +1977,25 @@
   };
 
   // ------------------------------------------------------------ Comercial
+  /** Socios y día de partido: carné, cuánta gente viene, entradas sueltas, palcos, bar y tour del estadio. */
+  function sociosCard(S) {
+    const CM = TL.Commerce, com = S.com, c = S.clubs[S.user];
+    const soc = CM.sociosNow(S), md = CM.matchday(S, null, 1), cm = Math.round((com.carne || 1) * 100);
+    const target = CM.sociosTarget(S), next = CM.carnet(S), q = CM.vipQuote(S);
+    return `<section class="card span2"><div class="card-head"><h2>Socios</h2><span class="muted">${U.num(soc)} de ${U.num(c.capacity)} localidades</span></div>
+      <div class="bar"><i style="width:${Math.min(100, soc / c.capacity * 100)}%"></i></div>
+      <div class="info mt"><div><div class="k">Carné esta temporada</div><div class="v">${U.money(com.carnetPaid || next)}</div></div>
+        <div><div class="k">Cobrado en carnés</div><div class="v">${U.money(S.fin.socios || 0)}</div></div>
+        <div><div class="k">Cada partido en casa</div><div class="v">${U.money(md.tickets + md.vip + md.bar)}</div></div></div>
+      <div class="group-title">Precio del carné la próxima temporada <b class="num">${cm}%</b></div>
+      <input type="range" min="60" max="160" step="5" value="${cm}" data-change="carne" aria-label="Precio del carné">
+      <p class="note">Carné a <b>${U.money(next)}</b>: unos ${U.num(target)} querrían ser socios (${U.money(target * next)} en verano). Más caro, menos socios; más barato, más gente fija en la grada y más dinero seguro aunque el equipo vaya mal. Se cobra en la campaña de abonados de cada verano.</p>
+      <div class="group-title">Un partido en casa</div>
+      <p class="note">Unas ${U.num(Math.round(md.att))} personas, ${U.num(Math.round(md.socios * 0.88))} de ellas socios. Entradas sueltas ${U.money(md.tickets)} · palcos VIP ${U.money(md.vip)} (${U.num(CM.vipSeats(S))} plazas) · bar y restauración ${U.money(md.bar)}. Fuera de los partidos, el tour del estadio y el museo dejan ${U.money(CM.tourWeekly(S))} a la semana${CM.titles(S) ? ' (más con cada título)' : ''}. En copa y en Europa la entrada es más cara.</p>
+      ${com.vipWork ? `<p class="note ok">Obras de los palcos: faltan ${com.vipWork.weeksLeft} semanas.</p>` : q ? `<div class="offer"><div class="grow"><b>Ampliar la zona VIP</b><div class="note">+${U.num(q.seats)} plazas · ${q.weeks} semanas de obras</div></div><button class="btn sm" data-act="vip-up">${U.money(q.cost)}</button></div>` : '<p class="note">La zona VIP ya está al máximo.</p>'}</section>`;
+  }
+  C.carne = el => { TL.Commerce.setCarne(G.S, +el.value / 100); G.save(); UI.refresh(); };
+  A['vip-up'] = () => { const r = TL.Commerce.upgradeVip(G.S); toast(r.msg, !r.ok); if (r.ok) TL.SFX.coin(); G.save(); UI.refresh(); };
   function clubCommercial(S) {
     const CM = TL.Commerce, com = S.com, c = S.clubs[S.user];
     const est = CM.estimate(S);
@@ -2014,6 +2036,7 @@
         <div class="kpi"><div class="k">Patrocinios</div><div class="v">${U.money(est.spons)}</div></div>
         <div class="kpi"><div class="k">Merchandising</div><div class="v">${U.money(est.merch)}</div></div></div>
         <p class="note mt">La afición crece con las victorias, los fichajes estrella y el marketing, y cae con las derrotas, las entradas caras y los escándalos. Más afición = más taquilla y merchandising.</p></section>
+      ${sociosCard(S)}
       <section class="card span2"><div class="card-head"><h2>Patrocinios</h2></div>${slots}
         <p class="note mt">Las ofertas arriesgadas (criptomonedas, apuestas, moda rápida) pagan más pero pueden quebrar y molestan a parte de la afición. Las casas de apuestas no pueden patrocinar en España ni en Italia.</p></section>
       <section class="card"><div class="card-head"><h2>Precio de las entradas</h2><b class="num">${tm}%</b></div>

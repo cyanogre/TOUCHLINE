@@ -291,7 +291,7 @@
 
   function newFin() {
     return {
-      tickets: 0, tv: 0, sponsors: 0, merch: 0, tour: 0, prizes: 0, sales: 0,
+      tickets: 0, tv: 0, sponsors: 0, merch: 0, tour: 0, prizes: 0, sales: 0, socios: 0, vip: 0, bar: 0, museo: 0, tiendas: 0, formacion: 0,
       wages: 0, buys: 0, loans: 0, marketing: 0, fines: 0, other: 0
     };
   }
@@ -463,7 +463,7 @@
   function serialize(S) {
     const pb = [], pg = [];
     for (const p of S.players) {
-      const flags = (p.listed ? 1 : 0) | (p.res ? 2 : 0);
+      const flags = (p.listed ? 1 : 0) | (p.res ? 2 : 0) | (p.cantera != null && p.cantera === S.user ? 4 : 0);   // 4: formado en tu cantera
       const mor = p.mor == null ? -1 : Math.round(p.mor);
       if (!p.gen) pb.push([p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor]);
       else pg.push([p.name, p.short, p.club, p.nat, p.pos, p.alt.join(' '), p.age, p.ovr, p.pot, p.foot, p.sm, p.wf,
@@ -500,7 +500,7 @@
       const p = S.players[i];
       const d = r[2] - p.ovr;
       [p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus] = r;
-      p.listed = !!(r[9] & 1); p.res = !!(r[9] & 2);
+      p.listed = !!(r[9] & 1); p.res = !!(r[9] & 2); if (r[9] & 4) p.cantera = save.user;
       if (r[10] != null && r[10] >= 0) p.mor = r[10];
       if (d) p.st = p.st.map(v => U.clamp(v + d, 15, 99));
     });
@@ -509,7 +509,8 @@
         id: S.players.length, name: r[0], short: r[1], club: r[2], nat: r[3], pos: r[4],
         alt: r[5] ? r[5].split(' ') : [], age: r[6], ovr: r[7], pot: r[8], foot: r[9], sm: r[10], wf: r[11],
         st: r[12].split(',').map(Number), contract: r[13], wage: r[14], fit: r[15], inj: r[16], sus: r[17],
-        listed: !!(r[18] & 1), res: !!(r[18] & 2), gen: true, base: -1, mor: r[19] != null && r[19] >= 0 ? r[19] : undefined
+        listed: !!(r[18] & 1), res: !!(r[18] & 2), gen: true, base: -1, mor: r[19] != null && r[19] >= 0 ? r[19] : undefined,
+        cantera: r[18] & 4 ? save.user : undefined
       });
     }
     for (const [id, r, d, w] of save.sales || []) if (S.players[id]) S.players[id].sale = { r, d, w };
@@ -547,6 +548,7 @@
     if (S.user != null) {
       // Primero el filial (también en partidas de antes de la cantera): sus sueldos cuentan al cuadrar los ingresos del club
       if (TL.Academy) TL.Academy.start(S);
+      for (const p of S.players) if (p.res && p.club === S.user && p.cantera == null) p.cantera = S.user;
       TL.Commerce.init(S);
       for (const p of squad(S, S.user)) if (p.mor == null) p.mor = Math.round(U.rand(62, 80));
     }
