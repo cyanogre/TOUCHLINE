@@ -169,6 +169,8 @@
     const T = S.tactics;
     const players = TL.World.squad(S, S.user);
     const slots = FORMATIONS[T.formation];
+    // Delegado: el segundo entrenador pone el mejor once disponible y deja descansar a los que llegan fundidos
+    if (S.deleg && S.deleg.xi) T.slots = autoLineup(players, T.formation, true);
     const mine = new Set(players.map(p => p.id));
     let ids = (T.slots || []).slice(0, slots.length);
     while (ids.length < slots.length) ids.push(-1);

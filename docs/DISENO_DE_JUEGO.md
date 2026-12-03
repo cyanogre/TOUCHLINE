@@ -129,3 +129,48 @@ Lo que no se copia es el aspecto: ni pergaminos ni marcos dorados. Se queda nues
 ## 4. Por dónde empezar
 
 Por la fase 1, puntos 1 a 4: el botón que avisa, la fila de avisos, la barra de recursos e Inicio corto. Son cambios de interfaz, no tocan las reglas, y son los que más quitan la sensación de «demasiada cosa».
+
+## 5. Hecho (diciembre de 2026)
+
+### Fase 1: que se entienda
+
+- **Estado del club arriba en Inicio:** Equipo, Vestuario, Afición y Directiva.
+  - Cada uno lleva su icono y su color de siempre, y una palabra que dice cómo va.
+  - Al tocarlo explica el porqué y lleva a donde se arregla.
+  - La tarjeta de la directiva desaparece: su objetivo, su confianza y tu nivel de mánager están en Directiva.
+- **Antes de jugar,** dentro de la tarjeta del partido, sale lo que conviene mirar: titulares de baja o cansados, decisiones pendientes y contratos que acaban. No bloquea; avisa y te lleva.
+- **Fila de avisos:**
+  - **Con número:** lo que te espera (decisiones, ofertas, charlas, puntos de habilidad, patrocinios libres, almas).
+  - **Apagados:** los accesos de siempre (buzón, noticias, panel, lecciones).
+  - Las decisiones y las ofertas se abren solas, sin el buzón entero.
+- **Inicio más corto:** pasa de 3.874 a unos 1.300 px de alto en un iPhone 13.
+  - Fuera: los textos del buzón, las cinco noticias, los últimos resultados y las finanzas.
+  - Se queda: un solo titular y la clasificación resumida.
+  - En el ordenador, los avisos van al lado del partido.
+- **Insignia de Inicio:** cuenta lo que te espera, no los mensajes sin leer.
+- **Desbloqueos:**
+  - Si el Profe lo explica, el buzón solo lo apunta.
+  - Sin el Profe, un aviso corto y la explicación entera en el buzón.
+  - Ya no te cambia de pantalla sin pedirlo.
+
+### Fase 2: que no agobie
+
+- **El once, al segundo entrenador:** interruptor en Tácticas. Antes de cada partido pone el mejor once disponible y deja descansar a los que llegan fundidos.
+  - Prueba: 4 clubes de la liga española, 30 jornadas cada uno.
+  - Puntos de media: 39 con el segundo y 29 sin tocar nada.
+  - Titulares cansados: casi ninguno con el segundo.
+- **Rueda de prensa solo cuando el partido da que hablar.** Sale en el 52 % de los partidos (antes, en todos); el detalle está en `docs/PRENSA.md`.
+- **Eventos:**
+  - Como mucho uno entre partido y partido (antes, dos).
+  - El mismo jugador no protagoniza otro hasta pasadas unas tres semanas (antes, una).
+
+### Pendiente
+
+- **Fase 2:** delegar renovaciones, patrocinios y cantera. Consejos del Profe en una línea.
+- **Fase 3:**
+  - legado;
+  - entrenadores rivales con agenda;
+  - hazañas en el árbol;
+  - historia del club;
+  - selecciones;
+  - presión económica.

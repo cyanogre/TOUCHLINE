@@ -420,7 +420,8 @@
     UI.lastCash = Math.round(c.cash);
     TL.Commerce.refreshBudget(S);
     }
-    const unread = S.inbox.filter(m => !m.read).length;
+    // La insignia de Inicio cuenta lo que te espera (decisiones y charlas), no los mensajes sin leer
+    const unread = S.inbox.filter(m => m.kind === 'decision' && !m.done && m.data && m.data.opts).length + (TL.Social && S.lk ? TL.Social.active(S).length : 0);
     const offers = S.inbox.filter(m => m.kind === 'offer' && !m.done).length;
     const tabs = S.mode === 'tour' ? [['home', 'Inicio'], ['squad', 'Plantilla'], ['tactics', 'Tácticas'], ['league', 'Torneo']] : TABS;
     if (S.mode === 'tour' && !tabs.some(t => t[0] === UI.tab)) UI.tab = 'home';
@@ -845,6 +846,120 @@
     }).join(''));
   };
 
+  // ------------------------------------------------------------ Inicio: el club de un vistazo
+  // Como en los juegos de estrategia que se entienden solos: cuatro indicadores fijos arriba (cada uno con su
+  // icono y su color), lo que conviene mirar antes de jugar y una fila de avisos. Nada de muros de texto.
+  /** Cómo va el equipo según los últimos cinco partidos. */
+  function teamWord(S) {
+    const ms = userMatches(S).slice(-5);
+    if (!ms.length) return { w: 'Sin jugar', cls: 'mid', ms };
+    const f = ms.reduce((t, m) => t + ({ V: 2, E: 0, D: -2 })[resultLetter(S, m)], 0);
+    const r = f >= 6 ? ['En racha', 'ok'] : f >= 2 ? ['Bien', 'ok'] : f >= -1 ? ['Irregular', 'mid'] : f >= -5 ? ['Mal', 'low'] : ['En crisis', 'low'];
+    return { w: r[0], cls: r[1], ms };
+  }
+  const moodWord = v => v >= 80 ? ['Eufórico', 'ok'] : v >= 65 ? ['Contento', 'ok'] : v >= 50 ? ['Normal', 'mid'] : v >= 35 ? ['Tenso', 'low'] : ['Roto', 'low'];
+  const fansWord = v => v >= 75 ? ['Entregada', 'ok'] : v >= 58 ? ['Contenta', 'ok'] : v >= 42 ? ['Tranquila', 'mid'] : v >= 28 ? ['Mosqueada', 'low'] : ['En contra', 'low'];
+  function resources(S) {
+    const t = teamWord(S), mo = moodWord(TL.Hud ? TL.Hud.squadMood(S) : 60), fa = fansWord(TL.Hud ? TL.Hud.fansOpinion(S) : 50), bo = TL.Feel.board(S.board.conf);
+    return [
+      { k: 'equipo', ic: 'bolt', name: 'Equipo', w: t.w, cls: t.cls },
+      { k: 'vestuario', ic: 'people', name: 'Vestuario', w: mo[0], cls: mo[1] },
+      { k: 'aficion', ic: 'scarf', name: 'Afición', w: fa[0], cls: fa[1] },
+      { k: 'directiva', ic: 'bank', name: 'Directiva', w: bo.word, cls: bo.cls }
+    ];
+  }
+  function resBar(S) {
+    return `<nav class="res-bar span2" aria-label="Estado del club">${resources(S).map(r =>
+      `<button class="res res-${r.k}" data-act="res-why" data-k="${r.k}"><span class="res-n"><span class="res-ic">${TL.ic(r.ic)}</span>${r.name}</span><b class="res-w feel ${r.cls}">${esc(r.w)}</b></button>`).join('')}</nav>`;
+  }
+  const xiOf = S => (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user);
+  const tiredStarters = S => xiOf(S).filter(p => TL.Feel.tired(p.fit) && p.inj <= 0);
+  const hurtStarters = S => xiOf(S).filter(p => p.inj > 0);
+  const openDecisions = S => S.inbox.filter(m => m.kind === 'decision' && !m.done && m.data && m.data.opts);
+  const openOffers = S => S.inbox.filter(m => m.kind === 'offer' && !m.done);
+  const names = (L, f) => L.slice(0, 3).map(f).join(', ') + (L.length > 3 ? '…' : '');
+  /** Antes de jugar: lo que conviene mirar. No bloquea: avisa y te lleva. */
+  function beforeMatch(S) {
+    const fem = S.gender === 'F', out = [];
+    const dlg = !!(S.deleg && S.deleg.xi);
+    const hurt = dlg ? [] : hurtStarters(S), tired = dlg ? [] : tiredStarters(S), dec = openDecisions(S);
+    if (hurt.length) out.push({ ic: 'bandage', t: `${hurt.length} ${hurt.length === 1 ? 'titular' : 'titulares'} de baja`, sub: `${names(hurt, p => esc(p.short))}. Si no cambias el once, entra otro.`, act: 'data-act="tab" data-tab="tactics"' });
+    if (tired.length) out.push({ ic: 'battery', t: tired.length === 1 ? `1 titular llega ${fem ? 'cansada' : 'cansado'}` : `${tired.length} titulares llegan ${fem ? 'cansadas' : 'cansados'}`, sub: `${names(tired, p => esc(p.short) + ' ' + Math.round(p.fit) + ' %')}. Rota, o deja que lo haga tu segundo.`, act: 'data-act="tab" data-tab="tactics"' });
+    if (dec.length) out.push({ ic: 'scales', t: dec.length === 1 ? 'Una decisión pendiente' : `${dec.length} decisiones pendientes`, sub: esc(dec[0].title), act: `data-act="msg-open" data-id="${dec[0].id}"` });
+    const exp = expiring(S);
+    if (exp.length && S.week >= Math.floor(S.fixtures.length / 2) - 1) out.push({ ic: 'pen', t: exp.length === 1 ? '1 contrato acaba en verano' : `${exp.length} contratos acaban en verano`, sub: `${names(exp, p => esc(p.short))}. Si no renuevas, se irán gratis.`, act: 'data-act="renewals"' });
+    if (!out.length) return '';
+    return `<div class="nm-before"><h3>Antes de jugar</h3>${out.slice(0, 3).map(x => `<button class="nmb" ${x.act}><span class="nmb-ic">${TL.ic(x.ic)}</span><span class="grow"><b>${x.t}</b><small>${x.sub}</small></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</div>`;
+  }
+  /** Fila de avisos: lo que espera algo de ti (con número) y los accesos de siempre (más apagados). */
+  function noticeRow(S) {
+    const L = [], dec = openDecisions(S), off = openOffers(S);
+    const unread = S.inbox.filter(m => !m.read && !dec.includes(m) && !off.includes(m)).length;
+    const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
+    if (dec.length) L.push({ ic: 'scales', n: dec.length, t: 'Decidir', act: `data-act="msg-open" data-id="${dec[0].id}"` });
+    if (off.length) L.push({ ic: 'briefcase', n: off.length, t: 'Ofertas', act: `data-act="msg-open" data-id="${off[0].id}"` });
+    if (nMom) L.push({ ic: 'speech', n: nMom, t: 'Charlas', act: 'data-act="tab" data-tab="squad"' });
+    if (S.mgr.points && (!TL.SkillTree || TL.SkillTree.canSpend(S))) L.push({ ic: 'star', n: S.mgr.points, t: 'Habilidad', act: 'data-act="go-manager"' });
+    // Lo pendiente del club (patrocinios libres o por renovar, almas sin equipar, la ciudad de las tiendas)
+    const td = TL.Setup ? TL.Setup.todos(S).filter(x => x.go !== 'club:manager') : [];
+    const grp = (go, ic, t) => { const g = td.filter(x => x.go === go); if (g.length) L.push({ ic, n: g.length, t, act: `data-act="setup-todo" data-go="${go}"${g[0].sl ? ` data-sl="${g[0].sl}"` : ''}` }); };
+    grp('club:commercial', 'coins', 'Patrocinio'); grp('squad:gear', 'sparkle', 'Almas'); grp('club:tiendas', 'shop', 'Tiendas');
+    L.push({ ic: 'mail', n: unread, t: 'Buzón', quiet: !unread, act: 'data-act="inbox"' });
+    L.push({ ic: 'news', t: 'Noticias', quiet: 1, act: 'data-act="news"' });
+    if (has(S, 'panel')) { const fresh = TL.Unlock && TL.Unlock.isFresh(S, 'stats'); L.push({ ic: 'chart', t: 'Panel', n: fresh ? 'Nuevo' : 0, quiet: !fresh, act: 'data-act="tab" data-tab="stats"' }); }
+    const lessons = (TL.Mentor.state(S).lessons || {}), total = TL.School.LESSONS.length;
+    const doneN = TL.School.LESSONS.filter(l => lessons[l.id] && lessons[l.id] !== 'read').length;
+    if (doneN < total) L.push({ ic: 'grad', t: 'Lecciones', n: doneN ? 0 : 'Nuevo', quiet: !!doneN, act: 'data-act="school"' });
+    return `<nav class="notices span2" aria-label="Avisos">${L.map(x => `<button class="ntc${x.quiet ? ' quiet' : ''}" ${x.act}><span class="ntc-ic">${TL.ic(x.ic)}${x.n ? `<i class="ntc-n${typeof x.n === 'string' ? ' txt' : ''}">${x.n}</i>` : ''}</span><span class="ntc-t">${x.t}</span></button>`).join('')}</nav>`;
+  }
+  /** Un titular: lo último de tu club (o lo último de la liga). */
+  function headline(S) {
+    const n = S.news.find(x => x.club === S.user && x.s === S.season && x.w >= S.week - 2) || S.news[0];
+    if (!n) return '';
+    return `<button class="home-news span2" data-act="news">${TL.ic('news')}<span class="grow"><small>${esc(TL.News.CAT[n.cat] || n.cat)}${n.club === S.user ? ' · Tu club' : ''}</small><b>${esc(n.title)}</b></span><span class="go" aria-hidden="true">›</span></button>`;
+  }
+  /** El porqué de cada indicador, y adónde ir para cambiarlo. */
+  A['res-why'] = el => {
+    const S = G.S, k = el.dataset.k, r = resources(S).find(x => x.k === k);
+    if (!r) return;
+    const row = (a, b) => `<div class="why-row"><span>${a}</span><b>${b}</b></div>`;
+    let body = '', go = '';
+    if (k === 'equipo') {
+      const t = teamWord(S), ti = tiredStarters(S).length, hu = hurtStarters(S).length;
+      body = row('Últimos partidos', t.ms.length ? formHtml(t.ms.map(m => resultLetter(S, m))) : 'Aún ninguno') + row('Titulares cansados', ti || 'Ninguno') + row('Titulares de baja', hu || 'Ninguno')
+        + '<p class="why-p">Sube ganando. El cansancio se acumula: si no rotas, llegan peor y se lesionan más.</p>';
+      go = `<button class="btn primary block" data-act="res-go" data-tab="tactics">Ir a Tácticas</button>`;
+    } else if (k === 'vestuario') {
+      const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
+      body = row('Charlas pendientes', nMom || 'Ninguna') + '<p class="why-p">Sube con victorias, minutos para quien los pide y buenas charlas. Baja con derrotas, suplencias largas y polémicas.</p>';
+      go = `<button class="btn primary block" data-act="res-go" data-tab="squad">Ir al vestuario</button>`;
+    } else if (k === 'aficion') {
+      const com = S.com || {}, g = com.fans0 ? com.fans / com.fans0 - 1 : 0;
+      body = row('Aficionados', com.fans ? Math.round(com.fans).toLocaleString('es-ES') : '-') + row('Tendencia', g > 0.03 ? 'Crece' : g < -0.03 ? 'Baja' : 'Estable')
+        + '<p class="why-p">Sube con victorias, fichajes estrella y marketing. Baja con derrotas, entradas caras y escándalos. Más afición es más taquilla y más camisetas.</p>';
+      go = `<button class="btn primary block" data-act="res-go" data-tab="club" data-sub="commercial">Ir a Comercial</button>`;
+    } else {
+      const tab = SE.table(S), pos = tab.findIndex(x => x.id === S.user) + 1, played = tab.some(x => x.pj > 0), conf = S.board.conf;
+      body = row('Objetivo', esc(S.board.text)) + row('Ahora', played ? `${pos}º de ${tab.length}` : 'Pretemporada')
+        + `<div class="bar ${conf < 30 ? 'bad' : conf < 50 ? 'warn' : ''}" style="margin:4px 0 10px"><i style="width:${conf}%"></i></div>`
+        + row('Tu nivel de mánager', S.mgr.level + (S.mgr.points ? ` · ${S.mgr.points} ${S.mgr.points > 1 ? 'puntos' : 'punto'} por gastar` : ''))
+        + '<p class="why-p">La confianza sube si vas por delante del objetivo y baja si vas por detrás. Si se acaba, te echan.</p>';
+      go = `<button class="btn primary block" data-act="res-go" data-tab="club" data-sub="manager">Ver habilidades</button>`;
+    }
+    sheet(sheetHead(r.name) + `<div class="why"><div class="why-head">${TL.ic(r.ic)}<b class="feel ${r.cls}">${esc(r.w)}</b></div>${body}</div>${go}`);
+  };
+  A['res-go'] = el => { closeSheet(); UI.tab = el.dataset.tab; if (el.dataset.sub) UI.clubTab = el.dataset.sub; TL.SFX && TL.SFX.tab && TL.SFX.tab(); render(false); };
+  /** Un mensaje solo (una decisión o una oferta), sin abrir el buzón entero. */
+  A['msg-open'] = el => {
+    const S = G.S, m = S.inbox.find(x => x.id === +el.dataset.id);
+    if (!m) return;
+    m.read = true; UI.msgOpen = m.id;
+    sheet(sheetHead(m.kind === 'offer' ? 'Oferta' : m.kind === 'decision' ? 'Decisión' : 'Mensaje') + msgHtml(S, m));
+    renderTop(S);
+  };
+  /** Tras decidir: si estabas en un mensaje suelto, se cierra; si estabas en el buzón, se repinta. */
+  function afterMsg() { if (UI.msgOpen != null) { UI.msgOpen = null; closeSheet(); } else if (document.querySelector('.sheet')) A.inbox(); }
+
   VIEWS.home = S => {
     if (S.mode === 'tour') return tourHome(S);
     const c = S.clubs[S.user];
@@ -871,7 +986,7 @@
         <div class="nm-meta"><span class="cup-badge">${cp.cup.icon} ${esc(cp.cup.name)}</span><span>Entre semana · J${S.week + 1}</span></div>
         ${calHtml(S)}<div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
         <div class="nm-teams">${[h, a].map(cl => `<div class="nm-team">${crest(cl, 'lg')}<span class="nm-name">${esc(cl.name)}</span><span class="nm-info">${esc(S.leagues[cl.league].country)}</span></div>`).join('<div class="nm-vs">VS</div>')}</div>
-        ${expiringWarn(S)}
+        ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
         <button class="btn" data-act="play-quick">Resultado rápido</button></div>`}</section>`;
     } else {
@@ -890,61 +1005,16 @@
           const oid = fx[0] === S.user ? fx[1] : fx[0], co = TL.Coach.of(S, oid);
           return co ? `<p class="nm-coach">Banquillo rival: <b>${esc(co.name)}</b> · fama de técnico ${TL.Coach.STYLES[co.style].name}. <span>Su once y su sistema, al empezar.</span></p>` : '';
         })()}
-        ${(() => {
-          // Aviso: titulares que llegan cansados (el cansancio se acumula si no rotas)
-          const tired = (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user && TL.Feel.tired(p.fit) && p.inj <= 0);
-          if (!tired.length) return '';
-          const fem = S.gender === 'F';
-          const head = tired.length === 1 ? (fem ? '1 titular llega cansada' : '1 titular llega cansado') : tired.length + (fem ? ' titulares llegan cansadas' : ' titulares llegan cansados');
-          return `<button class="nm-warn" data-act="tab" data-tab="tactics">⚠️ <span><b>${head}</b> (${tired.slice(0, 4).map(p => esc(p.short) + ' ' + Math.round(p.fit) + ' %').join(', ')}${tired.length > 4 ? '…' : ''}). <i>Rota o rendirán menos y se lesionarán más.</i></span></button>`;
-        })()}
-        ${expiringWarn(S)}
+        ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
         <button class="btn" data-act="play-quick">Resultado rápido</button></div>`}</section>`;
     }
 
-    const conf = S.board.conf;
-    const played = tab.some(r => r.pj > 0);
-    const board = `<section class="card home-board"><div class="card-head"><h2>Directiva</h2><span class="muted">${played ? posOf(S.user) + 'º de ' + tab.length : 'Pretemporada'}</span></div>
-      <div style="font-weight:700;font-size:16px">${esc(S.board.text)}</div>
-      <div class="row between mt"><span class="muted" style="font-size:13px">Confianza</span><b class="feel ${TL.Feel.board(conf).cls}">${TL.Feel.board(conf).word}</b></div>
-      <div class="bar ${conf < 30 ? 'bad' : conf < 50 ? 'warn' : ''}" style="margin-top:6px"><i style="width:${conf}%"></i></div>
-      <button class="row between mt mgr-line" data-act="go-manager"><span>🎓 Mánager nivel <b>${S.mgr.level}</b></span>
-        ${S.mgr.points ? `<span class="tag new">${S.mgr.points} punto${S.mgr.points > 1 ? 's' : ''} por gastar</span>` : '<span class="faint">Ver habilidades</span>'}</button></section>`;
-
-    const news = `<section class="card span2"><div class="card-head"><h2>Noticias</h2><button class="link" data-act="news">Ver todas</button></div>
-      ${S.news.length ? S.news.slice(0, 5).map(n => newsHtml(S, n)).join('') : '<div class="empty">Sin noticias.</div>'}</section>`;
-
-    const ms = userMatches(S).slice(-5).reverse();
-    const results = `<section class="card"><div class="card-head"><h2>Últimos resultados</h2>${ms.length ? formHtml(ms.slice().reverse().map(m => resultLetter(S, m))) : ''}</div>
-      ${ms.length ? ms.map(m => fixtureHtml(S, m)).join('') : '<div class="empty">Aún no has jugado ningún partido.</div>'}</section>`;
-
-    const msgs = S.inbox.slice(0, 4);
-    const inbox = `<section class="card"><div class="card-head"><h2>Buzón</h2><button class="link" data-act="inbox">Ver todo</button></div>
-      ${msgs.length ? msgs.map(m => msgHtml(S, m)).join('') : '<div class="empty">Sin mensajes.</div>'}</section>`;
-
     const i = tab.findIndex(r => r.id === S.user);
     const from = U.clamp(i - 2, 0, Math.max(0, tab.length - 5));
-    const mini = `<section class="card"><div class="card-head"><h2>Clasificación</h2><button class="link" data-act="tab" data-tab="league">Completa</button></div>
+    const mini = `<section class="card home-table span2"><div class="card-head"><h2>Clasificación</h2><button class="link" data-act="tab" data-tab="league">Completa</button></div>
       ${tableHtml(S, tab.slice(from, from + 5), from, true)}</section>`;
-
-    const bill = W.wageBill(S, S.user);
-    const fin = `<section class="card"><div class="card-head"><h2>Finanzas</h2><button class="link" data-act="tab" data-tab="club">Detalle</button></div>
-      <div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><div class="k">Para fichajes</div><div class="v ${TL.Commerce.transferBudget(S) < 0 ? 'neg' : ''}">${U.money(TL.Commerce.transferBudget(S))}</div></div>
-      <div class="kpi"><div class="k">Salarios/sem</div><div class="v">${U.money(bill)}</div></div></div>
-      <div class="row between mt"><span class="muted" style="font-size:13px">Presupuesto salarial</span><span class="num">${U.money(bill)} / ${U.money(c.wageBudget)}</span></div>
-      <div class="bar ${bill > c.wageBudget ? 'bad' : bill > c.wageBudget * 0.95 ? 'warn' : ''}" style="margin-top:6px"><i style="width:${Math.min(100, bill / c.wageBudget * 100)}%"></i></div></section>`;
-
-    const lessons = (TL.Mentor.state(S).lessons || {});
-    const doneN = TL.School.LESSONS.filter(l => lessons[l.id] && lessons[l.id] !== 'read').length;
-    const school = doneN < TL.School.LESSONS.length ? `<section class="card school-card"><div class="row">
-        <div class="vn-portrait sm"><div class="vn-face" data-face="1"></div></div>
-        <div class="grow"><h2>La escuela del Profe</h2><div class="note">Aprende a ganar partidos: puntos, formaciones, cambios y cómo progresar. ${doneN}/${TL.School.LESSONS.length} lecciones.</div></div></div>
-        <button class="btn sm primary block mt" data-act="school">${doneN ? 'Seguir aprendiendo' : 'Empezar la primera lección'}</button></section>` : '';
-    const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
-    const momNote = nMom ? `<button class="lk-office span2 home-mo" data-act="tab" data-tab="squad"><span>💬</span><span><b>${nMom === 1 ? '1 momento en el vestuario' : nMom + ' momentos en el vestuario'}</b><small>Alguien necesita una charla. Caducan pronto.</small></span><span class="go">›</span></button>` : '';
-    const hudBtn = has(S, 'panel') ? `<button class="lk-office span2 home-hud" data-act="tab" data-tab="stats"><span>📊</span><span><b>Panel · TOUCHLINE//OS${TL.Unlock && TL.Unlock.isFresh(S, 'stats') ? ' <i class="tag new">Nuevo</i>' : ''}</b><small>Directiva, afición, vestuario, prensa y tu historial.</small></span><span class="go">›</span></button>` : '';
-    return `<div class="grid two three home-grid">${next}<div class="span2 home-stack">${TL.Setup ? TL.Setup.todoCard(S) : ''}${pathCard(S)}${momNote}${hudBtn}</div>${board}${school}${inbox}${news}${results}${mini}${fin}</div>`;
+    return `<div class="grid two three home-grid">${resBar(S)}${next}<div class="span2 home-stack">${noticeRow(S)}${pathCard(S)}${headline(S)}</div>${mini}</div>`;
   };
   /** Tu camino: lo próximo que te enseñará el Profe y cuánto falta. */
   function pathCard(S) {
@@ -953,10 +1023,7 @@
     return `<div class="lk-office span2 path-card" role="status"><span>🧭</span><span class="grow"><b>Tu camino · ${n.got} de ${n.total}</b>
       <small>Lo próximo: ${esc(n.names.join(' y '))}, ${esc(n.when)}.</small><span class="bar path-bar"><i style="width:${Math.round(n.pct * 100)}%"></i></span></span></div>`;
   }
-  VIEWS.homeAfter = S => {
-    // Lo mostrado en Inicio queda como leído
-    S.inbox.slice(0, 4).forEach(m => { m.read = true; });
-  };
+  VIEWS.homeAfter = () => {};   // Inicio ya no enseña mensajes: se leen al abrirlos
 
   const NEWS_IC = {
     liga: '⚽', fichajes: '🔁', polemica: '🔥', arbitraje: '⚖️', aficion: '📢', vestuario: '🚪', sucesos: '🚨',
@@ -988,7 +1055,7 @@
     const r = TL.News.decide(S, m, el.dataset.k);
     toast(r.msg || 'Decisión tomada', !r.ok);
     G.save();
-    if (document.querySelector('.sheet')) A.inbox();
+    afterMsg();
     UI.refresh();
   };
 
@@ -1003,6 +1070,7 @@
 
   A.inbox = () => {
     const S = G.S;
+    UI.msgOpen = null;
     sheet(sheetHead('Buzón') + (S.inbox.length ? S.inbox.map(m => msgHtml(S, m)).join('') : '<div class="empty">Sin mensajes.</div>'));
     S.inbox.forEach(m => { m.read = true; });
     renderTop(S);
@@ -1016,7 +1084,7 @@
     toast(r.msg, !r.ok);
     if (!r.ok) { m.done = true; m.res = 'No disponible'; }
     G.save();
-    if (document.querySelector('.sheet')) A.inbox();
+    afterMsg();
     UI.refresh();
   };
   A['offer-reject'] = el => {
@@ -1026,7 +1094,7 @@
     m.done = true; m.res = 'Rechazada';
     G.save();
     toast('Oferta rechazada');
-    if (document.querySelector('.sheet')) A.inbox();
+    afterMsg();
     UI.refresh();
   };
 
@@ -1383,8 +1451,10 @@
       cls: E.available(p) ? '' : 'off',
       sub: `${flag(S, p)} ${p.age} años · ${fitW(S, p.fit)}`
     })).join('');
+    const dlg = !!(S.deleg && S.deleg.xi);
     return pageTitle('Tácticas', `Once titular · fuerza ${xiScore.toFixed(1)}`,
       `<button class="btn sm" data-act="tac-best">Mejor once</button>`) +
+      `<button class="deleg ${dlg ? 'on' : ''}" data-act="tac-deleg" aria-pressed="${dlg}"><span class="deleg-ic">${TL.ic('people')}</span><span class="grow"><b>${dlg ? 'El once lo elige tu segundo' : 'Que elija el once mi segundo'}</b><small>${dlg ? 'Pone a los mejores y deja descansar a los que llegan fundidos. Toca para elegirlo tú.' : 'Antes de cada partido pondrá a los mejores y rotará a los cansados.'}</small></span><span class="deleg-sw" aria-hidden="true"><i></i></span></button>` +
       `<div class="chips" style="margin-bottom:12px">${Object.keys(E.FORMATIONS).map(f =>
         `<button class="chip ${T.formation === f ? 'on' : ''}" data-act="tac-form" data-f="${f}">${f}</button>`).join('')}</div>
       <div class="pitch-wrap">
@@ -1482,6 +1552,14 @@
     S.tactics.slots = E.autoLineup(W.squad(S, S.user), S.tactics.formation, true);
     G.save();
     toast('Once ideal seleccionado');
+    UI.refresh();
+  };
+  A['tac-deleg'] = () => {
+    const S = G.S, d = S.deleg || (S.deleg = {});
+    d.xi = !d.xi;
+    if (d.xi) E.userLineup(S);
+    G.save();
+    toast(d.xi ? 'Tu segundo elegirá el once antes de cada partido' : 'Vuelves a elegir tú el once');
     UI.refresh();
   };
   A['tac-ment'] = el => { G.S.tactics.mentality = +el.dataset.m; G.save(); UI.refresh(); };
@@ -2399,12 +2477,7 @@
   };
   // ------------------------------------------------------------ Renovaciones: que nadie se vaya gratis sin que lo sepas
   function expiring(S) { return W.squad(S, S.user).concat(W.reserve ? W.reserve(S) : []).filter(p => p.contract <= S.season + 1 && !TL.Locker.onLoan(S, p.id)).sort((a, b) => b.ovr - a.ovr); }
-  function expiringWarn(S) {
-    const n = S.fixtures.length, exp = expiring(S);
-    if (!exp.length || S.week < Math.floor(n / 2) - 1) return '';
-    const head = exp.length === 1 ? '1 contrato acaba en verano' : `${exp.length} contratos acaban en verano`;
-    return `<button class="nm-warn" data-act="renewals">📝 <span><b>${head}</b> (${exp.slice(0, 4).map(p => esc(p.short)).join(', ')}${exp.length > 4 ? '…' : ''}). <i>Si no renuevas, se irán gratis al acabar la temporada.</i></span></button>`;
-  }
+
   const renewYears = (S, p) => { const ys = M.renewOptions(S, p); return ys.includes(2) ? 2 : ys[0]; };
   A.renewals = () => {
     const S = G.S, exp = expiring(S);
@@ -2773,7 +2846,7 @@
     if (TL.Cups.pendingUser(S)) {
       TL.SFX.whistle(false);
       const r = G.quickCup();
-      if (r && r.m && TL.Prensa && TL.Prensa.offered(S)) { try { r.m.lastRatings = r.m.ratings(); } catch (e) { /* sin notas */ } UI.pressPending = { m: r.m, me: r.m.teams[0].club === S.user ? 0 : 1 }; }
+      if (r && r.m && TL.Prensa && TL.Prensa.offered(S, r.m, r.m.teams[0].club === S.user ? 0 : 1)) { try { r.m.lastRatings = r.m.ratings(); } catch (e) { /* sin notas */ } UI.pressPending = { m: r.m, me: r.m.teams[0].club === S.user ? 0 : 1 }; }
       showCupResult(S, r);
       return;
     }
@@ -2783,7 +2856,7 @@
     let um = null;
     if (fx) { um = new TL.Engine.Match(S, fx[0], fx[1]).simulate(); try { um.lastRatings = um.ratings(); } catch (e) { /* sin notas */ } }
     G.completeRound(um);
-    if (um && TL.Prensa && TL.Prensa.offered(S)) UI.pressPending = { m: um, me: um.teams[0].club === S.user ? 0 : 1 };
+    if (um && TL.Prensa && TL.Prensa.offered(S, um, um.teams[0].club === S.user ? 0 : 1)) UI.pressPending = { m: um, me: um.teams[0].club === S.user ? 0 : 1 };
     const m = S.fixtures[S.week - 1].find(m => m[0] === S.user || m[1] === S.user) || null;
     showRoundResults(S, S.week - 1, m);
   }

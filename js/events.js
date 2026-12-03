@@ -8,7 +8,8 @@
  * - Cada evento tiene una probabilidad por periodo (semana, mes, trimestre o temporada) para
  *   cada jugador que cumple sus condiciones, o para el club. Aquí se pasa a probabilidad diaria:
  *   1 − (1 − p)^(1/días del periodo). Los días de partido no hay eventos.
- * - Como mucho dos paradas entre partido y partido, y nunca dos días seguidos.
+ * - Como mucho una parada entre partido y partido (más lo encadenado que tenía que volver), y el mismo jugador
+ *   no protagoniza otro asunto hasta pasadas unas tres semanas.
  * - Limit break: muy de vez en cuando, un jugador de techo bajo que juega y rinde con el equipo
  *   en buena racha rompe su límite (potencial entre 85 y 95).
  * - Partidos especiales: un amistoso exprés contra un rival peculiar; si ganas, objeto (o alma).
@@ -26,7 +27,7 @@
 
   /** Rasgos de doble filo: los que pueden liarla cada cierto tiempo. */
   const CONFLICT = ['ego', 'hothead', 'party', 'diva', 'reborn'];
-  const MAX_STOPS = 2;                         // paradas entre partido y partido
+  const MAX_STOPS = 1;                         // paradas entre partido y partido: una semana, una decisión
   const ABS = (S, d) => S.season * 400 + d;    // día absoluto (para enfriamientos)
   const LB_P = 1 / 1400;                       // limit break: por jugador que cumple y semana (≈ 1 cada 3-4 temporadas)
   const RATE = 1.5;                            // ritmo general de los eventos (no toca los de probabilidad fija)
@@ -304,7 +305,7 @@
     E.cd[def.id] = now + (def.cd != null ? def.cd : def.per === 'season' ? 200 : 21);   // lo de una vez por temporada no se repite a las pocas semanas, aunque toque a otro jugador
     if (inst.pid != null) {
       E.cd[def.id + ':' + inst.pid] = now + (def.cdp != null ? def.cdp : 70);
-      E.cd['p:' + inst.pid] = now + 6;
+      E.cd['p:' + inst.pid] = now + 21;   // que no sea siempre el mismo
     }
     if (def.once || def.gap) E.seen[def.id] = S.season;
     const out = { chips: [] };

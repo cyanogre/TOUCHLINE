@@ -46,7 +46,7 @@ Las jornadas cuentan en liga, sumando todas las temporadas.
 
 | Cuándo | Qué se desbloquea | Dónde |
 |---|---|---|
-| Jornada 1 | Ruedas de prensa después de cada partido, desde el primero (el Profe la presenta al acabarlo) | Al pitido final |
+| Jornada 1 | Ruedas de prensa tras los partidos que dan que hablar, desde el primero (el Profe la presenta al acabarlo) | Al pitido final |
 | Jornada 2 | Vida del club: eventos del día a día | Calendario |
 | Jornada 3 | Vestuario (momentos, charlas, pesos pesados) y jugadores en venta de otros clubes | Plantilla · Mercado |
 | Jornada 5 | Socios y taquilla (carné, entradas, día de partido) y marketing | Club → Comercial |
