@@ -130,6 +130,7 @@ tools/build-crests.js    Asocia clubes con escudos reales
 data/game/crests.js      Tabla club → escudo (URL en jsDelivr)
 assets/flags/            Banderas SVG (flag-icons, licencia MIT)
 tools/build-data.js      Genera los datos del juego desde data/players.csv
+tools/sin-emojis.js      Comprueba que ningún emoji se vea como emoji (todos son iconos SVG propios)
 data/players.csv         Dataset original (extraído de EA_FC_ANALYSIS-main.zip)
 data/players_clean.csv   Dataset limpio y enriquecido
 data/game/men.js         Datos compactos del juego (masculino)
