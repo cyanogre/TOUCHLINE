@@ -115,6 +115,27 @@ Firmado el contrato, la marca tiene una relación contigo: Encantados, Contentos
   - Si están contentas, te ofrecen **renovar**, a veces pagando más. La oferta sale la primera de la lista, con un aviso en el buzón.
   - Si no, se van.
 
+### Logos de las marcas
+
+Cada una de las 41 marcas tiene su identidad propia (`js/marcas.js`):
+
+- **Símbolo** dibujado a mano que cuenta qué es: un globo con meridianos, un aerogenerador, una gota con un rayo, un lince, una percha, una red de portería…
+- **Colores propios** y una **tipografía** con carácter (15 familias: con serifa, condensadas, redondeadas, futuristas, de píxeles o caligráficas).
+- **Composición propia**:
+  - símbolo y nombre;
+  - nombre en dos colores;
+  - rótulo pequeño encima o debajo;
+  - nombre dentro de un óvalo o de una etiqueta inclinada;
+  - nombre con una etiqueta al lado.
+
+Se pinta de tres maneras:
+
+- **Logo completo** sobre su placa, en las fichas de las ofertas y de los contratos.
+- **Icono** (el símbolo dentro de su forma: círculo, cuadrado, hexágono o escudo), en los huecos pequeños.
+- **A una tinta**, como se estampa en la camiseta: el patrocinador en el pecho, el símbolo del proveedor en el lado del corazón y la marca de la manga en la manga.
+
+Las tipografías vienen de Google Fonts. Solo se piden las letras que usa cada marca y solo al abrir los patrocinios. Los anchos de los textos están medidos con la fuente real, así que el logo no se descoloca mientras carga. Sin conexión se ve con una fuente parecida del sistema.
+
 ### Camiseta
 
 Arriba de la sección se dibuja **vuestra camiseta**:
