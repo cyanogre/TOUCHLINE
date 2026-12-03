@@ -28,8 +28,15 @@
     const ini = (words.length > 1 ? words[0][0] + words[1][0] : String(brand).slice(0, 2)).toUpperCase();
     return { c: `hsl(${hue} 68% 50%)`, d: `hsl(${hue} 70% 22%)`, l: `hsl(${(hue + 30) % 360} 85% 90%)`, shape: ['round', 'square', 'shield', 'hex', 'pill'][(h >>> 5) % 5], ini };
   }
+  /** Logo completo de la marca sobre su placa (o el icono y el nombre si faltara). */
+  function plate(o, h) {
+    const L = TL.Marcas && TL.Marcas.lockup(o.brand, { h: h || 44 });
+    return L ? `<span class="spn-plate">${L}</span>` : `${logo(o, h || 42)}<b class="spn-pname">${esc(o.brand)}</b>`;
+  }
   /** Logo de la marca (SVG). */
   function logo(o, size) {
+    const MB = TL.Marcas && TL.Marcas.badge(o.brand, size || 40);
+    if (MB) return MB.replace('class="brand-badge"', 'class="brand-badge spn-logo"');
     const L = look(o.brand, o.sector), s = size || 40;
     const sh = L.shape === 'round' ? '<circle cx="20" cy="20" r="18"/>'
       : L.shape === 'square' ? '<rect x="3" y="3" width="34" height="34" rx="8"/>'
@@ -283,14 +290,22 @@
       k: [0, 1, 2, 3, 4, 5].flatMap(i => [0, 1, 2, 3, 4, 5, 6].map(j => (i + j) % 2 ? `<rect x="${30 + i * 24}" y="${20 + j * 26}" width="24" height="26"/>` : '')).join('')
     }[pat] || '';
     const ink = lum(c1) > 0.6 ? '#141414' : '#ffffff', sh = ink === '#ffffff' ? '#000' : '#fff';
+    const MK = TL.Marcas;
+    /** Logo a una tinta, encajado en una caja (cx, cy centro; w, h máximos). */
+    const fit = (brand, cx, cy, w, h) => {
+      const r = MK && MK.monoBody(brand, ink, c1);
+      if (!r) return null;
+      const k = Math.min(w / r.w, h / r.h);
+      return `<g transform="translate(${(cx - r.w * k / 2).toFixed(1)} ${(cy - r.h * k / 2).toFixed(1)}) scale(${k.toFixed(3)})">${r.body}</g>`;
+    };
     const name = shirtS ? shirtS.brand.toUpperCase() : '';
     const fs = name ? Math.min(24, 128 / Math.max(4, name.length * 0.62)) : 0;
     const tl = Math.min(104, name.length * fs * 0.58);
-    const mark = shirtS ? `<text x="100" y="118" text-anchor="middle" font-family="Barlow Condensed, Barlow, sans-serif" font-weight="800" font-size="${fs.toFixed(1)}" fill="${ink}" stroke="${sh}" stroke-opacity=".2" stroke-width="1.6" paint-order="stroke" textLength="${tl.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(name)}</text>`
+    const mark = shirtS ? (fit(shirtS.brand, 100, 113, 100, 32) || `<text x="100" y="118" text-anchor="middle" font-family="Barlow Condensed, Barlow, sans-serif" font-weight="800" font-size="${fs.toFixed(1)}" fill="${ink}" textLength="${tl.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(name)}</text>`)
       : `<g class="spn-empty"><rect x="58" y="98" width="84" height="28" rx="6"/><text x="100" y="116" text-anchor="middle">TU MARCA AQUÍ</text></g>`;
-    const maker = kitS ? `<g transform="translate(124 44)"><g transform="scale(.42)">${logo(kitS, 40).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g></g>` : '';
+    const maker = kitS ? (MK && MK.known(kitS.brand) ? `<g transform="translate(125 44) scale(.4)">${MK.markMono(kitS.brand, ink, c1)}</g>` : `<g transform="translate(124 44)"><g transform="scale(.42)">${logo(kitS, 40).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g></g>`) : '';
+    const slv = sleeve ? (MK && MK.known(sleeve.brand) ? `<g transform="translate(23 63) rotate(-51)">${fit(sleeve.brand, 0, 0, 30, 10)}</g>` : `<text transform="translate(25 60) rotate(-51)" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="7" fill="${ink}">${esc(sleeve.brand.toUpperCase())}</text>`) : '';
     const crest = `<g transform="translate(66 52)"><path d="M0 -9l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9v-6z" fill="${c2}" stroke="${ink}" stroke-opacity=".3"/></g>`;
-    const slv = sleeve ? `<text transform="translate(25 60) rotate(-51)" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="7" fill="${ink}" textLength="${Math.min(30, sleeve.brand.length * 4).toFixed(0)}" lengthAdjust="spacingAndGlyphs">${esc(sleeve.brand.toUpperCase())}</text>` : '';
     return `<svg class="spn-shirt-svg" viewBox="0 0 200 210" role="img" aria-label="Vuestra camiseta${shirtS ? ' con ' + esc(shirtS.brand) : ''}">
       <defs><clipPath id="spn-clip"><path d="${body}"/></clipPath><linearGradient id="spn-shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>
       <path d="${body}" fill="${c1}"/><g clip-path="url(#spn-clip)" fill="${c2}">${P}</g>
@@ -309,7 +324,7 @@
     const d = DEM[o.dem || 'none'];
     const prima = o.winBonus ? `${U.money(o.winBonus)}<small>/victoria</small>` : o.dem === 'cup' ? `${U.money(o.cupBonus)}<small>/copa</small>` : '—';
     return `<div class="spn-offer st-${o.style}${o.renew ? ' renew' : ''}">
-      <div class="spn-o-top">${logo(o, 42)}<div class="grow"><b>${esc(o.brand)}</b><small>${esc(CM().SECTOR_NAME[o.sector])}</small></div>
+      <div class="spn-o-top"><div class="grow spn-o-id">${plate(o, 46)}<small>${esc(CM().SECTOR_NAME[o.sector])}</small></div>
         <span class="spn-char c-${o.style}">${o.renew ? 'Quiere renovar' : CHAR[o.style]}</span></div>
       <div class="spn-o-terms"><div><small>Fijo</small><b>${U.money(o.weekly)}<small>/sem</small></b></div><div><small>Prima</small><b>${prima}</b></div><div><small>Duración</small><b>${o.len} temp.</b></div></div>
       <div class="spn-o-dem"><span>${d.ic}</span><span><b>${esc(d.n)}.</b> ${esc(demandText(S, o))}</span></div>
@@ -323,7 +338,7 @@
     if (cur) {
       const r = relOf(cur), ds = demandStatus(S, cur);
       return `<div class="spn-slot signed"><div class="spn-slot-head"><span class="spn-slot-name">${SHORT[slot]}</span><span class="tag ${cur.style === 'risky' ? 'exp' : 'new'}">Hasta ${cur.until}</span></div>
-        <div class="spn-deal">${logo(cur, 40)}<div class="grow"><b>${esc(cur.brand)}</b><small>${esc(CM().SECTOR_NAME[cur.sector])} · ${CHAR[cur.style] || ''}</small></div>
+        <div class="spn-deal"><div class="grow spn-o-id">${plate(cur, 40)}<small>${esc(CM().SECTOR_NAME[cur.sector])} · ${CHAR[cur.style] || ''}</small></div>
           <div class="spn-pay num">${U.money(cur.weekly)}<small>/sem</small>${cur.winBonus ? `<small>+ ${U.money(cur.winBonus)}/victoria</small>` : ''}</div></div>
         <div class="spn-rel"><span class="rel-dot r-${r[2]}"></span><span>Relación: <b>${r[1]}</b>${ds ? ` · ${esc(ds)}` : ''}</span></div></div>`;
     }
