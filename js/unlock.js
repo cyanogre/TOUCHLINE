@@ -29,32 +29,55 @@
   const STEPS = [
     { id: 'm1', at: 1, feats: ['prensa'], lines: [
       { sel: '[data-act="qp-press"], [data-act="mv-press-now"], [data-act="mv-press"]', text: 'Primer partido en el bolsillo. Y ahora viene lo que nadie te cuenta: al pitido final de cada partido te espera la **sala de prensa**. Empieza hoy mismo.', emo: 'thinking' },
-      { text: 'Contestas con cartas: cada una es un estilo, y cada periodista tiene sus gustos. Y no te escaquees, que se nota.', emo: 'laugh' }] },
+      { text: 'Entra y te enseño cómo va: contestas con cartas, cada periodista tiene sus gustos y no conviene escaquearse.', emo: 'laugh' }] },
     { id: 'm2', at: 2, feats: ['eventos'], lines: [
-      { text: 'El club no se acaba en el césped. Entre partido y partido te irán pasando **cosas**: líos de jugadores, la directiva, la afición…', emo: 'neutral' },
-      { text: 'Cada decisión tiene consecuencias. No hay respuesta perfecta: elige y sé coherente.', emo: 'thinking' }] },
-    { id: 'm3', at: 3, feats: ['vestuario', 'enventa'], go: ['squad'], lines: [
-      { text: 'Ya conoces un poco a la plantilla. A partir de hoy verás el **vestuario** en Plantilla: quién manda ahí dentro y los momentos que piden una charla.', emo: 'thinking' },
-      { text: 'Y en el **Mercado** tienes la lista de **jugadores en venta** de otros clubes. Ahí salen gangas… con su motivo.', emo: 'neutral' }] },
-    { id: 'm4', at: 5, feats: ['taquilla', 'marketing'], go: ['club', 'commercial'], lines: [
-      { text: 'Hablemos del dinero de la grada. En Club → Comercial ya decides el precio de la **entrada** y del **carné de socio**.', emo: 'thinking' },
-      { text: 'Y el **marketing**: campañas para ganar afición y vender camisetas. Ojo con lo que gastas.', emo: 'neutral' }] },
-    { id: 'm5', at: 7, feats: ['tecnicos', 'historial'], go: ['club', 'staff'], lines: [
-      { text: 'Hora de rodearte bien: ya puedes elegir tu **cuerpo técnico**. Segundo, preparador físico, ojeadores… En Club → Técnicos.', emo: 'proud' },
-      { text: 'Un buen preparador físico vale más que un fichaje que se pasa el año lesionado. Hazme caso.', emo: 'laugh' }] },
-    { id: 'm6', at: 9, feats: ['filial', 'previa'], go: ['squad', 'res'], lines: [
-      { text: 'Te presento la **cantera**: el club tiene un **filial** que compite cada semana. Lo tienes en Plantilla → Filial.', emo: 'happy' },
-      { text: 'Y antes de los partidos grandes, la prensa querrá una **previa**. Lo que digas también se juega.', emo: 'thinking' }] },
-    { id: 'm7', at: 11, feats: ['panel', 'presupuestos', 'prestamos'], go: ['home'], lines: [
-      { text: 'Ya tienes cabeza de mánager. Te abro el **Panel TOUCHLINE//OS** en Inicio: el rival por dentro, rumores y un plan para cada partido.', emo: 'proud' },
-      { text: 'Y en Club ya puedes **ampliar el presupuesto salarial** a costa de los fichajes, o pedir un **préstamo**. Herramientas de mayores: úsalas con cabeza.', emo: 'thinking' }] },
-    { id: 'm8', at: S => half(S), feats: ['cesiones'], go: ['market', 'loans'], lines: [
-      { text: 'Media temporada. Te enseño las **cesiones**: prestar a quien no juega para que crezca, o pedir a alguien que te tape un hueco.', emo: 'thinking' }] },
-    { id: 'm9', season: 2, feats: ['estadio', 'tiendas'], go: ['club', 'tiendas'], lines: [
-      { text: 'Segunda temporada, míster. El club confía en ti para crecer **fuera del campo**.', emo: 'proud' },
-      { text: 'Ya puedes **ampliar el estadio** y los palcos, y abrir **tiendas por el mundo**. Empieza cerca de casa: la afición se gana poco a poco.', emo: 'thinking' }] },
-    { id: 'rojo', when: S => S.clubs[S.user].cash < 0, feats: ['prestamos'], go: ['club', 'commercial'], lines: [
-      { text: 'Estamos en **números rojos**. Te enseño una herramienta antes de tiempo: los **préstamos**, en Club → Comercial. Pide lo justo.', emo: 'worried' }] }
+      { text: 'El club no se acaba en el césped. Entre partido y partido te irán pasando **cosas**: líos de jugadores, la directiva, la afición…', emo: 'neutral' }],
+      tour: [
+        { go: ['home'], sel: '#cal-strip', text: 'Mira el **calendario**: entre partido y partido pasan los días. Cuando ocurra algo, se para ahí y te toca decidir.', emo: 'thinking' },
+        { text: 'Cada decisión tiene consecuencias. No hay respuesta perfecta: elige y sé coherente. El primero que llegue lo vemos juntos.', emo: 'neutral' }] },
+    { id: 'm3', at: 3, feats: ['vestuario', 'enventa'], lines: [
+      { text: 'Ya conoces un poco a la plantilla. Te enseño el **vestuario**, que ahí dentro también se ganan partidos.', emo: 'thinking' }],
+      tour: [
+        { go: ['squad', 'first'], sel: '.locker', text: 'Este es el **vestuario**: arriba, el ambiente; debajo, los **momentos** que piden una charla y los **pesos pesados**, los que mandan ahí dentro.', emo: 'thinking' },
+        { sel: '.locker', text: 'Tienes **dos charlas por semana**: úsalas con quien más lo necesite, que los momentos caducan. Y puedes montar **actividades** de equipo para subir el ánimo.', emo: 'neutral' },
+        { go: ['market', 'sale'], sel: '[data-tour="mk-sale"]', text: 'Y en el Mercado, los **jugadores en venta** de otros clubes. Cada uno sale con su **motivo** y su **rebaja**: un club con deudas vende barato.', emo: 'happy' }] },
+    { id: 'm4', at: 5, feats: ['taquilla', 'marketing'], lines: [
+      { text: 'Hablemos del dinero de la grada. Ya decides tú el **carné de socio**, las **entradas** y el **marketing**. Vamos a verlo.', emo: 'thinking' }],
+      tour: [
+        { go: ['club', 'commercial'], sel: '[data-tour="socios"]', text: 'Los **socios** pagan el carné en verano: dinero seguro aunque vayas mal. Si lo subes mucho, se te van; si lo bajas, llenas pero cobras menos.', emo: 'thinking' },
+        { sel: '[data-tour="entradas"]', text: 'El **precio de las entradas** sueltas: más caras, más dinero por partido… pero menos gente y una afición mosqueada. Contra los grandes ya cuestan más solas.', emo: 'neutral' },
+        { sel: '[data-tour="marketing"]', text: 'Y el **marketing**: campañas que cuestan dinero y traen afición y camisetas vendidas. Lánzalas cuando el equipo vaya bien, que se nota más.', emo: 'happy' }] },
+    { id: 'm5', at: 7, feats: ['tecnicos', 'historial'], lines: [
+      { text: 'Hora de rodearte bien. Te presento a tu **cuerpo técnico**.', emo: 'proud' }],
+      tour: [
+        { go: ['club', 'staff'], sel: '[data-tour="staff"]', text: 'Segundo entrenador, preparador físico, ojeadores… Cada uno mejora una parte del equipo. Aquí ves a los que tienes.', emo: 'thinking' },
+        { sel: '[data-tour="contratar"]', text: 'Y aquí **contratas**. Los buenos cobran más: mira qué te hace falta antes de gastar. Un buen preparador físico vale más que un fichaje que se pasa el año lesionado.', emo: 'laugh' },
+        { go: ['market', 'log'], sel: '[data-tour="mk-log"]', text: 'En el Mercado tienes también el **historial de traspasos**: quién ha fichado a quién y por cuánto. Te sirve para saber lo que vale un jugador.', emo: 'neutral' }] },
+    { id: 'm6', at: 9, feats: ['filial', 'previa'], lines: [
+      { text: 'Te presento la **cantera**: el club tiene un **filial** que compite cada semana.', emo: 'happy' }],
+      tour: [
+        { go: ['squad', 'res'], sel: '[data-tour="filial"]', text: 'Juega su propia **liga**, contra los filiales de los clubes de tu división. Los chavales crecen jugando.', emo: 'happy' },
+        { sel: '.res-intro', text: 'Toca a un chaval para **subirlo al primer equipo** cuando esté listo, o baja a alguien que necesite minutos. Y antes de los partidos grandes llegará la **previa** con la prensa: esa la vemos cuando toque.', emo: 'thinking' }] },
+    { id: 'm7', at: 11, feats: ['panel', 'presupuestos', 'prestamos'], lines: [
+      { text: 'Ya tienes cabeza de mánager. Te abro tres herramientas de mayores; vamos una a una.', emo: 'proud' }],
+      tour: [
+        { go: ['home'], sel: '.home-hud', text: 'El **Panel TOUCHLINE//OS**: el rival por dentro, rumores y un plan para cada partido. Échale un ojo antes de jugar.', emo: 'proud' },
+        { go: ['club', 'summary'], sel: '[data-tour="presupuestos"]', text: 'Aquí puedes **mover dinero** entre fichajes y salarios: más sueldo para retener a los buenos, a costa de fichar menos.', emo: 'thinking' },
+        { go: ['club', 'commercial'], sel: '[data-tour="prestamos"]', text: 'Y los **préstamos**: dinero ya, que devuelves cada semana con intereses. Pide lo justo, que a la directiva no le gustan las deudas.', emo: 'worried' }] },
+    { id: 'm8', at: S => half(S), feats: ['cesiones'], lines: [
+      { text: 'Media temporada. Te enseño las **cesiones**.', emo: 'thinking' }],
+      tour: [
+        { go: ['market', 'loans'], sel: '[data-tour="cedidos"]', text: 'Presta a quien no juega para que coja minutos en otro club y vuelva mejor.', emo: 'thinking' },
+        { sel: '[data-tour="pedir-cedidos"]', text: 'Y al revés: **pide cedido** a alguien que no cuenta en su club. Te tapa un hueco sin pagar traspaso.', emo: 'happy' }] },
+    { id: 'm9', season: 2, feats: ['estadio', 'tiendas'], lines: [
+      { text: 'Segunda temporada, míster. El club confía en ti para crecer **fuera del campo**.', emo: 'proud' }],
+      tour: [
+        { go: ['club', 'commercial'], sel: '[data-tour="estadio"]', text: 'Ya puedes **ampliar el estadio**: varias semanas de obras, pero más entradas cada partido. En Socios tienes también los **palcos VIP**, que dejan mucho dinero.', emo: 'thinking' },
+        { go: ['club', 'tiendas'], wait: 1100, sel: '.td-card', text: 'Y las **tiendas por el mundo**. Empieza por tu ciudad, donde la afición es tuya: toca una ciudad para ver cuánto venderías y lo que cuesta abrir.', emo: 'happy' }] },
+    { id: 'rojo', when: S => S.clubs[S.user].cash < 0, feats: ['prestamos'], lines: [
+      { text: 'Estamos en **números rojos**. Te enseño una herramienta antes de tiempo: los **préstamos**.', emo: 'worried' }],
+      tour: [
+        { go: ['club', 'commercial'], sel: '[data-tour="prestamos"]', text: 'Aquí los tienes. Pide **lo justo** para salir del rojo y devuélvelo en cuanto puedas.', emo: 'worried' }] }
   ];
 
   const st = S => S.unlock;
@@ -120,20 +143,43 @@
   const pending = (S, id) => on(S) && !STEPS.filter(x => x.feats.includes(id) && x.id !== 'rojo').every(x => st(S).done[x.id]);
   function announce(S, s, nuevo) {
     const names = nuevo.map(id => FEAT[id].n);
-    TL.Game.mail(S, `Nuevo: ${names.join(' · ')}`, `${s.lines.map(l => l.text.replace(/\*\*/g, '')).join(' ')}`, 'good');
-    const go = s.go;
-    const navigate = () => { if (!go) return; TL.UI.tab = go[0]; if (go[0] === 'club') TL.UI.clubTab = go[1] || 'summary'; if (go[0] === 'market' && go[1]) TL.UI.market.tab = go[1]; if (go[0] === 'squad' && go[1]) TL.UI.squadTab = go[1]; TL.UI.render(false); };
+    TL.Game.mail(S, `Nuevo: ${names.join(' · ')}`, `${s.lines.concat(s.tour || []).map(l => l.text.replace(/\*\*/g, '')).join(' ')}`, 'good');
+    // El Profe te lleva de la mano: lo presenta, te lleva a su pantalla y te enseña cada parte
+    const tour = (s.tour || []).map(l => ({ ...l }));
+    const first = tour.find(l => l.go);
     if (TL.Mentor && TL.Mentor.on()) {
-      const lines = s.lines.slice();
-      if (go) lines.push({ text: '¿Te lo enseño?', emo: 'happy', choices: [
-        { label: 'Llévame', value: 'go', fx: () => setTimeout(navigate, 250) },
-        { label: 'Luego', value: 'no', reply: { text: 'Cuando quieras. Lo tienes marcado como **nuevo**.', emo: 'neutral' } }] });
-      TL.Mentor.say(lines, { dim: true }).then(() => TL.Game.save());
+      TL.Mentor.say(s.lines.map(l => ({ ...l })).concat(tour), { dim: true }).then(() => { for (const id of nuevo) delete st(S).fresh[id]; TL.Game.save(); });
     } else {
-      TL.UI.toast(`🔓 Nuevo: ${names.join(' · ')}`);
+      // Sin el Profe: te lleva igual y te lo resume en avisos
+      if (first) { const [tab, sub] = first.go, ui = TL.UI; ui.tab = tab; if (sub) { if (tab === 'club') ui.clubTab = sub; else if (tab === 'squad') ui.squadTab = sub; else if (tab === 'market') ui.market.tab = sub; } ui.render(false); }
+      TL.UI.toast(`🔓 Nuevo: ${names.join(' · ')}. ${tour[0] ? tour[0].text.replace(/\*\*/g, '') : ''}`);
       TL.Game.save();
     }
     if (TL.SFX && TL.SFX.levelUp) TL.SFX.levelUp();
+  }
+  /** Las que solo existen en un momento (la sala de prensa, los asuntos del club, la previa): la primera vez, el
+   *  Profe lo explica ahí mismo. Devuelve una promesa que se resuelve al acabar (o en el acto si ya lo viste). */
+  const FIRST = {
+    prensa: [
+      { sel: '#prensa .pr-meter', text: 'Bienvenido a la **sala de prensa**. Arriba, el **objetivo** de la semana (a quién tienes que contentar) y la **temperatura** de la sala: si se calienta del todo, acabas mal.', emo: 'thinking' },
+      { sel: '#prensa .pr-q', text: 'Aquí sale quién pregunta y sus **gustos**: ♥ lo que le encanta y ✕ lo que no soporta. Míralo antes de contestar.', emo: 'neutral' },
+      { sel: '#prensa .pr-hand', text: 'Contestas con **cartas de estilo**. Cada una tiene fuerza (●●●) y **se gasta** al usarla: no quemes la mejor en la primera pregunta.', emo: 'thinking' },
+      { sel: '#prensa .pr-chips', text: 'La **evasiva** no se gasta, pero a la sala no le gusta nada. Y con el **comodín**, contesta tu acompañante… según cómo sea, te salva o te la lía.', emo: 'laugh' },
+      { text: 'Cuando acabe de preguntar, corre el **reloj**: si no contestas a tiempo, te quedas callado. ¡Suerte, míster!', emo: 'happy' }],
+    eventos: [
+      { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
+      { sel: '.sheet .ev-opts', text: 'Elige una respuesta. Cada una tiene **consecuencias**: moral, directiva, afición o dinero. No hay respuesta perfecta.', emo: 'neutral' }],
+    previa: [
+      { sel: '#prensa .pr-meter', text: 'Esto es la **previa**: la prensa antes de un partido grande. Lo que digas hoy **se juega el domingo**: puede animar a los tuyos… o picar al rival.', emo: 'thinking' },
+      { text: 'Funciona como la de después del partido: cartas, gustos de cada periodista y el reloj. Mide bien lo que prometes.', emo: 'neutral' }]
+  };
+  function first(S, id) {
+    if (!S || !TL.Mentor || !TL.Mentor.on() || S.mode === 'tour') return Promise.resolve();
+    const m = TL.Mentor.state(S);
+    m.seen = m.seen || {};
+    if (m.seen['first:' + id]) return Promise.resolve();
+    m.seen['first:' + id] = true;
+    return TL.Mentor.say(FIRST[id].map(l => ({ ...l })), { dim: true });
   }
   /** Al visitar una pestaña o sub-pestaña, deja de marcarse como nueva. */
   function seen(S, tab, sub) {
@@ -161,5 +207,5 @@
   }
   TL.UI.actions.locked = el => { const S = TL.Game.S, id = el.dataset.id; TL.UI.toast(`🔒 ${FEAT[id] ? FEAT[id].n : 'Esto'} llega ${whenTxt(S, id)}.`); };
 
-  TL.Unlock = { FEAT, STEPS, init, check, has, whenTxt, seen, isFresh, next, played, grantEarly, pending };
+  TL.Unlock = { FEAT, STEPS, init, check, has, whenTxt, seen, isFresh, next, played, grantEarly, pending, first };
 })();

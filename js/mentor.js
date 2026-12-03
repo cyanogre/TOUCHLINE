@@ -345,6 +345,18 @@
     cur.i++;
     const line = cur.lines[cur.i];
     if (!line) { finish(); return; }
+    // Llevarte a una pantalla (pestaña y sub-pestaña) antes de enseñarla
+    if (line.go && !line._went && TL.Game.S && !document.getElementById('match')) {
+      line._went = true;
+      const [tab, sub] = line.go, ui = TL.UI;
+      if (ui.closeSheet && document.querySelector('.sheet-back')) ui.closeSheet();
+      ui.tab = tab;
+      if (sub) { if (tab === 'club') ui.clubTab = sub; else if (tab === 'squad') ui.squadTab = sub; else if (tab === 'market') ui.market.tab = sub; }
+      ui.render(false);
+      cur.i--;
+      setTimeout(next, line.wait || 320);
+      return;
+    }
     const r = root();
     // Cambiar de pestaña / resaltar un elemento
     if (line.tab && TL.Game.S && TL.UI.tab !== line.tab && !document.getElementById('match')) { TL.UI.tab = line.tab; TL.UI.render(false); }
