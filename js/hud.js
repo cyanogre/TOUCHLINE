@@ -46,14 +46,6 @@
     : c >= 35 ? ['Calentita', 'El presidente ya ha guardado el número de otro.'] : c >= 18 ? ['Ardiendo', 'Hay un mánager en paro mirando vuelos.'] : ['Fundida', 'Ve dejando el despacho recogido.'];
 
   // ------------------------------------------------------------ Piezas
-  function ring(v, label, sub, hue) {
-    const r = 34, C = 2 * Math.PI * r, off = C * (1 - v / 100);
-    return `<div class="hud-gauge" style="--h:${hue}">
-      <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="${r}" class="bg"/><circle cx="42" cy="42" r="${r}" class="fg" style="stroke-dasharray:${C.toFixed(1)};--off:${off.toFixed(1)}"/>
-      <circle cx="42" cy="42" r="${r - 8}" class="in"/></svg>
-      <div class="hud-g-v"><b data-count="${v}">0</b><small>%</small></div>
-      <div class="hud-g-l">${esc(label)}</div><div class="hud-g-s">${esc(sub)}</div></div>`;
-  }
   function spark(vals, hue, label) {
     if (vals.length < 2) return `<div class="hud-spark empty"><span>${esc(label)}</span><i>Sin datos suficientes. La IA está aburrida.</i></div>`;
     const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
@@ -263,9 +255,6 @@
       <div class="hud-holo-c"><b data-count="${aura}">0</b><small>AURA</small></div>
       <div class="hud-axes">${AX.map((a, i) => `<button class="hud-ax ${a.alert ? 'alert' : ''}" data-act="tab" data-tab="${a.tab}" style="--i:${i}"><span>${esc(a.k)}</span><b>${esc(word(a.v))}</b><em class="${a.v > a.p ? 'up' : a.v < a.p ? 'dn' : ''}">${a.v > a.p ? '▲' : a.v < a.p ? '▼' : '•'}</em></button>`).join('')}</div></section>`;
 
-    const gauges = `<div class="hud-gauges">
-      ${ring(conf, 'Directiva', word(conf), 190)}${ring(fan, 'Afición', word(fan), 140)}
-      ${ring(mood, 'Vestuario', word(mood), 45)}${ring(ps.rep, 'Prensa', word(ps.rep), 300)}</div>`;
 
     const silla = panel('Temperatura de la silla', 'SILLA.TEMP', `<div class="hud-chair c${conf >= 55 ? 0 : conf >= 35 ? 1 : 2}"><b>${esc(ch)}</b><span>${esc(chTxt)}</span></div>
       <div class="hud-row"><span>Riesgo de despido<small>calculado por 3 IAs y un tarot</small></span><b>${esc(fire >= 70 ? 'Altísimo' : fire >= 45 ? 'Alto' : fire >= 25 ? 'Moderado' : 'Bajo')}</b></div>${bar(fire, 0)}
@@ -297,7 +286,16 @@
 
     const cop = panel('IA copiloto', 'COPILOT.AI', copilot(S), 'span2');
     const cvp = panel('Expediente', 'CV.BLOCKCHAIN', cvHtml(S) + '<p class="hud-note">Registrado en 7 blockchains distintas. Nadie podrá borrarte la vergüenza ni la gloria.</p>', 'span2');
-    return `<div class="hud"><canvas class="hud-bg"></canvas>${head}${holo}${gauges}<div class="hud-cards">${intelCard(S)}${planCard(S)}${opsCard(S)}${rumorCard(S)}${cop}${silla}${liga}${financeCard(S)}${trend}${prensa}${mule}${car}${cvp}</div>
+    // Dock: cada módulo en su pestaña (js/panel.js trae la terminal y los módulos nuevos)
+    const P = TL.PanelX, tab = UI.hudTab || 'ahora';
+    const BODY = {
+      ahora: () => holo + `<div class="hud-cards">${P.blackbox(S)}${silla}${financeCard(S)}${cop}</div>`,
+      rival: () => `<div class="hud-cards">${intelCard(S)}${planCard(S)}${P.stage(S)}${opsCard(S)}${rumorCard(S)}</div>`,
+      plantilla: () => `<div class="hud-cards">${P.depth(S)}${P.constellation(S)}${P.contracts(S)}</div>`,
+      liga: () => `<div class="hud-cards">${P.multiverse(S)}${liga}${P.mirror(S)}${trend}</div>`,
+      tu: () => `<div class="hud-cards">${car}${prensa}${mule}${cvp}</div>`
+    };
+    return `<div class="hud"><canvas class="hud-bg"></canvas>${head}${P.terminal(S)}${P.dock(S, tab)}<div class="hud-mod" data-mod="${tab}">${(BODY[tab] || BODY.ahora)()}</div>
       <p class="hud-foot">TOUCHLINE//OS no se hace responsable de despidos, memes ni bocadillos. Datos actualizados hace 0,0001 s.</p></div>`;
   }
 
@@ -477,7 +475,7 @@
       const step = now => { const k = Math.min(1, (now - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && document.body.contains(el)) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
-    requestAnimationFrame(() => { root.classList.add('on'); animate(S, root); });
+    requestAnimationFrame(() => { root.classList.add('on'); animate(S, root); if (TL.PanelX) TL.PanelX.mount(S, root); });
     // La consola va soltando tonterías
     const tick = root.querySelector('.hud-tick');
     const loop = () => { if (!document.body.contains(tick)) return; tick.textContent = '> ' + tr(pick(TICK)); tick.classList.remove('ty'); void tick.offsetWidth; tick.classList.add('ty'); setTimeout(loop, 3600); };
