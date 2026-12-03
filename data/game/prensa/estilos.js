@@ -1,7 +1,8 @@
 /* TOUCHLINE — frases comodín por estilo para la rueda de prensa de cartas.
  * Cuando juegas una carta (Humilde, Protectora, Exigente, Polémica, Técnica, Ambiciosa, Humor o Evasiva) y la pregunta
  * no trae una respuesta preparada de ese estilo, el mánager improvisa con una de estas. Sirven para cualquier pregunta.
- * {rival} = el rival del partido · {c} = tu club. Por resultado: win, draw, loss y una lista común (all). */
+ * {rival} = el rival del partido · {c} = tu club. all: vale para cualquier pregunta; match y win, draw, loss: solo si la
+ * pregunta va del partido; ref: solo si va del árbitro o de una derrota o un empate (js/prensa.js, genLine). */
 (function () {
   const DB = window.TL_PRENSA_DB = window.TL_PRENSA_DB || {};
   DB.estilos = {
@@ -30,7 +31,9 @@
       draw: ['Un empate así es una derrota disfrazada. Y no me gustan los disfraces.']
     },
     pol: {
-      all: ['Hay cosas que no se pueden decir… pero las hemos visto todos.', 'Que alguien me explique ciertos criterios, porque yo no los entiendo.',
+      all: ['Yo digo lo que pienso, aunque a alguno le escueza.', 'Aquí todo el mundo opina. Yo también, y tengo micrófono.',
+        'Lo que me parece lo digo a la cara, a quien haga falta.', 'Para respuestas bonitas ya están los comunicados.'],
+      ref: ['Hay cosas que no se pueden decir… pero las hemos visto todos.', 'Que alguien me explique ciertos criterios, porque yo no los entiendo.',
         'Si hablo, me multan. Así que hablen ustedes, que lo tienen más fácil.', 'Cada semana pasa lo mismo y cada semana nos callamos. Hoy no.',
         'Hay equipos que juegan con doce. Y no lo digo yo, lo dicen las repeticiones.', 'Curioso que siempre nos toque a nosotros. Muy curioso.'],
       win: ['Hemos ganado contra el {rival} y contra todo lo demás. Ustedes ya me entienden.'],
@@ -42,7 +45,9 @@
         'Ahora mismo solo pienso en el próximo partido.', 'Prefiero no valorarlo hoy.', 'Pregúntenme otra cosa, que esa no me la sé.']
     },
     tec: {
-      all: ['Es una cuestión de distancias entre líneas. Hoy estábamos demasiado largos.', 'Nos ha faltado ocupar el carril interior. Lo he visto en la pizarra.',
+      all: ['Prefiero no opinar en caliente. Lo analizo y decido.', 'Todo tiene un plan detrás. El mío está en la libreta.',
+        'Hay que separar el ruido de lo importante. Y lo importante pasa en el césped.'],
+      match: ['Es una cuestión de distancias entre líneas. Hoy estábamos demasiado largos.', 'Nos ha faltado ocupar el carril interior. Lo he visto en la pizarra.',
         'La clave estaba en la presión tras pérdida. Cuando la hacemos bien, el partido es otro.', 'Hay que mirar las transiciones: ahí se ganan y se pierden los partidos.',
         'El dato importante no es el resultado, es dónde recuperamos el balón.', 'Si fijamos al lateral, se abre el pasillo. Lo trabajaremos el martes.'],
       win: ['El plan ha funcionado: juntar líneas y salir rápido por fuera.'],

@@ -6,7 +6,9 @@
  *
  *   q        por pregunta (mismo id que data/game/prensa/partido.js) y por estilo de carta: hum Humilde, pro Protectora,
  *            dur Exigente, pol Polémica, tec Técnica, amb Ambiciosa, hu Humor, eva Evasiva.
- *   estilos  para improvisar cuando la pregunta no trae respuesta de ese estilo: all (siempre) y win, draw, loss.
+ *   estilos  para improvisar cuando la pregunta no trae respuesta de ese estilo. all: vale para cualquier pregunta;
+ *            match y win, draw, loss: solo si la pregunta va del partido; ref (Polémica): solo si va del árbitro
+ *            o de una derrota o un empate (js/prensa.js, genLine).
  * Huecos: {rival} {next} {jug} {gf} {ga}, y los que cambian en la partida femenina:
  *   {chavales} chavales/chavalas · {tios} tíos/tías · {jugadores} jugadores/jugadoras · {ellos} ellos/ellas
  *   {los} los/las · {lo} lo/la · {o} o/a (terminación: «chetad{o}») · {huevos} huevos/ovarios
@@ -176,7 +178,8 @@
         pro: ['La grada hoy ha sido el jugador número doce, trece y catorce. Esta gente se merece todo.'],
         amb: ['Con este estadio así, no nos gana nadie. Que vengan los que quieran, que aquí se van a mear de miedo.'],
         hu: ['He visto a una señora de ochenta años cantar todo el partido sin parar. Que la fiche alguien, que tiene más pulmón que mi lateral.'],
-        hum: ['Gracias. No hay más. A esta gente le debemos la vida.']
+        hum: ['Gracias. No hay más. A esta gente le debemos la vida.'],
+        eva: ['La grada siempre suma. Lo demás, que lo cuenten ellos.']
       },
       subGoal: {
         tec: ['No es brujería: vi calentar a {jug} con el gol en la mirada y {lo} metí al campo.'],
@@ -229,9 +232,6 @@
         hu: ['Le he dicho que al menos ha sido el gol más bonito del partido. No se ha reído. Mañana igual sí.'],
         eva: ['Le daremos cariño. Nada más que decir.']
       },
-      crowd: {
-        eva: ['La grada siempre suma. Lo demás, que lo cuenten ellos.']
-      },
       coachRed: {
         hum: ['Desde la grada se ve de lujo. Me merecía la roja y lo asumo, pero a la próxima me traigo prismáticos.'],
         pol: ['Mejor que desde el banquillo, porque desde aquí veía bien lo que no veía el árbitro.'],
@@ -279,10 +279,14 @@
 
     estilos: {
       hum: {
-        all: ['Primero miro lo que he hecho mal yo, que es bastante. Luego, si sobra tiempo, lo demás.',
-          'Aquí nadie ha ganado nada. Ni yo, ni ustedes, ni el señor del bar de enfrente.',
+        all: ['Aquí nadie ha ganado nada. Ni yo, ni ustedes, ni el señor del bar de enfrente.',
           'Soy el primero que tiene que mejorar. Y tengo para rato, eh.',
-          'No somos más que nadie. Si queremos algo, tocará sudarlo como cerdos.'],
+          'No somos más que nadie. Si queremos algo, tocará sudarlo como cerdos.',
+          'Yo de esto sé lo justo, y lo justo es poco. Así que escucho, aprendo y no me hago el listo.',
+          'No soy nadie para dar lecciones. Bastante tengo con lo mío, que es mucho.',
+          'Si me equivoco, seré el primero en decirlo. Ya me ha pasado y no se acabó el mundo.',
+          'Paso a paso. El que va corriendo en esto, se la pega.'],
+        match: ['Primero miro lo que he hecho mal yo, que es bastante. Luego, si sobra tiempo, lo demás.'],
         win: ['Ganamos, pero el {rival} nos ha hecho sufrir. Que nadie se venga arriba, que el lunes se entrena igual.'],
         loss: ['Hoy la culpa es mía. Lo he preparado de pena y lo asumo, sin peros.'],
         draw: ['Un punto es un punto. Humildad, bocadillo y a seguir.']
@@ -291,7 +295,10 @@
         all: ['A mis {chavales} no los toca nadie. Si buscáis culpable, aquí lo tenéis, con corbata.',
           'Este vestuario se deja la piel cada semana. El que lo dude, que venga un martes a las nueve.',
           'Les defiendo a muerte. Si hay que morir, morimos juntos, que hace más bonito.',
-          'Mis {jugadores} son lo mejor que tengo. Mejor que el coche y que la mitad de mi familia.'],
+          'Mis {jugadores} son lo mejor que tengo. Mejor que el coche y que la mitad de mi familia.',
+          'Aquí lo primero son mis {jugadores} y el club. Lo demás, después y con calma.',
+          'Lo que afecte al vestuario lo hablo con el vestuario. Ustedes se enterarán, tranquilos, pero después.',
+          'Mi trabajo es que {ellos} solo piensen en jugar. Los marrones me los como yo.'],
         win: ['Ganan {ellos}. Siempre. Yo solo les ato las botas.'],
         loss: ['Perdemos todos, pero la culpa es mía. A {ellos}, ni una palabra mala.'],
         draw: ['Han dado todo lo que tenían. Si no da para más, es cosa mía.']
@@ -299,14 +306,24 @@
       dur: {
         all: ['Aquí el que no corre, no juega. Me da igual cómo se llame o cuánto cobre.',
           'Hay alguno que se cree que esto es un campamento de verano. Pues no.',
-          'O espabilamos o el lunes el entrenamiento va a ser una película de terror.',
+          'Yo exijo lo mismo a todo el mundo: al utillero, al presidente y a mí. A mí el que más.',
+          'No me valen las excusas. Ni las mías ni las de nadie.',
+          'Si algo no está bien, se cambia. Hoy, no el mes que viene.',
+          'A mí no me pagan por caer bien. Me pagan por ganar, y para ganar hay que apretar.'],
+        match: ['O espabilamos o el lunes el entrenamiento va a ser una película de terror.',
           'Hoy se ha visto quién quiere estar aquí y quién está de paso. Y tengo buena memoria.'],
         win: ['Ganar está bien. Ganar sin hacer el ganso, mejor. Mañana, a corregir.'],
         loss: ['Vergüenza. Eso es lo que siento. Y el que no la sienta, que se la busque.'],
         draw: ['Un empate con esta actitud es casi un regalo. No me vale.']
       },
       pol: {
-        all: ['Hoy han pasado cosas muy raras. Muy raras. Y no voy a ser yo el que se calle.',
+        all: ['Yo digo lo que pienso. Si a alguien le escuece, que se compre una pomada.',
+          'Aquí todo el mundo opina de todo. Yo también, y encima tengo micrófono.',
+          'Lo que me parece lo digo a la cara: a usted, al presidente y al que haga falta.',
+          'Para respuestas bonitas ya están los comunicados del club. Yo vengo a decir verdades.',
+          'Hay mucha gente que vive muy bien callada. Yo no sé vivir así.',
+          'Me la van a liar por esto, lo sé. Pero si no lo digo, reviento.'],
+        ref: ['Hoy han pasado cosas muy raras. Muy raras. Y no voy a ser yo el que se calle.',
           'El árbitro tendrá sus motivos. Yo también tengo los míos, y los tengo grabados.',
           'Que me multen, que ya estoy acostumbrado. Pero lo de hoy no se puede consentir.',
           'Hay equipos a los que se les pita a favor hasta los estornudos. No digo nombres. Pero el {rival} sabe.'],
@@ -315,8 +332,13 @@
         draw: ['Un punto, y gracias. Con lo que se ha pitado hoy, casi hay que poner una vela.']
       },
       tec: {
-        all: ['Ha sido un partido de detalles: presión tras pérdida, segundas jugadas y balón parado. Lo de siempre, pero bien hecho.',
-          'Lo que no funcione lo vemos en vídeo, se corrige y se entrena. Sin dramas.',
+        all: ['Lo que no funcione lo vemos en vídeo, se corrige y se entrena. Sin dramas.',
+          'Yo esto lo miro como un partido: datos, contexto y luego opinión. Por ese orden.',
+          'Todo tiene un plan detrás. El mío está en la libreta, y la libreta no sale de mi despacho.',
+          'Prefiero no opinar en caliente. Lo analizo, lo hablo con mi gente y decido.',
+          'Hay que separar el ruido de lo importante. Y lo importante pasa en el césped.',
+          'Para mí es cuestión de equilibrio: ni todo blanco ni todo negro. Como una defensa de cinco.'],
+        match: ['Ha sido un partido de detalles: presión tras pérdida, segundas jugadas y balón parado. Lo de siempre, pero bien hecho.',
           'El fútbol es ocupar espacios. Hoy unos los hemos ocupado y otros los hemos alquilado.',
           'El plan estaba claro. Cuando el plan sale, parece fácil. No lo es.'],
         win: ['Hemos ganado los duelos que importaban. Eso no sale en el resumen, pero gana partidos.'],
@@ -327,7 +349,9 @@
         all: ['Este equipo va a dar mucho que hablar. Apuntadlo, que luego no me creéis.',
           'Aquí no venimos a participar. Venimos a ganar, y si es por goleada, mejor.',
           'No tenemos techo. Bueno, el del estadio, y ese también lo vamos a levantar.',
-          'Que se vayan preparando todos, que venimos con hambre de la buena.'],
+          'Que se vayan preparando todos, que venimos con hambre de la buena.',
+          'Este club tiene que pensar en grande. Y en grande no se piensa pidiendo permiso.',
+          'Yo he venido a ganar cosas. Lo que ayude a eso, bienvenido; lo que no, a la calle.'],
         win: ['Esto es solo el principio. Lo bueno empieza ahora.'],
         loss: ['Una derrota no cambia nada. Seguimos queriendo todo.'],
         draw: ['Empatar no entra en nuestros planes. Toca ganar el siguiente sí o sí.']
@@ -348,4 +372,164 @@
       }
     }
   };
+
+  // Más frases por pregunta: cada carta tiene la suya, para que no se improvise algo que no viene a cuento.
+  // (Las de un jugador lesionado o de un susto serio siguen sin estar: ahí no se hace la gracia.)
+  const MAS = {
+    refNoProtest: {
+      pro: ['Mientras me quedaba quieto estaba pensando en mis {jugadores}. Si monto el pollo, el que lo paga es el equipo.'],
+      dur: ['No me inmuto porque me preocupa lo nuestro. Esa jugada no la perdió el árbitro: la perdimos nosotros antes.'],
+      amb: ['Yo no gasto energía en el árbitro. La gasto en ganar, que es lo que me da de comer.']
+    },
+    lateLost: { tec: ['Se nos fue la cabeza en el último balón parado. Se entrena, se repite y no vuelve a pasar.'] },
+    lateWin: {
+      dur: ['Corazón sí, pero no me gusta sufrir hasta el 93. El que se relajó antes, lo sabe.'],
+      tec: ['No es corazón, es insistir: metimos gente en el área hasta el final. Si llegas muchas veces, al final entra.'],
+      eva: ['Me queda el justo para irme a casa. Siguiente.']
+    },
+    comeback: {
+      pol: ['Les dije que había gente que nos quería ver muertos y que no les íbamos a dar el gusto. No digo quién, pero ellos saben.'],
+      eva: ['Lo que se dice en el vestuario se queda en el vestuario. Lo que se hace en el campo, lo habéis visto todos.']
+    },
+    penMiss: {
+      pol: ['Lo ha tirado con medio estadio pitando y el portero bailando como en una boda. Así cualquiera.'],
+      tec: ['Ha cambiado su lado de siempre y el portero lo tenía estudiado. Lo hablaremos y lo entrenaremos.'],
+      amb: ['El próximo lo tira {jug} y lo mete por la escuadra. Apuntadlo.']
+    },
+    red: {
+      tec: ['Llegó tarde porque estaba mal colocad{o}, y eso es culpa del sistema, no solo suya. Lo corregiremos.'],
+      amb: ['Con diez hemos competido como con doce. Este equipo no se rinde ni aunque le quiten a la mitad.'],
+      eva: ['La veré con calma. Hoy no voy a decir nada de lo que me arrepienta mañana.']
+    },
+    star: {
+      hum: ['Ha estado enorme, y el mérito es suyo y de los que juegan al lado. Yo solo escribo su nombre en la pizarra.'],
+      pol: ['Si {jug} jugara en un grande, hoy abría todos los telediarios. Como juega aquí, ni el resumen.'],
+      eva: ['Que siga así. No le voy a echar flores, que luego se las cree.']
+    },
+    bigMiss: {
+      pro: ['Mal de ojo. A mis {jugadores} no les señalo por fallar: les señalaría por no intentarlo, y hoy lo han intentado todo.'],
+      amb: ['Si generamos tanto, el día que entren vamos a hacer una escabechina. Que se preparen.'],
+      eva: ['Hoy no ha entrado. Ya entrará. Siguiente.']
+    },
+    tactic: {
+      hum: ['Vi que me había equivocado en el planteamiento. Rectificar es de sabios, o eso dice mi madre.'],
+      pro: ['Vi a mis {jugadores} sufriendo y les cambié el dibujo para que respiraran. Lo mío es ayudarles.'],
+      dur: ['Vi a alguno dormido y cambié el sistema para despertarle. Si no se despierta, la próxima vez cambio al jugador.'],
+      pol: ['Vi lo que vio todo el estadio menos el árbitro. Y como no me lo iba a arreglar él, lo arreglé yo.']
+    },
+    noSubs: {
+      pol: ['Los cambios los hago yo, no las redes sociales. El que quiera hacerlos, que se saque el carné de entrenador.'],
+      tec: ['No vi a nadie en el banquillo que mejorara lo que había en el campo. Cambiar por cambiar es de jugar a la consola.'],
+      amb: ['Confío en los once que estaban. Con esos voy a la guerra y a la final.']
+    },
+    crowd: {
+      dur: ['La grada ha estado de diez. Ojalá alguno de los míos hubiera corrido la mitad de lo que ellos han cantado.'],
+      pol: ['La grada ha visto lo mismo que yo. Y lo ha dicho más alto, que a ellos no les multan.'],
+      tec: ['Con la grada así, presionar arriba cuesta la mitad. Se nota en las piernas y en el rival, que se encoge.']
+    },
+    subGoal: {
+      hum: ['Brujería ninguna. El mérito es de {jug}, que ha salido con hambre. Yo solo le he dicho «calienta».'],
+      dur: ['Ha marcado, bien. Ahora quiero eso mismo desde el minuto uno, que en el banquillo también se cobra.'],
+      pol: ['Brujería es que algunos pidieran mi cabeza por dejar{lo} fuera. Hoy, calladitos.'],
+      eva: ['Ha salido y ha marcado. Para eso están los cambios. Siguiente.']
+    },
+    hat: {
+      hum: ['Hasta donde le lleven el trabajo y la cabeza. Que no se lo crea, que esto da muchas vueltas.'],
+      pol: ['Hasta donde le dejen los árbitros, que a {jug} le pegan más que a una alfombra vieja.'],
+      tec: ['Ataca el espacio como nadie y define con las dos piernas. Si mejora de espaldas, no tiene techo.'],
+      eva: ['Partido a partido. Hoy, a celebrar; mañana, a entrenar.']
+    },
+    kid: {
+      hum: ['Lo veremos si sigue trabajando así. El mérito es suyo y de la cantera, no mío.'],
+      pro: ['Lo vais a ver mucho. Y al que {lo} critique en su primer fallo, me lo como.'],
+      dur: ['Lo veremos si se lo gana cada semana. Ser joven no da minutos: los da entrenar.'],
+      pol: ['Si fuera de otro club, ya estaríais diciendo que vale cincuenta millones. Como es de aquí, ni caso.'],
+      tec: ['Entiende el juego como un veterano: se perfila bien y piensa rápido. Le falta físico, y eso llega.'],
+      amb: ['Va a ser de los que se recuerdan. Apuntad la fecha de hoy.'],
+      hu: ['Lo veremos, sí. Mientras no se crea ya una estrella, que el otro día le pillé haciéndose fotos con el trofeo de la peña.'],
+      eva: ['Lo veremos. Paso a paso.']
+    },
+    next: {
+      dur: ['El mensaje es para los míos: el que no venga a muerte contra el {next}, que se quede en casa.'],
+      tec: ['Ya tengo visto al {next}: dónde presionan, por dónde sufren y a quién hay que esperar. El resto, en el campo.']
+    },
+    board: {
+      dur: ['Que tiemble. Mientras esté aquí voy a exigir lo mismo, con silla o sin ella.'],
+      tec: ['Yo miro el rendimiento, no el ruido. Y el rendimiento dice que vamos por donde toca.']
+    },
+    season: {
+      pro: ['Con ver a mis {jugadores} levantar algo. Se lo merecen más que nadie.'],
+      dur: ['Con que nadie se relaje ni un día. Si eso pasa, los sueños vienen solos.'],
+      pol: ['Con que nos piten igual que a los grandes. Con eso, sueño con todo.']
+    },
+    clean: {
+      pol: ['La clave es que hoy no nos han regalado nada en contra. Cuando nos pitan normal, mira lo que pasa.'],
+      eva: ['Cero goles en contra. Me vale. Siguiente.']
+    },
+    og: {
+      hum: ['Mejor que yo. Esas cosas pasan, y el primero que la ha liado esta temporada he sido yo.'],
+      pol: ['Mejor que el que tenía que haber pitado la falta de antes. Pero de eso no se habla, claro.'],
+      tec: ['Ha intentado cortar un centro que tenía que haber cortado otro antes. Es un error de todos, no solo suyo.'],
+      amb: ['{jug} va a meter tantos en la buena que nadie se va a acordar de este.']
+    },
+    coachRed: {
+      pro: ['Mal, porque desde aquí no puedo proteger a los míos. Pero les he visto defenderse solos y me he emocionado.'],
+      dur: ['Se ve todo. Y he visto cosas de los míos que el lunes vamos a hablar largo y tendido.'],
+      tec: ['Desde arriba se ve el partido entero: los espacios, las vigilancias… Igual me quedo aquí.'],
+      amb: ['Desde donde sea, yo vengo a ganar. Si me ponen en el tejado, gano desde el tejado.']
+    },
+    signing: {
+      hum: ['Aporta cosas que nos faltaban, pero viene a ganarse el sitio como todos. Aquí nadie llega regalado.'],
+      dur: ['Aporta lo que demuestre en el campo. El nombre y el sueldo se quedan en el vestuario.'],
+      pol: ['Aporta calidad y cara de susto a los rivales. Hay alguno que ya está llamando a su agente.'],
+      eva: ['Lo veréis en el campo. Yo no hago anuncios.']
+    },
+    sale: {
+      pro: ['Porque {jug} quería una oportunidad que aquí no le podía dar. A los míos se les ayuda, incluso a irse.'],
+      tec: ['Por cómo jugamos, en su puesto no había minutos. Lo mejor para todos era que jugara en otro sitio.'],
+      amb: ['Porque este club tiene que crecer, y para crecer a veces hay que mover piezas. Lo que viene es mejor.'],
+      eva: ['Cosas del club. Le deseo suerte. Siguiente.']
+    },
+    sponsorR: {
+      pro: ['A mí lo que me importa es que mis {jugadores} cobren y entrenen bien. Si la afición protesta, que me lo diga a mí, que a {ellos} ni tocarlos.'],
+      dur: ['La camiseta pesa por el escudo, no por lo que pone debajo. El que se esconda detrás del patrocinador, mal vamos.'],
+      tec: ['Del contrato no sé nada. Yo sé de presión alta y de bloque bajo. Lo de {brand}, a los despachos.'],
+      amb: ['Si ese dinero sirve para fichar y ganar, bienvenido. Y si no sirve para eso, que se lo lleven.'],
+      eva: ['Eso es cosa de la directiva. Yo, de fútbol. Siguiente.'],
+      pol: ['¿De cualquiera? No. Pero a mí nadie me preguntó, así que pregunten al que firmó.']
+    },
+    sponsor: {
+      hum: ['Una ayuda que hay que agradecer. Ahora nos toca a nosotros estar a la altura en el campo.'],
+      pro: ['Que mis {jugadores} van a tener mejores medios. Todo lo que sea para {ellos}, bienvenido.'],
+      dur: ['En el campo, nada. Con patrocinador o sin él, el que no corra no juega.'],
+      pol: ['Que alguien se ha dado cuenta de lo que vale este club antes que algunos de ustedes.'],
+      tec: ['Si ese dinero va a la ciudad deportiva, al GPS y al análisis, lo voy a notar en el césped. Si va a otra cosa, no.'],
+      eva: ['Un logo nuevo. Lo demás, que lo cuente la directiva.']
+    },
+    campaign: {
+      hum: ['Claro. El club es de la gente, y lo que sea para la gente lo apoyo sin rechistar.'],
+      dur: ['Lo apoyo, pero la mejor campaña es ganar el domingo. Eso no lo arregla ningún vídeo.'],
+      pol: ['Lo apoyo, aunque a mí nadie me preguntó. Como casi siempre en este club.'],
+      tec: ['Si sirve para llenar el estadio, me ayuda: con la grada llena, el rival presiona peor.'],
+      amb: ['«{camp}» se va a quedar corta. A final de temporada vamos a necesitar otra para la celebración.'],
+      eva: ['Si lo ha hecho el club, bien hecho estará. Siguiente.']
+    },
+    staff: {
+      hum: ['Porque yo solo no llego a todo. Y el que diga que llega, miente.'],
+      pro: ['Porque mis {jugadores} merecen a los mejores cuidándoles, y {staff} es de los mejores.'],
+      dur: ['Porque aquí se viene a trabajar y {staff} trabaja más que nadie. Ya veréis cómo se nota.'],
+      pol: ['Porque en este club había cosas que no se hacían bien. No digo cuáles, pero ya no pasan.'],
+      amb: ['Porque quiero un cuerpo técnico de equipo grande. Los grandes empiezan por dentro.'],
+      eva: ['Porque hacía falta. Siguiente.']
+    },
+    fans: {
+      dur: ['Que nos exijan y nos aprieten. Yo a los míos los aprieto todos los días.'],
+      pol: ['Que no se crean todo lo que leen por ahí. Hay mucho cuento suelto.'],
+      tec: ['Que se fijen en cómo presionamos: cuando eso sale, el resto viene solo. Lo van a disfrutar.']
+    }
+  };
+  for (const id in MAS) {
+    const Q = DB.carisma.q[id] = DB.carisma.q[id] || {};
+    for (const cat in MAS[id]) Q[cat] = (Q[cat] || []).concat(MAS[id][cat]);
+  }
 })();

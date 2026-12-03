@@ -1114,13 +1114,24 @@
   };
   // Si la pregunta no trae una respuesta preparada del estilo que juegas, improvisas una (data/game/prensa/estilos.js)
   const TWIST_KILL = { hum: 0.35, eva: 0.05, pro: 0.2, dur: 0.2, amb: 0.2, tec: 0.45, pol: 0.25, hu: 0.1 };
+  // Las frases improvisadas tienen que casar con la pregunta: las del partido (y el resultado) solo cuando te preguntan
+  // por el partido, y las del árbitro solo cuando la pregunta va de eso o de una derrota. Las demás valen para todo.
+  const MATCH_Q = new Set(['win', 'draw', 'loss', 'thrash', 'lateLost', 'lateWin', 'comeback', 'bigMiss', 'clean', 'tactic', 'noSubs', 'subGoal', 'protest', 'coachRed', 'refNoProtest', 'red']);
+  const REF_Q = new Set(['protest', 'coachRed', 'refNoProtest', 'red', 'loss', 'thrash', 'lateLost', 'draw']);
   function genLine(cat) {
     const c = R.c, CB = (CAR().estilos || {})[cat], B = CB || ((window.TL_PRENSA_DB || {}).estilos || {})[cat] || {};
-    const res = c.diff == null || R.pre ? null : c.diff > 0 ? 'win' : c.diff < 0 ? 'loss' : 'draw';
-    const pool = (B.all || []).concat(res && B[res] ? B[res] : []);
-    if (!pool.length) return '…';
-    const t = gfill(pool[bagPick(c.S, (CB ? 'car:' : 'est:') + cat + ':' + (res || 'x'), pool.length)], c);
+    const qid = R.inFollow || R.pre ? null : R.q && R.q.id, onMatch = MATCH_Q.has(qid), onRef = REF_Q.has(qid);
+    const res = !onMatch || c.diff == null ? null : c.diff > 0 ? 'win' : c.diff < 0 ? 'loss' : 'draw';
+    let pool = (B.all || []).concat(onMatch && B.match ? B.match : [], res && B[res] ? B[res] : [], onRef && B.ref ? B.ref : []);
+    if (!pool.length) pool = ((CAR().estilos || {}).eva || {}).all || ['Prefiero no entrar ahí.'];
+    const t = gfill(pool[bagPick(c.S, (CB ? 'car:' : 'est:') + cat + ':' + (qid && onMatch ? 'm' + (onRef ? 'r' : '') + (res || 'x') : 'g'), pool.length)], c);
     return t.replace(/\{rival\}/g, c.opp ? c.opp.name : 'rival').replace(/\{c\}/g, c.S.clubs[c.S.user].name);
+  }
+  /** La frase con carisma escrita para esta pregunta y este estilo, si la hay (aunque la pregunta no la traiga de serie). */
+  function carLine(cat) {
+    const q = !R.inFollow && R.q, CQ = q && (CAR().q || {})[q.id], L = CQ && CQ[cat];
+    if (!L || !L.length) return null;
+    try { const t = fill(gfill(pick(L), R.c), q, R.c); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return null; }
   }
   /** La frase de la carta: la respuesta preparada de ese estilo si la pregunta la trae; si no, una improvisada. */
   function lineFor(e) {
@@ -1128,7 +1139,9 @@
     if (e.kind === 'mule') return { t: '«' + muleOf(S).t + '»', cat: 'hu', g: 1, mule: true, fx: {} };
     const L = (R.lines || []).filter(o => o.cat === e.cat);
     let a;
+    const cl = L.length ? null : carLine(e.cat);
     if (L.length) { const sk = L.filter(o => o.need); a = { ...(sk.length ? pick(sk) : pick(L)) }; }
+    else if (cl) a = { t: cl, g: 1, fx: {} };
     else a = { t: genLine(e.cat), g: 1, fx: {}, gen: true, kill: R.inTwist ? TWIST_KILL[e.cat] : undefined };
     a.cat = e.cat; a.entry = e;
     return a;
@@ -1663,5 +1676,5 @@
 
   TL.Prensa = { MULES, STEPS, open, preview, bigMatch, offered, skip, canDelegate, _catOf: catOf, _options: options, _verdict: verdict, _questions: questions, _context: context,
     styleKnown, learnStyle, persKnown, CATS,
-    _preContext: preContext, _preQuestions: preQuestions, _R: R, _meter: () => meter(), _qText: qText, _bagPick: bagPick };
+    _preContext: preContext, _preQuestions: preQuestions, _R: R, _lineFor: lineFor, _QS: QS, _meter: () => meter(), _qText: qText, _bagPick: bagPick };
 })();
