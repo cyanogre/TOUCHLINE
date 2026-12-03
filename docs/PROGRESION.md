@@ -24,6 +24,22 @@ Cada paso te lleva a su sitio y el Profe lo explica señalando dónde tocar (sin
 | Mercado | Buscar, libres y mis ventas |
 | Club | Resumen, Comercial (patrocinios y afición) y Mánager (árbol de habilidades) |
 
+## El Profe te lleva de la mano
+
+Cada hito se aprende con el Profe, siempre:
+
+1. Te cuenta qué llega.
+2. Te lleva él mismo a la pantalla (por ejemplo, Club → Comercial).
+3. Te enseña cada parte señalándola: los socios, el precio de las entradas, el marketing…
+
+Lo que no tiene pantalla propia se explica la primera vez que pasa, en el mismo sitio:
+
+- **La primera rueda de prensa:** el objetivo y la temperatura de la sala, los gustos del periodista, las cartas y cómo se gastan, la evasiva, el comodín y el reloj. El reloj no empieza hasta que acaba la explicación.
+- **El primer asunto del club:** qué ha pasado y que cada respuesta tiene consecuencias.
+- **La primera previa:** que lo que digas se juega el domingo.
+
+Sin el Profe, el juego te lleva igual a la pantalla nueva y te lo resume en un aviso. En el buzón queda un correo con la explicación completa. Lo que enseña el Profe está en `js/unlock.js` (`tour` de cada hito y `FIRST`).
+
 ## Hitos
 
 Las jornadas cuentan en liga, sumando todas las temporadas.
