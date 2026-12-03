@@ -61,9 +61,11 @@ Simulación de 20.000 ruedas de prensa con el sistema anterior (`scratchpad`, r�
 12. **Estrellas:**
     - objetivo cumplido;
     - sala tranquila al final;
-    - racha de tres buenas seguidas.
+    - racha de dos buenas seguidas.
 
 ## Números del sistema nuevo (6.000 ruedas por forma de jugar)
+
+Ojo: estos números se sacaron cuando la rueda tenía cuatro o cinco preguntas. Ahora tiene tres.
 
 | Forma de jugar | Éxito | 3 estrellas | Te levantas y te vas |
 |---|---|---|---|
@@ -117,6 +119,8 @@ Valores elegidos:
 
 ## Ritmo y voces
 
+- **Más corta:** tres preguntas (la de tu personalidad o la de sociedad entra en lugar de una), tres en la previa, como mucho una repregunta y menos titulares retorcidos. Para convencer bastan dos buenas respuestas seguidas.
+- **Texto más rápido:** cada letra tarda 20 ms (antes 32) y las pausas de los puntos y las comas son más cortas. Un toque en el panel lo muestra entero.
 - **Un solo sitio:** cada frase sale debajo de la pregunta, en el panel. Esto vale para la pregunta del periodista, tu respuesta y lo que dice tu acompañante. El bocadillo de la escena ya no repite el texto.
 - **Voces:** las frases se escriben letra a letra con la voz de quien habla (animalés):
   - cada periodista tiene su tono, más agudo si es mujer;
