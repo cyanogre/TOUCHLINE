@@ -119,6 +119,8 @@
   function street(S) {
     const s = st(S), d = s.dom, P = PS();
     if (s.sf >= 3) return { w: 'Escándalo andante', cls: 'low' };
+    const cl = TL.Cloacas && TL.Cloacas.street(S);   // un expediente o mucha sospecha tapan todo lo demás
+    if (cl) return cl;
     if (!d || !(s.rev[d] || 0)) return s.sf >= 1 ? { w: 'Das que hablar', cls: 'mid' } : { w: 'Aún no te conocen', cls: 'mid' };
     const e = P[d].eff || {}, good = (e.dir || 0) + (e.vest || 0) + (e.afi || 0) * 300;
     if (costly(d)) return cost(d) >= 0.9 ? { w: 'Das asco a medio país', cls: 'low' } : { w: 'Caes mal', cls: 'low' };

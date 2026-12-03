@@ -22,7 +22,9 @@
     prestamos: { n: 'Préstamos', tab: 'club', sub: 'commercial' },
     cesiones: { n: 'Cesiones', tab: 'market', sub: 'loans' },
     estadio: { n: 'Estadio y palcos', tab: 'club', sub: 'commercial' },
-    tiendas: { n: 'Tiendas por el mundo', tab: 'club', sub: 'tiendas' }
+    tiendas: { n: 'Tiendas por el mundo', tab: 'club', sub: 'tiendas' },
+    // Secreta: no sale en «Tu camino» ni como pestaña bloqueada. Llega con un sobre sin remite.
+    cloacas: { n: 'Las cloacas', tab: 'club', sub: 'cloacas', secret: 1 }
   };
   const half = S => Math.max(12, Math.floor(((S.fixtures && S.fixtures.length) || 38) / 2));
   // Hitos: cuándo llegan y cómo los presenta el Profe
@@ -74,6 +76,12 @@
       tour: [
         { go: ['club', 'commercial'], sel: '[data-tour="estadio"]', text: 'Ya puedes **ampliar el estadio**: varias semanas de obras, pero más entradas cada partido. En Socios tienes también los **palcos VIP**, que dejan mucho dinero.', emo: 'thinking' },
         { go: ['club', 'tiendas'], wait: 1100, sel: '.td-card', text: 'Y las **tiendas por el mundo**. Empieza por tu ciudad, donde la afición es tuya: toca una ciudad para ver cuánto venderías y lo que cuesta abrir.', emo: 'happy' }] },
+    // La corrupción: tarde, cuando ya llevas media temporada en la segunda. El Profe no la aprueba.
+    { id: 'm10', secret: 1, when: S => seasonN(S) >= 2 && (S.week || 0) >= 8, feats: ['cloacas'], lines: [
+      { text: 'Míster, ha llegado un **sobre sin remite** a tu despacho. Dentro, un número de teléfono y una palabra: **cloacas**. Yo no he visto nada.', emo: 'worried' }],
+      tour: [
+        { go: ['club', 'cloacas'], sel: '.cl-meter', text: 'Aquí se hacen **favores**: árbitros, cuentas, sobres… Cada uno sube la **sospecha** y a veces deja un **cabo suelto**.', emo: 'worried' },
+        { sel: '.cl-favs', text: 'Con mucha sospecha o varios cabos sueltos, alguien abre un **expediente**. Si ganas, el palco te tapa a medias; si no, te deja caer. Tú verás, chaval.', emo: 'thinking' }] },
     { id: 'rojo', when: S => S.clubs[S.user].cash < 0, feats: ['prestamos'], lines: [
       { text: 'Estamos en **números rojos**. Te enseño una herramienta antes de tiempo: los **préstamos**.', emo: 'worried' }],
       tour: [
@@ -96,7 +104,7 @@
   /** Cuándo llega algo que aún no tienes, dicho con palabras. */
   function whenTxt(S, id) {
     const s = STEPS.find(x => x.feats.includes(id) && x.id !== 'rojo');
-    if (!s) return 'más adelante';
+    if (!s || s.secret) return 'más adelante';
     if (s.season) return 'la próxima temporada';
     if (s.when) return 'cuando subas de nivel como mánager';
     const left = stepAt(S, s) - played(S);
@@ -203,12 +211,12 @@
   function next(S) {
     if (!on(S)) return null;
     const u = st(S);
-    const left = STEPS.filter(s => !u.done[s.id] && s.id !== 'rojo' && !s.feats.every(id => u.got[id]));
+    const left = STEPS.filter(s => !u.done[s.id] && s.id !== 'rojo' && !s.secret && !s.feats.every(id => u.got[id]));
     if (!left.length) return null;
     const byJ = left.filter(s => !s.when && !s.season).sort((a, b) => stepAt(S, a) - stepAt(S, b))[0];
     const s = byJ || left.find(x => x.season) || left[0];
     const prevAt = STEPS.filter(x => !x.when && !x.season && u.done[x.id]).map(x => stepAt(S, x)).sort((a, b) => b - a)[0] || 0;
-    const total = Object.keys(FEAT).length, got = Object.keys(u.got).filter(id => FEAT[id]).length;
+    const total = Object.keys(FEAT).filter(id => !FEAT[id].secret).length, got = Object.keys(u.got).filter(id => FEAT[id] && !FEAT[id].secret).length;
     return { names: s.feats.filter(id => !u.got[id]).map(id => FEAT[id].n), when: s.season ? 'la próxima temporada' : s.when ? 'al subir de nivel' : (stepAt(S, s) - played(S) <= 1 ? 'tras la próxima jornada' : `en ${stepAt(S, s) - played(S)} jornadas`),
       pct: s.season || s.when ? 1 : U.clamp((played(S) - prevAt) / Math.max(1, stepAt(S, s) - prevAt), 0, 1), got, total };
   }

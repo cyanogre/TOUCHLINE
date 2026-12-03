@@ -237,6 +237,10 @@
     crystal: `<circle cx="12" cy="10.5" r="7" fill="#b38bff" fill-opacity=".3" stroke="#b38bff"/><path d="M9 7.5a4 4 0 0 1 3-1.5" stroke="#fff" stroke-opacity=".7"/><path d="M6.5 16.5L5 20.5h14l-1.5-4"/>`,
     pot: '<path d="M4 10h16v6a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 16zM2 10h20M9 10V8.5a3 3 0 0 1 6 0V10"/><path d="M9 3.5c-.7 1 .7 1.8 0 3M13 3c-.7 1 .7 1.8 0 3" stroke-width="1.5"/>',
     salt: '<path d="M8 9.5h8l1 11H7z"/><path d="M8 9.5a4 4 0 0 1 8 0"/><path d="M10.5 5.8v.1M12 5v.1M13.5 5.8v.1" stroke-width="2"/><path d="M9.5 14h5"/>',
+    // Las cloacas: el sobre con billete, el apretón de manos y la grúa del pelotazo
+    sobre: '<path d="M6.5 9.5V4h11v5.5"/><path d="M10 6.8h4"/><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3.6 10.4L12 16l8.4-5.6"/>',
+    pacto: '<path d="M2.5 10.5L6 6.5l3.5 1.2M21.5 10.5L18 6.5l-4.5.3-4 3.2a1.4 1.4 0 0 0 1.8 2.1l2.7-1.6 4.5 4.5"/><path d="M2.5 10.5l4.3 5.2M17.5 15l-1 1.2M7 15.8l1.4 1.4a1.2 1.2 0 0 0 1.7-1.7M10.1 15.5l1.6 1.6a1.2 1.2 0 0 0 1.7-1.7M13.4 15.4l1.2 1.2a1.2 1.2 0 0 0 1.7-1.7l-1.6-1.6"/>',
+    grua: '<path d="M7 20.5V3.5M3.5 6.5L7 3.5l14 3.5M7 7h14M18 7v4"/><rect x="16" y="11" width="4" height="3.2" rx=".6"/><path d="M7 11l3.5-4M7 15l3.5-4M3.5 20.5h8"/>',
     'arrow-up': `<path d="M12 20V5M6 11l6-6 6 6" stroke="${GREEN}" stroke-width="2.4"/>`,
     'arrow-down': `<path d="M12 4v15M6 13l6 6 6-6" stroke="${RED}" stroke-width="2.4"/>`
   };
@@ -260,10 +264,26 @@
   const HAS = new RegExp(`(?:${keys.join('|')})`, 'u');
 
   const NS = 'http://www.w3.org/2000/svg';
+  // Partes de color: se pueden teñir del color del sitio con la variable --ic-tint (en el Panel, todo en su cian;
+  // en una tarjeta roja, todo rojo). Sin ella, cada icono lleva su color de siempre. Los blancos y las tintas
+  // oscuras (detalles, contornos) se quedan como están para que el dibujo se siga leyendo.
+  const hue = c => {
+    const h = c.slice(1), f = h.length === 3 ? h.replace(/./g, x => x + x) : h;
+    const r = parseInt(f.slice(0, 2), 16), g = parseInt(f.slice(2, 4), 16), b = parseInt(f.slice(4, 6), 16);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    return mx - mn > 40 && mx > 150;
+  };
+  const tintable = svg => svg.replace(/<(\w+)([^>]*?)(\/?)>/g, (m, tag, attrs, sl) => {
+    let add = '';
+    attrs = attrs.replace(/\s(fill|stroke)="(#[0-9a-fA-F]{3,6})"/g, (mm, k, c) => { if (!hue(c)) return mm; add += `${k}:var(--ic-tint,${c});`; return ''; });
+    if (!add) return m;
+    attrs = /\sstyle="/.test(attrs) ? attrs.replace(/\sstyle="/, ` style="${add}`) : attrs + ` style="${add}"`;
+    return `<${tag}${attrs}${sl}>`;
+  });
   function sprite() {
     if (document.getElementById('tl-icons')) return;
     const defs = Object.entries(I).map(([k, v]) =>
-      `<symbol id="i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${v}</symbol>`).join('');
+      `<symbol id="i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${tintable(v)}</symbol>`).join('');
     const holder = document.createElement('div');
     holder.innerHTML = `<svg id="tl-icons" xmlns="${NS}" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${defs}</svg>`;
     document.body.insertBefore(holder.firstChild, document.body.firstChild);

@@ -387,6 +387,8 @@
   function prensaBoost(S, clubId, isUser, oppId) {
     // El plan de partido y las operaciones del Panel (js/intel.js)
     let k = TL.Intel ? TL.Intel.boost(S, clubId, isUser, oppId) : 1;
+    // Las cloacas: un detalle con el árbitro o un pacto con el rival (js/cloacas.js)
+    if (TL.Cloacas) k *= TL.Cloacas.boost(S, clubId, isUser, oppId);
     // La rueda de prensa previa (partidos grandes): los tuyos salen enchufados o con dudas, y el rival, picado o no.
     // Vale para el partido que tocaba esa jornada y se gasta al usarlo.
     const pr = S.prensaPre;

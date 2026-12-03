@@ -190,6 +190,7 @@
     if (S.week === Math.floor(total / 2)) TL.Game.mail(S, 'Mercado de invierno abierto', 'El mercado de fichajes abre durante 3 jornadas.', 'market');
     if (S.week === 4) TL.Game.mail(S, 'Mercado cerrado', 'El mercado de verano se ha cerrado. Reabrirá a mitad de temporada. Los agentes libres se pueden fichar en cualquier momento.', 'market');
     if (S.week >= total) S.over = true;
+    if (TL.Cloacas) TL.Cloacas.weekly(S);   // la sospecha, los cabos sueltos y el expediente
     if (TL.Presion) TL.Presion.weekly(S, resLetter);   // objetivo, números rojos, motín, ultimátum
     if (S.board.conf <= 0 && !S.fired) {
       S.fired = true;
@@ -430,6 +431,7 @@
     S.endDone = false;
     S.jobOffers = null;
     if (TL.Presion) TL.Presion.newSeason(S);
+    if (TL.Cloacas) TL.Cloacas.newSeason(S);
     S.stats = {};
     S.neg = {};
     S.tlog = [];

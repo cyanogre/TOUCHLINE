@@ -15,7 +15,7 @@ Seis aspectos, en palabras, y un veredicto de una línea.
 | El vestuario | Moral de la plantilla | Daría la vida por ti · Está contigo · Te sigue · Duda de ti · Está contra ti |
 | La afición | Opinión de la grada | Te adora · Te quiere · Te tolera · Te pita · Pide tu cabeza |
 | La directiva | Confianza | Te blinda · Confía en ti · Te vigila · Duda · Busca recambio |
-| La calle | Tu personalidad, si ya se te nota, y tus salidas sin filtro | Te adoran · Caes bien · Das que hablar · Caes mal · Das asco a medio país · Escándalo andante |
+| La calle | Tu personalidad, si ya se te nota, tus salidas sin filtro y las cloacas | Te adoran · Caes bien · Das que hablar · Caes mal · Das asco a medio país · Escándalo andante · Huele a sobre · Bajo sospecha |
 
 Veredictos, según cómo vas y cuánto te quieren (prensa, vestuario, afición y calle):
 
@@ -65,6 +65,7 @@ Si ya te han puesto mote, sale debajo del veredicto.
 |---|---|---|---|---|
 | Juerguista | el Cubata, Míster Gin-tonic, el Último en Irse | «Sin filtro» con copas, la cena de la peña, la boda del utillero | Vestuario, sala, algo de afición | Directiva, patrocinadores |
 | Entrañable | el Bonachón, Míster Abrazos, el Yerno Perfecto | Que te quieran sin ganar | Vestuario, afición | Un poco de directiva |
+| Chanchullero | Don Sobres, el del Maletín, Míster Caja B | Los favores de las cloacas (`docs/CLOACAS.md`) | Nada | Directiva, afición, sala, patrocinadores |
 
 Cada una tiene su mote en rueda de prensa, su noticia, el mensaje del Profe, tres capítulos y dos sucesos propios (`data/game/prensa/eventos-personalidad.js`). Dos sucesos nuevos sin condición, la cena de la peña y la boda del utillero, son la puerta de entrada a la juerga.
 
