@@ -174,12 +174,16 @@
         hu: ['Se me olvidó, sí. Estaba tan metido en el partido que pensaba que jugábamos con cambios ilimitados como en la Play.'],
         eva: ['Fue una decisión. Ni buena ni mala: fue mía. Siguiente.']
       },
+      // La grada: la pregunta sale cuando hay un incidente (bengalas, un espontáneo, algo que vuela). Se habla de eso.
       crowd: {
-        pro: ['La grada hoy ha sido el jugador número doce, trece y catorce. Esta gente se merece todo.'],
-        amb: ['Con este estadio así, no nos gana nadie. Que vengan los que quieran, que aquí se van a mear de miedo.'],
-        hu: ['He visto a una señora de ochenta años cantar todo el partido sin parar. Que la fiche alguien, que tiene más pulmón que mi lateral.'],
-        hum: ['Gracias. No hay más. A esta gente le debemos la vida.'],
-        eva: ['La grada siempre suma. Lo demás, que lo cuenten ellos.']
+        hum: ['Pido perdón en nombre del club. Eso no nos representa, y el primero que tiene que dar ejemplo soy yo.'],
+        pro: ['Nuestra gente es buena gente. Por cuatro que se pasan de la raya no voy a señalar a miles.'],
+        dur: ['El que venga a liarla, que no venga. Ni a mi estadio ni a ningún otro.'],
+        pol: ['Ahora nos caerá la multa a nosotros, claro. Cuando pasa en otros campos, nadie dice ni mu.'],
+        tec: ['Con el partido parado se nos enfrió el equipo. Eso también cuenta, aunque no salga en el resumen.'],
+        amb: ['Esta afición es de las mejores del país. Un mal momento no cambia eso.'],
+        hu: ['Pasión, toda. Pero las bengalas, en Nochevieja y en casa, que aquí nos multan.'],
+        eva: ['Eso lo gestiona el club con seguridad. Yo hablo del partido.']
       },
       subGoal: {
         tec: ['No es brujería: vi calentar a {jug} con el gol en la mirada y {lo} metí al campo.'],
@@ -422,11 +426,6 @@
       tec: ['No vi a nadie en el banquillo que mejorara lo que había en el campo. Cambiar por cambiar es de jugar a la consola.'],
       amb: ['Confío en los once que estaban. Con esos voy a la guerra y a la final.']
     },
-    crowd: {
-      dur: ['La grada ha estado de diez. Ojalá alguno de los míos hubiera corrido la mitad de lo que ellos han cantado.'],
-      pol: ['La grada ha visto lo mismo que yo. Y lo ha dicho más alto, que a ellos no les multan.'],
-      tec: ['Con la grada así, presionar arriba cuesta la mitad. Se nota en las piernas y en el rival, que se encoge.']
-    },
     subGoal: {
       hum: ['Brujería ninguna. El mérito es de {jug}, que ha salido con hambre. Yo solo le he dicho «calienta».'],
       dur: ['Ha marcado, bien. Ahora quiero eso mismo desde el minuto uno, que en el banquillo también se cobra.'],
@@ -440,14 +439,14 @@
       eva: ['Partido a partido. Hoy, a celebrar; mañana, a entrenar.']
     },
     kid: {
-      hum: ['Lo veremos si sigue trabajando así. El mérito es suyo y de la cantera, no mío.'],
-      pro: ['Lo vais a ver mucho. Y al que {lo} critique en su primer fallo, me lo como.'],
-      dur: ['Lo veremos si se lo gana cada semana. Ser joven no da minutos: los da entrenar.'],
+      hum: ['{Lo} veremos si sigue trabajando así. El mérito es suyo y de la cantera, no mío.'],
+      pro: ['{Lo} vais a ver mucho. Y al que {lo} critique en su primer fallo, me lo como.'],
+      dur: ['{Lo} veremos si se lo gana cada semana. Ser joven no da minutos: los da entrenar.'],
       pol: ['Si fuera de otro club, ya estaríais diciendo que vale cincuenta millones. Como es de aquí, ni caso.'],
       tec: ['Entiende el juego como un veterano: se perfila bien y piensa rápido. Le falta físico, y eso llega.'],
       amb: ['Va a ser de los que se recuerdan. Apuntad la fecha de hoy.'],
-      hu: ['Lo veremos, sí. Mientras no se crea ya una estrella, que el otro día le pillé haciéndose fotos con el trofeo de la peña.'],
-      eva: ['Lo veremos. Paso a paso.']
+      hu: ['{Lo} veremos, sí. Mientras no se crea ya una estrella, que el otro día le pillé haciéndose fotos con el trofeo de la peña.'],
+      eva: ['{Lo} veremos. Paso a paso.']
     },
     next: {
       dur: ['El mensaje es para los míos: el que no venga a muerte contra el {next}, que se quede en casa.'],
@@ -531,5 +530,140 @@
   for (const id in MAS) {
     const Q = DB.carisma.q[id] = DB.carisma.q[id] || {};
     for (const cat in MAS[id]) Q[cat] = (Q[cat] || []).concat(MAS[id][cat]);
+  }
+
+  // La previa de los partidos grandes y las lesiones: cada carta con su frase, para que nadie improvise algo que no
+  // viene a cuento. En las lesiones (inj, bolt) todas en serio: ahí no se hace la gracia ni con la carta de Humor.
+  const MAS2 = {
+    inj: {
+      hum: ['Ahora lo importante es {jug}, no yo ni el resultado. De fútbol ya hablaremos otro día.'],
+      pol: ['Llevaba todo el partido recibiendo y nadie hizo nada. Ojalá alguien tome nota.'],
+      amb: ['Volverá más fuerte. Lo conozco y sé que esto no le va a parar.'],
+      hu: ['Hoy no toca hacer gracias. Lo que toca es que {jug} sepa que le esperamos.'],
+      eva: ['Esperaremos al parte médico. Antes de eso no voy a decir nada.']
+    },
+    bolt: {
+      pol: ['Hoy no hay polémica que valga. Lo único que importa es {jug}.'],
+      tec: ['No sé hablar de táctica ahora mismo. Los médicos han actuado rápido y eso es lo que cuenta.'],
+      amb: ['Lo único que quiero ganar ahora es que {jug} salga de esta. Lo demás puede esperar.'],
+      hu: ['No me sale ni una broma. Hoy, solo un abrazo enorme a {jug} y a su familia.'],
+      eva: ['Pido respeto para {jug} y su familia. No voy a decir nada más.']
+    },
+    pv_cup: {
+      dur: ['El que no venga con los dientes apretados, que ni se cambie. Esto es a vida o muerte.'],
+      pol: ['Ojalá el árbitro sea tan neutral como dicen. Del resto nos encargamos nosotros.'],
+      tec: ['Noventa minutos y quizá prórroga: hemos preparado los dos partidos. Y los penaltis, por si acaso.'],
+      hu: ['Como una final, pero con más tila. Ya he pedido tres cajas al utillero.']
+    },
+    pv_group: {
+      dur: ['Aquí no se viene de turismo. El que quiera fotos con el estadio, que se las haga después de ganar.'],
+      pol: ['En Europa nos miran por encima del hombro. Perfecto: así se ve mejor cuando les ganemos.'],
+      tec: ['Juegan con la línea muy alta. Si superamos su primera presión, tenemos espacio para hartarnos.'],
+      hu: ['Lo mejor de Europa es el avión. Lo peor, que en el catering no hay tortilla.'],
+      eva: ['Es un partido más del grupo. Lo jugamos y luego hablamos.']
+    },
+    pv_top: {
+      hum: ['Es un partido grande, sí. Pero en mayo nadie se acuerda de esta jornada si luego no sumas.'],
+      dur: ['Partido de la jornada o no, el que no esté a la altura se sienta. Tengo la lista hecha.'],
+      pol: ['Para la tele será el partido de la jornada. Para el árbitro, espero que sea uno más.'],
+      tec: ['Son muy fuertes por dentro. Si les obligamos a jugar por fuera, el partido es nuestro.'],
+      hu: ['El partido de la jornada, dicen. Pues que suban el precio del bocadillo, que hoy invito yo.']
+    },
+    pv_direct: {
+      pro: ['Final o no, mis {jugadores} llegan como nunca. Les he visto entrenar esta semana y dan miedo.'],
+      dur: ['Hay seis puntos en juego. Al que le tiemble todo, que se quede en casa.'],
+      pol: ['Llevan toda la semana diciendo que nos pasan por encima. Que lo intenten.'],
+      tec: ['Nos parecemos mucho, así que gana el que cometa menos errores. Y sus errores los tenemos muy estudiados.'],
+      hu: ['Final anticipada, dicen. Si al final hay copa, me la llevo a casa.']
+    },
+    pv_title: {
+      dur: ['La palabra que me importa es «trabajo». El que se relaje ahora, que se olvide de la otra.'],
+      pol: ['La diré cuando dejen de quitarnos puntos desde el silbato. De momento, me la guardo.'],
+      tec: ['Quedan {quedan} partidos y los tenemos estudiados uno a uno. La palabra la dirá la tabla.'],
+      eva: ['No. Pregúntemela en mayo.']
+    },
+    pv_down: {
+      hum: ['Miedo, un poco, claro. El que diga lo contrario miente. Pero el miedo bien llevado te hace correr más.'],
+      pol: ['Si estamos abajo, no es solo por nuestros resultados. Hay partidos que nos han quitado y todos lo saben.'],
+      amb: ['Abajo, dice. En {quedan} jornadas nos van a ver por encima de esa línea, y con la cabeza bien alta.'],
+      hu: ['Miedo no. Lo que hay es un olor en el vestuario que no sé si es miedo o las botas de alguno.'],
+      tec: ['Con tres victorias nos salvamos. Tenemos los partidos marcados en rojo y un plan para cada uno.']
+    },
+    pv_end: {
+      dur: ['Muchos se juegan el contrato. Y lo saben, porque se lo he dicho yo.'],
+      pol: ['Demostrar que hay gente en este club que se equivocó con nosotros. No digo nombres.'],
+      tec: ['Cerrar la temporada con las ideas claras. Lo que salga ahora es con lo que empezaremos el año que viene.'],
+      amb: ['Terminar lo más arriba posible. Aquí no se regala ni la última jornada.'],
+      eva: ['Lo de siempre: ganar el próximo. No miro más allá.']
+    },
+    pv_figura: {
+      pro: ['Con mis {jugadores}, que no le tienen miedo a nadie. Si {figura} es bueno, los míos también.'],
+      dur: ['Con una marca que no le deje ni respirar. Y el que se despiste con él, al banquillo.'],
+      pol: ['Ojalá le piten las faltas igual que a los nuestros. Con eso ya está medio parado.'],
+      eva: ['Es un gran jugador. Lo demás se verá en el campo.'],
+      tec: ['Le gusta recibir entre líneas. Si cerramos ese espacio, tendrá que bajar a buscarla muy lejos.']
+    },
+    pv_fav: {
+      pro: ['No nos pesa: mis {jugadores} se lo han ganado. Que lo disfruten, que les ha costado mucho sudor.'],
+      pol: ['Favoritos nos llaman los mismos que hace un mes nos daban por muertos. Qué memoria tan corta.'],
+      tec: ['La etiqueta no juega. Lo que juega es el plan, y el plan es no regalarles ni una transición.'],
+      hu: ['Favoritos. Ya verán como ahora pierdo la cartera y el partido el mismo día.'],
+      eva: ['Las etiquetas las ponen ustedes. Nosotros jugamos.']
+    },
+    pv_under: {
+      hum: ['Tienen razón: el {rival} es mejor. Pero el fútbol no siempre lo gana el mejor, y para eso entrenamos.'],
+      dur: ['Que no den un duro. Que lo demuestren los míos en el campo, que esta semana no me han convencido.'],
+      pol: ['Nadie da un duro porque a los pequeños nunca se nos respeta. Ni en las apuestas ni en el acta.'],
+      tec: ['Si defendemos juntos y salimos rápido, les podemos hacer mucho daño. Lo hemos visto en el vídeo.']
+    },
+    pv_revenge: {
+      hum: ['Aquel día nos dieron una lección y la merecíamos. Ahora toca demostrar que la hemos aprendido.'],
+      dur: ['Aquel día alguno se escondió. Esta vez quiero ver la cara de todos.'],
+      amb: ['Revancha y tres puntos. Nos vamos a llevar las dos cosas.'],
+      hu: ['Revancha, sí. Desde entonces no he sido capaz de ver el resumen.'],
+      eva: ['Aquello es pasado. Lo que importa es el domingo.']
+    },
+    pv_home: {
+      dur: ['A la grada no le pido nada. A los míos, que estén a la altura de esa grada.'],
+      tec: ['Que aprieten cuando presionamos. Con el estadio empujando, al rival le cuesta el doble salir jugando.'],
+      amb: ['Que vengan a ver algo grande. Este equipo tiene ganas de darles una alegría.'],
+      eva: ['Que disfruten. Lo demás lo ponemos nosotros.']
+    },
+    pv_away: {
+      hum: ['Con respeto y con calma. Es su casa y tienen todo el derecho a apretar.'],
+      pro: ['Juntos. Si le pitan a uno de los míos, nos pitan a todos.'],
+      dur: ['Al que le tiemblen las piernas con cuatro gritos, que se quede en el hotel.'],
+      pol: ['Que piten lo que quieran. Mientras el árbitro no se contagie, nos vale.'],
+      eva: ['Es un partido más. El ambiente es cosa suya.']
+    },
+    pv_mind: {
+      pro: ['Que se meta conmigo si quiere. Con mis {jugadores}, no: esos se dejan la vida cada domingo.'],
+      dur: ['Si alguno de los míos le da la razón el domingo, el lunes hablamos. Muy en serio.'],
+      tec: ['Jugamos a lo que nos da puntos. Si a él le gusta más el tiqui-taca, que se compre un museo.'],
+      amb: ['Que diga lo que quiera. El domingo le explicamos a qué jugamos, con el marcador delante.']
+    },
+    pv_form: {
+      pol: ['Ahora todos nos quieren. Hace un mes no me cogía el teléfono ni mi cuñado.'],
+      tec: ['Hemos encontrado el equilibrio: defendemos más juntos y llegamos con más gente. Eso no es suerte.'],
+      amb: ['Hambre. Y todavía no ha comido nada, que esto acaba en mayo.'],
+      hu: ['Una racha como el pelo de mi abuela: larga y que no hay quien la peine. No pienso cortarla.'],
+      eva: ['Lo mismo que antes. Partido a partido.']
+    },
+    pv_crisis: {
+      pol: ['Es un bache con ayuda, que hay partidos que no se han perdido solo en el campo.'],
+      tec: ['Casi todo lo hemos encajado a balón parado. Lo hemos trabajado toda la semana. Se acabó.'],
+      amb: ['Es el partido para empezar otra racha. Una buena esta vez, y larga.'],
+      eva: ['Es un partido más. Si ganamos, mejor. No hay más.']
+    },
+    pv_board: {
+      dur: ['Si me echan, me iré con la cabeza alta. Pero antes, alguno va a tener que dar mucho más.'],
+      tec: ['Mi futuro no entra en el plan de partido. El plan está claro y lo vamos a cumplir.'],
+      hu: ['Ya tengo la caja de cartón preparada. Pero vacía: no pienso usarla.'],
+      eva: ['De mi futuro decide el club. Yo decido el once.']
+    }
+  };
+  for (const id in MAS2) {
+    const Q = DB.carisma.q[id] = DB.carisma.q[id] || {};
+    for (const cat in MAS2[id]) Q[cat] = (Q[cat] || []).concat(MAS2[id][cat]);
   }
 })();

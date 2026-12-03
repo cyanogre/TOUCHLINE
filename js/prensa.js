@@ -268,15 +268,22 @@
     if (!k) return q.q(c);
     return q.vfill ? q.vfill(pool[k]) : fill(pool[k], q, c);
   }
+  /**
+   * Cada respuesta preparada sale de su saco: la frase de la pregunta, sus variantes del banco de siempre
+   * (data/game/prensa-frases-*.js) y las de carisma de ese mismo estilo para esa misma pregunta
+   * (data/game/prensa/carisma.js). Todas dicen lo mismo con distinta voz y tienen el mismo efecto. El carisma es
+   * un toque más dentro de la base, no una capa que la pisa. No se repite ninguna hasta que han salido todas.
+   */
   function bankVary(all, q, c) {
-    const b = BANK()[bankKey(q, c)];
-    if (b && b.o) all.forEach((o, k) => { const v = b.o[k]; if (v && v.length && (c._qb || Math.random() < 0.8)) o.t = fill(pick(v), q, c); });
-    // La voz con carisma (data/game/prensa/carisma.js): manda casi siempre en las preguntas que la tienen
-    const CQ = (CAR().q || {})[q.id];
-    if (CQ) all.forEach(o => {
+    const b = BANK()[bankKey(q, c)], CQ = (CAR().q || {})[q.id];
+    all.forEach((o, k) => {
       if (o.need) return;   // las de las habilidades se quedan como están
-      const cat = catOf(o), L = CQ[cat];
-      if (L && L.length && Math.random() < 0.8) { o.t = fill(gfill(pick(L), c), q, c); o.cat = cat; }
+      const cat = catOf(o), v = (b && b.o && b.o[k]) || [], L = (CQ && CQ[cat]) || [];
+      // Si la pregunta sale con otra forma del banco, la respuesta de base (escrita para la forma de base) no entra
+      const pool = (c._qb ? [] : [{ t: o.t }]).concat(v.map(t => ({ t: fill(t, q, c) })), L.map(t => ({ t: fill(gfill(t, c), q, c) })));
+      if (!pool.length) return;
+      o.t = pool[pool.length > 1 ? bagPick(c.S, 'ans:' + bankKey(q, c) + ':' + k, pool.length) : 0].t;
+      o.cat = cat;
     });
   }
   // Carisma: solo en castellano. Los huecos que cambian en la partida femenina, antes que los demás
@@ -284,8 +291,8 @@
   function gfill(t, c) {
     const F = !!(c && c.S && c.S.gender === 'F');
     const G = { chavales: F ? 'chavalas' : 'chavales', tios: F ? 'tías' : 'tíos', jugadores: F ? 'jugadoras' : 'jugadores', ellos: F ? 'ellas' : 'ellos',
-      los: F ? 'las' : 'los', lo: F ? 'la' : 'lo', o: F ? 'a' : 'o', huevos: F ? 'ovarios' : 'huevos' };
-    return t.replace(/\{(chavales|tios|jugadores|ellos|los|lo|o|huevos)\}/g, (_, k) => G[k]);
+      los: F ? 'las' : 'los', lo: F ? 'la' : 'lo', Lo: F ? 'La' : 'Lo', o: F ? 'a' : 'o', huevos: F ? 'ovarios' : 'huevos' };
+    return t.replace(/\{(chavales|tios|jugadores|ellos|los|lo|Lo|o|huevos)\}/g, (_, k) => G[k]);
   }
   /** Las respuestas preparadas para esta pregunta (las de tus habilidades, si las tienes): cada carta que juegues usa
    *  la de su estilo; si no hay ninguna de ese estilo, improvisas (genLine). */
@@ -1136,7 +1143,21 @@
   function carLine(cat) {
     const q = !R.inFollow && R.q, CQ = q && (CAR().q || {})[q.id], L = CQ && CQ[cat];
     if (!L || !L.length) return null;
-    try { const t = fill(gfill(pick(L), R.c), q, R.c); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return null; }
+    try {
+      const t = fill(gfill(L[L.length > 1 ? bagPick(R.c.S, 'car:' + q.id + ':' + cat, L.length) : 0], R.c), q, R.c);
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    } catch (e) { return null; }
+  }
+  // Lo que hace una respuesta que la pregunta no traía preparada: lo propio de su estilo, suave. En la previa, además,
+  // cómo salen los tuyos (own) y si se pica el rival (rival). Polemizar del árbitro puede salir caro.
+  const STYLE_FX = { hum: { board: 0.4 }, pro: { team: 1 }, dur: { team: -0.8, board: 0.4 }, pol: { fans: 0.003, board: -0.5 },
+    tec: { board: 0.5 }, amb: { fans: 0.003 }, hu: { fans: 0.002 }, eva: {} };
+  const STYLE_PRE = { hum: { own: 1 }, pro: { own: 2 }, dur: { own: 1 }, pol: { own: 1, rival: 2 }, tec: { own: 1 }, amb: { own: 1, rival: 2 }, hu: {}, eva: {} };
+  function styleFx(cat) {
+    const fx = Object.assign({}, STYLE_FX[cat] || {}), qid = R.q && R.q.id;
+    if (cat === 'pol' && REF_Q.has(qid)) fx.fine = [0.25, 4000];
+    if (qid === 'inj' || qid === 'bolt') return cat === 'pro' || cat === 'hum' ? { team: 0.5 } : {};   // en lo serio no se gana ni se pierde
+    return fx;
   }
   /** La frase de la carta: la respuesta preparada de ese estilo si la pregunta la trae; si no, una improvisada. */
   function lineFor(e) {
@@ -1146,7 +1167,7 @@
     let a;
     const cl = L.length ? null : carLine(e.cat);
     if (L.length) { const sk = L.filter(o => o.need); a = { ...(sk.length ? pick(sk) : pick(L)) }; }
-    else if (cl) a = { t: cl, g: 1, fx: {} };
+    else if (cl) a = { t: cl, g: 1, fx: styleFx(e.cat), pre: R.pre ? STYLE_PRE[e.cat] : undefined };
     else a = { t: genLine(e.cat), g: 1, fx: {}, gen: true, kill: R.inTwist ? TWIST_KILL[e.cat] : undefined };
     a.cat = e.cat; a.entry = e;
     return a;
