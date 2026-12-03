@@ -72,10 +72,12 @@
     if (opp.length < ULT_N) return;
     const me = S.clubs[S.user].rep;
     const exp = opp.reduce((t, id) => t + U.clamp(1.35 + (me - S.clubs[id].rep) / 14, 0.5, 2.4), 0);
-    const need = U.clamp(Math.round(exp), 3, 8);
-    z.ult = { s: S.season, w: S.week, n: ULT_N, left: ULT_N, need, got: 0 };
+    // Si la gente te quiere, el presidente no se atreve a pedir tanto: un punto menos
+    const loved = TL.Persona && TL.Persona.beloved(S);
+    const need = U.clamp(Math.round(exp) - (loved ? 1 : 0), loved ? 2 : 3, 8);
+    z.ult = { s: S.season, w: S.week, n: ULT_N, left: ULT_N, need, got: 0, loved: !!loved };
     const c = S.clubs[S.user];
-    G().mail(S, 'Ultimátum de la directiva', `El presidente te cita en su despacho y no te ofrece ni café. Tienes ${ULT_N} partidos para sumar ${need} puntos. Si no llegas, te vas a la calle.`, 'board');
+    G().mail(S, 'Ultimátum de la directiva', `El presidente te cita en su despacho y no te ofrece ni café. Tienes ${ULT_N} partidos para sumar ${need} puntos. Si no llegas, te vas a la calle.${loved ? ' La grada está contigo y el presidente lo sabe: por eso te pide un punto menos.' : ''}`, 'board');
     if (TL.News) TL.News.add(S, 'polemica', `${S.manager}, en la cuerda floja`, `La directiva de ${c.name} da un ultimátum a su ${S.gender === 'F' ? 'entrenadora' : 'entrenador'}: ${need} puntos en ${ULT_N} partidos o se busca a otro.`, S.user, null, 'neg');
   }
   function ultStep(S, pts) {
@@ -113,7 +115,9 @@
     z.logged = 0;
     const n = S.fixtures.length, tab = TL.Season.table(S), pos = tab.findIndex(r => r.id === S.user) + 1, target = S.board.target || Math.ceil(tab.length / 2);
     // Objetivo: ir muy por detrás resta cada semana
-    if (S.week >= 6 && pos - target >= 2) B(-Math.min(2, 0.35 * (pos - target)) * TL.Manager.B(S).boardLoss, `Vas ${pos}º y el objetivo es ${target}º`);
+    // (si la afición y el vestuario te quieren, la directiva aprieta la mitad: el cariño compra tiempo)
+    const loved = TL.Persona && TL.Persona.beloved(S);
+    if (S.week >= 6 && pos - target >= 2) B(-Math.min(2, 0.35 * (pos - target)) * TL.Manager.B(S).boardLoss * (loved ? 0.5 : 1), `Vas ${pos}º y el objetivo es ${target}º${loved ? ' (la afición te arropa)' : ''}`);
     // Números rojos
     const c = S.clubs[S.user];
     if (c.cash < 0) {

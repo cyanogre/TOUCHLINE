@@ -1847,6 +1847,7 @@ body.shake-s { animation: shake-s .35s; }
 .hud-aura span{font:700 13px var(--font-c);text-transform:uppercase;letter-spacing:.08em}
 .hud-note{font:11px/1.4 var(--mono);opacity:.7;margin:6px 0 0}.hud-note.warn{color:#fca5a5;opacity:1}
 .hud-chair{padding:8px;border-radius:8px;margin-bottom:6px;display:flex;flex-direction:column}
+.hud-verdict{font:800 19px/1.15 var(--font-c);margin:2px 0 8px;color:#fff;text-wrap:balance}
 .hud-chair b{font:800 20px var(--font-c);text-transform:uppercase}.hud-chair span{font-size:12px;opacity:.85}
 .hud-chair.c0{background:rgba(62,240,255,.1);color:#9ff6ff}.hud-chair.c1{background:rgba(250,204,21,.1);color:#fde68a}.hud-chair.c2{background:rgba(248,113,113,.14);color:#fca5a5;animation:hudBlink 1.6s infinite}
 .hud-big{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.hud-big b{font:800 32px var(--font-c);color:#fff}.hud-big span{opacity:.7;font-size:12px}
@@ -2141,6 +2142,7 @@ body.shake-s { animation: shake-s .35s; }
 .hud-rum em{font:700 9px var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.06em;padding:2px 5px;border-radius:5px}
 .hud-rum em.ok{color:#86efac;border:1px solid rgba(134,239,172,.4)}.hud-rum em.mid{color:#fde68a;border:1px solid rgba(253,230,138,.4)}.hud-rum em.bad{color:#fca5a5;border:1px solid rgba(252,165,165,.4)}
 .hud-row b.neg{color:#fca5a5}
+.hud-row b.feel.ok{color:var(--accent2)}.hud-row b.feel.mid{color:var(--warn)}.hud-row b.feel.low{color:#fca5a5}
 .hud-wipe{position:fixed;inset:0;width:100vw;height:100vh;z-index:160;cursor:pointer}
 /* Panel: terminal, dock y módulos (js/panel.js) */
 .hud-term{position:relative;margin:0 0 10px;padding:8px 10px 10px;border-radius:10px;background:rgba(0,0,0,.42);border:1px solid rgba(62,240,255,.32);box-shadow:0 0 18px rgba(62,240,255,.08) inset}
@@ -2335,6 +2337,11 @@ body.shake-s { animation: shake-s .35s; }
 .pr-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .pr-chip.joker { --ci: #7c3aed; } .pr-chip.mule { --ci: #a16207; } .pr-chip.c-eva { --ci: #475569; } .pr-chip.back { --ci: #6b7280; }
 .pr-chip.nuke { --ci: #ff5d5d; background: #2a1010; color: #ffb4a8; } .pr-chip.nuke small { color: #ff8a80; }
+/* Sin filtro: naranja (lo feo que aún no es una salida de tono) */
+.pr-card.sf .pc-face { background: radial-gradient(110% 70% at 50% 35%, #5a3210, #1a120b 75%); color: #ffb36b;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 0 0 4px #1a120b, inset 0 0 0 5.5px #ff9a3d; }
+.pr-card.sf { --ci: #ffb36b; } .pr-card.sf small { color: #ffd2a6; }
+.pr-chip.sf { --ci: #ff9a3d; background: #2a1a0c; color: #ffd2a6; } .pr-chip.sf small { color: #ffb36b; }
 .pr-chip.love::after, .pr-chip.hate::after { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 900 10px/1 var(--font); color: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / .4); }
 .pr-chip.love::after { content: '♥'; background: #16a34a; } .pr-chip.hate::after { content: '✕'; background: #b91c1c; }
 .pr-next { display: block; margin-top: 8px; font: 600 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }

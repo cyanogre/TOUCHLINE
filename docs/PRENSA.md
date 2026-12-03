@@ -165,3 +165,23 @@ Valores elegidos:
 - **Tono:** de directo de streamer, bruto, con tacos y con exageración, pero sin insultos a colectivos, sin nada sexual con jóvenes y sin bromas con lesiones graves (`bolt` e `inj` se quedan serias). La pregunta de la grada (`crowd`) va de incidentes (bengalas, un espontáneo): ningún estilo la celebra.
 - **Género:** las frases llevan `{chavales}`, `{tios}`, `{jugadores}`, `{ellos}`, `{los}`, `{lo}`, `{Lo}`, `{o}` y `{huevos}`, que cambian según la partida (masculina o femenina).
 - **Muletillas del mánager** reescritas con la misma voz («Aquí se viene llorado de casa», «A llorar a la llorería», «Este equipo tiene un aura que te cagas»…).
+
+## Sin filtro
+
+Una ficha naranja, debajo de la mano, para decir lo que nadie diría. Sale más a menudo que la salida de tono: no hace falta que la sala arda.
+
+- **Un uso por rueda de prensa.** Al tocarla salen tres cartas con temas al azar:
+
+  | Tema | Qué dices | Lo que pasa |
+  |---|---|---|
+  | Con unas copas de más | Que vienes de la comunión de tu sobrino y vas contentillo | Directiva −2 y algo de afición. Riesgo de patrocinador |
+  | Paternalista | Condescendiente con la periodista o con las mujeres en el fútbol | Directiva −3, afición baja, posible multa y bastante riesgo de patrocinador |
+  | Contra el rival | Que su afición se cree grande y grande es su deuda | Afición sube, directiva −1. En la previa, el rival se motiva |
+  | Contra el árbitro | Que les dan el silbato en una tómbola | Afición sube, directiva −1,5 y posible multa |
+  | Contra el palco | Que el presidente ficha lo que está de oferta | Directiva −5, afición sube |
+
+- **Quién la quiere:** a los sensacionalistas les encanta. A los serios no; a los de la casa, según el tema (contra el rival les gusta); a los del rival, según el tema.
+- **Fuera de la sala:** sube la temperatura, sale la noticia al día siguiente y queda en tu personalidad (copas → Juerguista; paternalista → Machirulo; el resto → Bocazas, Polemista o Chulo).
+- **Los resultados mandan:** si vas ganando, lo que le resta a la directiva se queda en una cuarta parte y el riesgo de patrocinador baja a la mitad. Si vas perdiendo, todo pesa más. La sala lo dice al momento.
+
+Ver también `docs/PERSONALIDAD.md`.
