@@ -203,6 +203,39 @@ Por la fase 1, puntos 1 a 4: el botón que avisa, la fila de avisos, la barra de
 - **Límites:** nada con menores (el picante pide 21 años o más), nada contra colectivos, nada explícito. Cada uno tiene su versión para la partida femenina cuando hace falta.
 - **Chismes de la liga** (`data/game/chismes.js`): unos 30 sucesos de los otros clubes que salen en Noticias, más o menos uno cada tres semanas. No piden decisión.
 
+### El Panel, convertido en centro de mando (`js/panel.js`)
+
+El Panel (TOUCHLINE//OS) se ordena en un **dock** de cinco pestañas: Ahora, Rival, Plantilla, Liga y Tú. Encima de todo está el **Oráculo**.
+
+- **Oráculo:** le preguntas al sistema con el teclado o con la voz (donde el navegador lo permite) y contesta con los datos del club y un botón para ir donde toca. Entiende, entre otras:
+  - «¿me echan?»;
+  - lesionados, cansados y moral;
+  - contratos y jóvenes;
+  - rival, qué fichar y dinero;
+  - goleadores, tabla y futuro.
+
+  Si le preguntas por voz, también contesta en voz alta.
+- **Ahora:**
+  - el radar de siempre;
+  - la **caja negra**: la confianza de la directiva jornada a jornada, con la zona de ultimátum, qué te hunde y qué te salva;
+  - la silla, las finanzas y el copiloto.
+- **Rival:**
+  - el informe y el plan;
+  - el **perfil de etapa**: las seis próximas jornadas dibujadas como un puerto de montaña (de llano a fuera de categoría), con dónde rotar y dónde llegar fresco;
+  - las operaciones y el radar de rumores.
+- **Plantilla:**
+  - el **escáner**: cada puesto frente a los mejores de los demás clubes, cuántos tienes y un botón para buscar en el mercado lo que más cojea;
+  - la **constelación del vestuario**: tú en el centro, cada jugador más cerca cuanto más confía en ti, unidos con quien se junta y en rojo con quien choca;
+  - el **reloj de contratos**.
+- **Liga:**
+  - el **multiverso**: el resto de la liga jugado 400 veces, con el puesto que más se repite y si cumples el objetivo en casi todos, en la mitad o en pocos;
+  - la competición;
+  - el **espejo**: tu club comparado con los de tu liga en calidad, banquillo, juventud, sueldos, caja, fama, gol y defensa;
+  - las tendencias.
+- **Tú:** tu carrera, la sala de prensa, la muletilla y el expediente.
+
+Todo va en palabras y no hay porcentajes antes de un partido. El multiverso habla de la temporada, no del próximo partido.
+
 ### Pendiente
 
 - **Fase 3:**

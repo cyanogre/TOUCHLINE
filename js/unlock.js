@@ -61,7 +61,7 @@
     { id: 'm7', at: 11, feats: ['panel', 'presupuestos', 'prestamos'], lines: [
       { text: 'Ya tienes cabeza de mánager. Te abro tres herramientas de mayores; vamos una a una.', emo: 'proud' }],
       tour: [
-        { go: ['home'], sel: '.ntc[data-tab="stats"]', text: 'El **Panel TOUCHLINE//OS**: el rival por dentro, rumores y un plan para cada partido. Échale un ojo antes de jugar.', emo: 'proud' },
+        { go: ['home'], sel: '.ntc[data-tab="stats"]', text: 'El **Panel TOUCHLINE//OS**: pregúntale lo que quieras (hasta con la voz), mira al rival por dentro, tu vestuario como una constelación y la temporada jugada cientos de veces.', emo: 'proud' },
         { go: ['club', 'summary'], sel: '[data-tour="presupuestos"]', text: 'Aquí puedes **mover dinero** entre fichajes y salarios: más sueldo para retener a los buenos, a costa de fichar menos.', emo: 'thinking' },
         { go: ['club', 'commercial'], sel: '[data-tour="prestamos"]', text: 'Y los **préstamos**: dinero ya, que devuelves cada semana con intereses. Pide lo justo, que a la directiva no le gustan las deudas.', emo: 'worried' }] },
     { id: 'm8', at: S => half(S), feats: ['cesiones'], lines: [

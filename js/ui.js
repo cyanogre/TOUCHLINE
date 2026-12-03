@@ -1024,7 +1024,7 @@
         <div class="nm-teams">${team(h)}<div class="nm-vs">VS</div>${team(a)}</div>
         ${(() => {
           const oid = fx[0] === S.user ? fx[1] : fx[0], co = TL.Coach.of(S, oid);
-          const pan = has(S, 'panel') ? `<button class="nm-panel" data-act="tab" data-tab="stats">${TL.ic('chart')}Estudiar al rival en el Panel<span aria-hidden="true">›</span></button>` : '';
+          const pan = has(S, 'panel') ? `<button class="nm-panel" data-act="hud-rival">${TL.ic('chart')}Estudiar al rival en el Panel<span aria-hidden="true">›</span></button>` : '';
           return co ? `<p class="nm-coach">Banquillo rival: <b>${esc(co.name)}</b> · fama de técnico ${TL.Coach.STYLES[co.style].name}. ${pan ? '' : '<span>Su once y su sistema, al empezar.</span>'}</p>${pan}` : pan;
         })()}
         ${beforeMatch(S)}
