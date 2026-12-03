@@ -1,0 +1,131 @@
+# Análisis de diseño de juego
+
+Diciembre de 2026. Sale de leer el código, de jugar una temporada con un jugador automático y de mirar las pantallas en un iPhone 13 (390 × 844).
+
+La idea de fondo: copiar de Civilization VI **cómo se explica todo**, no cómo se ve. El fútbol y nuestro estilo visual se quedan.
+
+## 1. Lo que dicen los números
+
+### Una temporada con un jugador pasivo
+
+Prueba: un club de la liga española (R. Rasimg Club), con el Profe activado. El jugador automático solo hace lo mínimo:
+
+- juega con «Resultado rápido»;
+- en cada evento elige la primera opción;
+- cierra todo lo demás sin leerlo;
+- no toca la alineación, ni el mercado, ni la prensa.
+
+Resultados en 26 jornadas:
+
+| Qué | Cuánto |
+|---|---|
+| Toques por jornada sin nada especial | 2 (jugar y cerrar el resultado) |
+| Eventos con decisión | 17 en 21 jornadas (casi uno por jornada desde la 6) |
+| Jornadas con explicación del Profe | 8 de las primeras 16, 91 frases en total; una sola tiene 31 (jornada 16) |
+| Rueda de prensa ofrecida | Después de los 26 partidos |
+| Mensajes en el buzón | 80 (unos 3 por jornada); 53 sin leer y 18 decisiones sin contestar al final |
+| Noticias | 220 (unas 8 por jornada) |
+| Clasificación | Último, con 14 puntos |
+| Dinero | De 14 M a 13 M: casi no se mueve |
+| Tiempo de cálculo de una jornada | 115–200 ms (el juego va rápido) |
+
+Lo que se saca de aquí:
+
+- **El bucle básico es corto y bueno:** dos toques por jornada.
+- **Lo que pesa es todo lo que se le cuelga:** eventos, explicaciones, prensa, buzón y noticias. Es justo la sensación de «demasiada cosa».
+- **Sin tocar nada, el equipo se hunde, pero la caja no.** El fútbol castiga no gestionar, mientras que el dinero no mete presión. Para quien no quiere gestionar la alineación no hay ayuda: falta poder delegar.
+- **Los eventos se repiten con el mismo jugador:** cinco eran de Erigsom (su papel, una indirecta, llega tarde…).
+- **A revisar:** al final de la prueba, «Erigsom llega tarde y de malas» salió 17 veces seguidas. Puede ser cosa del jugador automático o un evento que no se cierra.
+
+### Lo que se ve en la pantalla
+
+- **Inicio mide 3.874 px:** son 4,6 pantallas de móvil. Por orden:
+  - el partido;
+  - pendiente;
+  - directiva;
+  - la escuela del Profe;
+  - el buzón con los textos enteros;
+  - una decisión con cinco botones metida en el buzón;
+  - las noticias, incluidas polémicas arbitrales de otros equipos;
+  - los resultados;
+  - la clasificación;
+  - las finanzas.
+- **Club → Comercial ocupa unas 4 pantallas:**
+  - afición;
+  - socios;
+  - día de partido;
+  - patrocinios con todas las ofertas desplegadas;
+  - precio de las entradas;
+  - seis campañas de marketing;
+  - lo que está por llegar.
+
+  Cada bloque lleva un párrafo de explicación.
+- **El mismo texto aparece dos veces.** Las explicaciones de lo desbloqueado salen en la charla del Profe y otra vez, enteras, en el buzón.
+- **Los avisos tapan la pantalla.** «Nuevo: …» aparece como una tarjeta blanca en mitad de la pantalla y tapa lo que hay debajo.
+- **Todo pesa lo mismo.** Menos la tarjeta del partido, todo son tarjetas iguales con el mismo título en mayúsculas, así que no hay jerarquía.
+- **Fallo pequeño:** en Club, las pestañas no caben en 390 px y «Mánager» salta a una segunda línea.
+- **Lo que funciona:**
+  - la tarjeta del partido (calendario, rivales, forma y un botón principal claro);
+  - la alineación en el campo;
+  - la hoja de resultados;
+  - la identidad visual (verde oscuro, lima y letra condensada).
+
+## 2. Qué copiar de Civilization VI
+
+Civ VI tiene más sistemas que nosotros y aun así se entiende, por siete ideas:
+
+| Civ VI | En TOUCHLINE |
+|---|---|
+| El botón de **siguiente turno** dice lo que falta («Elegir investigación») y te lleva allí | El botón de jugar dice qué falta antes del partido («Responder a los capitanes», «2 titulares tocados») y te lleva. Solo para lo obligatorio; lo opcional no frena |
+| **Avisos como iconos** apilados a un lado; cada uno es una acción y desaparece al hacerla | Una fila de iconos encima del botón de jugar, en lugar del buzón con textos. Toque: vas al sitio |
+| **Rendimientos** con icono y color fijos (comida, producción, oro, ciencia…) | Cinco recursos del club, siempre con el mismo icono y color: **Dinero**, **Equipo** (rendimiento), **Vestuario** (moral), **Afición** y **Directiva** (confianza). Arriba, en la barra |
+| Cada decisión enseña lo que **produce** con esos iconos | Cada opción de un evento lleva sus efectos en iconos y palabras («Vestuario: sube bastante», «Dinero: −20K»). Sin párrafos |
+| **Lentes:** el mismo mapa con una capa de información cada vez | Una sola lista de plantilla con lentes: físico, moral, contrato, valor, progresión. Igual en el campo de Tácticas |
+| **Civilopedia** y desgloses al pasar el dedo | Cada palabra o valor se toca y explica el porqué («Moral: contento. Sube: dos victorias. Baja: es suplente»). Los párrafos explicativos salen de las pantallas y van a la «Profepedia» |
+| **Asesores** con una frase en contexto | El Profe da consejos de una línea donde toca. Las lecciones largas son opcionales, en su escuela |
+
+Y tres más, para que no aburra:
+
+| Civ VI | En TOUCHLINE |
+|---|---|
+| **Eurekas:** hacer algo en la partida abarata una tecnología | Cada habilidad del árbol tiene su hazaña: «Gana un derbi: Motivación a mitad de precio». Une el árbol con lo que pasa en el campo |
+| **Victorias** distintas, con una pantalla de progreso | Caminos de **legado**: Títulos, Cantera, Imperio (dinero y tiendas), Leyenda mediática, De barrio a gigante (ascensos). Siempre hay una meta a la vista |
+| **Agendas de los líderes:** una visible y otra oculta | Entrenadores rivales con carácter: una manía conocida y otra que descubres con la prensa y los partidos. Así nacen las rivalidades |
+
+Lo que no se copia es el aspecto: ni pergaminos ni marcos dorados. Se queda nuestra identidad.
+
+## 3. Propuesta por fases
+
+### Fase 1: que se entienda (interfaz, sin tocar reglas)
+
+1. **Botón de jugar que avisa.** Muestra lo obligatorio que falta y te lleva allí; lo opcional no bloquea.
+2. **Fila de avisos** con iconos en Inicio. El buzón pasa a ser una lista de una línea por mensaje, y la decisión se abre al tocar.
+3. **Barra de recursos** arriba con los cinco iconos. Cada opción de cada decisión enseña sus efectos con ellos.
+4. **Inicio en pantalla y media:**
+   - se queda: partido, avisos, recursos, un titular y la clasificación resumida;
+   - las noticias pasan a Liga;
+   - las finanzas, a Club.
+5. **Fuera los párrafos de las pantallas.** Lo explicativo va a «?» y a la Profepedia. Las explicaciones de lo nuevo, solo una vez.
+6. **Pantallas largas, en resumen.** Comercial: una fila por bloque, con su estado («Patrocinios 3/4 · €57K/sem · Estadio libre ›»), y el detalle al entrar.
+7. **«Nuevo: …»** pasa a la fila de avisos, sin tapar la pantalla.
+8. **Pestañas de Club en una línea** a 390 px.
+
+### Fase 2: que no agobie
+
+1. **Delegar por áreas en el cuerpo técnico:** alineación y rotaciones, renovaciones, patrocinios, cantera y prensa. Cada área se puede llevar tú o dejarla al segundo.
+2. **Prensa solo cuando hay historia:** derbi, goleada, polémica, racha, final.
+3. **Eventos con tope:** como mucho una decisión por semana; el resto se resuelve solo y queda como noticia. Que no se repita tanto el mismo jugador.
+4. **Profe en una línea:** consejos cortos en contexto; nada de charlas de 30 frases en mitad de la temporada.
+
+### Fase 3: que no aburra
+
+1. **Legado:** caminos de victoria con su pantalla de progreso.
+2. **Entrenadores rivales con agenda** y rivalidades que crecen.
+3. **Hazañas en el árbol de habilidades.**
+4. **Historia del club:** momentos, récords y leyendas.
+5. **Selecciones nacionales y parones.**
+6. **Presión económica real:** que el dinero también apriete (salarios que suben, primas, directiva que pide cuentas).
+
+## 4. Por dónde empezar
+
+Por la fase 1, puntos 1 a 4: el botón que avisa, la fila de avisos, la barra de recursos e Inicio corto. Son cambios de interfaz, no tocan las reglas, y son los que más quitan la sensación de «demasiada cosa».
