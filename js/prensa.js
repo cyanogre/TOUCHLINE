@@ -1556,12 +1556,42 @@
     next();
   }
 
-  /** ¿Hay rueda de prensa hoy? Tras los partidos que dan que hablar, siempre; si no, a veces. */
-  // Después de cada partido hay rueda de prensa (no ir tiene castigo), en cuanto el Profe te la presenta (js/unlock.js)
-  /** ¿Hay rueda de prensa tras este partido? Desde el primero: el Profe la presenta justo después (js/unlock.js). */
-  function offered(S) {
+  /** ¿Da que hablar? La sala solo se llena cuando el partido tiene historia (más o menos uno de cada dos): copa,
+   *  goleada, polémica con los tuyos, gol al final que cambia el resultado, un grande enfrente, una racha, el estreno
+   *  o el cierre de la liga. Tras los partidos sin más no hay rueda de prensa, y no pasa nada. La primera, en cuanto
+   *  el Profe la presenta (js/unlock.js). */
+  function notable(S, m, me) {
+    if (!m || !m.teams || !m.score || me == null) return true;
+    if (m.cup) return true;
+    const opp = 1 - me, diff = m.score[me] - m.score[opp], evs = m.events || [];
+    if (Math.abs(diff) >= 3) return true;
+    // Polémica con los tuyos: una roja, un error arbitral o un gol anulado
+    if (evs.some(e => (e.type === 'red' || e.type === 'refmiss' || e.type === 'disallowed') && e.team === me)) return true;
+    // Gol al final que cambia el resultado: el empate o el que gana el partido (no el de la honrilla)
+    if (Math.abs(diff) <= 1 && evs.some(e => e.type === 'goal' && e.min >= 85 && (diff === 0 || (e.team === me) === (diff > 0)))) return true;
+    const n = S.fixtures.length;
+    // El estreno y el cierre de la liga (la jornada ya puede estar sumada)
+    const r0 = S.fixtures.findIndex(f => f.some(x => x[0] === m.teams[0].club && x[1] === m.teams[1].club));
+    if (r0 === 0 || r0 === n - 1) return true;
+    const oid = m.teams[opp].club, oc = S.clubs[oid], uc = S.clubs[S.user];
+    try { const tab = TL.Season.table(S); if (tab.findIndex(r => r.id === oid) < 3 && tab.some(r => r.pj > 3)) return true; } catch (e) { /* sin tabla */ }
+    if (oc && uc && oc.rep >= uc.rep + 8) return true;
+    // Racha: se pregunta al llegar a tres seguidas, a cinco y a ocho (no en cada jornada de la racha)
+    const res = diff > 0 ? 'V' : diff < 0 ? 'D' : 'E';
+    if (res === 'E') return false;
+    let L = 1;
+    for (let r = Math.min(S.week, n) - 1; r >= 0 && L < 9; r--) {
+      const f = S.fixtures[r].find(x => x[0] === S.user || x[1] === S.user);
+      if (!f || f[2] < 0 || (f[0] === m.teams[0].club && f[1] === m.teams[1].club)) continue;
+      const a = f[0] === S.user ? f[2] : f[3], b = f[0] === S.user ? f[3] : f[2];
+      if ((a > b ? 'V' : a < b ? 'D' : 'E') !== res) break;
+      L++;
+    }
+    return L === 3 || L === 5 || L === 8;
+  }
+  function offered(S, m, me) {
     S = S || G.S;
-    if (!TL.Unlock || TL.Unlock.has(S, 'prensa')) return true;
+    if (!TL.Unlock || TL.Unlock.has(S, 'prensa')) return S.mode === 'tour' || !m || notable(S, m, me);
     if (S && S.mode !== 'tour' && TL.Unlock.pending && TL.Unlock.pending(S, 'prensa')) {
       TL.Unlock.grantEarly(S, 'prensa');
       // El Profe la presenta ya, sobre el resultado, señalando el botón de la sala

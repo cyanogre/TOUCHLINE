@@ -119,6 +119,15 @@ Valores elegidos:
 
 ## Ritmo y voces
 
+- **Solo cuando el partido da que hablar** (más o menos uno de cada dos), y siempre en copa:
+  - goleada (tres goles o más de diferencia);
+  - polémica con los tuyos: una roja, un error arbitral o un gol anulado;
+  - gol a partir del 85 que cambia el resultado (el empate o el de la victoria);
+  - uno de los tres primeros enfrente, o un club con bastante más nombre;
+  - una racha, al llegar a tres, cinco u ocho seguidas;
+  - el estreno y el cierre de la liga.
+
+  Tras los demás partidos no hay rueda de prensa, y no pasa nada por no ir.
 - **Más corta:** tres preguntas (la de tu personalidad o la de sociedad entra en lugar de una), tres en la previa, como mucho una repregunta y menos titulares retorcidos. Para convencer bastan dos buenas respuestas seguidas.
 - **Texto más rápido:** cada letra tarda 20 ms (antes 32) y las pausas de los puntos y las comas son más cortas. Un toque en el panel lo muestra entero.
 - **Un solo sitio:** cada frase sale debajo de la pregunta, en el panel. Esto vale para la pregunta del periodista, tu respuesta y lo que dice tu acompañante. El bocadillo de la escena ya no repite el texto.

@@ -28,7 +28,7 @@
   // Hitos: cuándo llegan y cómo los presenta el Profe
   const STEPS = [
     { id: 'm1', at: 1, feats: ['prensa'], lines: [
-      { sel: '[data-act="qp-press"], [data-act="mv-press-now"], [data-act="mv-press"]', text: 'Primer partido en el bolsillo. Y ahora viene lo que nadie te cuenta: al pitido final de cada partido te espera la **sala de prensa**. Empieza hoy mismo.', emo: 'thinking' },
+      { sel: '[data-act="qp-press"], [data-act="mv-press-now"], [data-act="mv-press"]', text: 'Primer partido en el bolsillo. Y ahora viene lo que nadie te cuenta: cuando un partido da que hablar, al pitido final te espera la **sala de prensa**. Empieza hoy mismo.', emo: 'thinking' },
       { text: 'Entra y te enseño cómo va: contestas con cartas, cada periodista tiene sus gustos y no conviene escaquearse.', emo: 'laugh' }] },
     { id: 'm2', at: 2, feats: ['eventos'], lines: [
       { text: 'El club no se acaba en el césped. Entre partido y partido te irán pasando **cosas**: líos de jugadores, la directiva, la afición…', emo: 'neutral' }],
@@ -61,7 +61,7 @@
     { id: 'm7', at: 11, feats: ['panel', 'presupuestos', 'prestamos'], lines: [
       { text: 'Ya tienes cabeza de mánager. Te abro tres herramientas de mayores; vamos una a una.', emo: 'proud' }],
       tour: [
-        { go: ['home'], sel: '.home-hud', text: 'El **Panel TOUCHLINE//OS**: el rival por dentro, rumores y un plan para cada partido. Échale un ojo antes de jugar.', emo: 'proud' },
+        { go: ['home'], sel: '.ntc[data-tab="stats"]', text: 'El **Panel TOUCHLINE//OS**: el rival por dentro, rumores y un plan para cada partido. Échale un ojo antes de jugar.', emo: 'proud' },
         { go: ['club', 'summary'], sel: '[data-tour="presupuestos"]', text: 'Aquí puedes **mover dinero** entre fichajes y salarios: más sueldo para retener a los buenos, a costa de fichar menos.', emo: 'thinking' },
         { go: ['club', 'commercial'], sel: '[data-tour="prestamos"]', text: 'Y los **préstamos**: dinero ya, que devuelves cada semana con intereses. Pide lo justo, que a la directiva no le gustan las deudas.', emo: 'worried' }] },
     { id: 'm8', at: S => half(S), feats: ['cesiones'], lines: [
@@ -143,16 +143,17 @@
   const pending = (S, id) => on(S) && !STEPS.filter(x => x.feats.includes(id) && x.id !== 'rojo').every(x => st(S).done[x.id]);
   function announce(S, s, nuevo) {
     const names = nuevo.map(id => FEAT[id].n);
-    TL.Game.mail(S, `Nuevo: ${names.join(' · ')}`, `${s.lines.concat(s.tour || []).map(l => l.text.replace(/\*\*/g, '')).join(' ')}`, 'good');
+    // Una sola explicación: si el Profe la cuenta, el buzón solo lo apunta; sin el Profe, el buzón la guarda entera
+    const full = s.lines.concat(s.tour || []).map(l => l.text.replace(/\*\*/g, '')).join(' ');
+    const guided = TL.Mentor && TL.Mentor.on();
+    TL.Game.mail(S, `Nuevo: ${names.join(' · ')}`, guided ? 'El Profe te lo ha enseñado. Si quieres repasarlo, pulsa el ? de arriba.' : full, 'good');
     // El Profe te lleva de la mano: lo presenta, te lleva a su pantalla y te enseña cada parte
     const tour = (s.tour || []).map(l => ({ ...l }));
-    const first = tour.find(l => l.go);
     if (TL.Mentor && TL.Mentor.on()) {
       TL.Mentor.say(s.lines.map(l => ({ ...l })).concat(tour), { dim: true }).then(() => { for (const id of nuevo) delete st(S).fresh[id]; TL.Game.save(); });
     } else {
-      // Sin el Profe: te lleva igual y te lo resume en avisos
-      if (first) { const [tab, sub] = first.go, ui = TL.UI; ui.tab = tab; if (sub) { if (tab === 'club') ui.clubTab = sub; else if (tab === 'squad') ui.squadTab = sub; else if (tab === 'market') ui.market.tab = sub; } ui.render(false); }
-      TL.UI.toast(`🔓 Nuevo: ${names.join(' · ')}. ${tour[0] ? tour[0].text.replace(/\*\*/g, '') : ''}`);
+      // Sin el Profe: un aviso corto (la pestaña queda marcada como nueva) y la explicación entera en el buzón
+      TL.UI.toast(`🔓 Nuevo: ${names.join(' · ')}. Te lo explico en el buzón.`);
       TL.Game.save();
     }
     if (TL.SFX && TL.SFX.levelUp) TL.SFX.levelUp();
