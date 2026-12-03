@@ -615,8 +615,11 @@
       ${chips ? `<div class="ev-chips">${chips}</div>` : ''}
       <div class="col mt ev-opts">${v.opts.map(o => `<button class="btn block office-opt ev-opt" data-act="ev-do" data-k="${o.k}"><b>${esc(o.l)}</b>${o.d ? `<small>${esc(o.d)}</small>` : ''}</button>`).join('')}</div>
     </div>`, { onClose: () => { if (UI.tab === 'home') render(false); } });
-    speakEl(document.querySelector('.sheet .ev-body'), v.pid != null ? { pid: v.pid, fem: S.gender === 'F' } : null, 450);
-    if (TL.Unlock && TL.Unlock.first) setTimeout(() => TL.Unlock.first(S, 'eventos'), 1400);   // el primero, explicado por el Profe
+    // El primero lo explica el Profe, pero cuando el evento ya se ha contado entero: nunca a la vez
+    const evBody = document.querySelector('.sheet .ev-body');
+    speakEl(evBody, v.pid != null ? { pid: v.pid, fem: S.gender === 'F' } : null, 450, () => {
+      if (TL.Unlock && TL.Unlock.first) setTimeout(() => { if (evBody.isConnected) TL.Unlock.first(S, 'eventos'); }, 600);
+    });
     // Decoración: un diorama de pixel art de lo que cuenta el evento (paritorio, streaming, boda, carretera…); si no hay uno propio, el de su categoría
     UI.evArt = { cat: v.cat, pid: v.pid, id: v.id };
     if (TL.Diorama) { try { TL.Diorama.mount(document.querySelector('.sheet .ev-art canvas'), v.cat, { S, pid: v.pid, id: v.id }); } catch (e) { const a = document.querySelector('.sheet .ev-art'); if (a) a.remove(); } }
@@ -1296,17 +1299,17 @@
   };
   /**
    * Escribe un texto poco a poco, como si la persona lo dijera, con su voz de animalés sincronizada sílaba a sílaba.
-   * Al terminar deja el formato original (negritas…). Tocar el texto lo completa de golpe.
+   * Al terminar deja el formato original (negritas…). Tocar el texto lo completa de golpe. done(): cuando está entero.
    */
-  function speakEl(el, who, delay) {
+  function speakEl(el, who, delay, done) {
     if (!el) return;
     const html = el.innerHTML, text = el.textContent;
     const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || !text) return;
+    if (reduced || !text) { if (done) done(); return; }
     el.textContent = ''; el.classList.add('saying');
     const voice = who && TL.SFX && TL.SFX.babble && TL.SFX.on && TL.SFX.on() ? TL.SFX.babble.typer(text, who) : null;
     let i = 0, stop = false;
-    const end = () => { stop = true; el.innerHTML = html; el.classList.remove('saying'); };
+    const end = () => { if (stop) return; stop = true; el.innerHTML = html; el.classList.remove('saying'); if (done) done(); };
     el.addEventListener('click', end, { once: true });
     el.addEventListener('tl:fin', end, { once: true });   // el Profe lo señala: se completa de golpe
     const tick = () => {
