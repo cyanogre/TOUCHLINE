@@ -412,7 +412,7 @@
     const wk = S.over ? 'Fin de temporada' : `J${Math.min(S.week + 1, S.fixtures.length)} · ${d}`;
     document.getElementById('topbar').innerHTML = `
       ${crest(c)}
-      <div class="grow"><div class="club-name ellipsis">${esc(c.name)}</div><div class="club-sub ellipsis">${U.seasonLabel(S.season)} · ${wk} · ${esc(L.name)}</div></div>
+      <div class="grow"><div class="club-name ellipsis">${esc(c.name)}</div><div class="club-sub ellipsis">${U.seasonLabel(S.season)} · ${wk}<span class="cs-lg"> · ${esc(L.name)}</span></div></div>
       <div class="cash ${c.cash < 0 ? 'neg' : ''} ${UI.lastCash != null && UI.lastCash !== Math.round(c.cash) ? (c.cash > UI.lastCash ? 'up pop' : 'down pop') : ''}">${U.money(c.cash)}<small>Saldo</small></div>
       <button class="icon-btn help-btn" data-act="help" aria-label="Ayuda del Profe" title="Ayuda del Profe">?</button>
       <button class="icon-btn" data-act="music" aria-label="Música">${icon(Music.on() ? 'musicOn' : 'musicOff')}</button>
@@ -883,9 +883,11 @@
     return 0;
   }
   const trendIc = t => t ? `<i class="res-d ${t > 0 ? 'up' : 'dn'}" title="${t > 0 ? 'Sube' : 'Baja'}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${t > 0 ? 'M2 6.5 5 3.5 8 6.5' : 'M2 3.5 5 6.5 8 3.5'}"/></svg></i>` : '';
+  /** La flecha de tendencia va pegada a la última palabra, para que nunca baje sola a otra línea. */
+  const glue = (w, tail) => { const i = w.lastIndexOf(' '); return `${i > 0 ? esc(w.slice(0, i + 1)) : ''}<span class="nw">${esc(w.slice(i + 1))}${tail}</span>`; };
   function resBar(S) {
     return `<nav class="res-bar span2" aria-label="Estado del club">${resources(S).map(r =>
-      `<button class="res res-${r.k}${r.alarm ? ' alarm' : ''}" data-act="res-why" data-k="${r.k}"><span class="res-n"><span class="res-ic">${TL.ic(r.ic)}</span>${r.name}</span><b class="res-w feel ${r.cls}">${esc(r.w)}${trendIc(trend(S, r.k))}</b></button>`).join('')}</nav>`;
+      `<button class="res res-${r.k}${r.alarm ? ' alarm' : ''}" data-act="res-why" data-k="${r.k}"><span class="res-n"><span class="res-ic">${TL.ic(r.ic)}</span>${r.name}</span><b class="res-w feel ${r.cls}">${glue(r.w, trendIc(trend(S, r.k)))}</b></button>`).join('')}</nav>`;
   }
   const xiOf = S => (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user);
   const tiredStarters = S => xiOf(S).filter(p => TL.Feel.tired(p.fit) && p.inj <= 0);
