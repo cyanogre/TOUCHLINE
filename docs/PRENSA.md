@@ -143,9 +143,25 @@ Valores elegidos:
 ## Carisma: respuestas con voz propia
 
 - **Fuera las coletillas.** Antes se pegaban al azar trozos delante y detrás de las preguntas y de las respuestas («A ver…», «Mira, te digo una cosa…»). Juntaban frases que no pegaban entre sí y se han quitado.
-- **Capa de carisma** en `data/game/prensa/carisma.js` (`DB.carisma`):
-  - frases por pregunta y por estilo (`q[id][estilo]`) y frases sueltas por estilo (`estilos[estilo]`);
-  - el tono es de directo de streamer: bruto, con tacos y con exageración, pero sin insultos a colectivos, sin nada sexual con jóvenes y sin bromas con lesiones graves (`bolt` e `inj` se quedan serias);
-  - en cada respuesta, ocho de cada diez veces sale una frase de esta capa si hay una del mismo estilo; si no, la del banco de siempre.
-- **Género:** las frases llevan `{chavales}`, `{tios}`, `{jugadores}`, `{ellos}`, `{los}`, `{lo}`, `{o}` y `{huevos}`, que cambian según la partida (masculina o femenina).
+- **La base de siempre manda; el carisma la aliña.** Ya no hay una capa aparte que pise las respuestas de la base:
+  - cada respuesta de `data/game/prensa/partido.js` lleva su estilo escrito (`cat`), así la carta que juegas y lo que dices casan siempre (antes se adivinaba por el texto y a veces fallaba: «Día random» salía como Protectora);
+  - para cada respuesta se junta en una bolsa la frase de la base, sus variantes del banco antiguo (`TL_PRENSA`) y las frases de carisma de esa pregunta y ese estilo (`DB.carisma.q[id][estilo]`, en `data/game/prensa/carisma.js`); sale una sin repetir hasta agotar la bolsa;
+  - si juegas un estilo que la pregunta no trae preparado, se usa la frase de carisma de esa pregunta y ese estilo; si no hay, una suelta del estilo (`DB.carisma.estilos`) que encaje con el tema (partido, árbitro, victoria, derrota…);
+  - las 32 preguntas con carisma tienen frase para los ocho estilos, también la previa.
+- **Cuando juegas un estilo que la pregunta no traía preparado**, la frase sale del carisma y el estilo también cuenta fuera de la sala:
+
+  | Estilo | Efecto pequeño |
+  |---|---|
+  | Humilde | Directiva, un poco mejor |
+  | Protectora | Vestuario, mejor |
+  | Exigente | Vestuario, algo peor; directiva, algo mejor |
+  | Polémica | Afición, algo mejor; directiva, peor. Si la pregunta es del árbitro, puede caer multa |
+  | Técnica | Directiva, mejor |
+  | Ambiciosa | Afición, algo mejor |
+  | Humor | Afición, un poco mejor |
+  | Evasiva | Nada |
+
+  Con un jugador lesionado o un susto grave (`inj`, `bolt`), solo la Humilde y la Protectora suman, y poco.
+- **Tono:** de directo de streamer, bruto, con tacos y con exageración, pero sin insultos a colectivos, sin nada sexual con jóvenes y sin bromas con lesiones graves (`bolt` e `inj` se quedan serias). La pregunta de la grada (`crowd`) va de incidentes (bengalas, un espontáneo): ningún estilo la celebra.
+- **Género:** las frases llevan `{chavales}`, `{tios}`, `{jugadores}`, `{ellos}`, `{los}`, `{lo}`, `{Lo}`, `{o}` y `{huevos}`, que cambian según la partida (masculina o femenina).
 - **Muletillas del mánager** reescritas con la misma voz («Aquí se viene llorado de casa», «A llorar a la llorería», «Este equipo tiene un aura que te cagas»…).
