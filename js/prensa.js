@@ -10,7 +10,7 @@
  * propia, ocasiones falladas, expulsiones, lesiones, la grada, el rayo… y lo que has hecho en el club estas
  * semanas (fichajes, ventas, técnicos, patrocinios, campañas).
  *
- * Minijuego: cinco preguntas; cada respuesta es buena, regular o mala según lo que ha pasado (no se ve antes).
+ * Minijuego: tres preguntas; cada respuesta es buena, regular o mala según lo que ha pasado (no se ve antes).
  * Hay que encadenar TRES buenas seguidas: si lo consigues, rueda de prensa redonda; si no, la sala se te va de las
  * manos. Las mejores respuestas dependen de tus habilidades de entrenador: sin ellas solo tienes las flojas (las
  * bloqueadas se ven, en gris, con lo que piden). «Don de gentes» perdona respuestas regulares y «Portavoz» te deja
@@ -24,7 +24,7 @@
   const MEDIA = ['Diario Deportivo', 'Radio Estadio', 'La Grada TV', 'El Balcón', 'Onda Fútbol', 'Mundo Gol', 'Pizarra FM', 'Al Larguero Digital'];
   const REPORTERS = ['Marta Ibarra', 'Luis Cardoso', 'Nerea Sanz', 'Pablo Ferrán', 'Lucía Mendo', 'Óscar Rial', 'Irene Valdés', 'Hugo Ledesma', 'Carla Brun', 'Dani Oteo'];
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const NEED_STREAK = 3, N_QUESTIONS = 4;   // cuatro preguntas (más la de sociedad o tu personalidad, si toca): la mano da para eso
+  const NEED_STREAK = 2, N_QUESTIONS = 3;   // tres preguntas (la de sociedad o tu personalidad, si toca, entra en lugar de una); dos buenas seguidas para convencer
   const lv = (S, id) => (TL.Manager ? TL.Manager.lvl(S, id) : 0);
   const skillName = id => (TL.Manager && TL.Manager.NODE[id] ? TL.Manager.NODE[id].name : id);
 
@@ -190,7 +190,7 @@
   }
   const PFLAGS = new Proxy({}, { get: (_, k) => (c => !!(c.flags && c.flags[k])) });
   const PQS = ((window.TL_PRENSA_DB || {}).previa || []).map(d => compile(d, PFLAGS));
-  const N_PRE = 4;
+  const N_PRE = 3;
   function preQuestions(c) {
     const pool = PQS.map(q => ({ q, w: q.w(c) })).filter(x => x.w > 0), out = [];
     while (pool.length && out.length < N_PRE) {
@@ -203,7 +203,7 @@
   }
 
   const RESULT = ['win', 'draw', 'loss', 'thrash', 'bolt'];
-  /** Las preguntas de hoy: lo que ha pasado según su peso, el resultado primero, y se completa hasta cinco. */
+  /** Las preguntas de hoy: lo que ha pasado según su peso, el resultado primero, y se completa hasta tres. */
   function questions(c) {
     const pool = QS.map(q => ({ q, w: q.w(c) })).filter(x => x.w > 0);
     const out = [];
@@ -220,7 +220,7 @@
       const sq = PE.socQ(c.S); if (sq) out.splice(Math.min(out.length, 2 + Math.floor(Math.random() * 2)), 0, sq);
       const pq = PE.pressQ(c.S, c); if (pq) out.splice(Math.min(1, out.length), 0, pq);
     }
-    return out.slice(0, N_QUESTIONS + 1);
+    return out.slice(0, N_QUESTIONS);
   }
   // Frases de base (data/game/prensa-frases-*.js): otras formas de preguntar y de responder cada cosa.
   const ES = () => !TL.I18N || TL.I18N.lang === 'es';
@@ -428,7 +428,7 @@
     if (fx.rival && fx.rivalClub) { log.rival = true; S.prensaRival = { club: fx.rivalClub.id, season: S.season }; }
     if (fx.fine && Math.random() < fx.fine[0]) { const f = N.fineClub(S, S.user, fx.fine[1] * (0.8 + Math.random() * 0.4)); log.fine = (log.fine || 0) + f; }
   }
-  /** Final del minijuego: con tres buenas seguidas, redonda; si no, no has convencido o se te ha ido de las manos. */
+  /** Final del minijuego: con dos buenas seguidas, redonda; si no, no has convencido o se te ha ido de las manos. */
   function verdict(S, st) {
     const club = S.clubs[S.user];
     const ps = S.prensaStats || (S.prensaStats = { n: 0, wins: 0, bestStreak: 0, twists: 0, twistOk: 0, rep: 50, skipped: 0 });
@@ -752,7 +752,7 @@
       i++; el.textContent = text.slice(0, i);
       if (voice) voice(i - 1);
       const ch = text[i - 1];
-      if (i < text.length) R.timers.push(setTimeout(tick, /[.!?…]/.test(ch) ? 240 : /[,;:]/.test(ch) ? 130 : 32)); else fin();
+      if (i < text.length) R.timers.push(setTimeout(tick, /[.!?…]/.test(ch) ? 150 : /[,;:]/.test(ch) ? 80 : 20)); else fin();
     };
     tick();
   }
@@ -1154,7 +1154,7 @@
     q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span class="ps-t"></span></p>`);
     const p = q.lastElementChild;
     typeIn(p.querySelector('.ps-t'), `«${t}»`, 'me', () => {
-      if (how) p.insertAdjacentHTML('beforeend', `<b class="ps-how ${how[1]}">${how[0]}${R.streak >= 3 && score >= 1 ? ' · 🔥 racha' : ''}</b>`);
+      if (how) p.insertAdjacentHTML('beforeend', `<b class="ps-how ${how[1]}">${how[0]}${R.streak >= NEED_STREAK && score >= 1 ? ' · 🔥 racha' : ''}</b>`);
       if (done) done();
     });
   }
@@ -1236,11 +1236,11 @@
       // La sala se desborda: te levantas y te vas (o te echan)
       if (R.temp >= 100) { R.walk = true; waitNext(end, 'Salir de la sala'); return; }
       // Titular retorcido (los sensacionalistas, sobre todo)
-      const twistP = rep && rep.t === 'sensa' ? 0.35 : 0.08;
+      const twistP = rep && rep.t === 'sensa' ? 0.2 : 0.05;
       if (!R.twisted && !a.react && !a.silence && !a.cat2 && Math.random() < twistP && R.k < R.qs.length) { R.inTwist = true; waitNext(() => showTwist(a), 'Siguiente'); return; }
       // Repregunta: si les das cuerda, o si vienen a por ti
-      const fuP = (FU_CATS.includes(cat) ? 0.4 : 0.15) + (rep && rep.g >= 2 ? 0.3 : 0);
-      if (R.fu < 2 && !R.inFollow && !a.silence && !a.nuke && Math.random() < fuP) R.follow = { cat, rep };
+      const fuP = (FU_CATS.includes(cat) ? 0.3 : 0.1) + (rep && rep.g >= 2 ? 0.2 : 0);
+      if (R.fu < 1 && !R.inFollow && !a.silence && !a.nuke && Math.random() < fuP) R.follow = { cat, rep };
       waitNext(ask, R.follow ? 'Siguiente' : R.k < R.qs.length ? 'Siguiente pregunta' : 'Terminar la rueda de prensa');
     });
   }
@@ -1322,12 +1322,12 @@
     if (lp) fame.push('💡 ' + lp);
     if (R.pre && !S.fired) fame.push(...preSettle(S, v));
     meter();
-    const stars = R.walk ? 0 : (R.aud[R.prio] >= GOAL ? 1 : 0) + (R.temp < 40 ? 1 : 0) + (R.best >= 3 ? 1 : 0);
-    const starTip = ['Objetivo de la semana', 'Sala tranquila', 'Racha de tres buenas'];
+    const stars = R.walk ? 0 : (R.aud[R.prio] >= GOAL ? 1 : 0) + (R.temp < 40 ? 1 : 0) + (R.best >= NEED_STREAK ? 1 : 0);
+    const starTip = ['Objetivo de la semana', 'Sala tranquila', 'Racha de dos buenas'];
     if (stars === 3 && S.prensaStats) S.prensaStats.rep = Math.min(100, (S.prensaStats.rep || 50) + 3);
     panel.querySelector('.pr-q').innerHTML = `<small>Fin de la rueda de prensa</small><span class="pr-stars" aria-label="${stars} de 3 estrellas">${[0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}">★</i>`).join('')}</span>
       <span class="pr-v ${v.win ? 'win' : 'lose'}">${esc(v.title)}</span> ${esc(v.text)}
-      <span class="pr-star-why">${starTip.map((t, k) => `${[R.aud[R.prio] >= GOAL, R.temp < 40, R.best >= 3][k] && !R.walk ? '★' : '☆'} ${t}`).join(' · ')}</span>`;
+      <span class="pr-star-why">${starTip.map((t, k) => `${[R.aud[R.prio] >= GOAL, R.temp < 40, R.best >= NEED_STREAK][k] && !R.walk ? '★' : '☆'} ${t}`).join(' · ')}</span>`;
     panel.querySelector('.pr-as').innerHTML = portada(S, v) + `<ul class="pr-sum">${fame.map(x => `<li class="pr-fame">${esc(x)}</li>`).join('')}${summary(S, R.log).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <button class="btn primary block" data-act="pr-close">${v.fired ? 'Recoger tus cosas' : 'Salir de la sala'}</button>`;
     burst(v.win ? 4 : 8);
