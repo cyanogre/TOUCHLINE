@@ -20,7 +20,11 @@
 
   function st(S) {
     if (!S.persona) S.persona = { pts: {}, dom: null, domW: 0, rev: {}, chap: {}, motes: {}, bio: [], pend: null, soc: [], born: false };
-    return S.persona;
+    const s = S.persona;
+    if (!s.form) s.form = [];          // puntos de los últimos partidos de liga (3, 1, 0)
+    if (s.sf == null) s.sf = 0;        // cuánto «Sin filtro» llevas encima (se olvida poco a poco)
+    if (s.img == null) s.img = -9;     // semana de la última noticia de imagen contra resultados
+    return s;
   }
 
   // ------------------------------------------------------------ Señales
@@ -82,6 +86,59 @@
     TL.News.add(S, 'opinion', title || `${G.titulo}`, `«${text}» — ${G.nombre}, ${G.medio}.`, S.user, null, 'neu');
   }
 
+  // ------------------------------------------------------------ Imagen y resultados
+  // Tu imagen y tus resultados van por separado: puedes caer fatal y ganar, o caer genial y perder.
+  // Ganando, lo que tu imagen te resta se nota mucho menos; perdiendo, se nota más. Ver docs/PERSONALIDAD.md.
+  /** Cómo vas: 'good' (2 puntos por partido o más), 'bad' (0,8 o menos) o 'mid'. Con menos de tres partidos, 'mid'. */
+  function form(S) {
+    const f = st(S).form;
+    if (f.length < 3) return 'mid';
+    const a = f.reduce((t, x) => t + x, 0) / f.length;
+    return a >= 2 ? 'good' : a <= 0.8 ? 'bad' : 'mid';
+  }
+  /** Lo que una personalidad te resta (directiva, vestuario, afición y patrocinadores). Desde 0,35 es una imagen que cuesta. */
+  function cost(id) {
+    const e = (PS()[id] || {}).eff || {};
+    return Math.max(0, -(e.dir || 0)) + Math.max(0, -(e.vest || 0)) + Math.max(0, -(e.afi || 0)) * 300 + Math.max(0, -(e.spons || 0)) * 5;
+  }
+  const costly = id => cost(id) >= 0.35;
+  /** Lo que te resta tu imagen, según cómo vas: ganando, una cuarta parte; perdiendo, algo más de la mitad más. */
+  const MUTE = { good: 0.25, mid: 1, bad: 1.6 };
+  function weigh(S, v) { return v >= 0 ? v : v * MUTE[form(S)]; }
+  /** ¿Te quieren? Afición y vestuario contentos. */
+  function beloved(S) {
+    if (!S || !TL.Hud) return false;
+    return TL.Hud.fansOpinion(S) >= 62 && TL.Hud.squadMood(S) >= 62;
+  }
+  /** ¿Tu imagen resta? Por la personalidad que ya se te nota, o por las salidas de tono recientes. */
+  function ugly(S) {
+    const s = st(S), d = s.dom;
+    return !!(d && (s.rev[d] || 0) >= 1 && costly(d)) || s.sf >= 1.5;
+  }
+  /** Para «Cómo te ven»: la calle (tu imagen pública) en palabras. */
+  function street(S) {
+    const s = st(S), d = s.dom, P = PS();
+    if (s.sf >= 3) return { w: 'Escándalo andante', cls: 'low' };
+    if (!d || !(s.rev[d] || 0)) return s.sf >= 1 ? { w: 'Das que hablar', cls: 'mid' } : { w: 'Aún no te conocen', cls: 'mid' };
+    const e = P[d].eff || {}, good = (e.dir || 0) + (e.vest || 0) + (e.afi || 0) * 300;
+    if (costly(d)) return cost(d) >= 0.9 ? { w: 'Das asco a medio país', cls: 'low' } : { w: 'Caes mal', cls: 'low' };
+    return good >= 0.8 ? { w: 'Te adoran', cls: 'ok' } : good > 0 ? { w: 'Caes bien', cls: 'ok' } : { w: 'Das que hablar', cls: 'mid' };
+  }
+  /** Las noticias de imagen contra resultados (como mucho una cada cinco semanas). */
+  function imageNews(S) {
+    const s = st(S), I = DB().imagen, f = form(S), wk = S.season * 100 + S.week;
+    if (!I || !TL.News || wk - s.img < 5) return;
+    let L = null;
+    if (ugly(S) && f === 'good') L = I.callaBocas;
+    else if (ugly(S) && f === 'bad') L = I.sinResultados;
+    else if (beloved(S) && f === 'bad') L = I.arropa;
+    if (!L) return;
+    const n = pick(L);
+    s.img = wk;
+    TL.News.add(S, L === I.callaBocas ? 'opinion' : L === I.arropa ? 'positivo' : 'polemica', fill(S, n[0], s.dom), fill(S, n[1], s.dom), S.user, null, L === I.sinResultados ? 'neg' : 'neu');
+    if (L === I.callaBocas) bio(S, fill(S, 'Le criticaban por todo, pero ganaba. Y ganando, nadie le pudo echar.'));
+  }
+
   // ------------------------------------------------------------ Cada semana
   /** Tras el partido del usuario: decae lo antiguo, se decide quién manda, efectos y el siguiente paso de la historia. */
   function weekly(S, gf, ga) {
@@ -89,7 +146,11 @@
     const s = st(S), P = PS(), G = DB().garrido, N = TL.News && TL.News.fx;
     if (!s.born && G) { s.born = true; bio(S, fill(S, pick(G.biografia.inicio))); }
     for (const id in s.pts) s.pts[id] *= DECAY;
+    s.sf *= 0.85;
+    if (gf != null && ga != null) { s.form.push(gf > ga ? 3 : gf === ga ? 1 : 0); if (s.form.length > 5) s.form.shift(); }
     if (gf != null && ga != null && gf - ga >= 3) signal(S, 'gran_victoria');
+    // Querido, pero sin ganar: así nace el Entrañable
+    if (form(S) !== 'good' && beloved(S)) signal(S, 'querido', form(S) === 'bad' ? 1.5 : 0.6);
     const d = dominant(S);
     let told = false;
     if (d !== s.dom) {
@@ -99,13 +160,14 @@
     } else if (d) s.domW++;
     const p = d && P[d];
     // Efectos ocultos de la personalidad que manda
+    // (si se te nota, los resultados la tapan o la destapan: ganando resta poco; perdiendo, más)
     if (p && N && p.eff) {
-      const e = p.eff, k = Math.min(1, s.domW / 4);
-      if (e.dir) N.board(S, e.dir * k);
-      if (e.afi) N.fans(S, e.afi * k);
-      if (e.vest) N.teamMor(S, e.vest * k);
+      const e = p.eff, k = Math.min(1, s.domW / 4), seen = (s.rev[d] || 0) >= 1, w = v => (seen ? weigh(S, v) : v);
+      if (e.dir) { const b0 = S.board.conf; N.board(S, w(e.dir * k)); if (TL.Presion && seen) TL.Presion.log(S, S.board.conf - b0, form(S) === 'bad' && e.dir < 0 ? 'Tu imagen, sin resultados que la tapen' : 'Tu imagen'); }
+      if (e.afi) N.fans(S, w(e.afi * k));
+      if (e.vest) N.teamMor(S, w(e.vest * k));
       if (e.sala && S.prensaStats) S.prensaStats.rep = Math.max(0, Math.min(100, S.prensaStats.rep + e.sala * k));
-      if (e.spons < 0 && Math.random() < -e.spons) {
+      if (e.spons < 0 && Math.random() < -w(e.spons)) {
         const club = S.clubs[S.user], loss = Math.round(Math.max(5000, club.cash * 0.004) / 1000) * 1000;
         club.cash -= loss;
         TL.News.add(S, 'mercado', 'Un patrocinador se distancia', `Una marca asociada a ${club.name} congela su campaña por la imagen del entrenador.`, S.user, null, 'neg');
@@ -126,6 +188,8 @@
         if (c < 3 && s.domW >= 8 + c * 4) s.pend = { id: d, type: 'cap', k: c };
       }
     }
+    // Imagen contra resultados: «calla bocas», «sin resultados, nadie le aguanta» o «la grada le arropa»
+    if (!told) { const n0 = s.img; imageNews(S); told = s.img !== n0; }
     // La columna de los lunes (no todas las semanas: Garrido escribe cuando tiene algo que decir)
     if (!told && G && Math.random() < 0.22) {
       if (!d) column(S, fill(S, pick(G.columnas.duda)));
@@ -155,8 +219,21 @@
         const s2 = st(S2); s2.chap[id] = pe.k + 1; s2.pend = null;
         TL.News.add(S2, pe.k === 2 ? 'positivo' : 'rumor', fill(S2, cap.n[0], id, ex), fill(S2, cap.n[1], id, ex), S2.user, null, 'neu');
         bio(S2, `${['I', 'II', 'III'][pe.k]}. ${cap.tit}`);
+        if (pe.k === 2) ending(S2, id);
       }
     })) };
+  }
+  /** El final de la historia depende de cómo vas: el villano que gana, la caída sin red, querido y ganador, o el cariño
+   *  que no da puntos. Ganando con mala imagen, la directiva traga; perdiendo, se le acaba la paciencia. */
+  function ending(S, id) {
+    const F = (DB().imagen || {}).final, f = form(S);
+    if (!F || f === 'mid') return;
+    const bad = costly(id), k = bad ? (f === 'good' ? 'odioGana' : 'odioPierde') : (f === 'good' ? 'queridoGana' : 'queridoPierde'), n = F[k];
+    TL.News.add(S, 'opinion', fill(S, n[0], id), fill(S, n[1], id), S.user, null, k === 'odioPierde' ? 'neg' : k === 'queridoGana' || k === 'odioGana' ? 'pos' : 'neu');
+    bio(S, fill(S, n[0], id));
+    const d = { odioGana: 3, odioPierde: -5, queridoGana: 4, queridoPierde: -1 }[k];
+    if (TL.Presion) TL.Presion.board(S, d, 'Final de tu historia: ' + n[0].toLowerCase());
+    else S.board.conf = Math.max(0, Math.min(100, S.board.conf + d));
   }
   /** Una pregunta de sociedad de vez en cuando (no repite las recientes). */
   function socQ(S) {
@@ -184,5 +261,5 @@
   function chapter(S, season, title) { const s = st(S); s.bio.push({ s: season, w: 0, t: title, cap: true }); if (s.bio.length > 40) s.bio.shift(); }
   function milestone(S, key) { const G = DB().garrido; if (G && G.biografia[key]) bio(S, fill(S, pick(G.biografia[key]), st(S).dom)); }
 
-  TL.Persona = { st, signal, ranking, dominant, traits, is, known, weekly, pressQ, socQ, costMod, nickname, bioList, milestone, moteOf, chapter, column, fill };
+  TL.Persona = { st, signal, ranking, dominant, traits, is, known, weekly, pressQ, socQ, costMod, nickname, bioList, milestone, moteOf, chapter, column, fill, form, weigh, beloved, ugly, street, costly };
 })();

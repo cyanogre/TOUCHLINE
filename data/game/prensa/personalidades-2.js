@@ -224,7 +224,7 @@
 
   P.chulo = {
     n: 'Chulo', motes: ['el Especial', 'Míster Ego', 'el Único'],
-    sig: { 'estilo:amb': 2, solo: 1, 'nuke:walk': 2, sponsor_riesgo: 1, 'estilo:pol': 0.3 },
+    sig: { 'estilo:amb': 2, solo: 1, 'nuke:walk': 2, sponsor_riesgo: 1, 'estilo:pol': 0.3, sinfiltro: 0.5 },
     eff: { vest: 0.1, dir: -0.2, afi: 0.0012, sala: 1.5 }, nat: ['amb'], anti: ['hum', 'eva'],
     pista: ['El entrenador de {club} habla de sí mismo en tercera persona dos de cada diez veces. Las otras ocho, en primera del plural mayestático.',
       'Entra en la sala de prensa como quien entra en un escenario: tarde, despacio y mirando a la cámara buena. Lo malo es que, de momento, los resultados le acompañan.'],

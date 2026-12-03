@@ -147,7 +147,7 @@
 
   P.bocazas = {
     n: 'Bocazas', motes: ['el Bocazas', 'el Altavoz', 'Míster Megáfono'],
-    sig: { 'estilo:pol': 1, 'estilo:amb': 1.2, 'nuke:pres': 3, 'nuke:ref': 1, roja_tecnico: 1, protesta: 0.5, comodin_bocazas: 1 },
+    sig: { 'estilo:pol': 1, 'estilo:amb': 1.2, 'nuke:pres': 3, 'nuke:ref': 1, roja_tecnico: 1, protesta: 0.5, comodin_bocazas: 1, sinfiltro: 1.5 },
     eff: { vest: 0.1, dir: -0.4, afi: 0.0012, sala: 1.5 }, nat: ['amb', 'pol'], anti: ['eva', 'hum'],
     pista: ['Le pregunté por el clima y acabó prometiendo la liga. No era una pregunta sobre la liga.',
       'Hay hombres que piensan antes de hablar. Y luego está el entrenador de {club}, que habla para enterarse de lo que piensa.'],
@@ -178,7 +178,7 @@
 
   P.polemista = {
     n: 'Buscapolémicas', motes: ['el Incendiario', 'el Pirómano', 'el Rey del Titular'],
-    sig: { 'estilo:pol': 2, 'nuke:pres': 2, 'nuke:ref': 2, twist_echa: 2, protesta: 0.5 },
+    sig: { 'estilo:pol': 2, 'nuke:pres': 2, 'nuke:ref': 2, twist_echa: 2, protesta: 0.5, sinfiltro: 1 },
     eff: { vest: 0, dir: -0.4, afi: 0.0015, sala: 2 }, nat: ['pol'], anti: ['hum', 'eva'],
     pista: ['Llevo treinta años en esto y nunca había visto a un entrenador buscar las cámaras como quien busca el balón suelto.',
       'Hay una regla no escrita en este oficio: cuando no hay noticia, la crea el entrenador de {club}.'],

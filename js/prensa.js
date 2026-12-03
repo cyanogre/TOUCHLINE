@@ -463,6 +463,7 @@
     if (log.twistBad) out.push(`Mañana abrirán con «${log.twistBad}».`);
     if (log.twistOk) out.push('Intentaron retorcer tus palabras, pero no coló.');
     if (log.fine) out.push(`Competición abre expediente por tus declaraciones: multa de ${U.money(log.fine)}.`);
+    if (log.spons) out.push(`Un patrocinador se distancia: dejas de ingresar ${U.money(log.spons)}.`);
     return out;
   }
 
@@ -778,7 +779,7 @@
     R.muleUsed = false; R.twisted = null; R.inTwist = false; R.fu = 0; R.follow = null;
     // La sala empieza más caliente si has perdido (y algo si has empatado)
     R.uses = {}; R.temp = pre || c.diff == null ? 30 : c.diff > 0 ? 25 : c.diff === 0 ? 40 : 55; R.aud = { vest: 0, dir: 0, afi: 0, sala: 0 };
-    R.bigForce = null; R.nuked = null; R.nickUsed = false; R.ban = false; R.best = 0; R.streak = 0; R.goodN = 0; R.badN = 0; R.big = null; R.walk = false; R.joker = 1; R.jokerUsed = false; R.comp = null;
+    R.bigForce = null; R.nuked = null; R.nickUsed = false; R.ban = false; R.best = 0; R.streak = 0; R.goodN = 0; R.badN = 0; R.big = null; R.walk = false; R.joker = 1; R.jokerUsed = false; R.comp = null; R.sfUsed = false; R.sfK = null;
     // Lo que más necesitas esta semana: lo que peor está
     const conf = S.board.conf, fan = TL.Hud ? TL.Hud.fansOpinion(S) : 50, mood = TL.Hud ? TL.Hud.squadMood(S) : 60;
     R.prio = conf <= fan && conf <= mood ? 'dir' : fan <= mood ? 'afi' : 'vest';
@@ -980,6 +981,7 @@
     if (!S.mule && !R.muleUsed && !R.inTwist && R.k === Math.max(2, R.qs.length - 1)) chips.push(chip({ act: 'pr-mule-new', ic: '✍️', name: 'Frase propia', sub: '1 uso', cls: 'mule' }));
     if (R.joker && R.comp) chips.push(chip({ act: 'pr-joker', ic: '🃏', name: 'Comodín', sub: R.comp.p.short, cls: 'joker', aria: `Comodín: que conteste ${R.comp.p.short}` }));
     if (R.temp >= 70 && !R.nuked) chips.push(chip({ act: 'pr-nuke', ic: '💣', name: 'Salida de tono', sub: 'liarla', cls: 'nuke' }));
+    if (!R.sfUsed && !R.nuked && !R.inTwist && Object.keys(SFDB()).length) chips.push(chip({ act: 'pr-sf', ic: TL.ic('megaphone'), name: 'Sin filtro', sub: '1 uso', cls: 'nuke sf', aria: 'Sin filtro: decir lo que nadie diría. Un uso' }));
     as.innerHTML = hand(cards.join('')) + `<div class="pr-chips">${chips.join('')}</div>`;
   }
   /** La mano en abanico. */
@@ -1117,6 +1119,49 @@
       + `<div class="pr-chips">${chip({ act: 'pr-nuke-back', ic: '↩️', name: 'Mejor no', cls: 'back' })}</div>`;
   };
   A['pr-nuke-back'] = () => { if (R.cur) renderHand(); };
+  // Sin filtro: una vez por rueda de prensa, decir lo que nadie diría (data/game/prensa/imagen.js). A los
+  // sensacionalistas les encanta; al resto, no. Se paga (directiva, multas, patrocinadores), pero si vas ganando
+  // te lo perdonan bastante más. Alimenta tu personalidad: copas, machirulo, bocazas…
+  const SFDB = () => (window.TL_PRENSA_DB || {}).sinfiltro || {};
+  const F_REP = new Set(['Marta Ibarra', 'Nerea Sanz', 'Lucía Mendo', 'Irene Valdés', 'Sonia Morbo', 'Vero Trending', 'Carla Brun']);
+  const SF_GOOD = ['Media sala se ríe; la otra media apunta. Con lo que está ganando, nadie se atreve a más.', 'Murmullos. Pero el equipo gana, y eso tapa mucho.'];
+  const SF_BAD = ['Silencio helado. Con estos resultados, esto no se lo perdona nadie.', 'Alguien del club se lleva las manos a la cabeza al fondo de la sala.'];
+  function sfLine(k) {
+    const D = SFDB()[k], S = R.c.S, toHer = R.rep && F_REP.has(R.rep.n);
+    const L = k === 'machista' ? (S.gender === 'F' ? D.f.concat(toHer ? D.a : []) : toHer ? D.a : D.m) : D.t;
+    const t = L[L.length > 1 ? bagPick(S, `sf:${k}:${L.length}`, L.length) : 0];
+    return t.replace(/\{rival\}/g, R.c.opp ? R.c.opp.name : 'rival');
+  }
+  A['pr-sf'] = () => {
+    if (!R.cur) return;
+    const as = document.querySelector('#prensa .pr-as'), D = SFDB();
+    R.sfK = U.shuffle(Object.keys(D)).slice(0, 3);
+    as.innerHTML = hand(R.sfK.map((k, i) => card({ act: 'pr-sf-go', k: i, ic: TL.ic(D[k].ic), name: 'Sin filtro', sub: D[k].l, cls: 'nuke sf' })).join(''))
+      + `<div class="pr-chips">${chip({ act: 'pr-nuke-back', ic: TL.ic('undo'), name: 'Mejor no', cls: 'back' })}</div>`;
+  };
+  A['pr-sf-go'] = b => {
+    const k = R.sfK && R.sfK[+b.dataset.k], D = k && SFDB()[k];
+    if (!D || !R.cur) return;
+    b.classList.add('played');
+    const S = R.c.S, f = TL.Persona ? TL.Persona.form(S) : 'mid', fx = Object.assign({}, D.fx);
+    if (fx.board < 0 && TL.Persona) fx.board = TL.Persona.weigh(S, fx.board);   // ganando te lo perdonan; perdiendo, no
+    answer({ t: sfLine(k), cat: D.cat, g: 0, sf: k, fx, sig: D.sig, pre: D.pre ? { own: 1, rival: D.pre.rival } : undefined,
+      react: f === 'good' ? pick(SF_GOOD) : f === 'bad' ? pick(SF_BAD) : null });
+  };
+  /** Lo que pasa fuera de la sala tras un «Sin filtro»: la noticia, la temperatura y, a veces, un patrocinador que se va. */
+  function sinFiltro(S, k) {
+    const D = SFDB()[k], club = S.clubs[S.user], f = TL.Persona ? TL.Persona.form(S) : 'mid';
+    R.sfUsed = true; R.temp += 12;
+    if (TL.Persona) TL.Persona.st(S).sf += 1;
+    const fl = t => t.replace(/\{yo\}/g, S.manager).replace(/\{club\}/g, club.name).replace(/\{rival\}/g, R.c.opp ? R.c.opp.name : 'rival');
+    TL.News.add(S, 'polemica', fl(D.n[0]), fl(D.n[1]), club.id, null, 'neg');
+    const sp = (D.sp || 0) * (f === 'good' ? 0.5 : f === 'bad' ? 1.4 : 1);
+    if (sp && Math.random() < sp) {
+      const loss = Math.round(Math.max(8000, club.cash * 0.006) / 1000) * 1000;
+      club.cash -= loss; R.log.spons = (R.log.spons || 0) + loss;
+      TL.News.add(S, 'mercado', 'Un patrocinador se distancia', `Una marca asociada a ${club.name} congela su campaña tras las palabras del entrenador.`, S.user, null, 'neg');
+    }
+  }
   A['pr-nuke-go'] = b => { const n = NUKES[+b.dataset.k]; if (!n || !R.cur) return; b.classList.add('played'); answer({ ...n }); };
   A['pr-answer'] = b => {
     const e = R.cur && R.cur[+b.dataset.k];
@@ -1180,7 +1225,7 @@
     const C = CATS[a.cat] || CATS.eva, kn = true;
     const t = String(a.t || '…').replace(/^«|»$/g, '');
     const nx = q.querySelector('.pr-next'); if (nx) nx.remove();
-    q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span class="ps-t"></span></p>`);
+    q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.sf ? TL.ic('megaphone') : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span class="ps-t"></span></p>`);
     const p = q.lastElementChild;
     typeIn(p.querySelector('.ps-t'), `«${t}»`, 'me', () => {
       if (how) p.insertAdjacentHTML('beforeend', `<b class="ps-how ${how[1]}">${how[0]}${R.streak >= NEED_STREAK && score >= 1 ? ' · 🔥 racha' : ''}</b>`);
@@ -1208,6 +1253,7 @@
       if (a.nuke === 'ref') { N.board(S, -10); const f = N.fineClub(S, S.user, 30000); R.log.fine = (R.log.fine || 0) + f; R.ban = true; TL.News.add(S, 'polemica', `Competición abre expediente a ${S.manager}`, `Insinúa un complot entre la prensa y los árbitros. Le puede caer sanción.`, club.id, null, 'neg'); }
       R.temp = 100; R.walk = true;
     }
+    if (a.sf) sinFiltro(S, a.sf);
     if (a.mule) { R.muleUsed = true; const u = useMule(S, R.c); a.g = u.g; a.react = u.react; }
     const cat = a.cat || 'eva', C = CATS[cat];
     const soc = R.q && R.q.id === 'soc';
@@ -1236,6 +1282,7 @@
     if ((cat === 'pol' || cat === 'dur') && !a.silence && lv(S, 'se_sincomplejos')) R.aud.afi += 0.8;   // Tu sello: Sin complejos
     let score = (PREF[rep ? rep.t : 'serio'][cat] || 0) - pen - grudge;
     if (a.mule) score = (PREF[rep ? rep.t : 'serio'].hu || 0) + ((a.g == null ? 1 : a.g) - 1) - grudge;
+    if (a.sf) score = ((((SFDB()[a.sf] || {}).pref || {})[rep ? rep.t : 'serio']) || 0) - grudge;
     if (pen >= 2 && !a.silence) a.react = a.react || pick(['«¡Siempre dice lo mismo!», se oye al fondo.', 'La sala bosteza: esa ya se la sabían.', 'Alguien hace como que ronca. Ese discurso está muy visto.']);
     if (a.silence) score = -2;
     if (goma) score = Math.max(0, score);

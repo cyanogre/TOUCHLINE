@@ -286,6 +286,50 @@
       o: [
         { l: 'Pedir un segundo barrido', d: 'Algo se les ha escapado.', fx: { cost: 0.3, board: -1, sig: { conspiranoico: 2 } }, r: 'El segundo barrido encuentra otro calcetín. Estás seguro de que es una señal.' },
         { l: 'Leer la nota de amor en el vestuario', d: 'Descubrir el misterio.', fx: { team: 2, sig: { conspiranoico: -1, gracioso: 2 } }, r: 'La nota es del actual presidente. El vestuario no puede respirar de la risa. El presidente tampoco, por otras razones.' },
-        { l: 'Olvidarlo', d: 'A lo mejor te pasaste.', fx: { board: 0.5, sig: { conspiranoico: -2 } }, r: 'Duermes bien por primera vez en semanas. Aunque con la luz encendida.' }] })
+        { l: 'Olvidarlo', d: 'A lo mejor te pasaste.', fx: { board: 0.5, sig: { conspiranoico: -2 } }, r: 'Duermes bien por primera vez en semanas. Aunque con la luz encendida.' }] }),
+
+    // ============================================================ Juerguista
+    ev('im_juerguista_video', 'juerguista', { tone: 'neg', news: 'redes',
+      t: 'Te graban cantando encima de una mesa', b: 'Un vídeo tuyo cantando rancheras subido a una mesa, a las tres de la mañana, lleva medio millón de visitas. El camarero sale al fondo con cara de querer cerrar.',
+      o: [
+        { l: 'Pedir perdón y no volver a salir', d: 'Toca ponerse serio.', fx: { board: 1, sig: { juerguista: -2, curante: 1 } }, r: 'El comunicado es tan serio que parece de otra persona. El presidente lo lee dos veces para asegurarse.' },
+        { l: '«La voz, impecable»', d: 'Reírte de ti mismo.', fx: { fans: 0.006, board: -1.5, sig: { juerguista: 2, gracioso: 1 } }, r: 'Una radio te pide un dueto. La directiva te pide que no contestes.' },
+        { l: 'Decir que era un cumpleaños', d: 'Medio verdad.', fx: { board: -0.5, sig: { juerguista: 1, tibio: 1 } }, r: 'Nadie pregunta de quién. Mejor así.' }] }),
+    ev('im_juerguista_resaca', 'juerguista', { tone: 'neg', news: 'vestuario',
+      t: 'Llegas al entrenamiento con gafas de sol', b: 'Está nublado. Llevas gafas de sol, la voz rota y un café en cada mano. Tu segundo te mira y pregunta, muy bajito, si dirige él la sesión.',
+      o: [
+        { l: 'Que la dirija él', d: 'Tú, al despacho a «ver vídeo».', fx: { team: -1, board: -1.5, sig: { juerguista: 2, pasota: 1 } }, r: 'Duermes en el sofá del despacho. Los jugadores lo saben. Todos lo saben.' },
+        { l: 'Aguantar como un campeón', d: 'Pitar, gritar y no vomitar.', fx: { team: 0.5, sig: { juerguista: 1 } }, r: 'Sacas la sesión adelante con más orgullo que voz. El portero jura que te vio ponerte verde en el rondo.' },
+        { l: 'Cancelar y prometer cambiar', d: 'Hoy no estás para nadie.', fx: { board: 1, team: -0.5, sig: { juerguista: -3, curante: 1 } }, r: 'Das el día libre y te vas a casa. Esa noche, por primera vez en meses, cenas sopa.' }] }),
+
+    // ============================================================ Entrañable
+    ev('im_entranable_traje', 'entranable', { tone: 'pos', news: 'positivo',
+      t: 'La peña te regala un traje «para que des suerte»', b: 'Tras otra derrota, la peña más antigua ha hecho una colecta y te ha comprado un traje nuevo. La nota dice: «Con este, seguro que ganamos. Y si no, por lo menos vas guapo».',
+      o: [
+        { l: 'Ponértelo el domingo', d: 'Con todo el cariño.', fx: { fans: 0.006, team: 1, sig: { entranable: 2 } }, r: 'Sales al campo con el traje y la grada aplaude antes que a los jugadores. El traje, de momento, no marca.' },
+        { l: 'Donarlo a la cantera', d: 'Que lo luzca quien empieza.', fx: { fans: 0.004, board: 0.5, sig: { entranable: 1, padre: 1 } }, r: 'El traje acaba en la gala de la cantera. Al chaval le queda grande. Le da igual.' },
+        { l: 'Guardarlo para cuando ganéis', d: 'Primero, la alegría.', fx: { board: 0.5, sig: { entranable: -1, leyenda: 1 } }, r: 'Lo cuelgas en el despacho, con la etiqueta puesta. Lo miras cada mañana.' }] }),
+    ev('im_entranable_dimision', 'entranable', { tone: 'neg', news: 'club',
+      t: 'El presidente te pide que dimitas', b: 'El presidente quiere echarte, pero le da miedo la grada. Te cita y te pide, muy amable, que dimitas «por el bien del club». En la mesa hay pastas. Nadie las toca.',
+      o: [
+        { l: 'Negarte con una sonrisa', d: 'Que te eche él, si se atreve.', fx: { board: -3, fans: 0.004, sig: { entranable: 2 } }, r: 'Te comes una pasta y te vas. El presidente se queda mirando el plato.' },
+        { l: 'Pedirle cuatro partidos más', d: 'Y si no, te vas tú solo.', fx: { board: 1, sig: { entranable: 1, curante: 1 } }, r: 'Acepta. Sabe que si te echa ahora, la grada le echa a él.' },
+        { l: 'Contárselo a la peña', d: 'Que la gente lo sepa.', fx: { fans: 0.008, board: -5, sig: { entranable: 2, bocazas: 1 } }, r: 'Esa noche hay pancartas en la puerta del palco. El presidente sale por el garaje.' }] })
+  );
+
+  // Sin condición de personalidad: lo que haces aquí empieza a hacerte juerguista (o no)
+  E.events.push(
+    Object.assign({ id: 'im_cena_pena' }, base, { tone: 'neu', news: 'rumor',
+      t: 'La cena de la peña se alarga', b: 'Has ido a la cena anual de la peña. Son las doce, hay orujo en la mesa y alguien propone «la última» por tercera vez. Mañana hay entrenamiento a las nueve.',
+      o: [
+        { l: 'Quedarte hasta el cierre', d: 'La peña es sagrada.', fx: { fans: 0.006, board: -0.8, sig: { juerga: 2, pandillero: 1 } }, r: 'Cierras el restaurante cantando el himno. Al día siguiente, el himno te suena a martillo.' },
+        { l: 'Una copa y a casa', d: 'Quedar bien sin quedarte.', fx: { fans: 0.003, sig: { curante: 1 } }, r: 'Brindas, haces una foto con todos y te vas a una hora decente. La peña lo entiende. Más o menos.' },
+        { l: 'Irte después del segundo plato', d: 'Mañana se entrena.', fx: { fans: -0.002, board: 0.5, sig: { juerga: -1, despota: 0.5 } }, r: 'Alguien dice «este no es de los nuestros». Lo dice bajito, pero lo dice.' }] }),
+    Object.assign({ id: 'im_boda_utillero' }, base, { p: 0.45, tone: 'neu', news: 'vestuario',
+      t: 'La boda del utillero', b: 'El utillero se casa y estás invitado. Barra libre, orquesta y medio vestuario en la pista. Son las dos y el novio te pide que cantes «la nuestra».',
+      o: [
+        { l: 'Cantar y cerrar la barra', d: 'Una boda es una boda.', fx: { team: 2, board: -1, sig: { juerga: 2, padre: 1 } }, r: 'Cantas, bailas y te llevas el centro de mesa. El vestuario te quiere un poco más. Tu hígado, un poco menos.' },
+        { l: 'Cantar y retirarte', d: 'Lo justo.', fx: { team: 1, sig: { padre: 1 } }, r: 'Una canción, un abrazo al novio y a casa. Mañana eres el único que entrena con cara de persona.' },
+        { l: 'Mandar a los jugadores a casa', d: 'Que hay partido.', fx: { team: -1, board: 1, sig: { despota: 1, juerga: -1 } }, r: 'Sacas a los jugadores de la pista uno a uno. El novio no te lo perdona. El presidente, sí.' }] })
   );
 })();

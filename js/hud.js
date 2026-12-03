@@ -55,6 +55,34 @@
       <svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${pts}"/></svg></div>`;
   }
   const bar = (v, hue) => `<div class="hud-bar" style="--h:${hue}"><i style="--w:${clamp(v, 0, 100)}%"></i></div>`;
+  /** Cómo te ven: cada aspecto en palabras y un veredicto de una línea. Tu imagen y tus resultados van por separado:
+   *  puedes caer fatal y ganar, o caer genial y perder (js/persona.js). */
+  function imageHtml(S) {
+    const PE = TL.Persona, H = TL.Hud;
+    if (!PE || !H || S.mode === 'tour') return '<p class="hud-note">En el torneo no hay tiempo para la imagen.</p>';
+    const f = PE.st(S).form, avg = f.length ? f.reduce((t, x) => t + x, 0) / f.length : null;
+    const lv = (v, L) => { for (const x of L) if (v >= x[0]) return { w: x[1], cls: x[2] }; return { w: L[L.length - 1][1], cls: L[L.length - 1][2] }; };
+    const campo = avg == null || f.length < 3 ? { w: 'Aún sin rodaje', cls: 'mid' } : lv(avg, [[2.4, 'Arrasas', 'ok'], [2, 'Ganas', 'ok'], [1.2, 'A medias', 'mid'], [0.81, 'Te cuesta', 'low'], [-1, 'No ganas', 'low']]);
+    const rep = S.prensaStats ? S.prensaStats.rep : 50, mood = H.squadMood(S), fans = H.fansOpinion(S), conf = S.board.conf;
+    const prensa = lv(rep, [[70, 'Te adora', 'ok'], [55, 'Te respeta', 'ok'], [40, 'Te vigila', 'mid'], [25, 'Va a por ti', 'low'], [-1, 'Te odia', 'low']]);
+    const vest = lv(mood, [[78, 'Daría la vida por ti', 'ok'], [62, 'Está contigo', 'ok'], [45, 'Te sigue', 'mid'], [35, 'Duda de ti', 'low'], [-1, 'Está contra ti', 'low']]);
+    const afi = lv(fans, [[75, 'Te adora', 'ok'], [58, 'Te quiere', 'ok'], [42, 'Te tolera', 'mid'], [28, 'Te pita', 'low'], [-1, 'Pide tu cabeza', 'low']]);
+    const dir = lv(conf, [[75, 'Te blinda', 'ok'], [55, 'Confía en ti', 'ok'], [40, 'Te vigila', 'mid'], [30, 'Duda', 'low'], [-1, 'Busca recambio', 'low']]);
+    const calle = PE.street(S);
+    const pts = { ok: 80, mid: 50, low: 20 };
+    const love = (pts[prensa.cls] + pts[vest.cls] + pts[afi.cls] + pts[calle.cls]) / 4;
+    const fm = PE.form(S), wins = fm === 'good', loses = fm === 'bad';
+    const verdict = wins ? (love < 45 ? 'Te odian, pero ganas.' : love >= 60 ? 'Te quieren y ganas. Disfrútalo, que esto no dura.' : 'Ganas. Lo demás, de momento, da igual.')
+      : loses ? (love >= 60 ? 'Te quieren, pero no ganas.' : love < 45 ? 'Ni ganas ni caes bien. Mala combinación.' : 'No ganas, y la paciencia se acaba.')
+      : (love >= 60 ? 'Caes bien. Ahora falta ganar.' : love < 45 ? 'Caes mal, y los resultados no te tapan.' : 'Ni frío ni calor: aún te están mirando.');
+    const hint = PE.ugly(S) ? (wins ? 'Ganando, lo que tu imagen te resta apenas se nota.' : loses ? 'Perdiendo, todo lo que haces mal pesa más.' : 'Tu imagen te resta. Ganar la taparía.')
+      : PE.beloved(S) && !wins ? 'El cariño te da margen: la directiva aprieta la mitad.' : '';
+    const nick = PE.nickname(S);
+    const row = (k, x) => `<div class="hud-row"><span>${k}</span><b class="feel ${x.cls}">${esc(x.w)}</b></div>`;
+    return `<p class="hud-verdict">${esc(verdict)}</p>${nick ? `<p class="hud-note">Te llaman «${esc(nick)}».</p>` : ''}
+      ${row('En el campo', campo)}${row('La prensa', prensa)}${row('El vestuario', vest)}${row('La afición', afi)}${row('La directiva', dir)}${row('La calle', calle)}
+      ${hint ? `<p class="hud-note">${esc(hint)}</p>` : ''}`;
+  }
   const panel = (title, code, body, cls) => `<section class="hud-card ${cls || ''}"><header><span>${esc(title)}</span><code>${esc(code)}</code></header>${body}</section>`;
 
   // ------------------------------------------------------------ Historial de entrenador
@@ -284,6 +312,7 @@
       <div class="hud-row"><span>Habilidades aprendidas</span><b>${Object.values(m.skills || {}).reduce((a, b) => a + b, 0)}</b></div>
       <div class="hud-row"><span>Temporadas</span><b>${(S.history || []).length + 1}</b></div>`);
 
+    const img = panel('Cómo te ven', 'IMAGEN.SCAN', imageHtml(S), 'span2');
     const cop = panel('IA copiloto', 'COPILOT.AI', copilot(S), 'span2');
     const cvp = panel('Expediente', 'CV.BLOCKCHAIN', cvHtml(S) + '<p class="hud-note">Registrado en 7 blockchains distintas. Nadie podrá borrarte la vergüenza ni la gloria.</p>', 'span2');
     // Dock: cada módulo en su pestaña (js/panel.js trae la terminal y los módulos nuevos)
@@ -293,7 +322,7 @@
       rival: () => `<div class="hud-cards">${intelCard(S)}${planCard(S)}${P.stage(S)}${opsCard(S)}${rumorCard(S)}</div>`,
       plantilla: () => `<div class="hud-cards">${P.depth(S)}${P.constellation(S)}${P.contracts(S)}</div>`,
       liga: () => `<div class="hud-cards">${P.multiverse(S)}${liga}${P.mirror(S)}${trend}</div>`,
-      tu: () => `<div class="hud-cards">${car}${prensa}${mule}${cvp}</div>`
+      tu: () => `<div class="hud-cards">${img}${car}${prensa}${mule}${cvp}</div>`
     };
     return `<div class="hud"><canvas class="hud-bg"></canvas>${head}${P.terminal(S)}${P.dock(S, tab)}<div class="hud-mod" data-mod="${tab}">${(BODY[tab] || BODY.ahora)()}</div>
       <p class="hud-foot">TOUCHLINE//OS no se hace responsable de despidos, memes ni bocadillos. Datos actualizados hace 0,0001 s.</p></div>`;
