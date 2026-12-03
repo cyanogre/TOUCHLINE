@@ -609,6 +609,7 @@
       }
       const m = this.min;
       const M = TL.EventsData.MATCH;
+      if (TL.Tecnicas) TL.Tecnicas.tick(this);   // modo fantasía: despertar del alma y órdenes del banquillo rival
       // En vivo (partido completo en el campo) la posesión es la que se ha visto
       const poss = this.live && this.livePoss != null ? this.livePoss : this.possession();
       this.stats.possSum[0] += poss; this.stats.possSum[1] += 1 - poss;
@@ -726,13 +727,22 @@
       return attack * (gk ? events.soulShotFactor(this.S, gk.id, 'save', minute, -margin) : 1);
     }
 
+    /** Un remate (simulación por minutos). Las supertécnicas del modo fantasía se apuntan en el suceso. */
     _shot(i) {
+      const n0 = this.events.length;
+      this._tq = null;
+      this._shot0(i);
+      const tq = this._tq; this._tq = null;
+      if (tq && TL.Tecnicas) TL.Tecnicas.after(this, tq, this.events.slice(n0));
+    }
+
+    _shot0(i) {
       const M = TL.EventsData.MATCH;
       const t = this.teams[i];
       const outfield = t.onPitch.filter(o => o.slot !== 'GK');
       if (!outfield.length) return;
       const tfx = pid => (TL.Locker && this.S.lk ? TL.Locker.fx(this.S, pid) : null) || {};
-      const o = U.weighted(outfield, o => SHOOT_W[o.slot] * Math.pow(Math.max(30, this.P(o.pid).st[1]) / 70, 2) * (tfx(o.pid).shot || 1));
+      const o = U.weighted(outfield, o => SHOOT_W[o.slot] * Math.pow(Math.max(30, this.P(o.pid).st[1]) / 70, 2) * (tfx(o.pid).shot || 1) * (TL.Tecnicas ? TL.Tecnicas.shooterW(this, i, o.pid) : 1));
       const shooter = this.P(o.pid);
       const gk = this._gk(1 - i);
       const gkv = gk ? eff(gk, 'GK') : 30;
@@ -750,11 +760,18 @@
         this.stats.corners[i]++;
         if (this.detail) this._ev('corner', i, null, null, Math.random() < 0.35 ? say('corner', { t: this.S.clubs[t.club].name }) : '');
       } else if (Math.random() < 0.08) this.stats.corners[i]++;
-      // Modo fantasía: a veces el rematador saca su supertiro (más acierto y una escena a lo grande)
-      const sp0 = TL.Special && TL.Special.of(this.S, shooter), sp = sp0 && Math.random() < U.clamp(0.05 + (shooter.st[1] - 74) * 0.006, 0.04, 0.12) ? sp0 : null;
-      if (sp) pGoal = Math.min(0.62, pGoal * 1.6);
+      // Modo fantasía: supertécnicas (supertiro, superpase, superparada y superentrada; js/tecnicas.js)
+      const tq = this._tq = TL.Tecnicas ? TL.Tecnicas.shot(this, i, shooter, gk) : null;
+      if (tq && tq.block) {
+        this.stats.shots[i]++;
+        this._ev('miss', i, shooter.id, null, TL.Tecnicas.blockText(this, tq, shooter.id), { origin, shotType: this._shotType(origin, false, line), miss: 'blocked' });
+        return;
+      }
+      const sp = tq ? tq.sp : null;
+      if (tq && tq.k !== 1) pGoal = U.clamp(pGoal * tq.k, 0.01, sp ? 0.62 : 0.55);
       const u = Math.random(), goal = u < pGoal;
-      const shotType = this._shotType(origin, goal, line);
+      let shotType = this._shotType(origin, goal, line);
+      if (sp && shotType === 'header') shotType = 'power';   // un supertiro no se remata de cabeza
       const sx = { origin, shotType };
       const re = { u, u2: Math.random(), u3: Math.random(), sp: !!sp, talk: Math.random() < 0.4 };
       if (sp) sx.special = sp.id;
@@ -767,6 +784,7 @@
             assister = this.P(a.pid);
           }
         }
+        if (tq && tq.pass) assister = this.P(tq.pass.pid);   // el superpase es la asistencia
         // Revisión: fuera de juego (correcto o polémico) o gol ilegal que sube
         const r = Math.random();
         const err = this.ref.err;
@@ -829,7 +847,8 @@
       const i = e.team, t = this.teams[i];
       const shooter = this.P(sPid);
       if (!shooter || !t.onPitch.some(o => o.pid === sPid) || !this.pl[sPid]) return false;
-      const ass = aPid != null && aPid !== sPid && t.onPitch.some(o => o.pid === aPid) ? this.P(aPid) : null;
+      const tp = e.tech && e.tech.find(x => x.k === 'pase' && x.pid !== sPid && t.onPitch.some(o => o.pid === x.pid));
+      const ass = tp ? this.P(tp.pid) : aPid != null && aPid !== sPid && t.onPitch.some(o => o.pid === aPid) ? this.P(aPid) : null;
       e._recast = true;
       // Deshacer lo que el motor había apuntado
       if (e.type === 'goal') { this.score[i]--; this.stats.onT[i]--; this.pl[e.pid].g--; if (e.pid2 != null && this.pl[e.pid2]) this.pl[e.pid2].a--; }
@@ -839,7 +858,8 @@
       const tfx = pid => (TL.Locker && this.S.lk ? TL.Locker.fx(this.S, pid) : null) || {};
       const sho = shooter.pos === 'GK' ? 30 : shooter.st[1];
       let p = U.clamp(0.105 * Math.pow(sho / 70, 0.9) * Math.pow(72 / Math.max(30, gkv), 0.8) * (tfx(shooter.id).conv || 1) * (gk ? tfx(gk.id).save || 1 : 1) * this._soulShot(i, shooter, gk, e.min ?? this.min), 0.03, 0.42);
-      if (e.re.sp) p = Math.min(0.62, p * 1.6);
+      if (e.re.tk != null) p = U.clamp(p * e.re.tk, 0.01, e.re.sp ? 0.62 : 0.55);
+      else if (e.re.sp) p = Math.min(0.62, p * 1.6);
       const c = ctx || {};
       const q = U.clamp((c.d != null ? 1.45 - c.d / 30 : 1) * (1 - Math.min(2, c.press || 0) * 0.12) * (c.angle != null ? 0.8 + c.angle * 0.3 : 1), 0.6, 1.4);
       p = U.clamp(p * q, 0.02, 0.7);
@@ -868,6 +888,7 @@
         const k = miss === 'post' ? 'm_post' : miss === 'blocked' ? 'm_blocked' : miss === 'header' ? 'm_header' : miss === 'long' ? 'm_long' : 'miss';
         e.text = this.detail && (e.re.talk || miss === 'post') ? say(k, { p: shooter.short }) : '';
       }
+      if (e.tech && TL.Tecnicas && this.detail) e.text = TL.Tecnicas.text(this, e, e.text);
       return true;
     }
 
@@ -942,6 +963,14 @@
      * d, type, origin, blockP, ogPid (defensa en la trayectoria), offMiss (fuera de juego no señalado), kind: 'fk' }.
      */
     liveShot(i, sPid, aPid, ctx) {
+      this._tq = null;
+      const e = this._liveShot0(i, sPid, aPid, ctx);
+      const tq = this._tq; this._tq = null;
+      if (tq && TL.Tecnicas) TL.Tecnicas.after(this, tq, [e]);
+      return e;
+    }
+
+    _liveShot0(i, sPid, aPid, ctx) {
       if (this.min === 45 && this.htDone && !this.h2) return null;
       if (this.done || !this.pl[sPid]) return null;
       const t = this.teams[i];
@@ -952,10 +981,15 @@
       const sho = shooter.pos === 'GK' ? 30 : shooter.st[1];
       const head = ctx.type === 'header';
       const skill = head ? (shooter.st[1] * 0.5 + shooter.st[5] * 0.5) : sho;
-      const sp0 = TL.Special && !head && ctx.kind !== 'fk' && TL.Special.of(this.S, shooter);
-      const sp = sp0 && Math.random() < U.clamp(0.05 + (shooter.st[1] - 74) * 0.006, 0.04, 0.12) ? sp0 : null;
+      // Modo fantasía: supertécnicas (js/tecnicas.js)
+      const tq = this._tq = TL.Tecnicas ? TL.Tecnicas.shot(this, i, shooter, gk, { noSp: head || ctx.kind === 'fk', noBlock: ctx.kind === 'fk' }) : null;
+      if (tq && tq.block) {
+        this.stats.shots[i]++;
+        return this._ev('miss', i, sPid, null, TL.Tecnicas.blockText(this, tq, sPid), { origin: ctx.origin || 'open', shotType: ctx.type || 'placed', live: true, miss: 'blocked' });
+      }
+      const sp = tq ? tq.sp : null;
       let p = ctx.xg * (L.CONV || 1.9) * Math.pow(skill / 70, 0.9) * Math.pow(72 / Math.max(30, gkv), 0.8) * (tfx(sPid).conv || 1) * (gk ? tfx(gk.id).save || 1 : 1) * this._soulShot(i, shooter, gk);
-      if (sp) p *= 1.6;
+      if (tq) p *= tq.k;
       p = U.clamp(p, 0.01, sp ? 0.8 : 0.9);
       this.stats.shots[i]++;
       // xG del partido condensado: lo que vale la ocasión en este partido (cuadra con los goles que salen)
@@ -963,7 +997,7 @@
       this.stats.xg[i] += xgm;
       const sx = { origin: ctx.origin || 'open', shotType: ctx.type || 'placed', live: true, xgv: +xgm.toFixed(2) };
       if (sp) sx.special = sp.id;
-      const ass = aPid != null && aPid !== sPid && t.onPitch.some(o => o.pid === aPid) ? this.P(aPid) : null;
+      const ass = tq && tq.pass ? this.P(tq.pass.pid) : aPid != null && aPid !== sPid && t.onPitch.some(o => o.pid === aPid) ? this.P(aPid) : null;
       if (Math.random() < p) {
         // Fuera de juego que el linier no vio: el VAR lo anula (si hay VAR)
         if (ctx.offMiss && this.ref.var) {
@@ -1366,12 +1400,20 @@
       const t = this.teams[i];
       if (!t.onPitch.length) return;
       const o = U.weighted(t.onPitch, o => 125 - this.energy(o.pid));
+      this._hurt(i, o.pid);
+    }
+
+    /** Lesión de un jugador concreto (text: la narración; si no, la de siempre). */
+    _hurt(i, pid, text) {
+      const t = this.teams[i];
+      const o = t.onPitch.find(x => x.pid === pid);
+      if (!o) return;
       const p = this.P(o.pid);
       const rec = this.pl[p.id];
       if (!rec || rec.inj) return;
       const weeks = U.weighted([1, 2, 3, 4, 6, 8, 12], w => ({ 1: 30, 2: 25, 3: 15, 4: 12, 6: 9, 8: 6, 12: 3 })[w]);
       rec.inj = Math.max(1, Math.round(weeks * this.bonus[i].injDur));
-      this._ev('inj', i, p.id, null, this.detail ? say('inj', { p: p.short }) : '');
+      this._ev('inj', i, p.id, null, this.detail ? (text || say('inj', { p: p.short })) : '');
       if (this.detail && Math.random() < 0.55) this._ev('fair', 1 - i, p.id, null, say('fair', { p: p.short }));
       if (t.subs < t.maxSubs && this._autoFor(i)) {
         if (!this._bestSub(i, o)) o.hurt = true;

@@ -12,6 +12,7 @@
   const MV = { m: null, timer: null, paused: false, tab: 'feed', me: 0, htDone: false, finished: false, subOut: null, skip: null, prompt: null };
 
   const EV_ICON = {
+    tech: TL.ic ? TL.ic('bolt') : '•',
     goal: '⚽', tired: '🔋', save: '🧤', miss: '💨', yellow: '🟨', red: '🟥', inj: '🚑', sub: '🔁', ht: '⏸️', ft: '🏁', ko: '📣',
     foul: '⚠️', pen: '🎯', penmiss: '❌', fk: '🎯', var: '📺', disallowed: '🚫', refmiss: '😡', controversy: '⚖️',
     heated: '🤼', crowd: '📢', talk: '🗣️', tactic: '📋', corner: '🚩', offside: '🚩', late: '🔥', added: '⏱️', ifk: '🧤', retake: '🔁', fair: '🤝', protest: '📣', coachYellow: '🟨', coachRed: '🟥'
@@ -182,12 +183,12 @@
   function soulPop(e) {
     const S = G.S, EV = TL.Events;
     if (!EV || !EV.fantasy(S) || MV.skip || e.pid == null || !EV.soulOf) return;
-    const big = e.type === 'goal' || (e.type === 'save' && Math.random() < 0.5) || (['tackle', 'chance', 'miss'].includes(e.type) && Math.random() < 0.15);
+    const big = e.type === 'goal' || (e.type === 'tech' && e.awake) || (e.type === 'save' && Math.random() < 0.5) || (['tackle', 'chance', 'miss'].includes(e.type) && Math.random() < 0.15);
     if (!big) return;
     const so = EV.soulOf(S, e.pid);
     if (!so || !so.def) return;
     MV.soulSeen = MV.soulSeen || {};
-    if (e.type !== 'goal' && MV.soulSeen[e.pid] >= 2) return;
+    if (e.type !== 'goal' && !e.awake && MV.soulSeen[e.pid] >= 2) return;
     MV.soulSeen[e.pid] = (MV.soulSeen[e.pid] || 0) + 1;
     const p = S.players[e.pid], d = document.createElement('div');
     d.className = 'soul-pop'; d.style.setProperty('--c1', so.def.c || '#ffd23f');
@@ -511,7 +512,7 @@
     }
     pr.innerHTML = promptHtml();
     const sp = settings().speed || 1;
-    foot.innerHTML = `
+    foot.innerHTML = (TL.Tecnicas ? TL.Tecnicas.footHtml(m) : '') + `
       <div class="row" style="gap:6px">
         <div class="seg grow" role="group" aria-label="Mentalidad">${UI.MENT.map((x, i) =>
           `<button class="${t.mentality === i ? 'on' : ''}" data-act="mv-ment" data-m="${i}">${x}</button>`).join('')}</div>
@@ -1058,5 +1059,5 @@
   // Antes de los partidos grandes, la rueda de prensa previa (js/prensa.js); luego, al campo
   const withPreview = f => () => (TL.Prensa && TL.Prensa.preview ? TL.Prensa.preview(G.S, f) : f());
   A['play-live'] = () => (UI.advance ? UI.advance(withPreview(open)) : withPreview(open)());
-  TL.MatchView = { open, MV, _tick: () => tick(), _soulPop: soulPop };   // _tick: solo para las pruebas automáticas
+  TL.MatchView = { open, MV, pause, resume, renderFoot, addEvent, _tick: () => tick(), _soulPop: soulPop };   // _tick: solo para las pruebas automáticas
 })();

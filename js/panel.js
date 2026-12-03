@@ -457,6 +457,16 @@
     } else if (has(/futuro|multiverso|acabar|final de temporada|donde acab|desciend|ascend|campeon/)) {
       out.push('He jugado el resto de la liga cientos de veces. Mira el multiverso.');
       acts.push({ dock: 'liga', label: 'Abrir el multiverso' });
+    } else if (has(/supertecnic|tecnica|supertiro|superparada|superpase|superentrada|\balmas?\b|despert|album|anime|shonen|magia/)) {
+      if (!TL.Tecnicas || !(TL.Events && TL.Events.fantasy(S))) out.push('En esta partida no hay supertécnicas: fútbol de toda la vida.');
+      else {
+        const T = TL.Tecnicas, who = c => TL.World.squad(S, c).map(p => [p, T.of(S, p)]).filter(x => x[1]).sort((a, b) => b[0].ovr - a[0].ovr);
+        const mineT = who(S.user), nx = TL.Intel && TL.Intel.next(S), oppT = nx ? who(nx.opp) : [];
+        out.push(mineT.length ? `Supertécnicas en tu plantilla: ${list(mineT, x => `${x[0].short} (${x[1].name})`, 4)}.` : 'Nadie en tu plantilla tiene supertécnica. Hacen falta jugadores muy buenos en lo suyo o almas de leyenda.');
+        if (nx) out.push(oppT.length ? `${S.clubs[nx.opp].name} tiene: ${list(oppT, x => `${x[0].short} (${x[1].name})`, 3)}.` : `${S.clubs[nx.opp].name} no tiene supertécnicas. Partido de los de antes.`);
+        out.push('Cada una sale pocas veces y cansa mucho. En el partido, con el botón Supertécnicas, eliges quién la saca.');
+        acts.push(go('squad', 'Ir a las almas'));
+      }
     } else if (has(/te quiero|gracias|crack|maquina|fiera/)) out.push('De nada. Si ganamos, quiero un aumento de RAM.');
     else if (has(/puta|mierda|joder|cabron|gilipollas/)) out.push('Tranquilo, que me pongo nervioso y se me calienta la nevera. Pregunta otra cosa.');
     else out.push(['No te he entendido. Y mira que he visto 9.000 partidos.', 'Eso no lo tengo en la base de datos. Prueba con «lesionados» o «contratos».', 'Error 404: pregunta no encontrada. Prueba con algo de fútbol.'][Math.floor(Math.random() * 3)]);

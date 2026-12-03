@@ -1444,6 +1444,15 @@
       const air = type === 'header' || type === 'volley';
       const T = { power: 0.42, placed: 0.55, header: 0.5, chip: 1.05, long: 0.8, volley: 0.45, tapin: 0.28, solo: 0.5, pen: 0.42, fk: 0.85 }[type] || 0.5;
       const sfx = TL.SFX;
+      // Supertécnicas del modo fantasía (js/tecnicas.js): el rótulo con su nombre y el aura de quien la saca
+      const tq = e.tech || [], tqBy = k => tq.find(x => x.k === k);
+      const tqBeat = (x, d) => beats.push({ d, slow: 0.4, start: () => {
+        this.spTitle = { name: x.n, c: x.c, c2: x.c2, at: performance.now() };
+        if (this.A[x.pid]) this.superAura = { pid: x.pid, c: x.c, c2: x.c2, until: this.t + 2 };
+        if (!this.instant && TL.SFX && TL.SFX.whoosh) TL.SFX.whoosh();
+      } });
+      if (tqBy('pase')) { epic = true; tqBeat(tqBy('pase'), 0.8); }
+      if (tqBy('entrada')) { epic = true; tqBeat(tqBy('entrada'), 0.8); }
       // Supertiro (modo fantasía): carga con su nombre en grande, cámara lenta y el balón con su efecto y colores
       const sp = e.special && TL.Special ? TL.Special.get(e.special) : null;
       if (sp) {
@@ -1458,6 +1467,7 @@
           if (sp.duo && a) { const m = this.nearest(this.team(i).filter(x => x.pid !== shooter && !this.isGK(x)), a); if (m) { m.jump = this.t; this.ov = this.ov || { p: {} }; this.ov.p = this.ov.p || {}; this.ov.p[m.pid] = { x: a.x - this.dir[i] * 1.2, y: a.y + 0.8, run: 1 }; } }
         } });
       }
+      if (tqBy('parada')) { epic = true; tqBeat(tqBy('parada'), sp ? 0.7 : 0.8); }
       beats.push({ d: 0.05, ball: true, slow: epic ? 0.45 : 1, start: () => {
         if (sp) { this.superFx = { id: sp.id, fx: sp.fx, c: sp.c, c2: sp.c2, until: this.t + 3, t0: this.t, x0: this.ball.x, y0: this.ball.y }; this.shock = { x: this.ball.x, y: this.ball.y, t: this.t, c: sp.c }; }
         const b = this.ball;
@@ -1515,7 +1525,8 @@
         } else {
           const mk = e.miss || (air ? 'header' : 'wide');
           if (mk === 'blocked') {
-            const blk = this.nearest(this.team(1 - i).filter(a => !this.isGK(a)), { x: lerp(this.ball.x, gx, 0.25), y: lerp(this.ball.y, Wd / 2, 0.25) });
+            const ten = tqBy('entrada'), tenA0 = ten && this.A[ten.pid], tenA = tenA0 && Math.hypot(tenA0.x - this.ball.x, tenA0.y - this.ball.y) < 14 ? tenA0 : null;
+            const blk = tenA || this.nearest(this.team(1 - i).filter(a => !this.isGK(a)), { x: lerp(this.ball.x, gx, 0.25), y: lerp(this.ball.y, Wd / 2, 0.25) });
             const [bx, by] = blk ? [blk.x, blk.y] : [lerp(this.ball.x, gx, 0.2), this.ball.y];
             if (blk) { blk.state = 'slide'; blk.until = this.t + 0.6; }
             this._kick(bx, by, { by: shooter, team: i, fz, tz: 0.5, h: 0.2, T: 0.22, done: () => { this._reveal(e); } });
