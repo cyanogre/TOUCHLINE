@@ -164,9 +164,47 @@ Por la fase 1, puntos 1 a 4: el botón que avisa, la fila de avisos, la barra de
   - Como mucho uno entre partido y partido (antes, dos).
   - El mismo jugador no protagoniza otro hasta pasadas unas tres semanas (antes, una).
 
+- **Quién lleva qué** (`js/deleg.js`): cada área la llevas tú o tu gente. Se cambia en Inicio (Delegar), en Club → Técnicos y en la pantalla de cada área.
+  - **El once:** tu segundo.
+  - **Renovaciones:** la secretaría técnica renueva a los 16 mejores, a los jóvenes con futuro y al segundo portero, y deja ir a los veteranos que ya no rinden.
+  - **Patrocinios:** el área comercial firma la oferta más segura en cada espacio libre y acepta las renovaciones. El nombre del estadio no lo vende sin ti.
+  - **Cantera:** el entrenador de juveniles sube a los que ya no crecen en el filial y te sirven.
+  - **Prensa:** el jefe de prensa (con su habilidad) atiende a los medios por ti.
+  - Lo que hacen llega al buzón en un solo mensaje.
+- **El Profe en una línea:** si lo nuevo se explica en más de tres frases, el Profe lo presenta en una y pregunta: «Enséñamelo» o «Luego». Con «Luego», la explicación entera va al buzón.
+
+### Se puede perder, y lo que te resta se ve (`js/presion.js`)
+
+- **Ultimátum:** con la confianza de la directiva por debajo de 30, te da 4 partidos para sumar unos puntos (según los rivales que vienen). Si llegas, +12. Si no, te echan a mitad de temporada, con el motivo en la pantalla de destitución.
+- **Objetivo:** desde la jornada 6, ir dos puestos o más por detrás del objetivo resta cada semana.
+- **Números rojos:** cada semana en negativo resta. A las 4 semanas seguidas, la liga te quita 3 puntos (se ven en la clasificación) y la plantilla cobra tarde.
+- **Motín y pañolada:** con el vestuario roto o la afición en contra 3 semanas seguidas, la directiva lo nota.
+- **Se ve:**
+  - Directiva parpadea en rojo cuando estás en peligro.
+  - Las flechas de la barra de estado dicen si cada indicador sube o baja.
+  - «Antes de jugar» pone el peligro lo primero.
+  - El resultado de cada jornada dice cuánto te ha dado o quitado y por qué.
+  - Al tocar Directiva salen las últimas causas.
+- **Prueba** (los 4 clubes más flojos de la liga española, temporada entera):
+  - Sin tocar nada, dos acaban últimos: a uno le echan en la jornada 34 tras dos ultimátums; el otro los supera y acaba con la confianza en 7.
+  - Delegándolo todo, uno de los cuatro también acaba destituido.
+
+### Humor español
+
+- **20 eventos nuevos** (`data/game/eventos-humor.js`) en tono de comedia de vecinos y cine español de siempre. Ejemplos:
+  - la vecina del quinto;
+  - el cuñado del presidente;
+  - el jamón que desaparece;
+  - el presidente en la verbena;
+  - la despedida en Benidorm;
+  - la vaquilla de las fiestas;
+  - el curandero del pueblo;
+  - la mascota detenida.
+- **Límites:** nada con menores (el picante pide 21 años o más), nada contra colectivos, nada explícito. Cada uno tiene su versión para la partida femenina cuando hace falta.
+- **Chismes de la liga** (`data/game/chismes.js`): unos 30 sucesos de los otros clubes que salen en Noticias, más o menos uno cada tres semanas. No piden decisión.
+
 ### Pendiente
 
-- **Fase 2:** delegar renovaciones, patrocinios y cantera. Consejos del Profe en una línea.
 - **Fase 3:**
   - legado;
   - entrenadores rivales con agenda;

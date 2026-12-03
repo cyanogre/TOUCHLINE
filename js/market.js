@@ -203,7 +203,7 @@
     return out;
   }
 
-  function renew(S, p, years) {
+  function renew(S, p, years, quiet) {
     if (TL.Locker && TL.Locker.onLoan(S, p.id)) return { ok: false, msg: 'Está cedido: su contrato se habla con el club dueño cuando acabe la cesión.' };
     const wage = renewDemand(S, p);
     const err = canAfford(S, 0, wage - p.wage, 0, 1.05);
@@ -211,7 +211,7 @@
     if (!renewOptions(S, p).includes(years)) return { ok: false, msg: 'Duración no válida.' };
     p.wage = wage;
     p.contract = renewEnd(S, years);
-    TL.Game.mail(S, 'Renovación', `${p.name} renueva hasta ${p.contract} (${U.money(wage)}/sem).`, 'club');
+    if (!quiet) TL.Game.mail(S, 'Renovación', `${p.name} renueva hasta ${p.contract} (${U.money(wage)}/sem).`, 'club');
     return { ok: true, msg: `${p.short} renovado hasta ${p.contract}.` };
   }
 

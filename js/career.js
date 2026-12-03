@@ -76,7 +76,8 @@
     S.com = null; S.wageShift = 0; S.neg = {};
     TL.Commerce.init(S);
     S.board = { conf: 60 };
-    S.fired = false;
+    S.fired = false; S.firedWhy = null;
+    if (S.pz) { S.pz.ult = null; S.pz.red = 0; S.pz.mut = 0; S.pz.pan = 0; S.pz.led = []; S.pz.conf = null; }
     S.jobOffers = null;
     for (const p of sq) if (p.mor == null) p.mor = Math.round(U.rand(62, 80));
     for (const m of S.inbox) if (!m.done && (m.kind === 'offer' || m.kind === 'decision')) { m.done = true; m.res = 'Cambio de club'; }

@@ -428,7 +428,7 @@
     if (fx.fine && p) money += Math.round(p.wage * fx.fine);
     if (money) { c.cash += money; chip(`${money > 0 ? '+' : '−'}${U.money(Math.abs(money))}`, money > 0); }
     if (fx.fans && S.com) { S.com.fans = Math.round(S.com.fans * (1 + fx.fans)); chip(`Afición ${ar(fx.fans, 0.02)}`, fx.fans > 0); }
-    if (fx.board) { S.board.conf = U.clamp(Math.round((S.board.conf + fx.board) * 10) / 10, 0, 100); chip(`Directiva ${ar(fx.board, 5)}`, fx.board > 0); }
+    if (fx.board) { const b0 = S.board.conf; S.board.conf = U.clamp(Math.round((S.board.conf + fx.board) * 10) / 10, 0, 100); chip(`Directiva ${ar(fx.board, 5)}`, fx.board > 0); if (TL.Presion) TL.Presion.log(S, S.board.conf - b0, 'Una decisión entre semana'); }
     if (fx.fit && p) { p.fit = U.clamp(p.fit + fx.fit, 30, 100); chip(`Forma de ${p.short} ${ar(fx.fit, 8)}`, fx.fit > 0); }
     if (fx.teamFit) { for (const x of sq) x.fit = U.clamp(x.fit + fx.teamFit, 30, 100); chip(`Forma del equipo ${ar(fx.teamFit, 6)}`, fx.teamFit > 0); }
     if (fx.inj && p) { const w = Array.isArray(fx.inj) ? U.int(fx.inj[0], fx.inj[1]) : fx.inj; p.inj = Math.max(p.inj, w); chip(`${p.short}: baja ${w} sem.`, false); }

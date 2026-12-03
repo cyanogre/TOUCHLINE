@@ -55,6 +55,8 @@
         else { H.e++; A.e++; H.pts++; A.pts++; H.form.push('E'); A.form.push('E'); }
       }
     }
+    // Puntos que quita la liga (impagos)
+    if (TL.Presion) for (const id in rows) { const n = TL.Presion.penalty(S, +id); if (n) { rows[id].pts -= n; rows[id].pen = n; } }
     return Object.values(rows).sort((x, y) =>
       y.pts - x.pts || (y.gf - y.gc) - (x.gf - x.gc) || y.gf - x.gf || S.clubs[x.id].name.localeCompare(S.clubs[y.id].name));
   }
@@ -130,7 +132,9 @@
       const repGap = (S.clubs[oppId].rep - S.clubs[S.user].rep) / 4;
       let delta = mine > opp ? 2 + Math.max(0, repGap) : mine < opp ? -2.5 + Math.max(0, repGap * 0.5) : Math.max(-1, repGap * 0.5);
       if (delta < 0) delta *= fb.boardLoss;
+      const conf0 = S.board.conf;
       S.board.conf = U.clamp(Math.round((S.board.conf + delta) * 10) / 10, 0, 100);
+      if (TL.Presion) TL.Presion.log(S, S.board.conf - conf0, `${mine > opp ? 'Victoria' : mine < opp ? 'Derrota' : 'Empate'} ante ${S.clubs[oppId].short || S.clubs[oppId].name}`);
       { // Histórico para el panel de control
         const sq = W.squad(S, S.user), mor = sq.length ? sq.reduce((t, p) => t + (p.mor == null ? 70 : p.mor), 0) / sq.length : 70;
         (S.hud || (S.hud = [])).push({ w: S.week, s: S.season, conf: S.board.conf, fans: S.com ? S.com.fans : 0, mor: Math.round(mor), gf: mine, ga: opp });
@@ -173,6 +177,7 @@
     TL.News.morale(S, results);
     TL.News.weekly(S);
     TL.Market.weekly(S);
+    if (TL.Deleg) TL.Deleg.weekly(S);   // lo que llevan por ti (renovaciones, patrocinios, cantera)
     // Avisos
     const total = S.fixtures.length;
     if (S.week === Math.floor(total / 2) - 1) {
@@ -184,6 +189,7 @@
     if (S.week === Math.floor(total / 2)) TL.Game.mail(S, 'Mercado de invierno abierto', 'El mercado de fichajes abre durante 3 jornadas.', 'market');
     if (S.week === 4) TL.Game.mail(S, 'Mercado cerrado', 'El mercado de verano se ha cerrado. Reabrirá a mitad de temporada. Los agentes libres se pueden fichar en cualquier momento.', 'market');
     if (S.week >= total) S.over = true;
+    if (TL.Presion) TL.Presion.weekly(S, resLetter);   // objetivo, números rojos, motín, ultimátum
     if (S.board.conf <= 0 && !S.fired) {
       S.fired = true;
       TL.Career.cv(S); TL.Career.cvClose(S, 'fired');
@@ -274,7 +280,9 @@
     if (sum.moved === 'down') delta -= 30;
     if (pos === 1) delta += 15;
     if (delta < 0) delta = Math.round(delta * TL.Manager.B(S).boardLoss);
+    const conf0 = S.board.conf;
     S.board.conf = U.clamp(Math.round(S.board.conf + delta), 0, 100);
+    if (TL.Presion) TL.Presion.log(S, S.board.conf - conf0, `Balance de la temporada: ${pos}º con el objetivo en ${S.board.target}º`);
     sum.conf = S.board.conf; sum.confDelta = delta;
     sum.xp = (pos <= S.board.target ? 150 : 40) + (pos === 1 ? 250 : 0) + (sum.moved === 'up' ? 200 : 0);
     TL.Manager.addXp(S, sum.xp);
@@ -420,6 +428,7 @@
     S.week = 0;
     S.endDone = false;
     S.jobOffers = null;
+    if (TL.Presion) TL.Presion.newSeason(S);
     S.stats = {};
     S.neg = {};
     S.tlog = [];
