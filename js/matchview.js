@@ -329,6 +329,8 @@
   function tick() {
     const m = MV.m;
     if (!m || MV.paused || m.done) return;
+    // Mientras habla el Profe, el partido se queda quieto y sigue cuando acaba
+    if (TL.Mentor && TL.Mentor.hold(() => { if (MV.m !== m) return; if (MV.pitch && !MV.paused) MV.pitch.hold = false; schedule(0); })) { if (MV.pitch) MV.pitch.hold = true; return; }
     const narr = narrOn();
     // Partido completo: motor en vivo. El campo decide lo que pasa y los minutos avanzan con el juego que se ve
     const live = !!(MV.pitch && !narr && !MV.skip && MV.pitch.onEv);

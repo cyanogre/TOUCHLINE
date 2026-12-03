@@ -600,8 +600,9 @@
     }
     return out;
   }
+  const profeTalks = () => !!(TL.Mentor && TL.Mentor.active());   // mientras habla el Profe, nadie más habla
   function babPlay(k, o) {
-    const c = ac(); if (!c || !on() || BAB.st !== 'ready' || !BAB.idx[k]) return false;
+    const c = ac(); if (!c || !on() || BAB.st !== 'ready' || !BAB.idx[k] || profeTalks()) return false;
     o = o || {};
     const [t0, d] = BAB.idx[k], t = c.currentTime;
     const rate = (o.rate || 1.32) * Math.pow(2, ((o.mood || 0) + (Math.random() - 0.5) * 1.2) / 12);
@@ -623,7 +624,7 @@
   const NAT = { srcs: [] };
   function babStop() { const c = ac(); if (!c) return; const t = c.currentTime; NAT.srcs.forEach(x => { try { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, 0.02); x.s.stop(t + 0.1); } catch (e) { /* nada */ } }); NAT.srcs = []; }
   function babSpeak(chars, o) {
-    const c = ac(); if (!c || !on() || BAB.st !== 'ready') return 0;
+    const c = ac(); if (!c || !on() || BAB.st !== 'ready' || profeTalks()) return 0;
     o = o || {};
     babStop();
     const plan = babPlan(chars), txt = chars.join('');
@@ -675,6 +676,7 @@
     babLoad();
     let tries = 0;
     const go = () => {
+      if (TL.Mentor && TL.Mentor.hold(go)) return;   // si habla el Profe, la frase se dice cuando acabe
       // La primera vez la voz aún se está descargando: se espera (hasta ~6 s) en vez de quedarse mudo
       if (BAB.st !== 'ready') { if ((BAB.st === 'loading' || BAB.st === 'new') && tries++ < 30) setTimeout(go, 200); return; }
       const v = voiceOf(who), plan = babPlan([...text]);

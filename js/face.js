@@ -56,8 +56,12 @@
     el.classList.add('saying');
     const voice = TL.SFX && TL.SFX.babble && TL.SFX.on && TL.SFX.on() ? TL.SFX.babble.typer(text, 'me') : null;
     let i = 0, open = false;
+    const end = () => { draw(canvas, face, false); el.classList.remove('saying'); if (done) done(); };
+    // El Profe lo señala: se completa de golpe
+    el.addEventListener('tl:fin', () => { if (i >= text.length) return; i = text.length; el.textContent = text; end(); }, { once: true });
     const tick = () => {
-      if (!el.isConnected) return;
+      if (!el.isConnected || i >= text.length) return;
+      if (TL.Mentor && TL.Mentor.hold(tick)) return;   // mientras habla el Profe, tu frase espera
       i++;
       el.textContent = text.slice(0, i);
       if (voice) voice(i - 1);
@@ -65,7 +69,7 @@
       open = /[aeiouáéíóúAEIOUÁÉÍÓÚ]/.test(ch) ? true : /[\s.,:;!?¡¿]/.test(ch) ? false : open;
       draw(canvas, face, open);
       if (i < text.length) setTimeout(tick, /[.,:;!?]/.test(ch) ? 170 : 38);
-      else { draw(canvas, face, false); el.classList.remove('saying'); if (done) done(); }
+      else end();
     };
     tick();
   }

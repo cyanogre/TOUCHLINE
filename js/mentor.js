@@ -182,6 +182,17 @@
 
   // ------------------------------------------------------------ Caja de diálogo
   let cur = null; // diálogo en curso
+  // Mientras el Profe habla, el resto del juego espera: los textos que se escriben, las voces de animalés,
+  // el reloj de la prensa y el partido. Lo que llega a medias se guarda aquí y sigue cuando el Profe termina.
+  let nextT = 0;
+  const waiting = [];
+  const talking = () => !!cur || !!nextT;
+  /** Si el Profe está hablando, guarda fn para cuando acabe y devuelve true; si no, devuelve false. */
+  function hold(fn) { if (!talking()) return false; if (fn) waiting.push(fn); return true; }
+  function release() {
+    document.body.classList.remove('vn-talking');
+    for (const fn of waiting.splice(0)) { try { fn(); } catch (e) { console.error(e); } }
+  }
   const queue = [];
 
   function root() {
@@ -336,6 +347,8 @@
     r.classList.toggle('dim', cur.opts.dim !== false);
     r.querySelector('.vn-skip').style.display = cur.opts.skippable === false ? 'none' : '';
     r.classList.add('show');
+    document.body.classList.add('vn-talking');
+    if (TL.SFX && TL.SFX.babble && TL.SFX.babble.stop) TL.SFX.babble.stop();   // nadie habla a la vez que el Profe
     next();
   }
 
@@ -363,6 +376,8 @@
     const hole = r.querySelector('.vn-hole');
     const target = line.sel ? document.querySelector(line.sel) : null;
     if (target) {
+      // Lo que señala se lee entero: si aún se estaba escribiendo, sale de golpe (sin voz)
+      [target, ...target.querySelectorAll('.saying, .typing')].forEach(n => { if (n.matches('.saying, .typing')) n.dispatchEvent(new Event('tl:fin')); });
       target.scrollIntoView({ block: 'center', behavior: 'instant' });
       // El hueco sigue al elemento: se recoloca mientras la página termina de desplazarse o se recoloca el diseño
       const place = () => {
@@ -464,7 +479,9 @@
     if (job.opts.onEnd) job.opts.onEnd(!!skipped);
     job.resolve(job.answers);
     const nx = queue.shift();
-    if (nx) setTimeout(() => begin(nx), 250);
+    if (nx) nextT = setTimeout(() => { nextT = 0; begin(nx); }, 250);
+    // Si al acabar encadena otra conversación (onEnd, promesa), el juego sigue esperando
+    else setTimeout(() => { if (!talking()) release(); }, 60);
   }
 
   const A = TL.UI.actions;
@@ -656,5 +673,5 @@
     if (lines.length && on()) say(lines, { dim: true }).then(() => TL.Game.save());
   }
 
-  TL.Mentor = { VOICE, voice: { clips, missing, load, play }, CHAR, EMOTIONS, Face, say, help, check, event, on, setOn, state, trust, active: () => !!cur, HELP, ROUTE };
+  TL.Mentor = { VOICE, voice: { clips, missing, load, play }, CHAR, EMOTIONS, Face, say, help, check, event, on, setOn, state, trust, active: talking, hold, HELP, ROUTE };
 })();
