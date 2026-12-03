@@ -865,12 +865,22 @@
       { k: 'equipo', ic: 'bolt', name: 'Equipo', w: t.w, cls: t.cls },
       { k: 'vestuario', ic: 'people', name: 'Vestuario', w: mo[0], cls: mo[1] },
       { k: 'aficion', ic: 'scarf', name: 'Afición', w: fa[0], cls: fa[1] },
-      { k: 'directiva', ic: 'bank', name: 'Directiva', w: bo.word, cls: bo.cls }
+      { k: 'directiva', ic: 'bank', name: 'Directiva', w: bo.word, cls: bo.cls, alarm: !!(S.pz && S.pz.ult) || S.board.conf < (TL.Presion ? TL.Presion.ULT_AT : 30) }
     ];
   }
+  /** Hacia dónde va cada indicador desde el partido anterior (solo si se nota). */
+  function trend(S, k) {
+    const H = S.hud || [], a = H[H.length - 2];
+    if (!a || a.s !== S.season) return 0;
+    if (k === 'directiva') { const d = S.board.conf - a.conf; return Math.abs(d) >= 2 ? Math.sign(d) : 0; }
+    if (k === 'vestuario') { const d = H[H.length - 1].mor - a.mor; return Math.abs(d) >= 2 ? Math.sign(d) : 0; }
+    if (k === 'aficion' && S.com && a.fans) { const d = S.com.fans / a.fans - 1; return Math.abs(d) >= 0.005 ? Math.sign(d) : 0; }
+    return 0;
+  }
+  const trendIc = t => t ? `<i class="res-d ${t > 0 ? 'up' : 'dn'}" title="${t > 0 ? 'Sube' : 'Baja'}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${t > 0 ? 'M2 6.5 5 3.5 8 6.5' : 'M2 3.5 5 6.5 8 3.5'}"/></svg></i>` : '';
   function resBar(S) {
     return `<nav class="res-bar span2" aria-label="Estado del club">${resources(S).map(r =>
-      `<button class="res res-${r.k}" data-act="res-why" data-k="${r.k}"><span class="res-n"><span class="res-ic">${TL.ic(r.ic)}</span>${r.name}</span><b class="res-w feel ${r.cls}">${esc(r.w)}</b></button>`).join('')}</nav>`;
+      `<button class="res res-${r.k}${r.alarm ? ' alarm' : ''}" data-act="res-why" data-k="${r.k}"><span class="res-n"><span class="res-ic">${TL.ic(r.ic)}</span>${r.name}</span><b class="res-w feel ${r.cls}">${esc(r.w)}${trendIc(trend(S, r.k))}</b></button>`).join('')}</nav>`;
   }
   const xiOf = S => (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user);
   const tiredStarters = S => xiOf(S).filter(p => TL.Feel.tired(p.fit) && p.inj <= 0);
@@ -882,14 +892,16 @@
   function beforeMatch(S) {
     const fem = S.gender === 'F', out = [];
     const dlg = !!(S.deleg && S.deleg.xi);
+    const dz = TL.Presion ? TL.Presion.dangers(S) : [];
+    for (const x of dz) out.push({ ic: x.ic, t: esc(x.t), sub: esc(x.sub), act: 'data-act="res-why" data-k="directiva"', bad: 1 });
     const hurt = dlg ? [] : hurtStarters(S), tired = dlg ? [] : tiredStarters(S), dec = openDecisions(S);
     if (hurt.length) out.push({ ic: 'bandage', t: `${hurt.length} ${hurt.length === 1 ? 'titular' : 'titulares'} de baja`, sub: `${names(hurt, p => esc(p.short))}. Si no cambias el once, entra otro.`, act: 'data-act="tab" data-tab="tactics"' });
     if (tired.length) out.push({ ic: 'battery', t: tired.length === 1 ? `1 titular llega ${fem ? 'cansada' : 'cansado'}` : `${tired.length} titulares llegan ${fem ? 'cansadas' : 'cansados'}`, sub: `${names(tired, p => esc(p.short) + ' ' + Math.round(p.fit) + ' %')}. Rota, o deja que lo haga tu segundo.`, act: 'data-act="tab" data-tab="tactics"' });
     if (dec.length) out.push({ ic: 'scales', t: dec.length === 1 ? 'Una decisión pendiente' : `${dec.length} decisiones pendientes`, sub: esc(dec[0].title), act: `data-act="msg-open" data-id="${dec[0].id}"` });
     const exp = expiring(S);
-    if (exp.length && S.week >= Math.floor(S.fixtures.length / 2) - 1) out.push({ ic: 'pen', t: exp.length === 1 ? '1 contrato acaba en verano' : `${exp.length} contratos acaban en verano`, sub: `${names(exp, p => esc(p.short))}. Si no renuevas, se irán gratis.`, act: 'data-act="renewals"' });
+    if (exp.length && !(S.deleg && S.deleg.ren) && S.week >= Math.floor(S.fixtures.length / 2) - 1) out.push({ ic: 'pen', t: exp.length === 1 ? '1 contrato acaba en verano' : `${exp.length} contratos acaban en verano`, sub: `${names(exp, p => esc(p.short))}. Si no renuevas, se irán gratis.`, act: 'data-act="renewals"' });
     if (!out.length) return '';
-    return `<div class="nm-before"><h3>Antes de jugar</h3>${out.slice(0, 3).map(x => `<button class="nmb" ${x.act}><span class="nmb-ic">${TL.ic(x.ic)}</span><span class="grow"><b>${x.t}</b><small>${x.sub}</small></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</div>`;
+    return `<div class="nm-before"><h3>Antes de jugar</h3>${out.slice(0, 3).map(x => `<button class="nmb${x.bad ? ' bad' : ''}" ${x.act}><span class="nmb-ic">${TL.ic(x.ic)}</span><span class="grow"><b>${x.t}</b><small>${x.sub}</small></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</div>`;
   }
   /** Fila de avisos: lo que espera algo de ti (con número) y los accesos de siempre (más apagados). */
   function noticeRow(S) {
@@ -906,6 +918,7 @@
     grp('club:commercial', 'coins', 'Patrocinio'); grp('squad:gear', 'sparkle', 'Almas'); grp('club:tiendas', 'shop', 'Tiendas');
     L.push({ ic: 'mail', n: unread, t: 'Buzón', quiet: !unread, act: 'data-act="inbox"' });
     L.push({ ic: 'news', t: 'Noticias', quiet: 1, act: 'data-act="news"' });
+    if (TL.Deleg && S.mode !== 'tour') { const n = TL.Deleg.count(S); L.push({ ic: 'people', t: 'Delegar', n: n ? `${n}/${TL.Deleg.areas(S).length}` : 0, quiet: 1, act: 'data-act="deleg"' }); }
     if (has(S, 'panel')) { const fresh = TL.Unlock && TL.Unlock.isFresh(S, 'stats'); L.push({ ic: 'chart', t: 'Panel', n: fresh ? 'Nuevo' : 0, quiet: !fresh, act: 'data-act="tab" data-tab="stats"' }); }
     const lessons = (TL.Mentor.state(S).lessons || {}), total = TL.School.LESSONS.length;
     const doneN = TL.School.LESSONS.filter(l => lessons[l.id] && lessons[l.id] !== 'read').length;
@@ -918,6 +931,13 @@
     if (!n) return '';
     return `<button class="home-news span2" data-act="news">${TL.ic('news')}<span class="grow"><small>${esc(TL.News.CAT[n.cat] || n.cat)}${n.club === S.user ? ' · Tu club' : ''}</small><b>${esc(n.title)}</b></span><span class="go" aria-hidden="true">›</span></button>`;
   }
+  /** Peligros y últimas causas de la confianza de la directiva. */
+  function whyBoard(S) {
+    const P = TL.Presion, dz = P.dangers(S), cs = P.causes(S, 6);
+    const d = dz.map(x => `<div class="pz-danger">${TL.ic(x.ic)}<span><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></div>`).join('');
+    const c = cs.length ? `<h3 class="why-h">Lo último</h3>${cs.map(x => `<div class="why-row pz-c"><span>${esc(x.t)}</span><b class="${x.d > 0 ? 'up' : 'dn'}">${P.fmt(x.d)}</b></div>`).join('')}` : '';
+    return d + c;
+  }
   /** El porqué de cada indicador, y adónde ir para cambiarlo. */
   A['res-why'] = el => {
     const S = G.S, k = el.dataset.k, r = resources(S).find(x => x.k === k);
@@ -928,7 +948,7 @@
       const t = teamWord(S), ti = tiredStarters(S).length, hu = hurtStarters(S).length;
       body = row('Últimos partidos', t.ms.length ? formHtml(t.ms.map(m => resultLetter(S, m))) : 'Aún ninguno') + row('Titulares cansados', ti || 'Ninguno') + row('Titulares de baja', hu || 'Ninguno')
         + '<p class="why-p">Sube ganando. El cansancio se acumula: si no rotas, llegan peor y se lesionan más.</p>';
-      go = `<button class="btn primary block" data-act="res-go" data-tab="tactics">Ir a Tácticas</button>`;
+      go = (TL.Deleg ? TL.Deleg.one(S, 'xi') : '') + `<button class="btn primary block mt" data-act="res-go" data-tab="tactics">Ir a Tácticas</button>`;
     } else if (k === 'vestuario') {
       const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
       body = row('Charlas pendientes', nMom || 'Ninguna') + '<p class="why-p">Sube con victorias, minutos para quien los pide y buenas charlas. Baja con derrotas, suplencias largas y polémicas.</p>';
@@ -943,7 +963,8 @@
       body = row('Objetivo', esc(S.board.text)) + row('Ahora', played ? `${pos}º de ${tab.length}` : 'Pretemporada')
         + `<div class="bar ${conf < 30 ? 'bad' : conf < 50 ? 'warn' : ''}" style="margin:4px 0 10px"><i style="width:${conf}%"></i></div>`
         + row('Tu nivel de mánager', S.mgr.level + (S.mgr.points ? ` · ${S.mgr.points} ${S.mgr.points > 1 ? 'puntos' : 'punto'} por gastar` : ''))
-        + '<p class="why-p">La confianza sube si vas por delante del objetivo y baja si vas por detrás. Si se acaba, te echan.</p>';
+        + (TL.Presion ? whyBoard(S) : '')
+        + '<p class="why-p">Sube ganando y yendo por delante del objetivo. Baja con derrotas, números rojos, un vestuario roto o la grada en contra. Por debajo de 30, ultimátum: si no sumas los puntos que pide, te echan.</p>';
       go = `<button class="btn primary block" data-act="res-go" data-tab="club" data-sub="manager">Ver habilidades</button>`;
     }
     sheet(sheetHead(r.name) + `<div class="why"><div class="why-head">${TL.ic(r.ic)}<b class="feel ${r.cls}">${esc(r.w)}</b></div>${body}</div>${go}`);
@@ -1396,7 +1417,7 @@
     } else list = sorted.map(row).join('');
     if (resTab) {
       const bill = U.sum(sq, p => p.wage), cap = sq.filter(p => AC.atCap(p)).length;
-      return pageTitle('Plantilla', `Filial · ${sq.length}/${AC.MAX_RES} jugadores`) + seg +
+      return pageTitle('Plantilla', `Filial · ${sq.length}/${AC.MAX_RES} jugadores`) + seg + (TL.Deleg ? TL.Deleg.one(S, 'can') : '') +
         `<section class="card res-intro"><p>${S.gender === 'F' ? 'Las canteranas nuevas llegan aquí cada verano.' : 'Los canteranos nuevos llegan aquí cada verano.'} El filial juega su propia liga cada semana: crece quien juega (y más si juega bien y en una categoría exigente); quien no juega, se estanca. Aun así, el filial se les queda pequeño a partir de cierto punto. ${S.gender === 'F' ? 'Para que lleguen a su techo, súbelas al primer equipo o cédelas.' : 'Para que lleguen a su techo, súbelos al primer equipo o cédelos.'} A los ${AC.PROMOTE_AGE} años suben obligatoriamente.</p>
           <p class="note">Cobran ${U.money(AC.RES_WAGE)}/sem hasta que les renuevas. ${S.gender === 'F' ? `Desde la ficha de cada jugadora puedes subirla o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarla.` : `Desde la ficha de cada jugador puedes subirle o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarle.`}</p></section>
         ${filialLeague(S)}
@@ -1612,7 +1633,7 @@
           <td class="team l"><div class="row">${crest(c, 'sm')}<span class="ellipsis">${esc(c.name)}</span></div></td>
           <td>${r.pj}</td>
           ${compact ? '' : `<td class="hide-m">${r.g}</td><td class="hide-m">${r.e}</td><td class="hide-m">${r.p}</td><td class="hide-m">${r.gf}</td><td class="hide-m">${r.gc}</td>`}
-          <td>${r.gf - r.gc > 0 ? '+' : ''}${r.gf - r.gc}</td><td class="pts">${r.pts}</td>
+          <td>${r.gf - r.gc > 0 ? '+' : ''}${r.gf - r.gc}</td><td class="pts">${r.pts}${r.pen ? `<small class="pen" title="Sanción">−${r.pen}</small>` : ''}</td>
           ${compact ? '' : `<td class="hide-m">${formHtml(r.form)}</td>`}</tr>`;
       }).join('')}</tbody></table>`;
   }
@@ -1928,6 +1949,7 @@
     const cands = ST.market(S).filter(c => c.role === sel).sort((a, b) => a.wage - b.wage);
     const chips = Object.entries(ST.ROLES).map(([k, R]) => `<button class="chip ${sel === k ? 'on' : ''}" data-act="staff-role" data-k="${k}">${R.icon} ${R.name}</button>`).join('');
     return `<div class="grid two">
+      ${TL.Deleg ? `<section class="card span2"><div class="card-head"><h2>Quién lleva qué</h2></div>${TL.Deleg.panel(S)}</section>` : ''}
       <section class="card span2" data-tour="staff"><div class="card-head"><h2>Tu cuerpo técnico</h2><span class="muted">${U.money(ST.weeklyCost(S))}/sem</span></div><div class="staff-list">${cards}</div></section>
       <section class="card span2" data-tour="contratar"><div class="card-head"><h2>Contratar</h2><span class="muted">Nuevos candidatos cada 6 jornadas</span></div>
         <div class="chips" style="margin-bottom:8px">${chips}</div>
@@ -2137,7 +2159,7 @@
         <div class="kpi"><div class="k">Merchandising</div><div class="v">${U.money(est.merch)}</div></div></div>
         <p class="note mt">La afición crece con las victorias, los fichajes estrella y el marketing, y cae con las derrotas, las entradas caras y los escándalos. Más afición = más taquilla y merchandising.</p></section>
       ${has(S, 'taquilla') ? sociosCard(S) : ''}
-      ${TL.Sponsors.card(S)}
+      ${TL.Deleg ? `<div class="span2">${TL.Deleg.one(S, 'spn')}</div>` : ''}${TL.Sponsors.card(S)}
       ${has(S, 'taquilla') ? `<section class="card" data-tour="entradas"><div class="card-head"><h2>Precio de las entradas</h2><b class="num">${tm}%</b></div>
         <input type="range" min="50" max="200" step="5" value="${tm}" data-change="ticket" aria-label="Precio de las entradas">
         ${(() => { const nh = CM.nextHome(S), ap = CM.avgPrice(S); return `<p class="note">Entrada media: <b>€${Math.round(ap * com.ticketMult)}</b> (base €${ap}, según la categoría y la talla del club).${nh ? ` Próximo partido en casa, contra ${esc(nh.name)}: <b>€${CM.matchPrice(S, nh)}</b>.` : ''} Contra los rivales grandes la entrada es más cara; contra los pequeños, más barata. Más caro = más ingresos por espectador pero menos asistencia${tm > 130 ? '; la afición empieza a protestar' : ''}.</p>`; })()}</section>` : ''}
@@ -2487,7 +2509,7 @@
       return `<div class="row rn-row">${posB(p.pos)}<button class="grow link left" data-act="player" data-id="${p.id}"><b>${esc(p.name)}</b><span class="note">${p.age} años · ${U.money(p.wage)} → ${U.money(d)}/sem · hasta ${M.renewEnd(S, y)}</span></button>
         ${ovrB(p.ovr)}<button class="btn sm" data-act="renew-one" data-id="${p.id}">Renovar</button></div>`;
     }).join('');
-    sheet(sheetHead('Renovaciones') + `<p class="note">Estos contratos acaban este verano. Si no renuevas, se irán gratis al acabar la temporada. Renueva a los que quieras conservar y deja ir a los demás.</p>
+    sheet(sheetHead('Renovaciones') + (TL.Deleg ? TL.Deleg.one(S, 'ren') : '') + `<p class="note">Estos contratos acaban este verano. Si no renuevas, se irán gratis al acabar la temporada. Renueva a los que quieras conservar y deja ir a los demás.</p>
       ${exp.length ? `<div class="col mt">${rows}</div><button class="btn primary block mt" data-act="renew-all">Renovar a todos · +${U.money(extra)}/sem</button>` : '<div class="empty">No hay contratos que acaben este verano.</div>'}`);
   };
   A['renew-one'] = el => {
@@ -2633,7 +2655,7 @@
     const pendingEnd = S.over && !S.endDone;
     app().innerHTML = `<div class="title-screen"><div class="logo"><h1>DESTI<span>TUIDO</span></h1>
       <p>${esc(S.clubs[S.user].name)} prescinde de ti</p></div>
-      <div class="card" style="max-width:460px;width:100%"><p class="muted" style="margin:0">La directiva ha perdido la confianza en tu proyecto.
+      <div class="card" style="max-width:460px;width:100%"><p class="muted" style="margin:0">${esc(S.firedWhy || 'La directiva ha perdido la confianza en tu proyecto.')}
         ${S.history.length ? `Temporadas dirigidas: ${S.history.length}.` : ''} Reputación de mánager: ${TL.Career.rep(S)}.</p>
         ${pendingEnd ? '<p class="note mt">Cierra la temporada para ver qué clubes te llaman.</p>' : jobsHtml(S, S.jobOffers, true)}</div>
       ${TL.Hud ? `<div class="card" style="max-width:460px;width:100%">${TL.Hud.cvHtml(S)}</div>` : ''}
@@ -3097,7 +3119,7 @@
         <p class="center" style="margin:0;font-weight:700;color:${res === 'V' ? 'var(--accent2)' : res === 'D' ? 'var(--danger)' : 'var(--muted)'}">${res === 'V' ? 'Victoria' : res === 'D' ? 'Derrota' : 'Empate'}</p></div>`;
     }
     const rv = my && S.reviews && S.reviews[0] && S.reviews[0].w === r && S.reviews[0].s === S.season;
-    sheet(sheetHead(`Jornada ${r + 1}`) + head + `<div class="card" style="padding:6px 10px">${S.fixtures[r].map(m => fixtureHtml(S, m)).join('')}</div>
+    sheet(sheetHead(`Jornada ${r + 1}`) + head + (my && TL.Presion ? TL.Presion.strip(S, r) : '') + `<div class="card" style="padding:6px 10px">${S.fixtures[r].map(m => fixtureHtml(S, m)).join('')}</div>
       ${pressFoot(S, rv ? `<button class="btn" data-act="review-open">${profeIc()} Repaso del Profe</button>` : '', `<div class="btn-row mt">${rv ? `<button class="btn" data-act="review-open">${profeIc()} Repaso del Profe</button>` : ''}<button class="btn primary" data-act="close-sheet">Continuar</button></div>`)}`, { onClose: () => { pressSkipCheck(S); render(false); celebrate(S); } });
     mountFaces(document.querySelector('.sheet'));
     if (my) {

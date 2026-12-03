@@ -376,6 +376,21 @@
     }
     // Rumores de mercado
     if (Math.random() < 0.35) rumor(S);
+    if (Math.random() < 0.3) chisme(S);
+  }
+
+  /** Un chisme de la liga (data/game/chismes.js): sucesos de otros clubes para leer, sin decisión. */
+  function chisme(S) {
+    const pool = window.TL_CHISMES || [], seen = S.chismes || (S.chismes = []);
+    const ok = pool.map((x, i) => i).filter(i => !seen.includes(i) && (!pool[i].g || pool[i].g === (S.gender === 'F' ? 'F' : 'M')));
+    if (!ok.length) { S.chismes = []; return; }
+    const L = W.userLeague(S), cid = U.pick(L.clubs.filter(id => id !== S.user));
+    if (cid == null) return;
+    const c = S.clubs[cid], p = U.pick(W.squad(S, cid));
+    const i = U.pick(ok), x = pool[i];
+    const fill = t => t.replace(/\{c\}/g, c.name).replace(/\{p\}/g, p ? p.short : 'Un jugador');
+    seen.push(i); if (seen.length > 16) seen.shift();
+    add(S, x.cat, fill(x.t), fill(x.b), cid, p ? p.id : null, 'neu');
   }
 
   function fire(S, def, ev, c, sq) {

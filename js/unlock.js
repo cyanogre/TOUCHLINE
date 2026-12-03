@@ -150,7 +150,13 @@
     // El Profe te lleva de la mano: lo presenta, te lleva a su pantalla y te enseña cada parte
     const tour = (s.tour || []).map(l => ({ ...l }));
     if (TL.Mentor && TL.Mentor.on()) {
-      TL.Mentor.say(s.lines.map(l => ({ ...l })).concat(tour), { dim: true }).then(() => { for (const id of nuevo) delete st(S).fresh[id]; TL.Game.save(); });
+      // El Profe en una línea: lo presenta y pregunta. La visita guiada, solo si la quieres; si no, la explicación va al buzón
+      const all = s.lines.map(l => ({ ...l })).concat(tour), msg = S.inbox[0];
+      const lines = all.length <= 3 ? all : [Object.assign({}, all[0], { choices: [
+        { label: 'Enséñamelo', value: 'go', reply: all.slice(1) },
+        { label: 'Luego', value: 'later', fx: () => { if (msg) { msg.body = full; msg.read = false; } },
+          reply: { text: 'Hecho. Te lo dejo apuntado en el **buzón**, y si me necesitas, pulsa el **?** de arriba.', emo: 'happy' } }] })];
+      TL.Mentor.say(lines, { dim: true }).then(() => { for (const id of nuevo) delete st(S).fresh[id]; TL.Game.save(); });
     } else {
       // Sin el Profe: un aviso corto (la pestaña queda marcada como nueva) y la explicación entera en el buzón
       TL.UI.toast(`🔓 Nuevo: ${names.join(' · ')}. Te lo explico en el buzón.`);

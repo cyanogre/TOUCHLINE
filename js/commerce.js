@@ -482,8 +482,7 @@
         endSponsor(S, s, `${s.brand} ha quebrado y deja de pagar.`);
       }
     }
-    // Deuda: la directiva se impacienta si el saldo es negativo
-    if (c.cash < 0) S.board.conf = U.clamp(S.board.conf - 0.6 * TL.Manager.B(S).boardLoss, 0, 100);
+    // Deuda: la directiva se impacienta si el saldo es negativo (js/presion.js: números rojos y sanción)
     // Si la ampliación salarial ya no se puede cubrir, se reduce
     if (S.wageShift && S.wageShift * weeksLeft(S) > Math.max(0, c.cash)) S.wageShift = F.roundMoney(Math.max(0, c.cash) / weeksLeft(S));
     if (TL.Sponsors) TL.Sponsors.weekly(S, result);

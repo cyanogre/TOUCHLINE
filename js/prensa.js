@@ -1266,7 +1266,8 @@
     if (R.twisted) { ps.twists++; if (R.log.twistOk) ps.twistOk++; }
     // Efectos de los públicos
     const A0 = R.aud, cl = v => U.clamp(v, -6, 8);
-    N.board(S, cl(A0.dir) * 0.5); N.teamMor(S, cl(A0.vest) * 0.4); N.fans(S, cl(A0.afi) * 0.0012);
+    { const b0 = S.board.conf; N.board(S, cl(A0.dir) * 0.5); if (TL.Presion) TL.Presion.log(S, S.board.conf - b0, 'Rueda de prensa'); }
+    N.teamMor(S, cl(A0.vest) * 0.4); N.fans(S, cl(A0.afi) * 0.0012);
     R.log.board = (R.log.board || 0) + cl(A0.dir) * 0.5; R.log.team = (R.log.team || 0) + cl(A0.vest) * 0.4; R.log.fans = (R.log.fans || 0) + cl(A0.afi) * 0.0012;
     ps.rep = U.clamp(ps.rep + cl(A0.sala) * 1.5 - (R.walk ? 10 : 0), 0, 100);
     if (R.walk) {
@@ -1591,6 +1592,7 @@
   }
   function offered(S, m, me) {
     S = S || G.S;
+    if (S && S.mode !== 'tour' && TL.Deleg && TL.Deleg.on(S, 'pre')) return false;   // la lleva el jefe de prensa
     if (!TL.Unlock || TL.Unlock.has(S, 'prensa')) return S.mode === 'tour' || !m || notable(S, m, me);
     if (S && S.mode !== 'tour' && TL.Unlock.pending && TL.Unlock.pending(S, 'prensa')) {
       TL.Unlock.grantEarly(S, 'prensa');
@@ -1633,6 +1635,7 @@
   function preview(S, then) {
     const big = bigMatch(S), key = S.season * 1000 + S.week;
     if (TL.Unlock && !TL.Unlock.has(S, 'previa')) return then();
+    if (TL.Deleg && TL.Deleg.on(S, 'pre')) return then();
     if (!big || S.prensaPreDone === key || !PQS.length || document.getElementById('prensa')) return then();
     S.prensaPreDone = key;
     const club = S.clubs[S.user], oc = S.clubs[big.opp], [c1, c2] = U.clubColors(club.name);
