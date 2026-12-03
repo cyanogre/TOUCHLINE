@@ -236,6 +236,33 @@ El Panel (TOUCHLINE//OS) se ordena en un **dock** de cinco pestañas: Ahora, Riv
 
 Todo va en palabras y no hay porcentajes antes de un partido. El multiverso habla de la temporada, no del próximo partido.
 
+### Modo fantasía: fútbol de anime con límite (`js/tecnicas.js`)
+
+El modo fantasía es fútbol shonen: poderes exagerados, pero de fútbol y con límite. No hay magia, ni maná, ni hechizos.
+
+- **Supertécnicas por puesto.** Cada jugador tiene siempre la misma. La tienen quienes son muy buenos en lo suyo y quienes llevan un alma de su línea:
+  - delanteros y algunos medios: el **supertiro** (los de `js/special.js`);
+  - porteros: la **superparada** (Parada del Pulpo, Salto del Muelle, Cerrojo, Mirada que Hipnotiza, Reflejo Felino);
+  - defensas: la **superentrada** (Barrida Guillotina, Marca en la Sombra, Muro Humano, Lapa). Si gana, no hay remate;
+  - centrocampistas que pasan mejor que tiran: el **superpase** (Pase Aguja, Pase Teledirigido, Pausa del Reloj, Pared Relámpago). Deja al que remata mucho mejor y se cuenta como asistencia.
+- **Límite.**
+  - Cada técnica sale una vez por partido; dos si el jugador lleva alma; tres si el alma está desatada.
+  - Cada vez cansa mucho.
+  - Si la saca sin piernas, se puede romper.
+- **Duelos.**
+  - Supertiro contra superparada, y delantero contra superentrada.
+  - Gana quien tiene más alma, con algo de suerte.
+  - El campo 2D enseña el rótulo de cada técnica y el aura de quien la saca.
+- **Desde la banda.**
+  - En el partido, el botón Supertécnicas pausa y enseña a los tuyos con técnica: cuántas les quedan y cómo van de piernas. También enseña las del rival.
+  - Le gritas a uno y la saca en la siguiente jugada que pueda (durante ocho minutos). Sale con más fuerza.
+  - Si es un rematador, sus compañeros le buscan.
+  - El banquillo rival grita también cuando le aprieta el marcador.
+- **Despertar.** Si un equipo va perdiendo en el último tramo, el alma de más nivel que tiene en el campo se enciende una vez: puede sacar su técnica una vez más y recupera aire.
+- **Niveles del alma.** Cada alma gana eco con lo que hace quien la lleva: partidos, goles y asistencias. Pasa de Latente a Despierta y a Desatada. Cuanto más nivel, más pega su técnica, más veces sale y más empuja su efecto de siempre.
+- **Álbum de almas.** Está en Plantilla, Almas y objetos. Enseña las que tienes, las que te faltan y quién las lleva en otros clubes (fichándole, te la quedas).
+- **Equilibrio.** Medido en 150 partidos contra un rival parejo: con las técnicas al azar no cambian el resultado medio; gritando a tiempo se ganan unos 0,25 goles por partido.
+
 ### Pendiente
 
 - **Fase 3:**

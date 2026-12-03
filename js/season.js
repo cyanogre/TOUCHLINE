@@ -178,6 +178,7 @@
     TL.News.weekly(S);
     TL.Market.weekly(S);
     if (TL.Deleg) TL.Deleg.weekly(S);   // lo que llevan por ti (renovaciones, patrocinios, cantera)
+    if (TL.Tecnicas) TL.Tecnicas.weekly(S);   // modo fantasía: las almas suben de nivel
     // Avisos
     const total = S.fixtures.length;
     if (S.week === Math.floor(total / 2) - 1) {

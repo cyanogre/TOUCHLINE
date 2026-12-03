@@ -65,7 +65,7 @@
       const k = U.pick(Object.keys(DB().souls).filter(k => DB().souls[k].starter));
       if (k) giveSoul(S, k);
       seedRivalSouls(S);
-      TL.Game.mail(S, 'Modo fantasía', 'En este mundo el fútbol tiene algo de magia: las almas de las leyendas se pueden equipar a tus jugadores y les dan poderes. Empiezas con una en tu inventario (Plantilla → Almas y objetos). Encontrarás más en eventos y partidos especiales.', 'good');
+      TL.Game.mail(S, 'Modo fantasía', 'Aquí el fútbol es de anime: los mejores tienen supertécnicas (supertiro, superparada, superentrada y superpase), que cansan mucho y salen pocas veces por partido. En el partido, con el botón Supertécnicas, le gritas a uno de los tuyos que la saque. Las almas de las leyendas se equipan a tus jugadores: les dan su supertécnica y suben de nivel con lo que hacen. Empiezas con una (Plantilla → Almas y objetos).', 'good');
     }
   }
   function newSeason(S) {
@@ -656,7 +656,10 @@
     const p = S.players[pid];
     if (!p) return out;
     const so = soulOf(S, pid);
-    if (so && so.def) out.push(scaled(so.def.eff, affinity(so.def, p)));
+    if (so && so.def) {
+      const e = scaled(so.def.eff, affinity(so.def, p)), k = TL.Tecnicas ? TL.Tecnicas.soulMult(S, so) : 1;   // nivel del alma (js/tecnicas.js)
+      out.push(k === 1 ? e : TL.Tecnicas.amp(e, k));
+    }
     const it = p.club === S.user && itemOf(S, pid);
     if (it && it.def) out.push(it.def.eff);
     return out;

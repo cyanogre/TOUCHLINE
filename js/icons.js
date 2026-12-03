@@ -184,6 +184,7 @@
     gamepad: '<path d="M7 7.5h10a5 5 0 0 1 4.9 6l-.8 3.8a2.4 2.4 0 0 1-4.2 1L15 16H9l-1.9 2.3a2.4 2.4 0 0 1-4.2-1l-.8-3.8A5 5 0 0 1 7 7.5z"/><path d="M7.5 10.5v3.5M5.8 12.2h3.4"/><circle cx="15.5" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13" r=".9" fill="currentColor" stroke="none"/>',
     pawn: '<circle cx="12" cy="6" r="3"/><path d="M9.5 10h5M10.5 10c0 3-1 5.5-2.5 7.5h8c-1.5-2-2.5-4.5-2.5-7.5M6.5 20.5h11v-3h-11z"/>',
     sunrise: `<path d="M6.5 16a5.5 5.5 0 0 1 11 0" fill="${ORANGE}" fill-opacity=".35" stroke="${ORANGE}"/><path d="M12 4.5v3M4.2 8.2l2 2M19.8 8.2l-2 2M1.5 16h3M19.5 16h3" stroke="${ORANGE}"/><path d="M2.5 19.5h19M6 22h12"/>`,
+    book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v14.5H6.5A1.5 1.5 0 0 0 5 19z"/><path d="M5 19a1.5 1.5 0 0 0 1.5 1.5H19V17.5"/><path d="M9.5 7.5h5M9.5 10.5h3"/>',
     candle: `<rect x="8.5" y="10" width="7" height="11" rx="1.2"/><path d="M12 10V8"/><path d="M12 2.5c1.6 1.9 2.2 3 2.2 3.8a2.2 2.2 0 0 1-4.4 0c0-.8.6-1.9 2.2-3.8z" fill="${ORANGE}" stroke="${ORANGE}" stroke-width="1"/>`,
     pin: `<path d="M12 21.5s-6.5-6.4-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11.5-6.5 11.5z" fill="${RED}" stroke="${RED}"/><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none"/>`,
     shield: '<path d="M12 2.8l8 3.2v6c0 5-3.4 8.6-8 9.8-4.6-1.2-8-4.8-8-9.8V6z"/><path d="M12 2.8v19"/>',

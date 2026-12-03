@@ -128,8 +128,8 @@
       if (tr.length) t.push(`<span class="trait-ic" title="${esc(tr.map(k => LK.traitInfo(S, k).name).join(' · '))}">${tr.map(k => LK.TRAITS[k].icon).join('')}</span>`);
       const so = TL.Events?.soulOf(S, p.id);
       if (so && so.def) t.push(`<span class="tag soul" style="--c1:${so.def.c}" title="${esc(so.def.name)}">${soulArt(so.k, so.def.icon)}</span>`);
-      const spx = TL.Special && TL.Special.of(S, p);
-      if (spx) t.push(`<span class="tag soul" style="--c1:${spx.c}" title="Supertiro: ${esc(spx.name)}">⚡</span>`);
+      const spx = TL.Tecnicas ? TL.Tecnicas.of(S, p) : TL.Special && TL.Special.of(S, p);
+      if (spx) t.push(`<span class="tag soul" style="--c1:${spx.c}" title="${esc((TL.Tecnicas && spx.kind ? TL.Tecnicas.KIND[spx.kind].n : 'Supertiro') + ': ' + spx.name)}">${TL.ic(TL.Tecnicas && spx.kind ? TL.Tecnicas.KIND[spx.kind].ic : 'bolt')}</span>`);
       // Confianza tras un momento en el despacho: subidón o bajón de unas jornadas
       const cf = TL.Social && p.club === S.user ? TL.Social.conf(S, p.id) : null;
       if (cf) t.push(`<span class="tag cf ${cf.mult > 1 ? 'up' : 'down'}" title="${cf.mult > 1 ? 'Subidón' : 'Bajón'}">${cf.mult > 1 ? '🔥' : '🌧️'}</span>`);
@@ -703,6 +703,7 @@
     const row = SOUL_ART_ROWS.get(key);
     return row == null ? fallback : `<span class="soul-art" style="--soul-row:${row}" aria-hidden="true"></span>`;
   }
+  UI.soulArt = soulArt;
   function gearIcon(kind, key, def) {
     return kind === 'soul' ? soulArt(key, def.icon) : def.icon;
   }
@@ -757,14 +758,14 @@
       return `<button class="gear-it ${kind} ${p ? 'on' : ''}" data-act="gear" data-kind="${kind}" data-u="${x.u}" style="--c1:${d.c || '#ffd23f'}">
         <span class="gi-ic">${gearIcon(kind, x.k, d)}</span><span class="grow"><b>${esc(d.name)}</b>
         <small>${p ? `<span>Lo lleva</span> ${esc(p.short)}` : 'Sin equipar'}</small>
-        ${kind === 'soul' ? `<small>${soulLines(d)}</small>${soulEffectHtml(d)}` : ''}</span>${icon('next')}</button>`;
+        ${kind === 'soul' ? `${TL.Tecnicas ? TL.Tecnicas.lvBadge(x) : ''}<small>${soulLines(d)}</small>${soulEffectHtml(d)}` : ''}</span>${icon('next')}</button>`;
     };
     const stats = fan ? `<div class="kpis">
       <div class="kpi"><div class="k">Almas distintas</div><div class="v">${new Set(souls.map(x => x.k)).size}</div></div>
       <div class="kpi"><div class="k">Sin equipar</div><div class="v">${souls.length - equipped}</div></div>
       <div class="kpi"><div class="k">Equipadas</div><div class="v">${equipped}</div></div>
     </div>` : '';
-    return `${stats}${fan ? `<section class="card gear-card">
+    return `${stats}${fan && TL.Tecnicas ? TL.Tecnicas.albumCard(S) : ''}${fan ? `<section class="card gear-card">
       <div class="card-head"><h2>Almas</h2></div>
       <div class="gear-filters">
         <select data-change="gear-filter" data-k="state" aria-label="Estado del alma">
@@ -818,7 +819,7 @@
   function gearSection(S, p) {
     const EV = TL.Events;
     const spx = TL.Special && TL.Special.of(S, p);
-    const spBox = spx ? `<div class="gear-it soul on" style="--c1:${spx.c}"><span class="gi-ic">⚡</span><span class="grow"><b>Supertiro: ${esc(spx.name)}</b><small>${esc(spx.desc)}</small></span></div>` : '';
+    const spBox = TL.Tecnicas ? TL.Tecnicas.cardHtml(S, p) : spx ? `<div class="gear-it soul on" style="--c1:${spx.c}"><span class="gi-ic">⚡</span><span class="grow"><b>Supertiro: ${esc(spx.name)}</b><small>${esc(spx.desc)}</small></span></div>` : '';
     const so = EV?.soulOf(S, p.id);
     const personal = so && so.u == null ? `<div class="gear-it soul on" style="--c1:${so.def.c}">
       <span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><div class="grow"><b>${esc(so.def.name)}</b><small>${esc(so.def.desc)}</small>
