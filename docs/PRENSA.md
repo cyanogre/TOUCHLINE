@@ -139,3 +139,13 @@ Valores elegidos:
 - **El reloj** de respuesta empieza cuando la pregunta acaba de escribirse.
 - **Lo siguiente llega cuando pulsas:** la siguiente pregunta, el titular retorcido, la repregunta o el final. Ya no pasa solo a los dos segundos.
 - **Primera rueda de prensa:** se ofrece desde el primer partido. El Profe la presenta sobre el resultado, señalando el botón de la sala.
+
+## Carisma: respuestas con voz propia
+
+- **Fuera las coletillas.** Antes se pegaban al azar trozos delante y detrás de las preguntas y de las respuestas («A ver…», «Mira, te digo una cosa…»). Juntaban frases que no pegaban entre sí y se han quitado.
+- **Capa de carisma** en `data/game/prensa/carisma.js` (`DB.carisma`):
+  - frases por pregunta y por estilo (`q[id][estilo]`) y frases sueltas por estilo (`estilos[estilo]`);
+  - el tono es de directo de streamer: bruto, con tacos y con exageración, pero sin insultos a colectivos, sin nada sexual con jóvenes y sin bromas con lesiones graves (`bolt` e `inj` se quedan serias);
+  - en cada respuesta, ocho de cada diez veces sale una frase de esta capa si hay una del mismo estilo; si no, la del banco de siempre.
+- **Género:** las frases llevan `{chavales}`, `{tios}`, `{jugadores}`, `{ellos}`, `{los}`, `{lo}`, `{o}` y `{huevos}`, que cambian según la partida (masculina o femenina).
+- **Muletillas del mánager** reescritas con la misma voz («Aquí se viene llorado de casa», «A llorar a la llorería», «Este equipo tiene un aura que te cagas»…).

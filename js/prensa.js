@@ -270,8 +270,22 @@
   }
   function bankVary(all, q, c) {
     const b = BANK()[bankKey(q, c)];
-    if (!b || !b.o) return;
-    all.forEach((o, k) => { const v = b.o[k]; if (v && v.length && (c._qb || Math.random() < 0.8)) o.t = fill(pick(v), q, c); });
+    if (b && b.o) all.forEach((o, k) => { const v = b.o[k]; if (v && v.length && (c._qb || Math.random() < 0.8)) o.t = fill(pick(v), q, c); });
+    // La voz con carisma (data/game/prensa/carisma.js): manda casi siempre en las preguntas que la tienen
+    const CQ = (CAR().q || {})[q.id];
+    if (CQ) all.forEach(o => {
+      if (o.need) return;   // las de las habilidades se quedan como están
+      const cat = catOf(o), L = CQ[cat];
+      if (L && L.length && Math.random() < 0.8) { o.t = fill(gfill(pick(L), c), q, c); o.cat = cat; }
+    });
+  }
+  // Carisma: solo en castellano. Los huecos que cambian en la partida femenina, antes que los demás
+  const CAR = () => (ES() ? (window.TL_PRENSA_DB || {}).carisma || {} : {});
+  function gfill(t, c) {
+    const F = !!(c && c.S && c.S.gender === 'F');
+    const G = { chavales: F ? 'chavalas' : 'chavales', tios: F ? 'tías' : 'tíos', jugadores: F ? 'jugadoras' : 'jugadores', ellos: F ? 'ellas' : 'ellos',
+      los: F ? 'las' : 'los', lo: F ? 'la' : 'lo', o: F ? 'a' : 'o', huevos: F ? 'ovarios' : 'huevos' };
+    return t.replace(/\{(chavales|tios|jugadores|ellos|los|lo|o|huevos)\}/g, (_, k) => G[k]);
   }
   /** Las respuestas preparadas para esta pregunta (las de tus habilidades, si las tienes): cada carta que juegues usa
    *  la de su estilo; si no hay ninguna de ese estilo, improvisas (genLine). */
@@ -279,7 +293,6 @@
     const all = q.o(c);
     bankVary(all, q, c);
     const open = all.filter(o => !o.need || lv(S, o.need[0]) >= o.need[1]);
-    open.forEach(o => { o.t = dress(o.t, o.g); });
     return open;
   }
 
@@ -391,31 +404,8 @@
   RESULT.push('aff1', 'aff2', 'aff3');
 
   // ------------------------------------------------------------ Variedad
-  // Cada pregunta y cada respuesta se monta con entradillas y coletillas al azar (según el tono), así que entre las
-  // ~150 frases base y estas piezas salen miles de combinaciones y nunca suena igual dos veces.
-  const Q_IN = ['Buenas noches, míster.', 'Una rápida:', 'Desde la radio:', 'Para los que nos ven en streaming:', 'Le pregunto lo que pregunta todo el mundo en X:',
-    'Sin rodeos:', 'Ojo, que viene curva:', 'Hola, hola.', 'Con todo el cariño:', 'La pregunta del millón:', 'Vamos al lío:', 'Para el directo de Twitch:',
-    'Llevo toda la semana queriendo preguntarle esto:', 'Perdone que insista:', 'Mi abuela me ha pedido que le pregunte:', 'Rapidito, que cierra la edición:',
-    'Míster, sin filtro:', 'Una de las de verdad:', 'Para el podcast:', 'Le leo una pregunta de un oyente:'];
-  const IN = {
-    2: ['Mira:', 'A ver:', 'Te soy sincero:', 'Real:', 'Escúchame bien:', 'Con la mano en el corazón:', 'Lo digo y me quedo tan ancho:', 'Hoy toca decirlo:', 'Fuera de bromas:', 'Sin postureo:'],
-    1: ['Bueno…', 'Pues mira:', 'Hmm.', 'Qué quieres que te diga:', 'En plan:', 'A ver cómo lo digo:', 'Uf.'],
-    0: ['Pues mira, sin anestesia:', 'Te lo digo claro:', 'Ya que preguntas:', 'Perdón, pero lo digo:', 'Vale, voy:', 'Sin pelos en la lengua:', 'Agárrate:']
-  };
-  const OUT = {
-    2: ['Y punto.', 'Así de fácil.', 'Siguiente.', 'Lo firmo.', 'Eso es todo, amigos.', 'Grábenlo.', 'Y lo saben.', 'Fin del hilo.', 'Con cariño.', 'Así somos.'],
-    1: ['Ya veremos.', 'Y poco más.', 'Es lo que hay.', 'No sé, la verdad.', 'Pues eso.', 'Lo que yo te diga.', 'Ahí lo dejo.'],
-    0: ['Y el que se pique, ajos come.', 'Tal cual.', 'Que se escuche bien.', 'Y no me arrepiento.', 'Clip para TikTok, de nada.', 'Pónganlo en grande.', 'Lo he dicho y lo repito.']
-  };
-  function dress(t, g) {
-    if (!ES()) return t;
-    const k = g >= 2 ? 2 : g === 1 ? 1 : 0;
-    let out = t;
-    if (Math.random() < 0.35) out = pick(IN[k]) + ' ' + out;
-    if (Math.random() < 0.3 && /[.!?»]$/.test(out)) out = out + ' ' + pick(OUT[k]);
-    return out;
-  }
-  const dressQ = q => (ES() && Math.random() < 0.45 ? pick(Q_IN) + ' ' + q.charAt(0).toLowerCase() + q.slice(1) : q);
+  // Cada pregunta tiene varias formas de preguntarse y cada respuesta varias formas de decirse (banco de frases y
+  // carisma). Antes se les pegaban entradillas y coletillas al azar; quedaban frases sin sentido y se quitaron.
 
   // ------------------------------------------------------------ Efectos
   function apply(S, fx, log) {
@@ -474,17 +464,17 @@
   // famosa (sobre todo si ganas). La fama desbloquea cosas: se hace viral, camisetas con la frase, un anuncio de
   // televisión, la grada te la canta… Pero si la repites después de una paliza, te convierten en meme.
   const MULES = [
-    { id: 'bocata', t: 'Partido a partido… y bocadillo a bocadillo.', shirt: 'BOCADILLO A BOCADILLO' },
-    { id: 'sudar', t: 'Aquí se viene a sudar la camiseta, no a lucirla.', shirt: 'A SUDARLA' },
-    { id: 'carrerilla', t: 'Ni un paso atrás. Ni para coger carrerilla.', shirt: 'NI PARA COGER CARRERILLA' },
-    { id: 'memoria', t: 'El balón no tiene memoria. Yo tengo capturas.', shirt: 'YO TENGO CAPTURAS' },
-    { id: 'abuela', t: 'Esto lo ganaba hasta mi abuela, y mi abuela juega al bingo.', shirt: 'MI ABUELA JUEGA AL BINGO' },
-    { id: 'cafe', t: 'Mañana, café cargado y a trabajar.', shirt: 'CAFÉ CARGADO' },
-    { id: 'tortilla', t: 'El fútbol es como la tortilla: con cebolla y con calma.', shirt: 'CON CEBOLLA Y CON CALMA' },
-    { id: 'aura', t: 'Este equipo tiene aura, y el aura no se entrena.', shirt: '+1000 DE AURA' },
-    { id: 'pancho', t: 'Ni tan mal. Pero ni tan bien. Pero ni tan mal.', shirt: 'NI TAN MAL' },
-    { id: 'cana', t: 'Se gana, se celebra con una caña y el lunes, a currar.', shirt: 'CAÑA Y A CURRAR' },
-    { id: 'lobos', t: 'Aquí no hay red flags, solo bandera blanca para el rival.', shirt: 'SOLO GREEN FLAGS' }
+    { id: 'bocata', t: 'Aquí se viene llorado de casa.', shirt: 'VENIR LLORADO' },
+    { id: 'sudar', t: 'El que no sude la camiseta, que se la quite y se vaya a casa.', shirt: 'SÚDALA O VETE' },
+    { id: 'carrerilla', t: 'Ni un paso atrás. Ni para coger impulso.', shirt: 'NI UN PASO ATRÁS' },
+    { id: 'memoria', t: 'Yo no olvido. Tengo los clips guardados.', shirt: 'TENGO LOS CLIPS' },
+    { id: 'abuela', t: 'Esto lo gana mi abuela en zapatillas de andar por casa.', shirt: 'EN ZAPATILLAS DE CASA' },
+    { id: 'cafe', t: 'Mañana, café solo, cara de perro y a currar.', shirt: 'CARA DE PERRO' },
+    { id: 'tortilla', t: 'La tortilla, con cebolla. Y el fútbol, con mala leche.', shirt: 'CON MALA LECHE' },
+    { id: 'aura', t: 'Este equipo tiene un aura que te cagas.', shirt: 'AURA QUE TE CAGAS' },
+    { id: 'pancho', t: 'A llorar a la llorería.', shirt: 'A LLORAR A LA LLORERÍA' },
+    { id: 'cana', t: 'Se gana, se celebra y el lunes, a currar como cabrones.', shirt: 'COMO CABRONES' },
+    { id: 'lobos', t: 'Aquí no venimos a hacer amigos. Venimos a quitar puntos.', shirt: 'A QUITAR PUNTOS' }
   ];
   const STEPS = [
     { at: 3, id: 'viral', title: f => `«${f}» se hace viral`, text: 'Tu frase es trend en TikTok. Hasta los críos la dicen en el patio y alguien ya la ha remezclado con reguetón.', fx: S => TL.News.fx.fans(S, 0.006) },
@@ -1022,7 +1012,7 @@
       q = R.qs[R.k];
       if (!q) return end();
       rep = R.reps[R.k] || reporter();
-      qtxt = dressQ(qText(q, c));
+      qtxt = qText(q, c);
       const nick = TL.Persona && !q.persona && TL.Persona.nickname(S);
       if (nick && !R.nickUsed && Math.random() < 0.3) R.nickUsed = true, qtxt = `Míster —o «${nick}», como ya le llaman—: ${qtxt.charAt(0).toLowerCase()}${qtxt.slice(1)}`;
       opts = options(S, q, c);
@@ -1125,11 +1115,11 @@
   // Si la pregunta no trae una respuesta preparada del estilo que juegas, improvisas una (data/game/prensa/estilos.js)
   const TWIST_KILL = { hum: 0.35, eva: 0.05, pro: 0.2, dur: 0.2, amb: 0.2, tec: 0.45, pol: 0.25, hu: 0.1 };
   function genLine(cat) {
-    const c = R.c, B = ((window.TL_PRENSA_DB || {}).estilos || {})[cat] || {};
+    const c = R.c, CB = (CAR().estilos || {})[cat], B = CB || ((window.TL_PRENSA_DB || {}).estilos || {})[cat] || {};
     const res = c.diff == null || R.pre ? null : c.diff > 0 ? 'win' : c.diff < 0 ? 'loss' : 'draw';
     const pool = (B.all || []).concat(res && B[res] ? B[res] : []);
     if (!pool.length) return '…';
-    const t = pool[bagPick(c.S, 'est:' + cat + ':' + (res || 'x'), pool.length)];
+    const t = gfill(pool[bagPick(c.S, (CB ? 'car:' : 'est:') + cat + ':' + (res || 'x'), pool.length)], c);
     return t.replace(/\{rival\}/g, c.opp ? c.opp.name : 'rival').replace(/\{c\}/g, c.S.clubs[c.S.user].name);
   }
   /** La frase de la carta: la respuesta preparada de ese estilo si la pregunta la trae; si no, una improvisada. */
@@ -1139,7 +1129,7 @@
     const L = (R.lines || []).filter(o => o.cat === e.cat);
     let a;
     if (L.length) { const sk = L.filter(o => o.need); a = { ...(sk.length ? pick(sk) : pick(L)) }; }
-    else a = { t: dress(genLine(e.cat), 1), g: 1, fx: {}, gen: true, kill: R.inTwist ? TWIST_KILL[e.cat] : undefined };
+    else a = { t: genLine(e.cat), g: 1, fx: {}, gen: true, kill: R.inTwist ? TWIST_KILL[e.cat] : undefined };
     a.cat = e.cat; a.entry = e;
     return a;
   }
@@ -1671,7 +1661,7 @@
     iv.then();
   });
 
-  TL.Prensa = { MULES, STEPS, open, preview, bigMatch, offered, skip, canDelegate, _options: options, _verdict: verdict, _questions: questions, _context: context,
+  TL.Prensa = { MULES, STEPS, open, preview, bigMatch, offered, skip, canDelegate, _catOf: catOf, _options: options, _verdict: verdict, _questions: questions, _context: context,
     styleKnown, learnStyle, persKnown, CATS,
     _preContext: preContext, _preQuestions: preQuestions, _R: R, _meter: () => meter(), _qText: qText, _bagPick: bagPick };
 })();

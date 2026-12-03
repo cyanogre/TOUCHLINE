@@ -2666,3 +2666,8 @@ body.sk-lock { overflow: hidden; }
 .why-row.pz-c b.up { color: var(--accent2); }
 .why-row.pz-c b.dn { color: var(--danger); }
 td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weight: 700; }
+/* Acceso al Panel desde la tarjeta del partido (cuando ya está abierto) */
+.nm-panel { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -6px auto 12px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; color: var(--accent); font: 600 13px/1.2 var(--font); cursor: pointer; }
+.nm-panel:hover, .nm-panel:focus-visible { background: rgb(184 245 61 / 0.1); }
+.nm-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nm-panel span { font-size: 17px; line-height: 1; }
