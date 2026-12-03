@@ -736,9 +736,11 @@
     const fin = () => { if (R.typing !== tok) return; R.typing = null; R.typingFin = null; el.textContent = text; el.classList.remove('typing'); if (done) done(); };
     R.typing = tok; R.typingFin = fin;
     el.textContent = ''; el.classList.add('typing');
+    el.addEventListener('tl:fin', fin, { once: true });   // el Profe lo señala: se completa de golpe
     const tick = () => {
       if (R.typing !== tok) return;
       if (!el.isConnected) { R.typing = null; R.typingFin = null; return; }
+      if (TL.Mentor && TL.Mentor.hold(tick)) return;   // mientras habla el Profe, la frase espera
       i++; el.textContent = text.slice(0, i);
       if (voice) voice(i - 1);
       const ch = text[i - 1];
@@ -878,11 +880,14 @@
   function startClock() {
     stopClock();
     if (!timerOn()) return;
-    const total = 14000 + 2000 * lv(R.c.S, 'pre1'), t0 = performance.now();
+    const total = 14000 + 2000 * lv(R.c.S, 'pre1');
+    let used = 0, last = performance.now();
     const q = document.querySelector('#prensa .pr-q');
     if (q) q.insertAdjacentHTML('beforeend', '<span class="pr-clock"><i></i></span>');
     R.clock = setInterval(() => {
-      const k = (performance.now() - t0) / total, bar = document.querySelector('#prensa .pr-clock i');
+      // El reloj no corre mientras habla el Profe
+      const now = performance.now(); if (!(TL.Mentor && TL.Mentor.active())) used += now - last; last = now;
+      const k = used / total, bar = document.querySelector('#prensa .pr-clock i');
       if (bar) bar.style.width = Math.max(0, 100 - k * 100) + '%';
       if (k >= 1) { stopClock(); if (R.cur) answer({ t: '…', cat: 'eva', g: 0, silence: true, fx: {} }); }
     }, 100);

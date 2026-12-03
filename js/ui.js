@@ -568,6 +568,7 @@
     let ev = null;
     try {
       for (let guard = 0; guard < 30; guard++) {
+        while (TL.Mentor && TL.Mentor.active()) await new Promise(ok => TL.Mentor.hold(ok));   // el calendario espera al Profe
         const r = EV.step(S);
         if (r.pend) { ev = r.pend; break; }
         calRefresh(S);
@@ -1307,8 +1308,10 @@
     let i = 0, stop = false;
     const end = () => { stop = true; el.innerHTML = html; el.classList.remove('saying'); };
     el.addEventListener('click', end, { once: true });
+    el.addEventListener('tl:fin', end, { once: true });   // el Profe lo señala: se completa de golpe
     const tick = () => {
       if (stop || !el.isConnected) return;
+      if (TL.Mentor && TL.Mentor.hold(tick)) return;   // mientras habla el Profe, el texto espera
       i++; el.textContent = text.slice(0, i);
       if (voice) voice(i - 1);
       const ch = text[i - 1];
