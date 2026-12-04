@@ -179,6 +179,8 @@
     return k;
   }
   function base(S) { return rawBase(S) * econK(S); }
+  /** Las camisetas se venden más (o menos) según el tirón del equipo (js/sponsors.js). */
+  const shopHype = S => (TL.Sponsors && TL.Sponsors.shopK ? TL.Sponsors.shopK(S) : 1);
 
   function init(S) {
     if (S.com) {
@@ -222,8 +224,9 @@
     for (const sec of sectors) for (const b of BRANDS[sec]) if (!used.has(b)) pool.push([sec, b]);
     const [sector, brand] = pool.length ? U.pick(pool) : [sectors[0], U.pick(BRANDS[sectors[0]])];
     if (makeOffer._batch) makeOffer._batch.push(brand);
-    const k = C * def.share * b.sponsor;
-    const o = { slot, brand, sector, style, until: until || S.season + U.int(1, 3), weekly: 0, winBonus: 0, risk: 0 };
+    const hk = TL.Sponsors && TL.Sponsors.hypeK ? TL.Sponsors.hypeK(S) : 1;   // cómo vas frente a lo esperado
+    const k = C * def.share * b.sponsor * hk;
+    const o = { slot, brand, sector, style, until: until || S.season + U.int(1, 3), weekly: 0, winBonus: 0, risk: 0, hk };
     if (style === 'safe') { o.weekly = F.roundMoney(k * U.rand(0.92, 1.05)); o.until = until || S.season + 3; }
     else if (style === 'perf') { o.weekly = F.roundMoney(k * 0.7); o.winBonus = F.roundMoney(k * U.rand(0.7, 0.85)); o.until = until || S.season + 2; }
     else { o.weekly = F.roundMoney(k * U.rand(1.3, 1.5)); o.risk = sector === 'betting' ? 0.06 : 0.15; o.until = until || S.season + 2; }
@@ -435,7 +438,7 @@
     let spons = 0;
     for (const s of com.sponsors) spons += s.weekly + (result === 'V' ? s.winBonus : 0);
     const top = W.squad(S, S.user).reduce((m, p) => Math.max(m, p.ovr), 0);
-    const merch = com.fans * com.merchPerFan * (1 + Math.max(0, top - c.rep) / 40) * (1 + fx(S, 'merch'));
+    const merch = com.fans * com.merchPerFan * (1 + Math.max(0, top - c.rep) / 40) * (1 + fx(S, 'merch')) * shopHype(S);
     let tickets = 0, vip = 0, bar = 0;
     const m = round.find(m => m[0] === S.user);
     if (m) {
@@ -489,7 +492,7 @@
     // Deuda: la directiva se impacienta si el saldo es negativo (js/presion.js: números rojos y sanción)
     // Si la ampliación salarial ya no se puede cubrir, se reduce
     if (S.wageShift && S.wageShift * weeksLeft(S) > Math.max(0, c.cash)) S.wageShift = F.roundMoney(Math.max(0, c.cash) / weeksLeft(S));
-    if (TL.Sponsors) TL.Sponsors.weekly(S, result);
+    if (TL.Sponsors) TL.Sponsors.weekly(S, result, round);
     refreshBudget(S);
     return { tv, spons, merch, tickets, vip, bar, museo, shops, wages, loans };
   }
@@ -520,7 +523,7 @@
     const c = S.clubs[S.user];
     const C = base(S);
     const spons = U.sum(com.sponsors, s => s.weekly);
-    const merch = com.fans * com.merchPerFan * (1 + fx(S, 'merch'));
+    const merch = com.fans * com.merchPerFan * (1 + fx(S, 'merch')) * shopHype(S);
     const st = stadiumWeekly(S), shops = TL.Tiendas ? TL.Tiendas.expected(S) : 0;
     return { tv: C * 0.45 * tvShare(S), spons, merch, tickets: st.tickets, socios: st.socios, vip: st.vip, bar: st.bar, museo: st.museo, shops,
       prize: prizeWeekly(S), loans: U.sum(com.loans, l => l.weekly), wages: W.wageBill(S, S.user), staff: TL.Staff ? TL.Staff.weeklyCost(S) : 0 };

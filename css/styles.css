@@ -2914,3 +2914,24 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .why .mn-week { margin: 10px 0 4px; }
 .why .nmb { margin-top: 8px; }
 .note .link, .why-p .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Tirón comercial (Club → Comercial): cómo vas frente a lo esperado, en palabras */
+.spn-tiron { border-radius: 12px; padding: 10px 12px; margin: 2px 0 12px; background: var(--surface2); border: 1px solid var(--line); }
+.spn-tiron-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.spn-tiron-h span { display: inline-flex; align-items: center; gap: 6px; }
+.spn-tiron-h svg { width: 16px; height: 16px; }
+.spn-tiron-h b { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.spn-tiron p { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.spn-tiron.t-top { border-color: rgb(47 209 124 / .5); background: rgb(47 209 124 / .1); }
+.spn-tiron.t-top b, .spn-tiron.t-up b, .spn-tiron.t-top .spn-tiron-h span, .spn-tiron.t-up .spn-tiron-h span { color: var(--accent2); }
+.spn-tiron.t-up { border-color: rgb(47 209 124 / .3); }
+.spn-tiron.t-down { border-color: rgb(245 158 11 / .35); }
+.spn-tiron.t-down b, .spn-tiron.t-down .spn-tiron-h span { color: var(--warn); }
+.spn-tiron.t-bad { border-color: rgb(239 68 68 / .4); background: rgb(239 68 68 / .08); }
+.spn-tiron.t-bad b, .spn-tiron.t-bad .spn-tiron-h span { color: var(--danger, #ef4444); }
+.spn-char.c-hot { color: #fff; background: var(--accent2); }
+.spn-hot { margin-top: 10px; padding: 10px; border-radius: 10px; border: 1px dashed rgb(47 209 124 / .55); background: rgb(47 209 124 / .07); }
+.spn-hot-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.spn-hot p { margin: 8px 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.spn-hot p b { color: var(--text); }
+.spn-hot .btn-row { flex-wrap: wrap; gap: 6px; }

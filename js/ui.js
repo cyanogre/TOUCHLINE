@@ -1047,6 +1047,8 @@
     const missed = CM.missedSponsors(S), miss = missed.reduce((t, x) => t + x.weekly, 0);
     const tips = [];
     if (missed.length) tips.push(`<button class="nmb" data-act="res-go" data-tab="club" data-sub="commercial"><span class="nmb-ic">${TL.ic('coins')}</span><span class="grow"><b>${missed.length === 1 ? 'Un patrocinio sin firmar' : `${missed.length} patrocinios sin firmar`}</b><small>${esc(missed.map(x => x.name).join(', '))}: dejas de ingresar unos ${U.money(miss)} cada semana.</small></span><span class="go" aria-hidden="true">›</span></button>`);
+    const TS = TL.Sponsors && TL.Sponsors.tironOf ? TL.Sponsors.tironOf(TL.Sponsors.tironV(S)) : null;
+    if (TS && TS[2] !== 'mid' && S.week) tips.push(`<button class="nmb" data-act="res-go" data-tab="club" data-sub="commercial"><span class="nmb-ic">${TL.ic(TS[2] === 'top' || TS[2] === 'up' ? 'fire' : 'chart')}</span><span class="grow"><b>Tirón comercial: ${TS[1].toLowerCase()}</b><small>${TS[2] === 'top' || TS[2] === 'up' ? 'Vais mejor de lo esperado: las marcas pagan más y se venden más camisetas.' : 'Vais peor de lo esperado: las marcas ofrecen menos y se vende menos.'}</small></span><span class="go" aria-hidden="true">›</span></button>`);
     if (W.wageBill(S, S.user) > c.wageBudget) tips.push(`<button class="nmb" data-act="res-go" data-tab="squad"><span class="nmb-ic">${TL.ic('warn')}</span><span class="grow"><b>Pagas más sueldos de lo que permite la directiva</b><small>Vende o deja salir a alguien que no juegue.</small></span><span class="go" aria-hidden="true">›</span></button>`);
     const body = `<div class="why"><div class="why-head">${TL.ic('coins')}<b class="feel ${mw.cls}">${esc(mw.w)}</b></div>
       ${row('Saldo ahora', U.money(c.cash), c.cash < 0 ? 'dn' : '')}

@@ -184,11 +184,148 @@
     for (const p of top) p.mor = U.clamp((p.mor || 70) - d, 0, 100);
   }
 
+  // ------------------------------------------------------------ Tirón comercial: cómo vas frente a lo que se esperaba
+  // Lo que paga una marca no depende solo de la talla del club: depende de cómo vas AHORA frente a lo que se esperaba
+  // en verano (el puesto que te tocaba por plantilla) y de la racha. Un club de media tabla que se mete arriba ganando
+  // sin parar tiene a las marcas llamando a la puerta; uno que se hunde, las ve alejarse. Se mueve cada semana y se
+  // calma en verano (lo que queda se nota en la talla del club, js/season.js).
+  const TIRON = [[0.9, 'Disparado', 'top'], [0.45, 'Al alza', 'up'], [-0.25, 'Normal', 'mid'], [-0.6, 'A la baja', 'down'], [-99, 'Por los suelos', 'bad']];
+  const absW = S => S.season * 60 + (S.week || 0);
+  const WANT = { shirt: 'vuestra camiseta', kit: 'vestir al equipo', sleeve: 'vuestra manga', stadium: 'el nombre de vuestro estadio' };
+  const TAKE = { shirt: 'la camiseta', kit: 'la equipación', sleeve: 'la manga', stadium: 'el nombre del estadio' };
+  function tst(S) { const com = S.com; return com.tiron || (com.tiron = { v: 0, hot: {} }); }
+  const tironV = S => (S && S.com && S.com.tiron ? S.com.tiron.v : 0);
+  /** Cuánto pagan las marcas por el tirón (multiplica las ofertas). */
+  const hypeK = S => { const v = tironV(S); return 1 + 0.7 * Math.max(0, v) - 0.3 * Math.max(0, -v); };
+  /** Cuánto se nota en las ventas (camisetas, tienda del estadio y tiendas por el mundo). */
+  const shopK = S => { const v = tironV(S); return 1 + 0.45 * Math.max(0, v) - 0.2 * Math.max(0, -v); };
+  const tironOf = v => TIRON.find(x => v >= x[0]);
+  /** Puesto esperado (el de verano, por plantilla) y cómo vas ahora. */
+  function tironNow(S) {
+    const tab = TL.Season && TL.Season.table ? TL.Season.table(S) : null;
+    const i = tab ? tab.findIndex(r => r.id === S.user) : -1;
+    if (i < 0) return { t: 0, pj: 0 };
+    const row = tab[i], n = tab.length, pos = i + 1;
+    let exp = S.board && S.board.rank;
+    if (!exp) { const L = TL.World.userLeague(S); exp = L.clubs.slice().sort((a, b) => S.clubs[b].rep - S.clubs[a].rep).indexOf(S.user) + 1 || pos; }
+    const last = row.form.slice(-5), wins = last.filter(x => x === 'V').length, losses = last.filter(x => x === 'D').length;
+    const f = last.length ? (wins - losses) / last.length : 0;
+    const gap = (exp - pos) / Math.max(4, n - 1);
+    const t = U.clamp(2.4 * gap * Math.min(1, row.pj / 8) + 0.35 * f * Math.min(1, row.pj / 3), -1, 1.5);
+    return { t, pos, exp, f, pj: row.pj, wins, losses, n: last.length };
+  }
+  /** La semana: el tirón se acerca a cómo vas; ganar a un grande da un empujón. Las ofertas sin firmar se ajustan. */
+  function tironWeek(S, result, round) {
+    const z = tst(S), now = tironNow(S);
+    z.v = Math.round((z.v * 0.7 + now.t * 0.3) * 1000) / 1000;
+    const m = (round || []).find(x => x[0] === S.user || x[1] === S.user);
+    if (m && result === 'V') {
+      const opp = S.clubs[m[0] === S.user ? m[1] : m[0]];
+      if (opp && opp.rep >= S.clubs[S.user].rep + 4) { z.v = Math.min(1.5, z.v + 0.1); z.gk = { name: opp.name, s: S.season, w: S.week }; }
+    }
+    // Las ofertas que esperan suben o bajan con el tirón
+    const k = hypeK(S);
+    for (const sl in S.com.offers) for (const o of S.com.offers[sl] || []) {
+      if (o.renew) continue;
+      const k0 = o.hk || 1;
+      if (Math.abs(k - k0) > 0.02) { o.weekly = F.roundMoney(o.weekly * k / k0); if (o.winBonus) o.winBonus = F.roundMoney(o.winBonus * k / k0); o.hk = k; }
+    }
+    // Ofertas jugosas que caducan
+    const t = absW(S);
+    for (const sl in z.hot) if (!z.hot[sl] || z.hot[sl].exp <= t || !CM().sponsor(S, sl)) delete z.hot[sl];
+    for (const sl in S.com.offers) S.com.offers[sl] = (S.com.offers[sl] || []).filter(o => !o.hot || o.exp > t);
+    hotOffer(S);
+  }
+  /** Con el tirón alto, una marca llama a tu puerta: para un hueco libre o para quitarle el sitio a la que tienes. */
+  function hotOffer(S) {
+    const z = tst(S), t = absW(S);
+    if (z.v < 0.45 || (z.hotW != null && t - z.hotW < 6) || (S.week || 0) < 4) return;
+    if (Math.random() > (z.v >= 0.9 ? 0.45 : 0.22)) return;
+    const slots = ['shirt', 'shirt', 'sleeve', 'stadium', 'kit'].filter(sl => !z.hot[sl]);
+    if (!slots.length) return;
+    const slot = U.pick(slots), cur = CM().sponsor(S, slot);
+    const o = CM().makeOne(S, slot, U.pick(['safe', 'safe', 'perf']));
+    if (!o) return;
+    o.weekly = F.roundMoney(o.weekly * U.rand(1.08, 1.2));
+    if (o.winBonus) o.winBonus = F.roundMoney(o.winBonus * 1.1);
+    o.hot = 1; o.exp = t + 4; o.pat = o.pat0 = 4;
+    z.hotW = t;
+    if (cur) {
+      if (o.weekly < cur.weekly * 1.25) o.weekly = F.roundMoney(cur.weekly * U.rand(1.3, 1.5));
+      z.hot[slot] = o;
+      G().mail(S, `${o.brand} quiere ${WANT[slot]}`, `Con cómo va el equipo, ${o.brand} ofrece ${U.money(o.weekly)} a la semana y se hace cargo de romper el contrato con ${cur.brand}. Tienes cuatro semanas para contestar en Club, Comercial.`, 'good');
+    } else {
+      const list = S.com.offers[slot] || (S.com.offers[slot] = []);
+      list.unshift(o);
+      if (list.length > 3) list.pop();
+      G().mail(S, `${o.brand} llama a tu puerta`, `Con cómo va el equipo, quiere ${WANT[slot]}: ${U.money(o.weekly)} a la semana. La oferta dura cuatro semanas. La tienes en Club, Comercial.`, 'good');
+    }
+  }
+  /** Contestar a la marca que quiere quitarle el sitio a la tuya: cambiar, que la tuya iguale o quedarte como estás. */
+  function hotAnswer(S, slot, k) {
+    const z = tst(S), o = z.hot[slot], cur = CM().sponsor(S, slot);
+    if (!o || !cur) return { ok: false, msg: 'Esa oferta ya no está' };
+    if (k === 'take') {
+      delete z.hot[slot];
+      CM().endSponsor(S, cur, null);
+      o.hot = 0;
+      S.com.offers[slot] = [o];
+      const r = sign(S, slot, o.id, {});
+      if (r.ok) {
+        r.msg = `${o.brand} se queda con ${TAKE[slot]}. ${cur.brand} se va con su indemnización.`;
+        if (TL.News) TL.News.add(S, 'club', `${o.brand} se lleva ${TAKE[slot]} de ${S.clubs[S.user].name}`, `El buen momento del equipo dispara su valor: ${o.brand} paga la ruptura con ${cur.brand} y mejora mucho el contrato.`, S.user, null, 'pos');
+      }
+      return r;
+    }
+    if (k === 'match') {
+      if (o.tried) return { ok: false, msg: `${cur.brand} ya te ha dicho que no.` };
+      o.tried = 1;
+      const rel = cur.rel != null ? cur.rel : 60;
+      if (rel >= 50 && Math.random() < 0.35 + rel / 200) {
+        delete z.hot[slot];
+        cur.weekly = F.roundMoney(o.weekly * U.rand(0.9, 0.97));
+        cur.until = Math.max(cur.until, S.season + 1);
+        cur.rel = Math.max(0, rel - 6);
+        return { ok: true, msg: `${cur.brand} no quiere perderos: iguala casi todo. Ahora paga ${U.money(cur.weekly)} a la semana.` };
+      }
+      cur.rel = Math.max(0, rel - 4);
+      return { ok: false, msg: `${cur.brand} no llega. La oferta de ${o.brand} sigue en pie.` };
+    }
+    delete z.hot[slot];
+    cur.rel = Math.min(100, (cur.rel != null ? cur.rel : 60) + 8);
+    return { ok: true, msg: `Te quedas con ${cur.brand}. Lo agradecen: la relación mejora.` };
+  }
+  /** El tirón en palabras, con el porqué y lo que supone. */
+  function tironHtml(S) {
+    const z = tst(S), T = tironOf(z.v), now = tironNow(S);
+    let why;
+    if (!S.week || now.pj < 3) why = 'Aún es pronto: las marcas esperan a ver cómo arrancáis.';
+    else {
+      const run = now.n >= 3 ? (now.wins >= now.n - 1 ? ', ganando casi todo' : now.losses >= now.n - 1 ? ', sin levantar cabeza' : now.wins > now.losses ? ', con buena racha' : now.losses > now.wins ? ', con mala racha' : '') : '';
+      why = (now.pos === now.exp ? `Vais ${now.pos}º, lo que se esperaba` : `Se esperaba que fuerais ${now.exp}º y vais ${now.pos}º`) + run + '.';
+      if (z.gk && z.gk.s === S.season && S.week - z.gk.w <= 4) why += ` Ganarle al ${z.gk.name} se ha notado.`;
+    }
+    const eff = { top: 'Las marcas pagan mucho más y llaman a tu puerta. Buen momento para firmar.', up: 'Las ofertas suben y alguna marca puede venir a buscarte.', mid: 'Pagan lo de siempre.', down: 'Las ofertas bajan y se vende menos.', bad: 'Las marcas se alejan: ofrecen bastante menos y se vende poco.' }[T[2]];
+    return `<div class="spn-tiron t-${T[2]}"><div class="spn-tiron-h"><span>${TL.ic ? TL.ic(T[2] === 'top' || T[2] === 'up' ? 'fire' : 'chart') : ''} Tirón comercial</span><b>${T[1]}</b></div><p>${esc(why)} ${esc(eff)}</p></div>`;
+  }
+  /** La marca que quiere quitarle el sitio a la tuya (en el espacio ya firmado). */
+  function hotHtml(S, slot, cur) {
+    const o = tst(S).hot[slot];
+    if (!o) return '';
+    const left = Math.max(1, o.exp - absW(S));
+    return `<div class="spn-hot"><div class="spn-hot-h">${plate(o, 34)}<span class="spn-char c-hot">Te busca</span></div>
+      <p>Paga <b>${U.money(o.weekly)}/sem</b>${o.winBonus ? ` y ${U.money(o.winBonus)} por victoria` : ''}, ${o.len} temp. Se hace cargo de romper con ${esc(cur.brand)}. ${left <= 1 ? 'Contesta esta semana.' : `Contesta antes de ${left} semanas.`}</p>
+      <div class="btn-row"><button class="btn sm primary" data-act="sp-hot" data-slot="${slot}" data-k="take">Cambiar a ${esc(o.brand)}</button>
+        ${o.tried ? '' : `<button class="btn sm" data-act="sp-hot" data-slot="${slot}" data-k="match">Que ${esc(cur.brand)} iguale</button>`}
+        <button class="btn sm ghost" data-act="sp-hot" data-slot="${slot}" data-k="no">Quedarte con ${esc(cur.brand)}</button></div></div>`;
+  }
+
   // ------------------------------------------------------------ Semana, copa, fin de temporada y escándalos
-  function weekly(S, result) {
+  function weekly(S, result, round) {
     const com = S.com;
     if (!com) return;
     migrate(S);
+    if (S.week) tironWeek(S, result, round);
     for (const s of com.sponsors) {
       s.rel = U.clamp((s.rel != null ? s.rel : 60) + (result === 'V' ? 1.1 : result === 'D' ? -1 : 0.2), 0, 100);
       if (s.dem === 'stars' && S.week % 6 === 3) starsFilming(S, 2);
@@ -209,6 +346,7 @@
     if (!S.com) return 0;
     let t = 0;
     for (const s of S.com.sponsors) if (s.dem === 'cup' && s.cupBonus) { t += s.cupBonus; s.rel = Math.min(100, (s.rel || 60) + 3); }
+    const z = tst(S); z.v = Math.min(1.5, z.v + 0.04);   // las copas también se venden
     if (t) { S.clubs[S.user].cash += t; S.fin.sponsors = (S.fin.sponsors || 0) + t; }
     return t;
   }
@@ -231,13 +369,14 @@
       }
       if (s.until <= S.season) {
         if (s.rel >= 50) {
-          const o = Object.assign({}, s, { weekly: F.roundMoney(s.weekly * (1 + (s.rel - 50) / 250)), renew: true, pat: 4, pat0: 4, cap: 1.08, len: Math.max(2, s.until - (s.since || s.until - 2)), id: (com.offerId = (com.offerId || 0) + 1) });
+          const o = Object.assign({}, s, { weekly: F.roundMoney(s.weekly * (1 + (s.rel - 50) / 250) * hypeK(S)), renew: true, pat: 4, pat0: 4, cap: 1.08, len: Math.max(2, s.until - (s.since || s.until - 2)), id: (com.offerId = (com.offerId || 0) + 1) });
           if (o.dem === 'top') o.top = expectedPos(S);
           ren.push(o);
           G().mail(S, `${s.brand} quiere renovar`, `El contrato de ${CM().SLOTS[s.slot].name.toLowerCase()} se acaba y están ${relOf(s)[1].toLowerCase()}: te ofrecen renovar. Lo tienes en Club → Comercial.`, 'good');
         } else G().mail(S, `${s.brand} no renovará`, `Se acaba el contrato de ${CM().SLOTS[s.slot].name.toLowerCase()} y la relación no da para más. Busca marca nueva en Club → Comercial.`, 'market');
       }
     }
+    const z = tst(S); z.v = Math.round(z.v * 0.4 * 1000) / 1000; z.hot = {};   // en verano se calma: lo que queda está en la talla
     return ren;
   }
   function addRenewals(S, ren) {
@@ -325,7 +464,7 @@
     const prima = o.winBonus ? `${U.money(o.winBonus)}<small>/victoria</small>` : o.dem === 'cup' ? `${U.money(o.cupBonus)}<small>/copa</small>` : '—';
     return `<div class="spn-offer st-${o.style}${o.renew ? ' renew' : ''}">
       <div class="spn-o-top"><div class="grow spn-o-id">${plate(o, 46)}<small>${esc(CM().SECTOR_NAME[o.sector])}</small></div>
-        <span class="spn-char c-${o.style}">${o.renew ? 'Quiere renovar' : CHAR[o.style]}</span></div>
+        <span class="spn-char c-${o.hot ? 'hot' : o.style}">${o.renew ? 'Quiere renovar' : o.hot ? 'Te busca' : CHAR[o.style]}</span></div>
       <div class="spn-o-terms"><div><small>Fijo</small><b>${U.money(o.weekly)}<small>/sem</small></b></div><div><small>Prima</small><b>${prima}</b></div><div><small>Duración</small><b>${o.len} temp.</b></div></div>
       <div class="spn-o-dem"><span>${d.ic}</span><span><b>${esc(d.n)}.</b> ${esc(demandText(S, o))}</span></div>
       ${o.risk ? '<div class="spn-o-risk">⚠️ Puede quebrar y dejar de pagar. A parte de la afición no le gusta.</div>' : ''}
@@ -340,7 +479,7 @@
       return `<div class="spn-slot signed"><div class="spn-slot-head"><span class="spn-slot-name">${SHORT[slot]}</span><span class="tag ${cur.style === 'risky' ? 'exp' : 'new'}">Hasta ${cur.until}</span></div>
         <div class="spn-deal"><div class="grow spn-o-id">${plate(cur, 40)}<small>${esc(CM().SECTOR_NAME[cur.sector])} · ${CHAR[cur.style] || ''}</small></div>
           <div class="spn-pay num">${U.money(cur.weekly)}<small>/sem</small>${cur.winBonus ? `<small>+ ${U.money(cur.winBonus)}/victoria</small>` : ''}</div></div>
-        <div class="spn-rel"><span class="rel-dot r-${r[2]}"></span><span>Relación: <b>${r[1]}</b>${ds ? ` · ${esc(ds)}` : ''}</span></div></div>`;
+        <div class="spn-rel"><span class="rel-dot r-${r[2]}"></span><span>Relación: <b>${r[1]}</b>${ds ? ` · ${esc(ds)}` : ''}</span></div>${hotHtml(S, slot, cur)}</div>`;
     }
     const list = S.com.offers[slot] || [];
     const canAuct = list.length >= 2 && (S.com.auct || {})[slot] !== S.season;
@@ -355,6 +494,7 @@
     const signed = slots.filter(sl => CM().sponsor(S, sl)), weeklyT = U.sum(S.com.sponsors, s => s.weekly);
     const c = S.clubs[S.user];
     return `<section class="card span2 spn-card"><div class="card-head"><h2>Patrocinios</h2><span class="muted">${signed.length} de ${slots.length} · ${U.money(weeklyT)}/sem</span></div>
+      ${tironHtml(S)}
       <div class="spn-hero"><div class="spn-shirt">${shirt(S)}</div>
         <div class="spn-side"><div class="spn-stadium"><small>Estadio</small><b>${esc(c.stadium || '—')}</b></div>
           <ul class="spn-mini">${slots.map(sl => { const s = CM().sponsor(S, sl); return `<li class="${s ? 'ok' : 'free'}"><span>${MINI[sl]}</span><b>${s ? esc(s.brand) : 'Libre'}</b></li>`; }).join('')}</ul></div></div>
@@ -444,5 +584,13 @@
     G().save(); TL.UI.refresh();
   };
 
-  TL.Sponsors = { look, logo, decorate, migrate, sign, propose, auction, weekly, cupWin, seasonEnd, addRenewals, scandal, shirt, card, relOf, demandText, DEM, NEED, SHORT };
+  A['sp-hot'] = el => {
+    const S = G().S, r = hotAnswer(S, el.dataset.slot, el.dataset.k);
+    TL.UI.toast(r.msg, !r.ok);
+    if (r.ok && el.dataset.k !== 'no' && TL.SFX) { TL.SFX.coin && TL.SFX.coin(); TL.SFX.success && TL.SFX.success(); }
+    G().save(); TL.UI.refresh();
+  };
+
+  TL.Sponsors = { look, logo, decorate, migrate, sign, propose, auction, weekly, cupWin, seasonEnd, addRenewals, scandal, shirt, card, relOf, demandText, DEM, NEED, SHORT,
+    hypeK, shopK, tironV, tironNow, tironOf, hotAnswer };
 })();
