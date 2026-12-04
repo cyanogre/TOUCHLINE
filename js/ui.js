@@ -413,7 +413,7 @@
     document.getElementById('topbar').innerHTML = `
       ${crest(c)}
       <div class="grow"><div class="club-name ellipsis">${esc(c.name)}</div><div class="club-sub ellipsis">${U.seasonLabel(S.season)} · ${wk}<span class="cs-lg"> · ${esc(L.name)}</span></div></div>
-      <div class="cash ${c.cash < 0 ? 'neg' : ''} ${UI.lastCash != null && UI.lastCash !== Math.round(c.cash) ? (c.cash > UI.lastCash ? 'up pop' : 'down pop') : ''}">${U.money(c.cash)}<small>Saldo</small></div>
+      <button class="cash ${c.cash < 0 ? 'neg' : ''} ${UI.lastCash != null && UI.lastCash !== Math.round(c.cash) ? (c.cash > UI.lastCash ? 'up pop' : 'down pop') : ''}" data-act="money" aria-label="Dinero del club: ${U.money(c.cash)}. Ver de dónde entra y por dónde se va">${U.money(c.cash)}<small>Saldo</small></button>
       <button class="icon-btn help-btn" data-act="help" aria-label="Ayuda del Profe" title="Ayuda del Profe">?</button>
       <button class="icon-btn" data-act="music" aria-label="Música">${icon(Music.on() ? 'musicOn' : 'musicOff')}</button>
       <button class="icon-btn" data-act="exit" aria-label="Salir al menú" title="Salir al menú">${icon('exit')}</button>`;
@@ -1022,6 +1022,44 @@
       go = `<button class="btn primary block" data-act="res-go" data-tab="club" data-sub="manager">Ver habilidades</button>`;
     }
     sheet(sheetHead(r.name) + `<div class="why"><div class="why-head">${TL.ic(r.ic)}<b class="feel ${r.cls}">${esc(r.w)}</b></div>${body}</div>${go}`);
+  };
+  // ---- El dinero: de dónde entra, por dónde se va y cómo acabarás la temporada
+  const sgn = v => `${v >= 0 ? '+' : '−'}${U.money(Math.abs(v))}`;
+  /** La última jornada, partida a partida (la hoja del dinero y la del resultado). */
+  function weekMoney(S, w, short) {
+    const F = S.finWeek;
+    if (!F || F.s !== S.season || (w != null && F.w !== w)) return '';
+    const L = short && F.lines.length > 4 ? F.lines.slice(0, 3) : F.lines;
+    const rest = F.lines.slice(L.length).reduce((t, x) => t + x.v, 0);
+    let chips = L.map(x => `<span class="ev-chip ${x.v >= 0 ? 'up' : 'down'}">${esc(x.t)} ${sgn(x.v)}</span>`).join('');
+    if (L.length < F.lines.length) chips += `<span class="ev-chip ${rest >= 0 ? 'up' : 'down'}">Lo demás ${sgn(rest)}</span>`;
+    return `<div class="mn-week"><div class="mn-wt">${TL.ic('coins')}<span>${F.summer ? 'Dinero desde la última jornada (con el verano)' : 'Dinero de la jornada'}</span><b class="${F.total >= 0 ? 'up' : 'dn'}">${sgn(F.total)}</b></div>${chips ? `<div class="ev-chips">${chips}</div>` : ''}</div>`;
+  }
+  UI.weekMoney = weekMoney;
+  A.money = () => {
+    const S = G.S, CM = TL.Commerce, c = S.clubs[S.user];
+    if (!S || S.mode === 'tour' || !S.com) return;
+    const e = CM.estimate(S), wf = CM.weeklyFlow(S), mw = CM.moneyWord(S), prize = S.over ? 0 : CM.prizeNow(S), wl = S.over ? 0 : Math.max(0, S.fixtures.length - S.week);
+    const row = (a, b, cls) => `<div class="why-row"><span>${a}</span><b class="${cls || ''}">${b}</b></div>`;
+    const ins = [['Tele', e.tv], ['Patrocinios', e.spons], ['Camisetas y tienda', e.merch], ['Taquilla, palcos y bar', e.tickets + e.vip + e.bar], ['Tour y museo', e.museo], ['Tiendas por el mundo', e.shops]].filter(x => Math.abs(x[1]) >= 500);
+    const outs = [['Sueldos de la plantilla', e.wages], ['Cuerpo técnico', e.staff], ['Préstamos', e.loans]].filter(x => x[1] >= 500);
+    const missed = CM.missedSponsors(S), miss = missed.reduce((t, x) => t + x.weekly, 0);
+    const tips = [];
+    if (missed.length) tips.push(`<button class="nmb" data-act="res-go" data-tab="club" data-sub="commercial"><span class="nmb-ic">${TL.ic('coins')}</span><span class="grow"><b>${missed.length === 1 ? 'Un patrocinio sin firmar' : `${missed.length} patrocinios sin firmar`}</b><small>${esc(missed.map(x => x.name).join(', '))}: dejas de ingresar unos ${U.money(miss)} cada semana.</small></span><span class="go" aria-hidden="true">›</span></button>`);
+    if (W.wageBill(S, S.user) > c.wageBudget) tips.push(`<button class="nmb" data-act="res-go" data-tab="squad"><span class="nmb-ic">${TL.ic('warn')}</span><span class="grow"><b>Pagas más sueldos de lo que permite la directiva</b><small>Vende o deja salir a alguien que no juegue.</small></span><span class="go" aria-hidden="true">›</span></button>`);
+    const body = `<div class="why"><div class="why-head">${TL.ic('coins')}<b class="feel ${mw.cls}">${esc(mw.w)}</b></div>
+      ${row('Saldo ahora', U.money(c.cash), c.cash < 0 ? 'dn' : '')}
+      ${row('Al acabar la temporada', `unos ${U.money(mw.end)}`, mw.end < 0 ? 'dn' : '')}
+      ${weekMoney(S, null)}
+      <h3 class="why-h">Cada semana, de media</h3>
+      ${ins.map(x => row(x[0], sgn(x[1]), 'up')).join('')}${outs.map(x => row(x[0], sgn(-x[1]), 'dn')).join('')}
+      ${row('<b>Lo que queda cada semana</b>', sgn(wf), wf < 0 ? 'dn' : 'up')}
+      <h3 class="why-h">De golpe</h3>
+      ${row('Carnés de socio', S.fin.socios ? `Cobrados: ${U.money(S.fin.socios)}` : 'En verano')}
+      ${S.over ? '' : row('Premio de liga, al acabar', `Unos ${U.money(prize)}`, 'up')}
+      <p class="why-p">${wf < 0 && mw.end >= 0 ? `Cada semana gastas más de lo que entra, pero los carnés del verano y el premio del final lo cubren: la caja baja durante la liga y la temporada cuadra.` : wf < 0 ? `Cada semana gastas más de lo que entra y ni los carnés ni el premio lo cubren: al ritmo de ahora, acabas en números rojos. Firma patrocinios, vende a alguien o recorta sueldos.` : 'Lo que entra cada semana paga los sueldos: lo de los carnés y el premio es dinero que se queda.'}${wl ? ` Quedan ${wl} ${wl === 1 ? 'semana' : 'semanas'} de liga.` : ''}</p>
+      ${tips.join('')}</div>`;
+    sheet(sheetHead('Dinero') + body + `<button class="btn block mt" data-act="res-go" data-tab="club" data-sub="summary">Ver las cuentas enteras</button>`);
   };
   A['res-go'] = el => { closeSheet(); UI.tab = el.dataset.tab; if (el.dataset.sub) UI.clubTab = el.dataset.sub; TL.SFX && TL.SFX.tab && TL.SFX.tab(); render(false); };
   /** Un mensaje solo (una decisión o una oferta), sin abrir el buzón entero. */
@@ -2079,8 +2117,8 @@
     const bill = W.wageBill(S, S.user);
     const fin = S.fin;
     const inc = fin.tickets + fin.tv + fin.sponsors + fin.merch + fin.tour + fin.prizes + fin.sales + (fin.commercial || 0)
-      + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0);
-    const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0) + Math.max(0, -(fin.tiendas || 0));
+      + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0) + (fin.terrenos || 0);
+    const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0) + Math.max(0, -(fin.tiendas || 0)) + (fin.negro || 0);
     const line = (k, v, cls) => `<tr><td class="l" style="text-align:left;width:auto">${k}</td><td class="${cls || ''}">${U.money(v)}</td></tr>`;
     const total = U.sum(W.squad(S, S.user), p => W.value(S, p));
     const debt = TL.Commerce.debt(S);
@@ -2103,11 +2141,11 @@
           <table class="table"><thead><tr><th class="l" style="text-align:left">Ingresos</th><th></th></tr></thead><tbody>
             ${line('Socios (carnés)', fin.socios || 0)}${line('Taquilla (entradas sueltas)', fin.tickets)}${line('Palcos VIP', fin.vip || 0)}${line('Bar y restauración', fin.bar || 0)}
             ${line('Derechos de TV', fin.tv)}${line('Patrocinios', fin.sponsors)}${line('Merchandising', fin.merch)}${(fin.tiendas || 0) > 0 ? line('Tiendas por el mundo', fin.tiendas) : ''}
-            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line('Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}
+            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line('Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}${fin.terrenos ? line('Venta de terrenos', fin.terrenos) : ''}
             <tr><td class="l" style="text-align:left"><b>Total</b></td><td><b>${U.money(inc)}</b></td></tr></tbody></table>
           <table class="table"><thead><tr><th class="l" style="text-align:left">Gastos</th><th></th></tr></thead><tbody>
             ${line('Salarios', fin.wages)}${line('Fichajes', fin.buys)}${line('Préstamos', fin.loans)}${line('Marketing', fin.marketing)}
-            ${line('Multas', fin.fines)}${line('Rescisiones y obras', fin.other)}${fin.staff ? line('Cuerpo técnico', fin.staff) : ''}${(fin.tiendas || 0) < 0 ? line('Tiendas por el mundo (pérdidas)', -fin.tiendas) : ''}
+            ${line('Multas', fin.fines)}${line('Rescisiones y obras', fin.other)}${fin.staff ? line('Cuerpo técnico', fin.staff) : ''}${(fin.tiendas || 0) < 0 ? line('Tiendas por el mundo (pérdidas)', -fin.tiendas) : ''}${fin.negro ? line('Sin factura', fin.negro) : ''}
             <tr><td class="l" style="text-align:left"><b>Balance</b></td><td class="${inc - exp < 0 ? 'neg' : 'pos-ok'}"><b>${U.money(inc - exp)}</b></td></tr></tbody></table>
         </div><p class="note mt">Valor de la plantilla: ${U.money(total)}. Gestiona socios, patrocinios, marketing, entradas y préstamos en Comercial, y las tiendas por el mundo en Tiendas.</p></section>
       ${budgetCard(S)}
@@ -2152,12 +2190,15 @@
     return `<section class="card span2" data-tour="presupuestos"><div class="card-head"><h2>Presupuestos</h2><span class="muted">${wl} semanas de temporada</span></div>
       <div class="row between"><span>Salarios actuales</span><b class="num">${U.money(bill)} / ${U.money(total)} por semana</b></div>
       <div class="bar ${bill > total ? 'bad' : bill > total * 0.95 ? 'warn' : ''}" style="margin:6px 0 10px"><i style="width:${Math.min(100, bill / Math.max(1, total) * 100)}%"></i></div>
-      ${(() => { const pj = CM.projection(S); return `<div class="row between"><span>Balance previsto</span><b class="num ${pj < 0 ? 'neg' : 'pos-ok'}">${pj >= 0 ? '+' : '−'}${U.money(Math.abs(pj))} por semana</b></div>${pj < 0 ? `<p class="note warn-note">Con estos sueldos gastas más de lo que ingresas: tiras de ahorros (unos ${U.money(-pj * CM.weeksLeft(S))} hasta final de temporada).</p>` : ''}`; })()}
+      ${(() => { const wf = CM.weeklyFlow(S), mw = CM.moneyWord(S);
+        return `<div class="row between"><span>Cada semana, de media</span><b class="num ${wf < 0 ? 'neg' : 'pos-ok'}">${wf >= 0 ? '+' : '−'}${U.money(Math.abs(wf))}</b></div>
+        <div class="row between"><span>Al acabar la temporada</span><b class="num ${mw.end < 0 ? 'neg' : ''}">${U.money(mw.end)} en caja</b></div>
+        <p class="note ${mw.cls === 'low' ? 'warn-note' : ''}">Lo de cada semana no cuenta los carnés, que se cobran en verano, ni los premios, que llegan al acabar la liga. Por eso la caja puede bajar casi todas las semanas y la temporada cuadrar igual. <button class="link" data-act="money">Ver el detalle</button></p>`; })()}
       <div class="info">
         <div><div class="k">Base de la directiva</div><div class="v">${U.money(base)}/sem</div></div>
         <div><div class="k">Ampliación tuya</div><div class="v">${shift ? '+' + U.money(shift) + '/sem' : '—'}</div></div>
         <div><div class="k">Libre para fichajes</div><div class="v">${U.money(CM.transferBudget(S))}</div></div></div>
-      <p class="note mt">La directiva calcula el presupuesto salarial con tus <b>ingresos recurrentes</b> (TV, patrocinios, merchandising, taquilla y premios) más una parte pequeña de tus <b>ahorros</b>. Por encima de lo que ingresas pierdes dinero cada semana. Si firmas patrocinios o vendes jugadores, sube; si gastas en fichajes, baja.</p>
+      <p class="note mt">La directiva calcula el presupuesto salarial con lo que ingresa el club en una temporada (tele, patrocinios, camisetas, taquilla, carnés y premios) más una parte pequeña de los <b>ahorros</b>. <b>Libre para fichajes</b> es lo que puedes gastar sin acabar la temporada en rojo: si firmas patrocinios o vendes jugadores, sube; si fichas o subes sueldos, baja.</p>
       ${has(S, 'presupuestos') ? `<div class="group-title">Subir sueldos a costa del dinero de fichajes</div>
       <div class="btn-row">${steps.map(v => `<button class="btn sm" data-act="wage-shift" data-v="${shift + v}">+${U.money(v)}/sem</button>`).join('')}
         ${shift ? '<button class="btn sm ghost" data-act="wage-shift" data-v="0">Quitar ampliación</button>' : ''}</div>
@@ -2484,10 +2525,10 @@
     const wage = M.wageDemand(S, p, S.user);
     const err = M.canAfford(S, n.fee, wage);
     // Cómo quedan las cuentas con su sueldo: si pasas a perder dinero cada semana, se dice antes de firmar
-    const after = TL.Commerce.projection(S) - wage;
+    const endNow = TL.Commerce.seasonEnd(S), endWith = TL.Commerce.seasonEnd(S, wage, n.fee || 0);
     return `<div class="nego"><b>${free ? 'Fichar agente libre' : 'Contrato'}</b>
       <p class="note">${n.fee ? `Traspaso acordado: ${U.money(n.fee)}. ` : ''}${esc(p.short)} pide ${U.money(wage)}/sem.</p>
-      <p class="note ${after < 0 ? 'warn-note' : ''}">Con su sueldo, el club ${after >= 0 ? `sigue ganando unos ${U.money(after)} por semana` : `pasa a perder unos ${U.money(-after)} por semana (tiras de ahorros)`}.</p>
+      <p class="note ${endWith < 0 ? 'warn-note' : ''}">${endWith < 0 ? `Con ${n.fee ? 'el traspaso y ' : ''}su sueldo, acabarías la temporada en números rojos (${U.money(endWith)}).` : `Con ${n.fee ? 'el traspaso y ' : ''}su sueldo, acabarías la temporada con unos ${U.money(endWith)} en caja (ahora, unos ${U.money(endNow)}).`}</p>
       <div class="row"><select data-change="nego-years" aria-label="Años">${Array.from({ length: M.maxYears(p) }, (_, i) => i + 1).map(y =>
         `<option value="${y}" ${n.years === y ? 'selected' : ''}>${y} año${y > 1 ? 's' : ''} (hasta ${S.season + y})</option>`).join('')}</select>
       <button class="btn primary" data-act="sign" data-id="${p.id}" ${err ? 'disabled' : ''}>Firmar</button></div>
@@ -3178,7 +3219,7 @@
         <p class="center" style="margin:0;font-weight:700;color:${res === 'V' ? 'var(--accent2)' : res === 'D' ? 'var(--danger)' : 'var(--muted)'}">${res === 'V' ? 'Victoria' : res === 'D' ? 'Derrota' : 'Empate'}</p></div>`;
     }
     const rv = my && S.reviews && S.reviews[0] && S.reviews[0].w === r && S.reviews[0].s === S.season;
-    sheet(sheetHead(`Jornada ${r + 1}`) + head + (my && TL.Presion ? TL.Presion.strip(S, r) : '') + `<div class="card" style="padding:6px 10px">${S.fixtures[r].map(m => fixtureHtml(S, m)).join('')}</div>
+    sheet(sheetHead(`Jornada ${r + 1}`) + head + (my && TL.Presion ? TL.Presion.strip(S, r) : '') + (my ? weekMoney(S, r, true) : '') + `<div class="card" style="padding:6px 10px">${S.fixtures[r].map(m => fixtureHtml(S, m)).join('')}</div>
       ${pressFoot(S, rv ? `<button class="btn" data-act="review-open">${profeIc()} Repaso del Profe</button>` : '', `<div class="btn-row mt">${rv ? `<button class="btn" data-act="review-open">${profeIc()} Repaso del Profe</button>` : ''}<button class="btn primary" data-act="close-sheet">Continuar</button></div>`)}`, { onClose: () => { pressSkipCheck(S); render(false); celebrate(S); } });
     mountFaces(document.querySelector('.sheet'));
     if (my) {

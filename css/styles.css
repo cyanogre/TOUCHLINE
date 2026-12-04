@@ -2900,3 +2900,17 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .cl-done { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .cl-cabo { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgb(255 93 93 / 0.12); color: var(--danger); font-size: 11px; font-style: normal; }
 .cl-tic, .cl-fic, .cl-ric, .cl-inv h2 { --ic-tint: currentColor; }
+/* El saldo de arriba se puede tocar: abre la hoja del dinero */
+.topbar button.cash { padding: 4px 2px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.topbar button.cash:hover small { color: var(--text); }
+/* El dinero de la jornada (hoja del resultado y hoja del dinero) */
+.mn-week { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg2); }
+.mn-wt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; --ic-tint: currentColor; }
+.mn-wt span { flex: 1; min-width: 0; }
+.mn-wt b { font: 700 17px/1 var(--font-c); }
+.mn-wt b.up, .why-row b.up { color: var(--accent2); }
+.mn-wt b.dn, .why-row b.dn { color: var(--danger); }
+.mn-week .ev-chips { margin-top: 8px; }
+.why .mn-week { margin: 10px 0 4px; }
+.why .nmb { margin-top: 8px; }
+.note .link, .why-p .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }

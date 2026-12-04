@@ -403,8 +403,12 @@
     return Math.round(Math.max(0, recurring * TL.Manager.B(S).wageBudget + savings) / 1000) * 1000;
   }
   function wageBudget(S) { return boardWageBudget(S) + (S.wageShift || 0); }
-  /** Dinero disponible para traspasos: saldo menos lo reservado para la ampliación salarial. */
-  function transferBudget(S) { return Math.round(S.clubs[S.user].cash - (S.wageShift || 0) * weeksLeft(S)); }
+  /** Dinero para traspasos: lo que puedes gastar sin acabar la temporada en rojo (el saldo, menos lo reservado para la
+   *  ampliación salarial y menos lo que la temporada aún se va a comer si las semanas salen negativas). */
+  function transferBudget(S) {
+    const c = S.clubs[S.user], short = S.com && S.fixtures ? Math.max(0, c.cash - seasonEnd(S)) : 0;
+    return Math.round(c.cash - (S.wageShift || 0) * weeksLeft(S) - short);
+  }
   function refreshBudget(S) { const c = S.clubs[S.user]; c.wageBudget = wageBudget(S); return c.wageBudget; }
 
   /** Ampliación salarial semanal a costa del presupuesto de fichajes. */
@@ -525,7 +529,85 @@
   /** Lo que ganas o pierdes por semana con lo que hay ahora (ingresos medios menos sueldos, cuerpo técnico y préstamos). */
   function projection(S) { const e = estimate(S); return Math.round(incomeOf(e) - e.wages - e.staff - e.loans); }
 
+  // ------------------------------------------------------------ El dinero, contado claro
+  // Los carnés se cobran de golpe en verano y los premios al acabar la liga. Por eso, durante la temporada, casi todas
+  // las semanas la caja baja aunque las cuentas cuadren. Aquí se separa lo que entra y sale cada semana de lo que llega
+  // de golpe, y se dice con qué caja acabarás la temporada al ritmo de ahora.
+  /** Lo que entra y sale de verdad cada semana (de media): sin los carnés del verano ni los premios del final. */
+  function weeklyFlow(S) {
+    const e = estimate(S);
+    return Math.round(e.tv + e.spons + e.merch + e.tickets + e.vip + e.bar + e.museo + e.shops - e.wages - e.staff - e.loans);
+  }
+  /** El premio de liga que te toca al acabar, según el puesto de ahora (o el esperado, si aún no se ha jugado). */
+  function prizeNow(S) {
+    const n = S.leagues[S.clubs[S.user].league].clubs.length;
+    let i = Math.round(rankShare(S) * (n - 1));
+    try { const T = TL.Season.table(S); if (T.some(x => x.pj > 0)) i = T.findIndex(x => x.id === S.user); } catch (e) { /* sin tabla */ }
+    return Math.round(W.wageBill(S, S.user) * 52 * 0.15 * (1 - (i / Math.max(1, n - 1)) * 0.7));
+  }
+  const weeksToGo = S => (S.over || !S.fixtures ? 0 : Math.max(0, S.fixtures.length - S.week));
+  /** Con qué caja acabarías la temporada al ritmo de ahora. extra: sueldo semanal de más; pay: un pago ahora (traspaso). */
+  function seasonEnd(S, extra, pay) {
+    const c = S.clubs[S.user];
+    return Math.round(c.cash - (pay || 0) + (weeklyFlow(S) - (extra || 0)) * weeksToGo(S) + (S.over ? 0 : prizeNow(S)));
+  }
+  /** Patrocinios sin firmar: lo que dejaría cada semana la mejor oferta de cada hueco libre. */
+  function missedSponsors(S) {
+    const com = init(S), out = [];
+    for (const sl of Object.keys(SLOTS)) {
+      if (sponsor(S, sl)) continue;
+      const best = (com.offers[sl] || []).reduce((m, o) => (o && o.weekly > (m ? m.weekly : 0) ? o : m), null);
+      if (best) out.push({ slot: sl, name: SLOTS[sl].name, weekly: best.weekly });
+    }
+    return out;
+  }
+  /** Cómo va el dinero, en palabras. */
+  function moneyWord(S) {
+    const c = S.clubs[S.user], end = seasonEnd(S);
+    if (c.cash < 0) return { w: 'En números rojos', cls: 'low', end };
+    if (end < 0) return { w: 'Camino del rojo', cls: 'low', end };
+    if (end >= c.cash * 1.05 + 1) return { w: 'Gana dinero', cls: 'ok', end };
+    if (end >= c.cash * 0.93) return { w: 'Cuadra', cls: 'ok', end };
+    return { w: 'Tira de ahorros', cls: 'mid', end };
+  }
+  // Lo que se movió en cada jornada, por partidas (lo que se apunta en S.fin)
+  const FIN = {
+    socios: 'Carnés de socio', tickets: 'Taquilla', vip: 'Palcos', bar: 'Bar', tv: 'Tele', sponsors: 'Patrocinios', merch: 'Camisetas y tienda',
+    museo: 'Tour y museo', tiendas: 'Tiendas por el mundo', tour: 'Gira de pretemporada', prizes: 'Premios', sales: 'Ventas de jugadores',
+    formacion: 'Derechos de formación', terrenos: 'Venta de terrenos', wages: 'Sueldos', staff: 'Cuerpo técnico', buys: 'Fichajes',
+    loans: 'Préstamos', marketing: 'Marketing', fines: 'Multas', other: 'Obras y rescisiones', negro: 'Sin factura'
+  };
+  const OUT = new Set(['wages', 'staff', 'buys', 'loans', 'marketing', 'fines', 'other', 'negro']);
+  /** Al acabar cada jornada: lo que ha entrado y salido desde la anterior, partida a partida. */
+  function markWeek(S, w) {
+    if (S.user == null || !S.fin) return;
+    const cash = S.clubs[S.user].cash, P = S.finSnap;
+    const cur = { s: S.season, cash, fin: Object.assign({}, S.fin) };
+    if (P && P.club === S.user) {
+      const d = Object.assign({}, P.carry || {});
+      for (const k in S.fin) { const v = (S.fin[k] || 0) - ((P.fin || {})[k] || 0); if (v) d[k] = (d[k] || 0) + v; }
+      const lines = [];
+      let known = 0;
+      for (const k in d) { if (!FIN[k] || Math.abs(d[k]) < 500) continue; const v = OUT.has(k) ? -d[k] : d[k]; lines.push({ k, t: FIN[k], v: Math.round(v) }); known += v; }
+      const total = Math.round(cash - P.cash), rest = total - known;
+      if (Math.abs(rest) >= Math.max(5000, Math.abs(total) * 0.02)) lines.push({ k: 'rest', t: 'Otras cosas', v: Math.round(rest) });
+      lines.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+      S.finWeek = { s: S.season, w, total, lines, summer: !!(P.carry && Object.keys(P.carry).length) };
+    }
+    cur.club = S.user;
+    S.finSnap = cur;
+  }
+  /** Antes de empezar la contabilidad de una temporada nueva: lo que quedó sin contar pasa a la primera jornada. */
+  function finCarry(S) {
+    const P = S.finSnap;
+    if (!P || !S.fin) return;
+    const d = P.carry || {};
+    for (const k in S.fin) { const v = (S.fin[k] || 0) - ((P.fin || {})[k] || 0); if (v) d[k] = (d[k] || 0) + v; }
+    P.carry = d; P.fin = {};
+  }
+
   TL.Commerce = {
+    weeklyFlow, prizeNow, seasonEnd, missedSponsors, moneyWord, markWeek, finCarry, FIN,
     SLOTS, CAMPAIGNS, SECTOR_NAME, init, base, sponsor, signSponsor, endSponsor, offersFor, makeOne, campaignCost, launch, fx,
     maxDebt, debt, loanRate, loanQuote, takeLoan, repayLoan, expansionOptions, expand, weekly, newSeason, estimate,
     weeksLeft, boardWageBudget, wageBudget, transferBudget, refreshBudget, setWageShift, avgPrice, matchPrice, rivalFactor, nextHome, projection,

@@ -102,6 +102,7 @@
     const z = st(S), c = S.clubs[S.user], cost = costOf(S, f), fx = f.fx || {}, nm = nextMatch(S);
     const ex = { rival: nm ? S.clubs[nm.opp].name : null, jug: suspended(S) ? suspended(S).short : null };
     c.cash -= cost;
+    if (S.fin && cost) S.fin.negro = (S.fin.negro || 0) + cost;   // «Sin factura», en las cuentas del club
     z.n++;
     z.last[f.id] = f.cd === 0 ? S.season : abs(S);
     const twice = z.inv ? 2 : 1;   // con un expediente abierto, todo cuenta el doble
@@ -122,7 +123,7 @@
     if (fx.sala) { const ps = S.prensaStats || (S.prensaStats = { n: 0, wins: 0, bestStreak: 0, twists: 0, twistOk: 0, rep: 50, skipped: 0 }); ps.rep = U.clamp(ps.rep + fx.sala, 0, 100); }
     if (fx.board) board(S, fx.board, 'Unas cuentas preciosas');
     if (fx.teamMor && TL.News && TL.News.fx) TL.News.fx.teamMor(S, fx.teamMor);
-    if (fx.cash) { const v = Math.round(bill(S) * fx.cash); c.cash += v; extra = ` Entran ${U.money(v)} en caja.`; }
+    if (fx.cash) { const v = Math.round(bill(S) * fx.cash); c.cash += v; if (S.fin) S.fin.terrenos = (S.fin.terrenos || 0) + v; extra = ` Entran ${U.money(v)} en caja.`; }
     if (fx.unsus) { const p = suspended(S); if (p) p.sus = 0; }
     signal(S, f.sig);
     // Lo que puede dejar: un cabo suelto (y, con la sospecha alta, un escándalo)
@@ -166,7 +167,7 @@
     if (rid === 'abogados') {
       const cost = Math.round(bill(S) * r.coste);
       if (c.cash < cost) return { ok: false, msg: 'No hay dinero para un bufete así.' };
-      c.cash -= cost; inv.law = 1; inv.resp = rid;
+      c.cash -= cost; if (S.fin) S.fin.other = (S.fin.other || 0) + cost; inv.law = 1; inv.resp = rid;
       return { ok: true, msg: T.abogados };
     }
     if (rid === 'turco') {
