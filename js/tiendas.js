@@ -6,8 +6,10 @@
  *    los de siempre;
  *  - tus jugadores: una estrella japonesa vende camisetas en Tokio;
  *  - cómo va la afición (las rachas se notan en caja) y cuántas tiendas tienes ya en ese país (se quitan clientes).
- * Abrir cuesta (obras y montaje) y cada semana se paga alquiler y personal: una tienda en una ciudad cara donde nadie
- * conoce al club pierde dinero. El estudio de mercado da una horquilla, no una cifra exacta: cada local tiene su suerte.
+ * Los costes son los del mundo real: metros, alquiler por metro según la ciudad (unos 100 euros al mes en Valencia,
+ * 270 en Madrid, 500 en Londres, 900 en Nueva York), empleados, obras y traspaso. Una megastore en una gran ciudad
+ * cuesta millones y tarda meses en abrir; en la ciudad de un gigante se paga sola, y en la otra punta del mundo, casi
+ * nunca. Para probar un mercado está el quiosco. El estudio de mercado da una horquilla, no una cifra exacta.
  */
 (function () {
   'use strict';
@@ -16,14 +18,21 @@
   const W = () => TL.World;
   const MAP = () => window.TL_MAPA;
 
+  // Los formatos, con números del mundo real: metros, empleados, cuánto se paga por metro (los locales pequeños pagan
+  // más por metro, los grandes menos: rk), obras y montaje por metro, y traspaso (meses de alquiler para quedarse el
+  // local en una calle buena). Una megastore en una gran ciudad son millones; en Nueva York o en Londres, bastantes.
+  // Lo que vende: la gente que entra (reach: a un quiosco llega menos gente que a una megastore) hasta llenar el local
+  // (dens: lo máximo que se vende por metro y año; un quiosco lleno vende más por metro).
   const FMT = [
-    { k: 'kiosk', n: 'Quiosco', ic: '🛒', rent: 0.3, sales: 0.35, open: 3, fit: 30 },
-    { k: 'shop', n: 'Tienda', ic: '🏪', rent: 1, sales: 1, open: 5, fit: 45 },
-    { k: 'mega', n: 'Megastore', ic: '🏬', rent: 3, sales: 2.6, open: 8, fit: 60 }
+    { k: 'kiosk', n: 'Quiosco', ic: '🛒', d: 'Un puesto en un centro comercial', m2: 25, staff: 2, rk: 1.6, obra: 3000, key: 0, reach: 0.35, dens: 30000, open: 3 },
+    { k: 'shop', n: 'Tienda', ic: '🏪', d: 'Un local a pie de calle', m2: 200, staff: 8, rk: 1, obra: 2000, key: 6, reach: 0.7, dens: 20000, open: 8 },
+    { k: 'mega', n: 'Megastore', ic: '🏬', d: 'Varias plantas en la mejor calle', m2: 1500, staff: 45, rk: 0.6, obra: 2500, key: 12, reach: 1, dens: 22000, open: 16 }
   ];
+  const DEMAND = 214000;  // lo que gastaría a la semana en tiendas del club un mercado medio que te adora
+  const WAGE = 32000;    // lo que cuesta al año un dependiente donde el poder adquisitivo es 1 (sueldo y seguros)
   const MARGIN = 0.45;   // lo que queda de cada venta después de pagar el producto
   const st = S => S.tiendas || (S.tiendas = { list: [], id: 1, home: null, tips: {} });
-  const econ = S => (S.gender === 'F' ? 0.1 : 1);   // el fútbol femenino mueve menos dinero (como los premios)
+  const econ = S => (S.gender === 'F' ? 0.1 : 1);   // el fútbol femenino vende menos camisetas (los locales cuestan lo mismo)
   const iso = code => (!code ? '' : /^gb-/.test(code) ? 'GB' : code.toUpperCase());
   const leagueFlag = S => S.leagues[S.clubs[S.user].league].flag || '';
   const homeCC = S => iso(leagueFlag(S));
@@ -77,31 +86,49 @@
   function natBoost(S, cc) { return Math.min(0.9, U.sum(stars(S, cc), p => 0.06 + 0.25 * U.clamp((p.ovr - 62) / 25, 0, 1))); }
   /** Afición del club en una ciudad (0 a ~2). */
   function affinity(S, c) {
-    const R = clubReach(S), home = homeCity(S);
+    const R = clubReach(S), home = homeCity(S), f2 = R.fame * R.fame;
     let a;
-    if (sameNation(S, c)) a = 0.15 + 0.85 * R.dom;
-    else if (c[1] === homeCC(S)) a = 0.5 * (0.15 + 0.85 * R.dom);   // el resto del Reino Unido para un club británico
-    else if (contOf(c[1]) === contOf(homeCC(S))) a = 0.08 + 0.45 * R.fame;
-    else a = 0.03 + 0.32 * R.fame;
-    if (home && c[0] === home[0]) a = Math.max(a, 0.6) * 1.3;
-    a += natBoost(S, c[1]);
+    if (home && c[0] === home[0]) a = (0.4 + 0.6 * R.dom + 0.6 * R.fame) * 1.3;   // tu ciudad: los de siempre, seas quien seas
+    // En el resto de tu país, un club pequeño casi no tiene afición; un gigante, en todas partes (media España viste de blanco)
+    else if (sameNation(S, c)) a = 0.02 + 0.35 * Math.pow(R.dom, 3) + 0.6 * f2;
+    else if (c[1] === homeCC(S)) a = 0.5 * (0.02 + 0.35 * Math.pow(R.dom, 3) + 0.6 * f2);   // el resto del Reino Unido para un club británico
+    // Fuera, solo la fama (y algo más en tu continente)
+    else if (contOf(c[1]) === contOf(homeCC(S))) a = 0.02 + 0.45 * f2;
+    else a = 0.01 + 0.3 * f2;
+    if (c[1] !== homeCC(S)) a += natBoost(S, c[1]);   // una estrella de fuera vende en su país (en el tuyo, todos son de casa)
     const com = S.com, mom = com ? U.clamp(Math.sqrt(com.fans / com.fans0), 0.7, 1.4) : 1;
     const hype = TL.Sponsors && TL.Sponsors.shopK ? 1 + (TL.Sponsors.shopK(S) - 1) * 0.8 : 1;   // un equipo de moda vende en todas partes
-    return Math.min(2, a * mom * hype);
+    return Math.min(3, a * mom * hype);
   }
   const market = c => Math.pow(c[4], 0.55) * c[5];
-  function rentOf(S, c, f) { return Math.round(3000 * Math.pow(c[5], 1.3) * Math.pow(c[4], 0.25) * FMT[f].rent * econ(S) / 10) * 10; }
+  /** Alquiler de un local bueno, en euros por metro y mes: unos 100 en Valencia, 270 en Madrid, 500 en Londres, 900 en Nueva York. */
+  const m2Rent = c => 87 * Math.pow(c[5], 1.8) * Math.pow(c[4], 0.55);
+  /** Lo que cuesta cada semana: el alquiler y el personal. */
+  function costs(c, f) {
+    const F0 = FMT[f];
+    return { rent: m2Rent(c) * F0.m2 * F0.rk * 12 / 52, staff: F0.staff * WAGE * Math.pow(c[5], 1.2) / 52 };
+  }
+  function rentOf(S, c, f) { const k = costs(c, f); return Math.round((k.rent + k.staff) / 10) * 10; }
   /** Cuántas tiendas tuyas hay ya en ese país (se quitan clientes entre ellas). */
   function cannibal(S, cc, except) { const n = st(S).list.filter(t => t !== except && cityOf(t.city) && cityOf(t.city)[1] === cc).length; return 1 / (1 + 0.3 * n); }
   /** Ventas semanales esperadas de un formato en una ciudad. */
-  function salesOf(S, c, f, except) { return 9000 * econ(S) * FMT[f].sales * market(c) * affinity(S, c) * cannibal(S, c[1], except); }
-  function openCost(S, c, f) { return F.roundMoney(rentOf(S, c, f) * FMT[f].fit); }
-  function closeCost(S, t) { const c = cityOf(t.city); return c ? F.roundMoney(rentOf(S, c, t.f) * 6) : 0; }
+  function salesOf(S, c, f, except) {
+    const F0 = FMT[f], cap = F0.m2 * F0.dens / 52;
+    const d = DEMAND * econ(S) * market(c) * affinity(S, c) * cannibal(S, c[1], except) * F0.reach;
+    return cap * (1 - Math.exp(-d / cap));   // cuanto más lleno, más cuesta vender un poco más
+  }
+  /** Abrir: las obras y el montaje (más caros donde todo es más caro) y el traspaso del local. */
+  function openCost(S, c, f) { const F0 = FMT[f]; return F.roundMoney(F0.obra * F0.m2 * Math.pow(c[5], 0.6) + F0.key * m2Rent(c) * F0.m2 * F0.rk); }
+  /** Cerrar: romper el contrato (unos tres meses de alquiler) y despedir al personal (un mes). */
+  function closeCost(S, t) { const c = cityOf(t.city); if (!c) return 0; const k = costs(c, t.f); return F.roundMoney(k.rent * 13 + k.staff * 4); }
+  /** Ampliar: el formato nuevo, aprovechando algo de lo que ya había. */
   function upCost(S, t) {
     const c = cityOf(t.city);
-    return c && t.f < FMT.length - 1 ? F.roundMoney(rentOf(S, c, t.f + 1) * FMT[t.f + 1].fit - rentOf(S, c, t.f) * FMT[t.f].fit * 0.5) : 0;
+    return c && t.f < FMT.length - 1 ? F.roundMoney(openCost(S, c, t.f + 1) - 0.3 * openCost(S, c, t.f)) : 0;
   }
   /** Estudio de mercado: horquilla de ventas y beneficio (nadie sabe del todo cómo irá un local). */
+  /** Cuánto se tarda en recuperar lo invertido, en palabras. */
+  function paybackTxt(w) { return w <= 10 ? 'en pocas semanas' : w <= 40 ? 'en una temporada' : w <= 90 ? 'en un par de temporadas' : w <= 200 ? 'en unas cuantas temporadas' : 'muy despacio'; }
   function study(S, c, f) {
     const s = salesOf(S, c, f), rent = rentOf(S, c, f);
     const mid = s * MARGIN - rent, cost = openCost(S, c, f);
@@ -130,8 +157,8 @@
     const cost = upCost(S, t);
     if (club.cash < cost) return { ok: false, msg: `Necesitas ${U.money(cost)}.` };
     club.cash -= cost; S.fin.other = (S.fin.other || 0) + cost; t.total -= cost;
-    t.f++; t.wait = 3;
-    return { ok: true, msg: `Ampliación en marcha: ${FMT[t.f].n} en 3 semanas.` };
+    t.f++; t.wait = Math.ceil(FMT[t.f].open * 0.6);
+    return { ok: true, msg: `Ampliación en marcha: ${FMT[t.f].n} en ${t.wait} semanas.` };
   }
   function close(S, name) {
     const t = storeAt(S, name), club = S.clubs[S.user];
@@ -271,20 +298,22 @@
     const v = view, c = v.sel && cityOf(v.sel);
     if (!c) return `<p class="note td-hint">Toca una ciudad para ver su mercado. Toca un país para acercarte.</p>`;
     const t = storeAt(S, c[0]), co = countryOf(c[1]), a = affinity(S, c), home = homeCity(S), isHome = home && home[0] === c[0];
-    const sts = stars(S, c[1]).slice(0, 3);
+    const sts = c[1] !== homeCC(S) ? stars(S, c[1]).slice(0, 3) : [];   // en tu país, todos son de casa
     const head = `<div class="td-ch"><img class="flagi" src="assets/flags/${flagOf(c)}.svg" alt="" width="20" height="14" onerror="this.remove()"><b>${esc(c[0])}</b><span class="muted">${esc(co ? co.n : '')}${isHome ? ' · tu ciudad' : ''}</span></div>
       <div class="td-chips"><span>👥 ${fmtM(c[4])} de habitantes</span><span>💶 Poder adquisitivo ${wealthWord(c[5])}</span><span>📣 Afición del club: <b>${fanWord(a)}</b></span>${sts.length ? `<span>⭐ Tiran aquí: ${sts.map(p => esc(p.short)).join(', ')}</span>` : ''}</div>`;
     if (t) {
       const f = FMT[t.f], hist = t.hist.length ? `<div class="td-spark">${t.hist.map(p => { const mx = Math.max(1, ...t.hist.map(Math.abs)); return `<i class="${p >= 0 ? 'up' : 'dn'}" style="height:${Math.max(6, Math.round(Math.abs(p) / mx * 100))}%"></i>`; }).join('')}</div>` : '';
       const up = t.f < FMT.length - 1 && t.wait <= 0 ? `<button class="btn sm" data-act="td-up" data-c="${esc(c[0])}">Ampliar a ${FMT[t.f + 1].n} · ${U.money(upCost(S, t))}</button>` : '';
       return head + `<div class="td-store"><div class="row between"><b>${f.ic} ${f.n}</b><span class="${t.wait > 0 ? 'muted' : t.last && t.last.profit < 0 ? 'neg' : 'pos-ok'}">${t.wait > 0 ? `En obras: ${t.wait} semana${t.wait > 1 ? 's' : ''}` : t.last ? `${signed(t.last.profit)}/sem` : 'Recién abierta'}</span></div>
-        ${t.last && t.wait <= 0 ? `<p class="note">La semana pasada vendió ${U.money(t.last.sales)}; alquiler y personal: ${U.money(rentOf(S, c, t.f))}. En total lleva ${signed(t.total)} (con la apertura).</p>` : ''}${hist}
+        ${t.last && t.wait <= 0 ? `<p class="note">La semana pasada vendió ${U.money(t.last.sales)}; alquiler ${U.money(costs(c, t.f).rent)} y personal ${U.money(costs(c, t.f).staff)}. En total lleva ${signed(t.total)} (con la apertura).</p>` : ''}${hist}
         <div class="btn-row">${up}<button class="btn sm ghost" data-act="td-close" data-c="${esc(c[0])}">Cerrar · ${U.money(closeCost(S, t))}</button></div></div>`;
     }
     const opts = FMT.map((f, i) => {
       const q = study(S, c, i), lose = q.pHi < 0, win = q.pLo > 0;
+      const k = costs(c, i);
       return `<div class="td-opt ${lose ? 'lose' : win ? 'win' : ''}"><div class="row between"><b>${f.ic} ${f.n}</b><span class="muted">${U.money(q.cost)} · ${q.weeks} sem.</span></div>
-        <p class="note">Ventas previstas ${U.money(q.lo)}–${U.money(q.hi)}/sem · alquiler y personal ${U.money(q.rent)}/sem${q.payback ? ` · la inversión se recupera en unas ${q.payback} semanas` : ''}</p>
+        <p class="note td-what">${f.d}. El precio incluye ${f.key ? 'obras, montaje y traspaso del local' : 'obras y montaje'}.</p>
+        <p class="note">Ventas previstas ${U.money(q.lo)}–${U.money(q.hi)}/sem · alquiler ${U.money(k.rent)} y personal ${U.money(k.staff)}/sem${q.payback ? ` · la inversión se recupera ${paybackTxt(q.payback)}` : ''}</p>
         <div class="row between"><span class="${lose ? 'neg' : win ? 'pos-ok' : 'warn-txt'}">Beneficio: ${signed(q.pLo)} a ${signed(q.pHi)}/sem</span><button class="btn sm ${win ? 'primary' : ''}" data-act="td-open" data-c="${esc(c[0])}" data-f="${i}">Abrir</button></div></div>`;
     }).join('');
     const setHome = sameNation(S, c) && !isHome ? `<button class="link td-home" data-act="td-home" data-c="${esc(c[0])}">Es la ciudad de mi club</button>` : '';
@@ -351,5 +380,5 @@
   A['td-close'] = el => { const S = TL.Game.S, t = storeAt(S, el.dataset.c); if (!t) return; (TL.UI.confirmBox || ((a, b, c, ok) => confirm(b) && ok()))('Cerrar la tienda', `¿Cerrar la tienda de ${el.dataset.c}? Rescindir el alquiler cuesta ${U.money(closeCost(S, t))}.`, 'Cerrar', () => after(close(S, el.dataset.c)), true); };
   A['td-home'] = el => { const S = TL.Game.S; st(S).home = el.dataset.c; TL.Game.save(); TL.UI.toast(`${el.dataset.c} es la ciudad del club.`); render(S); };
 
-  TL.Tiendas = { FMT, weekly, expected, onSigning, mount, open, upgrade, close, study, affinity, salesOf, rentOf, homeCity, cityOf, st, _guess: guessHome, reset: () => { view = null; vb = null; } };
+  TL.Tiendas = { FMT, costs, openCost, weekly, expected, onSigning, mount, open, upgrade, close, study, affinity, salesOf, rentOf, homeCity, cityOf, st, _guess: guessHome, reset: () => { view = null; vb = null; } };
 })();

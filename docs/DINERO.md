@@ -39,6 +39,24 @@ Partidas: carnés de socio, taquilla, palcos, bar, tele, patrocinios, camisetas 
 
 Si cambias de club (te echan o fichas por otro), las tiendas que abriste se quedan en el que dejas y el nuevo empieza sin ninguna. La carta de bienvenida lo dice.
 
+## Lo que cuesta una tienda (con precios de verdad)
+
+Los costes son los del mundo real (`js/tiendas.js`). Cada formato tiene sus metros y su gente, y cada ciudad su alquiler por metro, según población y poder adquisitivo: unos 100 euros al mes en Valencia, 270 en Madrid, 500 en Londres y 900 en Nueva York.
+
+| Formato | Qué es | Metros | Empleados | Abrir (Valencia · Madrid · Londres · Nueva York) | Tarda |
+|---|---|---|---|---|---|
+| Quiosco | Un puesto en un centro comercial | 25 | 2 | 73.000 € · 77.000 € · 90.000 € · 96.000 € | 3 semanas |
+| Tienda | Un local a pie de calle | 200 | 8 | 510.000 € · 735.000 € · 1,1 M€ · 1,6 M€ | 8 semanas |
+| Megastore | Varias plantas en la mejor calle | 1.500 | 45 | 4,8 M€ · 6,8 M€ · 10 M€ · 14,5 M€ | 16 semanas |
+
+- **Abrir** = obras y montaje por metro (más caros donde todo es más caro) más el **traspaso** del local (seis meses de alquiler para una tienda, un año para una megastore). El quiosco no lleva traspaso.
+- **Cada semana** se paga el alquiler y el personal; el estudio de mercado los enseña por separado.
+- **Cerrar** cuesta romper el contrato (unos tres meses de alquiler) y despedir al personal (un mes).
+- **Lo que vende** depende de la gente que entra y tiene un techo por metro: una tienda pequeña en una ciudad enorme se llena y no vende más. El techo va de unos 400.000 euros al año en un quiosco a unos 33 millones en una megastore.
+- **La afición:** en tu ciudad, los de siempre (más cuanto más grande eres); en el resto de tu país, un club pequeño casi no tiene, y un gigante, en todas partes; fuera, solo la fama, y algo más si tienes una estrella de ese país. En el fútbol femenino se venden muchas menos camisetas, pero los locales cuestan lo mismo.
+
+Para que te hagas una idea: un gigante con una megastore en su ciudad vende unos 29 millones al año, gana unos 8 y la amortiza en una temporada. Un club pequeño gana con una tienda en su ciudad, pierde con una megastore y no tiene nada que hacer en Londres. En Nueva York o Tokio, con esos alquileres, solo salen las cuentas a un gigante con una estrella de allí.
+
 ## Tirón comercial (js/sponsors.js)
 
 Lo que pagan las marcas y lo que se vende no depende solo de la talla del club: depende de cómo vas **ahora** frente a lo que se esperaba en verano.
