@@ -2880,6 +2880,11 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .cl-g h2 { display: flex; align-items: center; gap: 8px; }
 .cl-g h2 .ic { color: var(--warn); --ic-tint: currentColor; }
 .cl-g h2 + .note { margin: -2px 0 10px; }
+.cl-next { border-style: dashed; background: transparent; }
+.cl-next h2, .cl-next h2 .ic { color: var(--faint); }
+.cl-soon { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-soon span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--faint); font-size: 12.5px; --ic-tint: currentColor; }
+.cl-soon .ic { width: 15px; height: 15px; }
 .cl-fav { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .cl-fav:first-child { padding-top: 4px; border-top: 0; }
 .cl-fic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgb(255 194 71 / 0.08); color: var(--warn); font-size: 20px; }

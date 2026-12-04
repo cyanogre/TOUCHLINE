@@ -1,8 +1,9 @@
 /* TOUCHLINE — las cloacas: la corrupción. Llega tarde (segunda temporada, js/unlock.js) y se paga cara.
  *
- * - Favores (data/game/cloacas.js): espiar al rival, untar a un periodista, maquillar las cuentas, pagar en negro,
- *   un detalle con el árbitro, un amigo en el comité, un pacto con el rival y el pelotazo. Cuestan dinero, suben la
- *   sospecha y a veces dejan un cabo suelto. Cuantos más haces, más contactos tienes y más favores se abren.
+ * - Favores (data/game/cloacas.js), por escalones: la picaresca (un jamón, una avería oportuna), los sobres, los de
+ *   arriba (árbitros, comités) y las cloacas de verdad (partidos, apuestas, fondos). Cuestan dinero, suben la sospecha
+ *   y a veces dejan un cabo suelto. Cada favor (y cada contacto) te baja un poco más: se entra poco a poco.
+ * - Lo tapado (desde los eventos): queda enterrado y puede salir cualquier semana.
  * - Sospecha (0-100, en palabras): baja sola cada semana, más deprisa si te estás quieto.
  * - Expediente: con mucha sospecha o varios cabos sueltos, alguien abre una investigación. Tres semanas hasta el
  *   veredicto, y una sola jugada: abogados, cabeza de turco, la trituradora o confesar.
@@ -32,7 +33,7 @@
   const abs = S => S.season * WEEKS + (S.week || 0);
   const fav = id => D().favores.find(f => f.id === id);
   const lvl = S => { const n = S.clo ? S.clo.n : 0, L = D().niveles; let k = 1; for (const x of L) if (n >= x.desde) k = x.n; return k; };
-  const lvlWord = S => (D().niveles.find(x => x.n === lvl(S)) || { t: 'Pocos' }).t;
+  const lvlInfo = S => D().niveles.find(x => x.n === lvl(S)) || {};
   const heatWord = h => (D().calor.find(x => h < x[0]) || [0, 'Te tienen cercado'])[1];
   const heatCls = h => (h < 15 ? 'ok' : h < 55 ? 'mid' : 'low');
   const NUM_M = ['ninguno', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
@@ -90,6 +91,7 @@
     if (f.cd === 0 && z.last[f.id] === S.season) return 'Una vez por temporada';
     if (f.cd && z.last[f.id] != null) { const left = z.last[f.id] + f.cd - abs(S); if (left > 0) return `Otra vez ${weeksTxt(left)}`; }
     if (f.need === 'match' && !nextMatch(S)) return 'No hay partido a la vista';
+    if (f.need === 'home' && !(nextMatch(S) && nextMatch(S).home)) return 'El próximo no es en casa';
     if (f.need === 'sus' && !suspended(S)) return 'Nadie tuyo está sancionado';
     if (S.clubs[S.user].cash < costOf(S, f)) return 'No hay dinero. Ni en la caja B';
     return null;
@@ -100,7 +102,7 @@
     if (!on(S) || !f) return { ok: false, msg: 'Eso no se puede hacer.' };
     const why = block(S, f);
     if (why) return { ok: false, msg: why + '.' };
-    const z = st(S), c = S.clubs[S.user], cost = costOf(S, f), fx = f.fx || {}, nm = nextMatch(S);
+    const z = st(S), c = S.clubs[S.user], cost = costOf(S, f), fx = f.fx || {}, nm = nextMatch(S), L0 = lvl(S);
     const ex = { rival: nm ? S.clubs[nm.opp].name : null, jug: suspended(S) ? suspended(S).short : null };
     c.cash -= cost;
     if (S.fin && cost) S.fin.negro = (S.fin.negro || 0) + cost;   // «Sin factura», en las cuentas del club
@@ -149,8 +151,8 @@
     z.hist.unshift({ id: f.id, a: abs(S), s: S.season, w: S.week, cabo });
     if (z.hist.length > 12) z.hist.length = 12;
     if (z.n === 1) profe(S, 'aviso');
-    if (z.heat >= 75) profe(S, 'hondo');
-    const msg = fill(S, U.pick(f.ok), ex) + extra + (scandal ? ' Pero alguien se ha ido de la lengua: ya sale en las noticias.' : cabo ? ' Has dejado un cabo suelto.' : '');
+    else if (z.heat >= 75) profe(S, 'hondo');
+    const msg = fill(S, U.pick(f.ok), ex) + extra + (scandal ? ' Pero alguien se ha ido de la lengua: ya sale en las noticias.' : cabo ? ' Has dejado un cabo suelto.' : '') + stepDown(S, L0);
     TL.Game.save();
     return { ok: true, msg, cabo, scandal };
   }
@@ -257,7 +259,7 @@
   // ------------------------------------------------------------ Lo que se tapa (desde los eventos: js/events.js, data/game/eventos-vida.js)
   /** Tapar algo (un positivo, una denuncia, unas fotos) no lo borra: lo deja enterrado, y puede salir. sev: 1 o 2. */
   function tapar(S, k, sev) {
-    const z = st(S), B = z.bombs || (z.bombs = []);
+    const z = st(S), B = z.bombs || (z.bombs = []), L0 = lvl(S);
     sev = sev || 1;
     B.push({ k, t: abs(S), sev });
     z.n++;
@@ -266,11 +268,21 @@
     if (z.hist.length > 12) z.hist.length = 12;
     signal(S, { chanchullero: sev });
     if (z.n === 1) profe(S, 'aviso');
+    stepMail(S, L0);
   }
   /** Las buenas obras (y los buenos abogados) también enfrían. n > 0 baja la sospecha; n < 0 la sube. */
   function lavar(S, n) { const z = st(S); z.heat = U.clamp(z.heat - n, 0, 100); }
   /** Gente que conoces fuera del despacho: cuenta como favores hechos para abrir los siguientes. */
-  function contactos(S, n) { st(S).n += n; }
+  function contactos(S, n) { const L0 = lvl(S); st(S).n += n; stepMail(S, L0); }
+  /** Si con esto has bajado un escalón, te lo dicen (y el Profe también). */
+  function stepDown(S, L0) {
+    const L = lvl(S);
+    if (L <= L0) return '';
+    if (L > 1) profe(S, 'n' + L);
+    const N = D().niveles.find(x => x.n === L) || {};
+    return ' ' + ((D().subes || {})[L] || `Se abre «${N.w}».`);
+  }
+  function stepMail(S, L0) { const t = stepDown(S, L0); if (t) mail(S, 'Te conocen más', t.trim()); }
   const tapaInfo = id => { const k = String(id).slice(5), T = (D().estalla || {})[k]; return T ? { n: T.n } : null; };
   /** Cada semana, lo enterrado puede salir. Cuanta más sospecha, más gente escarbando. Se olvida a los dos años. */
   function bombs(S, A) {
@@ -360,7 +372,7 @@
       <div class="cl-top"><span class="cl-tic ${heatCls(h)}">${ic('thermo')}</span>
         <div class="grow"><small>Sospecha</small><b class="cl-w ${heatCls(h)}">${heatWord(h)}</b></div>
         <div class="cl-bar ${heatCls(h)}" aria-hidden="true">${segs}</div></div>
-      <div class="cl-facts"><span>Cabos sueltos <b>${numM(z.cabos.length)}</b></span><span>Contactos <b>${lvlWord(S)}</b></span><span>Caja <b>${U.money(c.cash)}</b></span></div>${buried}
+      <div class="cl-facts"><span>Estás en <b>${esc(lvlInfo(S).w || '')}</b></span><span>Cabos sueltos <b>${numM(z.cabos.length)}</b></span><span>Caja <b>${U.money(c.cash)}</b></span></div>${buried}
       <p class="note">Lo que pasa aquí no sale en ningún informe. Hasta que sale. La sospecha baja sola si te estás quieto, y los cabos sueltos se olvidan con el tiempo.</p>
     </div>`;
     let inv = '';
@@ -380,12 +392,18 @@
         <div class="grow"><b>${esc(lock ? f.n : fill(S, f.n))}</b><p>${esc(lock ? 'Necesitas más contactos para esto.' : fill(S, f.d))}</p>
         ${lock ? '' : `<p class="cl-ef">${esc(fill(S, f.ef))}</p><div class="cl-foot"><span class="cl-tags"><span>Riesgo: ${riskWord(f)}</span><span>${cost ? U.money(cost) : 'Gratis'}</span></span>${btn}</div>`}</div></div>`;
     };
-    // Los favores, por mundos: los despachos y la noche
-    const groups = (Dx.grupos || [{ id: null, n: 'Favores' }]).map(g => {
-      const fs = Dx.favores.filter(f => (f.g || null) === g.id || (!g.id && !f.g));
-      return fs.length ? `<div class="card span2 cl-g"><h2>${g.ic ? ic(g.ic) + ' ' : ''}${esc(g.n)}</h2>${g.d ? `<p class="note">${esc(g.d)}</p>` : ''}<div class="cl-favs">${fs.map(favCard).join('')}</div></div>` : '';
+    // Los escalones, de arriba abajo: los que ya conoces y, cerrado, el siguiente
+    const groups = Dx.niveles.filter(t => t.n <= L + 1).map(t => {
+      const fs = Dx.favores.filter(f => f.nivel === t.n);
+      if (!fs.length) return '';
+      if (t.n > L) {
+        const left = t.desde - z.n;
+        return `<div class="card span2 cl-g cl-next"><h2>${ic('lock')} ${esc(t.w)}</h2>
+          <p class="note">${left <= 2 ? 'Te falta poco' : 'Te falta bastante'}: aún no te conocen lo bastante. Cada favor, y cada contacto, te acerca.</p>
+          <div class="cl-soon">${fs.map(f => `<span>${ic(f.ic)}${esc(fill(S, f.n))}</span>`).join('')}</div></div>`;
+      }
+      return `<div class="card span2 cl-g"><h2>${ic(t.ic)} ${esc(t.w)}</h2>${t.d ? `<p class="note">${esc(t.d)}</p>` : ''}<div class="cl-favs">${fs.map(favCard).join('')}</div></div>`;
     }).join('');
-
     const hist = z.hist.length ? `<div class="card span2 cl-hist"><h2>Lo que has hecho</h2>${z.hist.slice(0, 6).map(x => {
       const f = fav(x.id) || tapaInfo(x.id), ago = S.season === x.s ? (S.week - x.w <= 0 ? 'Esta semana' : S.week - x.w === 1 ? 'La semana pasada' : `Hace ${numF(S.week - x.w)} semanas`) : 'La temporada pasada';
       return `<div class="why-row"><span>${f ? esc(f.n) : ''}${x.cabo ? ' <i class="cl-cabo">cabo suelto</i>' : ''}</span><b>${ago}</b></div>`; }).join('')}</div>` : '';
@@ -409,5 +427,5 @@
     A['go-cloacas'] = () => { TL.UI.tab = 'club'; TL.UI.clubTab = 'cloacas'; TL.UI.render(false); };
   }
 
-  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, tapar, lavar, contactos, _verdict: verdict, _open: openInv, _boom: boom };
+  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, tapar, lavar, contactos, lvl, _verdict: verdict, _open: openInv, _boom: boom };
 })();
