@@ -181,6 +181,11 @@
     const z = S.pz || {}, out = [];
     if (z.ult) out.push({ ic: 'siren', t: `Ultimátum: ${z.ult.got} de ${z.ult.need} puntos`, sub: `Quedan ${z.ult.left} ${z.ult.left === 1 ? 'partido' : 'partidos'}. Si no llegas, te echan.` });
     else if (S.board.conf < ULT_AT + 8 && S.week >= 2) out.push({ ic: 'warn', t: 'La directiva está a punto de darte un ultimátum', sub: `Por debajo de ${ULT_AT} de confianza, te dará ${ULT_N} partidos para salvarte.` });
+    // Antes de llegar: al ritmo de ahora, la temporada acaba en rojo
+    if (!z.red && S.clubs[S.user].cash >= 0 && TL.Commerce && TL.Commerce.seasonEnd && S.com && !S.over) {
+      const end = TL.Commerce.seasonEnd(S);
+      if (end < 0) out.push({ ic: 'euro', t: 'Vas camino de los números rojos', sub: `Acabarías la temporada con ${U.money(end)}.`, act: 'data-act="money"' });
+    }
     if (z.red) out.push({ ic: 'euro', t: `Números rojos: semana ${z.red}`, sub: `A la semana ${Math.ceil(z.red / RED_WEEKS) * RED_WEEKS === z.red ? z.red + RED_WEEKS : Math.ceil(z.red / RED_WEEKS) * RED_WEEKS}, la liga te quita ${RED_PTS} puntos.` });
     if (TL.Cloacas) out.push(...TL.Cloacas.dangers(S));
     if (z.mut) out.push({ ic: 'people', t: 'El vestuario está roto', sub: `${STREAK - z.mut === 1 ? 'Una semana más' : `${STREAK - z.mut} semanas más`} así y habrá motín.` });

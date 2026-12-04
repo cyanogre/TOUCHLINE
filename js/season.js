@@ -167,6 +167,7 @@
     S.hist = S.hist || { cash: [], pos: [] };
     const tabNow = table(S);
     S.hist.cash.push([S.season, S.week, Math.round(S.clubs[S.user].cash)]);
+    if (TL.Commerce.markWeek) TL.Commerce.markWeek(S, S.week);   // lo que ha entrado y salido en la jornada, por partidas
     S.hist.pos.push([S.season, S.week, tabNow.findIndex(r => r.id === S.user) + 1, tabNow.length]);
     for (const k of ['cash', 'pos']) if (S.hist[k].length > 160) S.hist[k].splice(0, S.hist[k].length - 160);
     S.week++;
@@ -437,6 +438,7 @@
     S.tlog = [];
     S.over = false;
     S.results = [];
+    if (TL.Commerce && TL.Commerce.finCarry) TL.Commerce.finCarry(S);   // premios y lo del final, a la primera jornada
     S.fin = W.newFin();
     S.log = { crowd: {} };
     compactPlayers(S);
