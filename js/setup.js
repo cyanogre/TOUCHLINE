@@ -137,13 +137,14 @@
     }
     if (fan(S) && S.ev) { const n = S.ev.souls.filter(x => x.pid == null).length; if (n) out.push({ ic: '✨', t: n === 1 ? 'Un alma sin equipar' : `${n} almas sin equipar`, go: 'squad:gear' }); }
     if (has('tiendas') && TL.Tiendas && !TL.Tiendas.homeCity(S)) out.push({ ic: '🌍', t: 'Dinos de qué ciudad es tu club (tiendas)', go: 'club:tiendas' });
+    if (TL.Tiendas && S.tiendas) for (const t of S.tiendas.list) if (t.inc) out.push({ ic: TL.ic('shop'), t: `Tienda de ${t.city}: ${TL.Tiendas.incTitle(S, t)}`, go: 'club:tiendas', c: t.city });
     return out;
   }
   function todoCard(S) {
     const L = todos(S);
     if (!L.length) return '';
     return `<section class="card todo-card"><div class="card-head"><h2>Pendiente</h2><span class="muted">${L.length}</span></div>
-      ${L.map(x => `<button class="todo-row" data-act="setup-todo" data-go="${x.go}"${x.sl ? ` data-sl="${x.sl}"` : ''}><span class="todo-ic">${x.ic}</span><span class="grow">${esc(x.t)}</span><span class="todo-go">›</span></button>`).join('')}</section>`;
+      ${L.map(x => `<button class="todo-row" data-act="setup-todo" data-go="${x.go}"${x.sl ? ` data-sl="${x.sl}"` : ''}${x.c ? ` data-c="${esc(x.c)}"` : ''}><span class="todo-ic">${x.ic}</span><span class="grow">${esc(x.t)}</span><span class="todo-go">›</span></button>`).join('')}</section>`;
   }
 
   // ------------------------------------------------------------ Acciones y enganches
@@ -159,6 +160,7 @@
   };
   A['setup-todo'] = el => {
     const [tab, sub] = el.dataset.go.split(':'), sl = el.dataset.sl;
+    if (el.dataset.c && TL.Tiendas) TL.Tiendas.want(el.dataset.c);   // abre la tienda que pide una decisión
     nav(tab, sub, sl ? () => scrollTo('#spn-' + sl) : null);
   };
   // Lo que completa pasos: aprender habilidades y equipar almas

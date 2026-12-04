@@ -2414,6 +2414,26 @@ body.shake-s { animation: shake-s .35s; }
 .td-spark { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin: 4px 0 8px; }
 .td-spark i { flex: 1; border-radius: 2px; background: var(--accent2); } .td-spark i.dn { background: var(--danger); }
 .td-home { margin-top: 2px; }
+/* Llevar la tienda: estado, género, pedido y problemas que piden una decisión */
+.td-state { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.td-pill { display: inline-flex; flex-direction: column; gap: 1px; min-width: 0; padding: 5px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.td-pill small { font: 600 10.5px/1.2 var(--font); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.td-pill b { font: 700 13px/1.25 var(--font); }
+.td-pill.ok b { color: var(--accent2); } .td-pill.mid b { color: var(--warn); } .td-pill.low b { color: var(--danger); }
+.td-pill.low { border-color: rgb(255 93 93 / .4); }
+.td-pol { margin: 8px 0 2px; }
+.td-pol > small { display: block; font: 600 11.5px var(--font); color: var(--muted); margin-bottom: 4px; }
+.td-pol .seg button { font-size: 12.5px; padding: 6px 8px; }
+.td-pol .note { margin: 5px 0 6px; }
+.td-inc { border: 1px solid rgb(255 194 71 / .5); background: rgb(255 194 71 / .07); border-radius: 12px; padding: 10px 11px; margin: 8px 0; }
+.td-inc-h { display: flex; align-items: center; gap: 8px; font: 700 14px/1.3 var(--font); }
+.td-inc-h svg { width: 20px; height: 20px; flex: none; color: var(--warn); }
+.td-inc > p { margin: 6px 0 8px; font: 500 13px/1.45 var(--font); }
+.td-inc-o { display: flex; flex-direction: column; gap: 6px; }
+.td-inc-o .btn { width: 100%; justify-content: center; text-align: center; white-space: normal; }
+.td-inc .note { margin: 8px 0 0; }
+.td-last b { color: var(--text); }
+.td-due { font-style: normal; color: var(--warn); font-weight: 700; } .td-due.soft { color: var(--muted); }
 .td-ask { border: 1px solid rgb(190 242 100 / .45); background: rgb(190 242 100 / .07); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font: 500 13.5px/1.4 var(--font); }
 .td-ask .btn-row { margin-top: 8px; align-items: center; } .td-ask .note { margin: 0; }
 .td-list { display: flex; flex-direction: column; gap: 6px; }
