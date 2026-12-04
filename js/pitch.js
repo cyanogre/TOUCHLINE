@@ -2441,7 +2441,8 @@
       const halfW = this.w / 2 / s, halfH = this.h / 2 / s;
       const fit = (v, a, b, half) => (b - a <= half * 2 ? (a + b) / 2 : clamp(v, a + half, b - half));
       const V = ART.on && this._art !== false && TL.StadiumGL && TL.StadiumGL.ready() ? ART_VIEW : VIEW;
-      const cxw = fit(cam.x, V.x0, V.x1, halfW), cyw = fit(cam.y, V.y0, V.y1, halfH);
+      const shk = this._bxShakeOff ? this._bxShakeOff() : null;   // temblor del gol y del palo (js/ballfx.js)
+      const cxw = fit(cam.x, V.x0, V.x1, halfW) + (shk ? shk[0] : 0), cyw = fit(cam.y, V.y0, V.y1, halfH) + (shk ? shk[1] : 0);
       const X = x => this.w / 2 + (x - cxw) * s;
       const Y = y => this.h / 2 + (y - cyw) * s;
       this.X = X; this.Y = Y; this.s = s;
@@ -2579,8 +2580,9 @@
       const BI = TL.Balls ? TL.Balls.selected() : 0, SF = this.superFx && this.superFx.until > this.t ? this.superFx : null;
       const fx = SF ? SF.fx : TL.Balls ? TL.Balls.fx(BI) : 'estela', bc = SF ? SF.c : TL.Balls ? TL.Balls.color(BI) : '#ffffff';
       const bx = X(b.x), by = Y(b.y) - b.z * s * 0.9;
-      this._ballFx(fx, bc, br, X, Y, s, fast);
-      if (fx !== 'estela') this._ballParts(fx, X, Y, s, br, bc);
+      // Los efectos de siempre (fuego, hielo, rayo, galaxia…); los demás balones llevan el suyo propio (js/ballfx.js)
+      if (!(this._bxOwn && this._bxOwn(fx))) { this._ballFx(fx, bc, br, X, Y, s, fast); if (fx !== 'estela') this._ballParts(fx, X, Y, s, br, bc); }
+      if (this._bxUnder) { try { this._bxUnder(X, Y, s, br, BI, fx); } catch (e) { /* el dibujo nunca rompe el partido */ } }
       // El balón gira según lo que rueda
       const last = this._bl || [b.x, b.y]; this.ballRot = (this.ballRot || 0) + Math.hypot(b.x - last[0], b.y - last[1]) / 0.11 * (b.x >= last[0] ? 1 : -1) * 0.15; this._bl = [b.x, b.y];
       c.globalAlpha = fx === 'fantasma' ? 0.75 : 1;
@@ -2609,6 +2611,8 @@
           }
         }
       }
+      // Fogonazo del gol (js/ballfx.js)
+      if (this._bxOver) { try { this._bxOver(X, Y, s); } catch (e) { /* nada */ } }
       // Nombre del que lleva el balón
       if (b.owner != null && this.A[b.owner] && !b.path) {
         const a = this.A[b.owner];
@@ -2694,7 +2698,7 @@
       let ballLight = null;
       if (TL.Balls) {
         const SF = this.superFx && this.superFx.until > this.t ? this.superFx : null, BI = TL.Balls.selected(), fx = SF ? SF.fx : TL.Balls.fx(BI);
-        if (fx !== 'estela') {
+        if (SF || (TL.Balls.glow ? TL.Balls.glow(BI) : fx !== 'estela')) {
           const hex = SF ? SF.c : TL.Balls.color(BI), b = this.ball, VW = ART_VIEW.x1 - ART_VIEW.x0, VH = ART_VIEW.y1 - ART_VIEW.y0;
           const rgb = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255), mx = Math.max(...rgb, 0.01);
           const flick = 1 + Math.sin(this.t * 13) * 0.08 + Math.sin(this.t * 7.3) * 0.06;
