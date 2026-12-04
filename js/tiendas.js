@@ -86,7 +86,8 @@
     if (home && c[0] === home[0]) a = Math.max(a, 0.6) * 1.3;
     a += natBoost(S, c[1]);
     const com = S.com, mom = com ? U.clamp(Math.sqrt(com.fans / com.fans0), 0.7, 1.4) : 1;
-    return Math.min(1.6, a * mom);
+    const hype = TL.Sponsors && TL.Sponsors.shopK ? 1 + (TL.Sponsors.shopK(S) - 1) * 0.8 : 1;   // un equipo de moda vende en todas partes
+    return Math.min(2, a * mom * hype);
   }
   const market = c => Math.pow(c[4], 0.55) * c[5];
   function rentOf(S, c, f) { return Math.round(3000 * Math.pow(c[5], 1.3) * Math.pow(c[4], 0.25) * FMT[f].rent * econ(S) / 10) * 10; }

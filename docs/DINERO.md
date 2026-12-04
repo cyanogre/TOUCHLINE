@@ -38,3 +38,22 @@ Partidas: carnés de socio, taquilla, palcos, bar, tele, patrocinios, camisetas 
 ## Las tiendas son del club
 
 Si cambias de club (te echan o fichas por otro), las tiendas que abriste se quedan en el que dejas y el nuevo empieza sin ninguna. La carta de bienvenida lo dice.
+
+## Tirón comercial (js/sponsors.js)
+
+Lo que pagan las marcas y lo que se vende no depende solo de la talla del club: depende de cómo vas **ahora** frente a lo que se esperaba en verano.
+
+- **Lo esperado:** el puesto que le tocaba al club por plantilla al empezar la temporada (`S.board.rank`).
+- **Cómo vas:** el puesto actual (cuenta más a partir de la jornada 8) y la racha de los últimos cinco partidos. Ganarle a un club bastante más grande da un empujón, y las copas también suman.
+- **El tirón** se mueve cada semana hacia ese valor, sin saltos. En verano se calma: lo que queda se nota en la talla del club.
+- **En palabras:** Disparado, Al alza, Normal, A la baja y Por los suelos. Se ve arriba del todo en Club, Comercial, con el porqué («Se esperaba que fuerais 15º y vais 2º, ganando casi todo»), y en la hoja del dinero si se sale de lo normal.
+- **Lo que mueve:**
+  - las ofertas de patrocinio, incluidas las que esperan sin firmar, que suben o bajan cada semana (hasta el doble disparado y un cuarto menos por los suelos);
+  - las renovaciones;
+  - las camisetas y la tienda del estadio;
+  - las tiendas por el mundo.
+- **Ofertas jugosas:** con el tirón al alza o disparado, a veces una marca llama a la puerta, como mucho una cada seis semanas:
+  - si el espacio está libre, su oferta entra la primera, con la etiqueta «Te busca»;
+  - si ya tienes marca, ofrece bastante más y se hace cargo de romper el contrato. Tú eliges: cambiar, pedir a la tuya que iguale (si la relación es buena suele igualar casi todo; si no, no llega) o quedarte con la tuya, que lo agradece.
+  - La oferta caduca a las cuatro semanas.
+- Los contratos ya firmados pagan lo pactado: el tirón se cobra al firmar, al renovar y en las ventas.
