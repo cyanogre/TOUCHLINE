@@ -686,7 +686,8 @@
 
   function soulShotFactor(S, pid, key, min, margin) {
     const d = soulOf(S, pid)?.def, surge = d?.surge;
-    if (!surge || !surge.eff[key] || !SOUL_TRIGGERS[surge.when].active(min, margin)) return 1;
+    const tr = surge && SOUL_TRIGGERS[surge.when];
+    if (!tr || !surge.eff[key] || !tr.active(min, margin)) return 1;
     return 1 + (surge.eff[key] - 1) * affinity(d, S.players[pid]);
   }
 
@@ -730,6 +731,12 @@
       if (x.pid == null || S.players[x.pid]?.club === S.user) continue;
       x.pid = null;
       changed = true;
+    }
+    // Las almas de los rivales que ya son tuyos (al cambiar de club, o un fichaje que no pasó por el mercado)
+    // pasan a tu inventario; las de un cedido viajan con él y vuelven a su club.
+    if (fantasy(S)) for (const id of Object.keys(E.rivalSouls || {})) {
+      const p = S.players[id], loan = TL.Locker && TL.Locker.loanOf && TL.Locker.loanOf(S, +id);
+      if (p && p.club === S.user && !(loan && loan.to === S.user) && recruitSoul(S, p)) changed = true;
     }
     if (changed) dirtyFx(S);
   }

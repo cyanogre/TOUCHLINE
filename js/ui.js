@@ -769,7 +769,7 @@
   function soulEffectHtml(d) {
     const surge = d.surge;
     return `<span class="ev-chips">${effChips(d.eff)}</span>${surge ? `
-      <span class="gear-surge"><span>${TL.Events.SOUL_TRIGGERS[surge.when].label}</span>
+      <span class="gear-surge"><span>${(TL.Events.SOUL_TRIGGERS[surge.when] || { label: 'A veces' }).label}</span>
         ${effChips(surge.eff)}</span>` : ''}`;
   }
   function soulLines(d) {
@@ -2102,8 +2102,6 @@
     const q = Q[c.name.length % Q.length];
     sheet(sheetHead(R.icon + ' ' + R.name) + `<div class="office"><div class="office-head"><p style="margin:0;line-height:1.45"><b>${esc(c.name)}</b> se incorpora al cuerpo técnico y saluda:</p></div>
       <p class="sign-quote">«${esc(q)}»</p>
-      ${so ? `<div class="gear-it soul on" style="--c1:${so.def.c}"><span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><span class="grow">
-        <b>${esc(so.def.name)}</b><small>${loan ? 'El alma viaja con el jugador durante la cesión.' : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}
       <div class="btn-row mt"><button class="btn primary" data-act="close-sheet">¡Bienvenid${a('o', 'a')}!</button></div></div>`);
     let h = 0; for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) % 9973;
     speakEl(document.querySelector('.sheet .sign-quote'), { seed: h, fem }, 450);
@@ -2584,6 +2582,8 @@
     const so = TL.Events?.soulOf(S, p.id);
     sheet(sheetHead(loan ? 'Llega cedido' : 'Presentación') + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? 'llega cedido' : 'posa con la camiseta'} y dice unas palabras:</p></div>
       <p class="sign-quote">«${esc(q)}»</p>
+      ${so ? `<div class="gear-it soul on" style="--c1:${so.def.c}"><span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><span class="grow">
+        <b>${esc(so.def.name)}</b><small>${loan ? 'El alma viaja con el jugador durante la cesión.' : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}
       <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">¡Bienvenido!</button></div></div>`);
     speakEl(document.querySelector('.sheet .sign-quote'), { pid: p.id, fem: S.gender === 'F' }, 450);
   }
