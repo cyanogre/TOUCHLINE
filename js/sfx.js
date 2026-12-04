@@ -271,10 +271,11 @@
     gol: 1, 'gol-rival': 0.7, ocasion: 0.75, palo: 0.8, parada: 0.75, chut: 0.55, red: 0.6, pitido: 0.55, 'pitido-final': 0.6,
     tarjeta: 0.6, abucheo: 0.7, lamento: 0.7, aplausos: 0.75, silbidos: 0.6, ovacion: 0.95, canticos: 0.7, ambiente: 0.35,
     boton: 0.35, atras: 0.35, seleccion: 0.3, exito: 0.55, error: 0.45, dinero: 0.55, nivel: 0.6, fichaje: 0.65, titulo: 1,
-    'limit-break': 1, evento: 0.75, alma: 0.8, cortinilla: 0.6, 'cortinilla-voz': 0.8
+    'limit-break': 1, evento: 0.75, alma: 0.8, cortinilla: 0.6, 'cortinilla-voz': 0.8,
+    imprenta: 0.55, periodico: 0.5, flashes: 0.5, microfono: 0.5, maquina: 0.5
   };
   // Lo que puede sonar en la portada y los menús va primero
-  const FIRST = ['aplausos', 'boton', 'seleccion', 'atras', 'exito', 'error', 'dinero', 'fichaje', 'nivel', 'evento', 'alma'];
+  const FIRST = ['aplausos', 'boton', 'seleccion', 'atras', 'exito', 'error', 'dinero', 'fichaje', 'nivel', 'evento', 'alma', 'periodico'];
   const banks = {};
   let samplesStarted = false;
   function rms(b) {
@@ -378,6 +379,50 @@
   /** Grabación si la hay; si no, el sintetizado (`synth`), también cuando la carpeta resulta estar vacía. */
   function rec(cat, synth, o) { return sample(cat, o, synth) || (synth ? (synth(), 0) : 0); }
 
+  // ------------------------------------------------------------ Prensa y periódicos (sintetizados, por si faltan las grabaciones)
+  /** Hoja de periódico que se abre: roces cortos de papel y un chasquido seco al final. */
+  function synthPaper() {
+    let t = 0;
+    for (let k = 0; k < 7; k++) { burst(0.025 + Math.random() * 0.04, 'bandpass', 2200 + Math.random() * 3000, 0.12 + Math.random() * 0.08, 0.8, t, 0.008); t += 0.03 + Math.random() * 0.045; }
+    burst(0.03, 'highpass', 3400, 0.2, 0.7, t + 0.04);
+  }
+  /** Rotativa: arranca, coge ritmo y se para. Cada golpe es la plancha (grave) y la hoja que pasa (aguda). */
+  function synthPress() {
+    const c = ac(); if (!c || !on()) return;
+    let t = 0;
+    const N = 22;
+    for (let k = 0; k < N; k++) {
+      const gap = k < 5 ? 0.17 - k * 0.017 : k > N - 5 ? 0.09 + (k - (N - 5)) * 0.03 : 0.085;
+      const v = k < 3 ? 0.5 + k * 0.2 : k > N - 4 ? Math.max(0.3, 1 - (k - (N - 4)) * 0.25) : 1;
+      burst(0.035, 'bandpass', 900 + (k % 2) * 500, 0.2 * v, 1.4, t);
+      if (k % 2 === 0) tone(72, 0.07, 'sine', 0.16 * v, 50, t);
+      burst(0.05, 'highpass', 4200, 0.04 * v, 0.7, t + 0.03);
+      t += gap;
+    }
+    burst(t, 'lowpass', 220, 0.05, 0.8, 0, 0.25);   // el motor, de fondo
+  }
+  /** Máquina de escribir: una ráfaga de teclas, el timbre y el carro que vuelve. */
+  function synthTypewriter() {
+    let t = 0;
+    const n = 9 + Math.floor(Math.random() * 5);
+    for (let k = 0; k < n; k++) {
+      burst(0.012, 'highpass', 2500, 0.18, 0.8, t);
+      burst(0.03, 'bandpass', 600 + Math.random() * 300, 0.11, 2, t + 0.004);
+      t += 0.055 + Math.random() * 0.06;
+    }
+    t += 0.12;
+    tone(2093, 0.6, 'sine', 0.07, null, t); tone(4186, 0.35, 'sine', 0.025, null, t);
+    const r = burst(0.28, 'bandpass', 1400, 0.07, 3, t + 0.1, 0.04);
+    if (r) r.f.frequency.exponentialRampToValueAtTime(700, r.t + 0.35);
+  }
+  /** Dos toques al micrófono de la mesa, con el eco de la sala. */
+  function synthMic() {
+    [0, 0.26].forEach(d => {
+      tone(95, 0.12, 'sine', 0.32, 60, d); burst(0.05, 'lowpass', 700, 0.18, 0.8, d);
+      tone(95, 0.12, 'sine', 0.07, 60, d + 0.11); burst(0.05, 'lowpass', 600, 0.04, 0.8, d + 0.11);
+    });
+  }
+
   const S = {
     on, setOn, unlock, ac, applause, whistles, ovation, chant, CHANTS, sample, rec, preloadSamples, VOL,
     // Botones: cada tipo suena distinto, agudos y cortos para que se oigan en el altavoz del móvil
@@ -393,6 +438,13 @@
     levelUp() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'square', 0.07, null, i * 0.09)); tone(1047, 0.5, 'triangle', 0.1, null, 0.36); },
     // Eventos del día a día: golpe seco con un silbido que sube (el «¡bum!»)
     boom() { tone(120, 0.32, 'sine', 0.42, 42); burst(0.25, 'lowpass', 900, 0.22, 0.8); tone(420, 0.18, 'triangle', 0.06, 1260, 0.05); },
+    // Prensa: grabación (assets/sfx/<carpeta>) si la hay; si no, el sintetizado
+    paper(o) { return rec('periodico', synthPaper, o); },          // abrir el periódico, pasar página
+    printing(o) { return rec('imprenta', synthPress, o); },        // sale la portada: la rotativa
+    typewriter(o) { return rec('maquina', synthTypewriter, o); },  // un titular que se escribe
+    mic(o) { return rec('microfono', synthMic, o); },              // empieza la rueda de prensa
+    // Flashes y murmullo de la sala: solo grabado (la sala ya hace sus propios clics de cámara)
+    cameras(vol) { return sample('flashes', { vol: vol == null ? 1 : vol }); },
     // Limit break (si no hay assets/sfx/limit-break): subida de energía, estallido y brillo
     limitBreak() {
       const c = ac(); if (!c || !on()) return;

@@ -62,3 +62,15 @@ Para `canticos`, prueba varias melodías: «la la la la», «oh oh oh», palmas 
 Para el **limit break** basta con un archivo: `assets/sfx/limit-break/1.mp3`. El estallido de la cinemática llega a los 1,6 s: si el audio tiene el golpe fuerte más o menos ahí, irán sincronizados.
 
 Para `cortinilla`, prueba variantes: un barrido más grave y otro más agudo, uno con un «clic» digital al final, otro con un golpe de bombo suave. Que no duren más de un segundo: la cortinilla dura 0,95 s.
+
+## Prensa y periódicos
+
+Las tomas ya están generadas en ElevenLabs, en el flujo **«TOUCHLINE - prensa y periodicos»** (2 o 3 por efecto). Descárgalas desde allí y ponlas en su carpeta como `1.mp3`, `2.mp3`… Mientras la carpeta esté vacía, suena una versión sintetizada (menos `flashes`: la sala ya hace sus propios clics de cámara).
+
+| Carpeta | Cuándo suena | Duración | Texto usado en ElevenLabs (Sound Effects v3) |
+|---|---|---|---|
+| `imprenta` | Sale la portada al terminar la rueda de prensa | 3 s | Newspaper printing press starting up and running: heavy rotary press rollers spinning, rhythmic mechanical clatter and paper sheets rushing through, then slowing down. Close, industrial print room. |
+| `periodico` | Abres las noticias o cambias de sección, y en los eventos de prensa y de escándalo | 1,2 s | A newspaper being opened and a page turned, crisp dry paper rustle and snap, close and clean, no voices. |
+| `flashes` | Entras en la sala de prensa, y en las respuestas que dan titular (para bien o para mal) | 2,5 s | Press conference room: many photographers' camera shutters clicking rapidly and flash units recharging with a high whine, reporters murmuring in the background. |
+| `microfono` | Primera pregunta de la rueda de prensa | 1 s | Two soft finger taps on a table microphone at a press conference, through the PA speakers with a short room echo, quiet room. |
+| `maquina` | Un periodista te enseña el titular retorcido que piensa publicar | 1,8 s | Old mechanical typewriter typing a short fast burst of keys, then the carriage return bell ding and lever slide. |
