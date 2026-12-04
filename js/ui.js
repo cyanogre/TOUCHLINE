@@ -2121,7 +2121,7 @@
     const bill = W.wageBill(S, S.user);
     const fin = S.fin;
     const inc = fin.tickets + fin.tv + fin.sponsors + fin.merch + fin.tour + fin.prizes + fin.sales + (fin.commercial || 0)
-      + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0) + (fin.terrenos || 0);
+      + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0) + (fin.terrenos || 0) + (fin.fondo || 0);
     const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0) + Math.max(0, -(fin.tiendas || 0)) + (fin.negro || 0);
     const line = (k, v, cls) => `<tr><td class="l" style="text-align:left;width:auto">${k}</td><td class="${cls || ''}">${U.money(v)}</td></tr>`;
     const total = U.sum(W.squad(S, S.user), p => W.value(S, p));
@@ -2145,7 +2145,7 @@
           <table class="table"><thead><tr><th class="l" style="text-align:left">Ingresos</th><th></th></tr></thead><tbody>
             ${line('Socios (carnés)', fin.socios || 0)}${line('Taquilla (entradas sueltas)', fin.tickets)}${line('Palcos VIP', fin.vip || 0)}${line('Bar y restauración', fin.bar || 0)}
             ${line('Derechos de TV', fin.tv)}${line('Patrocinios', fin.sponsors)}${line('Merchandising', fin.merch)}${(fin.tiendas || 0) > 0 ? line('Tiendas por el mundo', fin.tiendas) : ''}
-            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line('Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}${fin.terrenos ? line('Venta de terrenos', fin.terrenos) : ''}
+            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line('Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}${fin.terrenos ? line('Venta de terrenos', fin.terrenos) : ''}${fin.fondo ? line('Dinero de un fondo', fin.fondo) : ''}
             <tr><td class="l" style="text-align:left"><b>Total</b></td><td><b>${U.money(inc)}</b></td></tr></tbody></table>
           <table class="table"><thead><tr><th class="l" style="text-align:left">Gastos</th><th></th></tr></thead><tbody>
             ${line('Salarios', fin.wages)}${line('Fichajes', fin.buys)}${line('Préstamos', fin.loans)}${line('Marketing', fin.marketing)}

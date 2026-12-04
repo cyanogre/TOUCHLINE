@@ -6,7 +6,10 @@
  *   calor (cuánto sube la sospecha), cabo (probabilidad de dejar un cabo suelto), cd (semanas hasta repetir; 0 = una por temporada),
  *   need: 'match' (hace falta un próximo partido) · 'sus' (un jugador tuyo sancionado),
  *   fx: ownK (tu equipo en el próximo partido) · rivalK (el rival) · lock (su once exacto) · sala (reputación en la sala de prensa)
- *       · board (directiva) · teamMor (moral de la plantilla) · cash (semanas de masa salarial que entran) · unsus (quita la sanción),
+ *       · board (directiva) · teamMor (moral de la plantilla) · cash (semanas de masa salarial que entran) · unsus (quita la sanción)
+ *       · teamFit (forma de la plantilla) · fans (afición, en tanto por uno) · tiron (tirón comercial) · contactos (cuentan como favores),
+ *   g: 'noche' (la noche y el lujo; sin g, los despachos) · sp: si te pillan, cuánto se enfadan las marcas · fin: línea de las cuentas
+ *   para cash ('terrenos' por defecto) · bt: lo que apunta la directiva con board,
  *   ok: frases si sale bien (una al azar), sig: señales para tu personalidad.
  * Huecos: {rival} {club} {yo} {pres} {jug} (el sancionado) {quien} (quién investiga) {o} (o / a, según seas entrenador o entrenadora).
  * Límites: humor de despacho y de tertulia. Nada de instrucciones reales, nada de insultos a colectivos. */
@@ -49,7 +52,31 @@
     { id: 'pelotazo', n: 'El pelotazo', ic: 'grua', nivel: 3, coste: 0, calor: 30, cabo: 0.55, cd: 0,
       d: 'Los terrenos de la ciudad deportiva se recalifican «por error» y un constructor muy simpático los compra.', ef: 'Entra mucho dinero en caja',
       fx: { cash: 6 }, sig: { chanchullo: 3 },
-      ok: ['Firmas en una servilleta del restaurante del constructor. La servilleta vale más que tu delantero.', 'Donde estaban los campos de la cantera habrá «un residencial con alma deportiva». El dinero ya está en caja.'] }
+      ok: ['Firmas en una servilleta del restaurante del constructor. La servilleta vale más que tu delantero.', 'Donde estaban los campos de la cantera habrá «un residencial con alma deportiva». El dinero ya está en caja.'] },
+
+    // ------------------------------------------------ La noche y el lujo (g: 'noche'): lo que en el fútbol de verdad pasa fuera de los despachos
+    { id: 'famoso', g: 'noche', n: 'Un romance de portada', ic: 'movie', nivel: 1, coste: 0.15, calor: 3, cabo: 0.2, cd: 8,
+      d: 'Una agencia te empareja con una estrella de cine: cenas caras, fotos «robadas» que no lo son y un rumor que nadie desmiente.', ef: 'Las marcas te miran; la prensa seria, menos',
+      fx: { tiron: 0.2, sala: -3, fans: 0.003 }, sig: { ligon: 2 },
+      ok: ['Las fotos salen en todas las revistas. Tu director comercial no da abasto con el teléfono.', 'La estrella te coge de la mano para la foto y la suelta en cuanto se apaga el flash. Profesional.'] },
+    { id: 'fiesta', g: 'noche', n: 'Una fiesta en el chalet', ic: 'cocktail', nivel: 1, coste: 0.3, calor: 6, cabo: 0.35, cd: 4, sp: 1,
+      d: 'Chalet alquilado, modelos, champán y un DJ que cobra más que tu central. Lo que pasa allí no sale de allí. En teoría.', ef: 'La plantilla, encantada; el lunes, sin piernas',
+      fx: { teamMor: 5, teamFit: -8 }, sig: { juerguista: 2 },
+      ok: ['El lunes, el preparador físico cuenta cabezas: faltan dos y sobra un primo de alguien.', 'La fiesta acaba a las nueve de la mañana. El entrenamiento empieza a las diez. Se nota.'] },
+    { id: 'alterne', g: 'noche', n: 'Noche de alterne', ic: 'sunglasses', nivel: 2, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5,
+      d: 'Agentes, un federativo y un directivo de otro club, en un club de alterne de carretera. Paga la tarjeta del club. Allí se cierran más tratos que en los despachos.', ef: 'Muchos contactos de golpe',
+      fx: { contactos: 3 }, sig: { chanchullo: 1.5, juerguista: 1 },
+      ok: ['Al federativo le encanta el karaoke. Al directivo, hablar de más. Vuelves con tres favores debidos.', 'La factura llega al club como «reunión de trabajo». De trabajo, poco.'] },
+    { id: 'fondo', g: 'noche', n: 'El fondo del yate', ic: 'yate', nivel: 3, coste: 0, calor: 20, cabo: 0.4, cd: 0, sp: 1, fin: 'fondo', bt: 'Llega dinero de un fondo',
+      d: 'Un fondo de inversión con más yates que escrúpulos quiere «asociar su imagen» al club. Pone el dinero; tú pones la sonrisa en las fotos y no preguntas de dónde sale.', ef: 'Entra dinero y el palco te adora',
+      fx: { cash: 4, board: 3 }, sig: { chanchullo: 2 },
+      ok: ['Firmas en la cubierta de un yate tan grande que lleva otro yate dentro. El dinero llega antes que el postre.', 'Te regalan un reloj que vale más que tu casa y te piden una foto con el dueño. Sonríes. Mucho.'] }
+  ];
+
+  // Cómo se agrupan en la pestaña (g de cada favor; null = los de siempre)
+  C.grupos = [
+    { id: null, n: 'Los despachos', ic: 'briefcase', d: 'Sobres, cuentas y llamadas. Lo de siempre.' },
+    { id: 'noche', n: 'La noche y el lujo', ic: 'cocktail', d: 'Fiestas, famosos y yates. Aquí se hacen los contactos, y aquí se hacen las fotos que luego salen.' }
   ];
 
   // Contactos: cuántos favores hacen falta para el siguiente nivel
@@ -94,7 +121,30 @@
     arbitro: ['El árbitro y {yo}, en la misma cena', 'Un camarero hace la foto y la vende a un periódico. El colegiado dice que «estaba allí por el cordero».'],
     comite: ['Polémica por la sanción retirada a {jug}', 'Nadie entiende por qué el comité se ha echado atrás. Los demás clubes piden explicaciones.'],
     pacto: ['Sospechas sobre el {club}-{rival}', 'Las casas de apuestas detectan movimientos raros. Los dos clubes dicen que «el fútbol es así».'],
-    pelotazo: ['El pelotazo de {club}, en los juzgados', 'Una asociación de vecinos denuncia la recalificación de la ciudad deportiva. Tienen fotos, planos y mucho tiempo libre.']
+    pelotazo: ['El pelotazo de {club}, en los juzgados', 'Una asociación de vecinos denuncia la recalificación de la ciudad deportiva. Tienen fotos, planos y mucho tiempo libre.'],
+    famoso: ['El romance de {yo}, un montaje', 'Una agencia de comunicación confiesa que el club pagó las fotos «robadas». La estrella dice que solo iba por el marisco.'],
+    fiesta: ['Fiesta hasta el amanecer en un chalet pagado por {club}', 'Un vecino graba la salida a las nueve de la mañana: jugadores, modelos, un DJ y, según la policía local, «algo más que champán». Las marcas llaman a primera hora.'],
+    alterne: ['La tarjeta de {club}, en un club de alterne', 'El extracto se filtra: copas, reservados y una factura a nombre del club. Con {yo}, un federativo y un directivo de otro equipo.'],
+    fondo: ['¿De dónde sale el dinero del fondo de {club}?', 'Varias organizaciones de derechos humanos señalan al fondo que ha entrado en el club. {pres}: «El dinero no tiene pasaporte».']
+  };
+
+  // Lo que se tapa desde los eventos (data/game/eventos-vida.js, fx.tapa) y cómo estalla si sale
+  C.estalla = {
+    coca: { n: 'Un positivo tapado',
+      news: ['{club} escondió un positivo por cocaína', 'Un médico del club lo cuenta todo: el análisis se «extravió» y el jugador siguió jugando como si nada. La liga pide explicaciones.'],
+      mail: 'Ha salido lo del positivo que tapaste. La liga pide explicaciones, las marcas preguntan y en el palco nadie te defiende en voz alta.' },
+    acoso: { n: 'Una denuncia de acoso tapada',
+      news: ['{club} compró el silencio ante una denuncia de acoso', 'Sale a la luz el acuerdo de confidencialidad. La persona que denunció rompe su silencio: el club la apartó en lugar de protegerla. Hay concentraciones en la puerta del estadio.'],
+      mail: 'Ha salido el acuerdo que firmaste para tapar la denuncia de acoso. Es lo peor que podía pasar, y es justo: se abre una investigación, la afición está indignada y las marcas se van.' },
+    fiesta: { n: 'Unas fotos tapadas',
+      news: ['Las fotos de la fiesta de {club}, en todas las portadas', 'Alguien guardó copia de las fotos que el club pagó por esconder. Jugadores, modelos y algo más que champán.'],
+      mail: 'Han salido las fotos de la fiesta que pagaste por esconder. Pagar por tapar algo lo hace el doble de feo cuando sale.' },
+    alterne: { n: 'Unos cargos borrados',
+      news: ['La tarjeta de {club}, en un club de alterne: el club lo borró', 'Los cargos que se maquillaron como «gastos de representación» aparecen en una auditoría. Los socios piden dimisiones.'],
+      mail: 'Ha salido lo de la tarjeta del club en el club de alterne, y que lo borraste tú. Los socios piden cabezas, y la tuya está en la lista.' },
+    otro: { n: 'Algo que tapaste',
+      news: ['Sale a la luz un secreto de {club}', 'Lo que el club pagó por esconder ya no está escondido.'],
+      mail: 'Ha salido algo que tapaste. Lo enterrado no se olvida: espera.' }
   };
 
   // Lo que dice el Profe la primera vez que el sobre llega (y si te ve metido hasta el cuello)

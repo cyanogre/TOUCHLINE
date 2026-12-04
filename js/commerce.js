@@ -577,7 +577,7 @@
   const FIN = {
     socios: 'Carnés de socio', tickets: 'Taquilla', vip: 'Palcos', bar: 'Bar', tv: 'Tele', sponsors: 'Patrocinios', merch: 'Camisetas y tienda',
     museo: 'Tour y museo', tiendas: 'Tiendas por el mundo', tour: 'Gira de pretemporada', prizes: 'Premios', sales: 'Ventas de jugadores',
-    formacion: 'Derechos de formación', terrenos: 'Venta de terrenos', wages: 'Sueldos', staff: 'Cuerpo técnico', buys: 'Fichajes',
+    formacion: 'Derechos de formación', terrenos: 'Venta de terrenos', fondo: 'Dinero de un fondo', wages: 'Sueldos', staff: 'Cuerpo técnico', buys: 'Fichajes',
     loans: 'Préstamos', marketing: 'Marketing', fines: 'Multas', other: 'Obras y rescisiones', negro: 'Sin factura'
   };
   const OUT = new Set(['wages', 'staff', 'buys', 'loans', 'marketing', 'fines', 'other', 'negro']);

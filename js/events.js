@@ -177,6 +177,8 @@
     if (c.souls && !st(S).souls.length) return false;
     // Tu personalidad (js/persona.js): solo cuenta la que ya se ha empezado a notar fuera
     if (c.persona && !(TL.Persona && TL.Persona.is(S, c.persona))) return false;
+    // Las cloacas (js/cloacas.js): las opciones de tapar algo solo aparecen cuando ya conoces ese mundo
+    if (c.clo != null && !!(TL.Cloacas && TL.Cloacas.on(S)) !== !!c.clo) return false;
     if (!p) return true;
     const L = LK();
     if (c.mor && !inR(p.mor == null ? 70 : p.mor, c.mor)) return false;
@@ -389,7 +391,7 @@
     apply(S, fx, inst, out);
     if (!tone) { const net = out.chips.reduce((a, c) => a + c[1], 0); tone = net > 0 ? 'good' : net < 0 ? 'bad' : null; }
     const label = o ? fill(S, pick(S, o, 'l'), inst) : '';
-    let msg = fill(S, res, inst);
+    let msg = fill(S, res, inst) + (out.extra || '');
     if (out.match) {
       const mm = out.match, rw = mm.reward && (DB().items[mm.reward.k] || DB().souls[mm.reward.k]);
       msg = `${mm.a}-${mm.b} contra ${mm.opp}. ` + (mm.pens ? `Penaltis: ${mm.pens[0]}-${mm.pens[1]}. ` : '') + (mm.win ? (rw ? `Premio: ${rw.name}.` : '¡Victoria!') : 'Sin premio esta vez.');
@@ -451,6 +453,16 @@
     if (fx.list && p) { p.listed = true; chip(`${p.short}: en venta`, null); }
     if (fx.promise && p) { L.state(S).promises.push({ pid: p.id, apps0: (S.stats[p.id] || [0])[0], need: 2, until: S.week + 4 }); chip(`Promesa: 2 partidos de 4 para ${p.short}`, null); }
     if (fx.xp) TL.Manager.addXp(S, fx.xp);
+    // La vida pública: lo que se tapa, lo que se lava y lo que ven las marcas y la prensa
+    if (fx.tapa && TL.Cloacas) { TL.Cloacas.tapar(S, fx.tapa[0], fx.tapa[1] || 1); chip('Queda tapado. De momento', false); }
+    if (fx.heat && TL.Cloacas && TL.Cloacas.on(S)) { TL.Cloacas.lavar(S, -fx.heat); chip(fx.heat < 0 ? 'Sospecha ▼' : 'Sospecha ▲', fx.heat < 0); }
+    if (fx.contactos && TL.Cloacas && TL.Cloacas.on(S)) { TL.Cloacas.contactos(S, fx.contactos); chip('Contactos ▲', null); }
+    if (fx.spons && S.com && S.com.sponsors && S.com.sponsors.length) {
+      if (fx.spons > 0) { for (const s0 of S.com.sponsors) s0.rel = U.clamp((s0.rel != null ? s0.rel : 60) + 6 * fx.spons, 0, 100); chip('Patrocinadores, contentos', true); }
+      else { const t = TL.Sponsors ? TL.Sponsors.scandal(S, -fx.spons * 0.6) : ''; chip('Patrocinadores, molestos', false); if (t) out.extra = (out.extra || '') + t; }
+    }
+    if (fx.tiron && S.com) { const z = S.com.tiron || (S.com.tiron = { v: 0, hot: {} }); z.v = U.clamp(z.v + fx.tiron, -1, 1.5); chip(fx.tiron > 0 ? 'Las marcas te miran' : 'Las marcas se enfrían', fx.tiron > 0); }
+    if (fx.sala) { const ps = S.prensaStats || (S.prensaStats = { n: 0, wins: 0, bestStreak: 0, twists: 0, twistOk: 0, rep: 50, skipped: 0 }); ps.rep = U.clamp(ps.rep + fx.sala, 0, 100); chip(`Prensa ${ar(fx.sala, 6)}`, fx.sala > 0); }
     // Lo que decides también dice quién eres (oculto: no deja etiqueta)
     if (fx.sig && TL.Persona) TL.Persona.signal(S, fx.sig);
     if (fx.item) { const k = fx.item === 'k' ? inst.v.k : fx.item === 'random' ? randomItem(S) : fx.item; out.reward = giveItem(S, k); }
