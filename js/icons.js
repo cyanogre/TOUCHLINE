@@ -217,7 +217,8 @@
     boot: '<path d="M6 3.5h7v8l6 2.5a2.5 2.5 0 0 1 1.5 2.3v2.2H4.5V5a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M4.5 20.5h16M13 11.5h-3M13 8h-3"/>',
     horn: `<g stroke="${GOLD}"><path d="M4 16.5a7.5 7.5 0 0 0 12.6-5.5" stroke-width="2.6"/><path d="M15.2 9.8l5.3-5.3 1 7.5z" fill="${GOLD}"/><circle cx="4" cy="16.5" r="1.6"/><path d="M8.5 19.5l-1-3M12 18.6l-.6-3" stroke-width="1.4"/></g>`,
     placard: '<rect x="3" y="3.5" width="18" height="11" rx="1.5"/><path d="M12 14.5v7M7 7.5h10M7 10.5h6"/>',
-    scarf: `<path d="M6 4.5c2 1.5 10 1.5 12 0l-1 4c-3 1.4-7 1.4-10 0zM14 8.8l1.6 11.7h4L17 8" fill="${RED}" fill-opacity=".3" stroke="${RED}"/><path d="M15.2 13h3.4M15.8 17h3.4" stroke="${RED}"/>`,
+    // Bufanda de grada al aire: tela que ondea, dos rayas y flecos en los extremos
+    scarf: '<path d="M4.5 8C9 4.5 14 11.5 19.5 7V15C14 19.5 9 12.5 4.5 16Z" fill="currentColor" fill-opacity=".28"/><path d="M7.26 6.98Q8.39 6.96 9.55 7.28V15.28Q8.39 14.96 7.26 14.98ZM13.14 8.29Q14.36 8.59 15.63 8.56V16.56Q14.36 16.59 13.14 16.29Z" fill="currentColor" stroke="none"/><path d="M4.5 9.6H2M4.5 12H2M4.5 14.4H2M19.5 8.6h2.5M19.5 11h2.5M19.5 13.4h2.5" stroke-width="1.4"/>',
     spider: '<circle cx="12" cy="13.5" r="4"/><circle cx="12" cy="8" r="2.2"/><path d="M8.3 11.5L4 8.5 2.5 4M8 13.5H3l-1.5 2.5M8.3 15.5L5 19.5l.5 2M15.7 11.5l4.3-3 1.5-4.5M16 13.5h5l1.5 2.5M15.7 15.5l3.3 4-.5 2"/>',
     wolf: '<path d="M5 3l3.5 5h7L19 3l1.5 8L17 16l-5 5-5-5-3.5-5z"/><path d="M9 11.5l1.8.8M15 11.5l-1.8.8M10.5 16l1.5 1.5 1.5-1.5"/>',
     'set-square': '<path d="M3.5 20.5v-17l17 17z"/><path d="M7.5 16.5V13l3.5 3.5zM3.5 8h2M3.5 12h2M3.5 16h2"/>',

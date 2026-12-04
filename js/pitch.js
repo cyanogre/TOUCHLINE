@@ -59,7 +59,7 @@
   /** ¿Se distinguen dos camisetas? (más alto, mejor) */
   function contrast(k1, k2) { return 0.6 * cdist(look(k1), look(k2)) + 0.4 * cdist(k1.c1, k2.c1); }
   const CLASH = 165;
-  const kit = (a, p) => ({ c1: a[0], c2: a[1] || a[0], p: a[2] || p || '' });
+  const kit = (a, p) => ({ c1: a[0], c2: a[1] || a[0], p: a[2] || p || '', c3: a[3] || '' });
   /** Primera y segunda equipación de un club (oficial si la conocemos; si no, sus colores). */
   function kitsOf(club) {
     const K = club.kit || (window.TL_KITS && window.TL_KITS[club.name]);
@@ -271,7 +271,9 @@
       const seen = shirts.concat([rgbOf(gk0), rgbOf(gk1)]);
       this.refCol = refs.find(c => Math.min(...seen.map(x => cdist(c, x))) >= 140) || '#121212';
       const ink = c => (lum(c) > 0.62 ? '#111' : '#fff');
-      const out = (k, gk) => ({ main: k.c1, c1: k.c1, c2: k.c2, p: k.p, gk, gkInk: ink(gk), ink: ink(k.p === 's' || k.p === 'c' ? k.c2 : k.c1) });
+      // Dorsal en el tercer color de la camiseta si se lee bien sobre ella; si no, blanco o negro
+      const num = k => { const bg = k.p === 's' || k.p === 'c' ? k.c2 : k.c1; return k.c3 && cdist(k.c3, bg) >= 330 && Math.abs(lum(k.c3) - lum(bg)) >= 0.3 ? k.c3 : ink(bg); };
+      const out = (k, gk) => ({ main: k.c1, c1: k.c1, c2: k.c2, c3: k.c3 || '', p: k.p, gk, gkInk: ink(gk), ink: num(k) });
       return [out(home, gk0), out(away, gk1)];
     }
 
@@ -3870,7 +3872,7 @@
         c.strokeStyle = carrier ? '#b8f53d' : a.state === 'celebrate' ? '#ffffff' : (i === this.me ? '#ffffff' : 'rgb(0 0 0 / 0.55)');
         c.stroke(sh);
         if (a.state !== 'down' && a.state !== 'sit' && a.state !== 'slide' && a.state !== 'dive') {
-          const inkCol = gk ? this.colors[i].gkInk : this.colors[i].ink, dark = inkCol === '#111';
+          const inkCol = gk ? this.colors[i].gkInk : this.colors[i].ink, dark = lum(inkCol) < 0.5;
           c.fillStyle = inkCol;
           c.font = `700 ${Math.round(r * 1.05)}px Barlow Condensed, sans-serif`;
           c.shadowColor = dark ? 'rgb(255 255 255 / 0.65)' : 'rgb(0 0 0 / 0.8)'; c.shadowBlur = 3;

@@ -586,7 +586,7 @@
       v: `linear-gradient(90deg, ${a} 50%, ${b} 50%)`, c: `linear-gradient(90deg, ${a} 38%, ${b} 38% 62%, ${a} 62%)`,
       x: `linear-gradient(45deg, ${a} 38%, ${b} 38% 62%, ${a} 62%)`, k: `repeating-conic-gradient(${a} 0 25%, ${b} 0 50%) 0 0 / 7px 7px`
     }[k.p] || a;
-    return `<i class="kit-sw" style="background:${bg}" title="Camiseta de hoy"></i>`;
+    return `<i class="kit-sw" style="background:${bg}${k.c3 ? ';border-color:' + k.c3 : ''}" title="Camiseta de hoy"></i>`;
   }
   /** Resalta en la alineación al jugador que lleva el balón en el campo. */
   function markBall() {

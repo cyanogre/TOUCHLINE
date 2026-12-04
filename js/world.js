@@ -214,6 +214,39 @@
   }
 
   // ------------------------------------------------------------ Construcción
+  /* Cada club viste los tres colores de su escudo: camiseta, dibujo (rayas, banda...) y remates (cuello, bandas de
+     las mangas y dorsal). Salen de data/game/colores-escudo.js (tools/colores-escudo.py los mide en cada escudo).
+     Los escudos dibujados a mano (assets/escudos/propios) no salen de la base de datos: sus colores van aquí, por
+     casilla de escudo: [color 1, color 2, color 3, primera equipación, segunda equipación];
+     equipación = [camiseta, dibujo y cuello, dibujo, mangas y dorsal]
+     (dibujo: s rayas, h banda, x diagonal, v mitades, k cuarteles, '' lisa). También vale para partidas guardadas. */
+  const KIT_FIX = (() => {
+    const RED = '#D9232B', WHITE = '#FFFFFF', BLACK = '#111111', GOLD = '#F5B71C';
+    const ATM = '#D81E2C', NAVY = '#1C3F6E', BLAU = '#16407A', GRANA = '#9C1243', BETIS = '#0B8A3A', REAL = '#14275A';
+    const SOC = '#1458B0', VCF = '#D6202C', TFE = '#1756A0', BADA = '#E2B455';
+    const kits = {
+      athletic: [RED, WHITE, BLACK, [RED, WHITE, 's', BLACK], [BLACK, WHITE, '', RED]],
+      atletico: [ATM, WHITE, NAVY, [ATM, WHITE, 's', NAVY], [WHITE, NAVY, '', ATM]],           // rojiblanco siempre
+      balcerona: [BLAU, GRANA, GOLD, [BLAU, GRANA, 's', GOLD], [GOLD, BLAU, '', GRANA]],      // azulgrana
+      bediz: [BETIS, WHITE, GOLD, [BETIS, WHITE, 's', GOLD], [WHITE, BETIS, '', GOLD]],
+      matled: [WHITE, REAL, GOLD, [WHITE, REAL, '', GOLD], [REAL, WHITE, '', GOLD]],
+      societat: [SOC, WHITE, GOLD, [SOC, WHITE, 's', GOLD], [WHITE, SOC, '', GOLD]],
+      varensia: [WHITE, BLACK, VCF, [WHITE, WHITE, '', VCF], [BLACK, BLACK, '', VCF]],        // blanca, con una banda roja en las mangas
+      temerive: [WHITE, TFE, GOLD, [WHITE, TFE, '', GOLD], [TFE, WHITE, '', GOLD]],
+      badaroma: [BLACK, WHITE, BADA, [BLACK, WHITE, '', BADA], [WHITE, BLACK, '', BADA]]
+    };
+    const ids = {
+      athletic: ['C0465', 'C0571'], atletico: ['C0466', 'C0572'], balcerona: ['C0471', 'C0577'], bediz: ['C0479'],
+      matled: ['C0480', 'C0582'], societat: ['C0481', 'C0583'], varensia: ['C0483', 'C0586'], temerive: ['C0491', 'C0574'],
+      badaroma: ['C0573']
+    };
+    const out = {};
+    for (const k in ids) for (const id of ids[k]) out[id] = kits[k];
+    return out;
+  })();
+  /** El tercer color cuando no hay escudo del que sacarlo: blanco o negro, el que más se distinga. */
+  const third = c1 => { const m = /^#?([0-9a-f]{6})$/i.exec(c1 || ''); if (!m) return '#FFFFFF'; const n = parseInt(m[1], 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 > 0.6 ? '#111111' : '#FFFFFF'; };
+
   function buildBase(data) {
     const S = {
       v: 1,
@@ -233,9 +266,13 @@
       clubs: data.clubs.map((c, i) => {
         if (c[4]) {
           // Base nueva: colores, escudo (spritesheet), iniciales, coeficiente y equipación de la base de datos
-          const c1 = c[2], c2 = c[3] && c[3] !== c[2] ? c[3] : '#ffffff';
-          return { id: i, name: c[0], league: c[1], code: c[5] || U.clubCode(c[0]), c1, c2, crest: c[4], coef: c[6] || 0,
-            kit: [[c1, c2, c[7] || ''], [c2, c1, '']] };
+          const base = { id: i, name: c[0], league: c[1], code: c[5] || U.clubCode(c[0]), crest: c[4], coef: c[6] || 0 };
+          const fix = KIT_FIX[c[4]];
+          if (fix) return Object.assign(base, { c1: fix[0], c2: fix[1], c3: fix[2], kit: [fix[3], fix[4]] });
+          // Los tres colores del escudo (si no están medidos, los de la base de datos y blanco o negro)
+          const tc = window.TL_CREST_COLORS && window.TL_CREST_COLORS[c[4]];
+          const c1 = tc ? tc[0] : c[2], c2 = tc ? tc[1] : c[3] && c[3] !== c[2] ? c[3] : '#ffffff', c3 = tc ? tc[2] : third(c1);
+          return Object.assign(base, { c1, c2, c3, kit: [[c1, c2, c[7] || '', c3], [c2, c1, '', c3]] });
         }
         const [c1, c2] = U.clubColors(c[0]);
         return { id: i, name: c[0], league: c[1], code: U.clubCode(c[0]), c1, c2, logo: U.crestUrl(data.gender, c[0]) };
