@@ -205,8 +205,9 @@
   }
   /** El plan espiado con el dron: el rival sale exactamente así (si sus jugadores siguen disponibles). */
   function locked(S, clubId, oppId) {
-    if (!fantasy(S) || oppId !== S.user) return null;
-    const nm = next(S), I = st(S);
+    const I = st(S);
+    if ((!fantasy(S) && !(I.lock && I.lock.topo)) || oppId !== S.user) return null;   // el topo de las cloacas vale en cualquier modo
+    const nm = next(S);
     if (!nm || clubId !== nm.opp || !I.lock || I.lock.key !== keyOf(S, nm.opp)) return null;
     const ok = I.lock.ids.every(id => id < 0 || (S.players[id] && S.players[id].club === clubId && !(S.players[id].inj > 0) && !(S.players[id].sus > 0)));
     return ok ? I.lock : null;

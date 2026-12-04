@@ -2793,6 +2793,9 @@ body.sk-lock { overflow: hidden; }
 .pz-ult > svg, .pz-ult > .ic { color: var(--danger); flex: none; }
 .pz-danger { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 8px; padding: 9px 10px; border-radius: var(--radius-sm); border: 1px solid rgb(255 93 93 / 0.45); background: rgb(255 93 93 / 0.08); color: var(--danger); font-size: 18px; }
 .pz-danger b { display: block; color: var(--text); font-size: 13.5px; }
+/* Iconos teñidos del color del sitio (js/icons.js, --ic-tint): las partes de color de cada icono toman el color
+   del texto. En el Panel, todo en su cian; en los indicadores y avisos, el color que significa algo ahí. */
+.hud, .res-ic, .ntc-ic, .nmb-ic, .pz-danger, .ic-mono { --ic-tint: currentColor; }
 .pz-danger small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
 .why-h { margin: 14px 0 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .why-row.pz-c b.up { color: var(--accent2); }
@@ -2855,3 +2858,45 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .gr-more > summary { cursor: pointer; list-style: none; padding: 8px 2px; font: 600 12.5px/1.2 var(--font); color: #c4a7ff; }
 .gr-more > summary::-webkit-details-marker { display: none; }
 .gr-more[open] > summary { margin-bottom: 4px; }
+/* Las cloacas (Club → Cloacas): despacho a media luz. Ámbar de sobre para los favores; el rojo, solo para lo que quema. */
+.cl-top { display: flex; align-items: center; gap: 12px; }
+.cl-tic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font-size: 22px; }
+.cl-top small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.cl-w { display: block; font: 700 22px/1.15 var(--font-c); }
+.cl-tic.ok, .cl-w.ok { color: var(--accent2); }
+.cl-tic.mid, .cl-w.mid { color: var(--warn); }
+.cl-tic.low, .cl-w.low { color: var(--danger); }
+.cl-bar { flex: none; display: flex; gap: 3px; }
+.cl-bar i { width: 9px; height: 22px; border-radius: 3px; background: var(--line); }
+.cl-bar.ok i.on { background: var(--accent2); }
+.cl-bar.mid i.on { background: var(--warn); }
+.cl-bar.low i.on { background: var(--danger); }
+.cl-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; color: var(--muted); font-size: 13.5px; }
+.cl-facts b { margin-left: 4px; color: var(--text); }
+.cl-meter .note { margin: 10px 0 0; }
+.cl-fav { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.cl-fav:first-child { padding-top: 4px; border-top: 0; }
+.cl-fic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgb(255 194 71 / 0.08); color: var(--warn); font-size: 20px; }
+.cl-fav b { display: block; font-size: 15px; }
+.cl-fav p { margin: 2px 0 7px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.cl-ef { margin: 0 0 8px !important; color: var(--warn) !important; font-weight: 600; }
+.cl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cl-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.cl-tags span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
+.cl-why { color: var(--faint); font-size: 12.5px; }
+.cl-fav.locked { opacity: 0.55; }
+.cl-fav.locked .cl-fic { background: var(--bg2); color: var(--faint); }
+.cl-inv { border-color: rgb(255 93 93 / 0.5); }
+.cl-inv h2 { display: flex; align-items: center; gap: 8px; color: var(--danger); }
+.cl-inv p { margin: 6px 0 10px; font-size: 14px; }
+.cl-resp { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.cl-r { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.cl-r:hover { border-color: var(--warn); }
+.cl-r:disabled { opacity: 0.45; pointer-events: none; }
+.cl-r b { display: block; font-size: 14.5px; }
+.cl-r small { display: block; margin: 2px 0 4px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.cl-r em { color: var(--warn); font-size: 12px; font-style: normal; }
+.cl-ric { flex: none; color: var(--warn); font-size: 20px; }
+.cl-done { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.cl-cabo { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgb(255 93 93 / 0.12); color: var(--danger); font-size: 11px; font-style: normal; }
+.cl-tic, .cl-fic, .cl-ric, .cl-inv h2 { --ic-tint: currentColor; }

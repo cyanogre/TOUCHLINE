@@ -421,8 +421,9 @@
     TL.Commerce.refreshBudget(S);
     }
     // La insignia de Inicio cuenta lo que te espera (decisiones y charlas), no los mensajes sin leer
-    const unread = S.inbox.filter(m => m.kind === 'decision' && !m.done && m.data && m.data.opts).length + (TL.Social && S.lk ? TL.Social.active(S).length : 0);
-    const offers = S.inbox.filter(m => m.kind === 'offer' && !m.done).length;
+    // (solo lo nuevo: lo que ya has abierto no vuelve a contar)
+    const unread = fresh(S, 'dec', openDecisions(S).map(m => 'm' + m.id)) + fresh(S, 'mom', TL.Social && S.lk ? TL.Social.active(S).map(m => 'k' + m.id) : []);
+    const offers = fresh(S, 'off', openOffers(S).map(m => 'm' + m.id));
     const tabs = S.mode === 'tour' ? [['home', 'Inicio'], ['squad', 'Plantilla'], ['tactics', 'Tácticas'], ['league', 'Torneo']] : TABS;
     if (S.mode === 'tour' && !tabs.some(t => t[0] === UI.tab)) UI.tab = 'home';
     document.getElementById('nav').innerHTML = tabs.map(([k, label]) =>
@@ -445,6 +446,45 @@
   const VIEWS = {};
   UI.VIEWS = VIEWS;
   UI.VIEWS = VIEWS;
+  // ---- Lo ya visto: el número de un aviso se va al abrirlo y solo vuelve si llega algo nuevo
+  const NOW = {};   // lo que enseña ahora cada aviso (ids, o una cantidad), para apuntarlo como visto al abrirlo
+  /** Cuántas cosas nuevas hay desde la última vez que lo abriste. now: lista de ids, o un número (puntos, almas…). */
+  function fresh(S, key, now) {
+    const V = S.ntcSeen || (S.ntcSeen = {});
+    NOW[key] = now;
+    if (typeof now === 'number') {
+      if (typeof V[key] !== 'number') V[key] = 0;
+      if (now < V[key]) V[key] = now;   // si has gastado o resuelto algo, lo visto baja contigo
+      return now > V[key] ? now : 0;
+    }
+    const seen = Array.isArray(V[key]) ? V[key] : [], keep = seen.filter(x => now.includes(x));
+    if (keep.length !== seen.length) V[key] = keep;   // lo que ya no está, se olvida
+    return now.filter(x => !keep.includes(x)).length;
+  }
+  function markSeen(keys) {
+    const S = G.S; if (!S) return;
+    const V = S.ntcSeen || (S.ntcSeen = {});
+    for (const k of keys) {
+      const n = NOW[k];
+      if (n == null) continue;
+      V[k] = typeof n === 'number' ? n : Array.from(new Set((Array.isArray(V[k]) ? V[k] : []).concat(n)));
+    }
+  }
+  // Qué cuenta como «haberlo visto»: tocar el aviso o entrar donde está
+  const SEEN_BY = [
+    ['.ntc[data-ntc]', b => b.dataset.ntc.split(' ')],
+    ['[data-act="inbox"]', () => ['mail', 'dec', 'off']],
+    ['[data-act="msg-open"]', () => ['dec', 'off']],
+    ['[data-act="tab"][data-tab="squad"]', () => ['mom']],
+    ['[data-act="tab"][data-tab="market"]', () => ['off']],
+    ['[data-act="go-manager"]', () => ['pts']],
+    ['[data-act="school"]', () => ['school']],
+    ['[data-act="go-cloacas"], [data-act="club-tab"][data-k="cloacas"]', () => ['clo']]
+  ];
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    for (const [sel, keys] of SEEN_BY) { const b = e.target.closest(sel); if (b) markSeen(keys(b)); }
+  }, true);
   function render(keepScroll) {
     const S = G.S;
     if (!S) return renderTitle();
@@ -900,7 +940,7 @@
     const fem = S.gender === 'F', out = [];
     const dlg = !!(S.deleg && S.deleg.xi);
     const dz = TL.Presion ? TL.Presion.dangers(S) : [];
-    for (const x of dz) out.push({ ic: x.ic, t: esc(x.t), sub: esc(x.sub), act: 'data-act="res-why" data-k="directiva"', bad: 1 });
+    for (const x of dz) out.push({ ic: x.ic, t: esc(x.t), sub: esc(x.sub), act: x.act || 'data-act="res-why" data-k="directiva"', bad: 1 });
     const hurt = dlg ? [] : hurtStarters(S), tired = dlg ? [] : tiredStarters(S), dec = openDecisions(S);
     if (hurt.length) out.push({ ic: 'bandage', t: `${hurt.length} ${hurt.length === 1 ? 'titular' : 'titulares'} de baja`, sub: `${names(hurt, p => esc(p.short))}. Si no cambias el once, entra otro.`, act: 'data-act="tab" data-tab="tactics"' });
     if (tired.length) out.push({ ic: 'battery', t: tired.length === 1 ? `1 titular llega ${fem ? 'cansada' : 'cansado'}` : `${tired.length} titulares llegan ${fem ? 'cansadas' : 'cansados'}`, sub: `${names(tired, p => esc(p.short) + ' ' + Math.round(p.fit) + ' %')}. Rota, o deja que lo haga tu segundo.`, act: 'data-act="tab" data-tab="tactics"' });
@@ -912,25 +952,32 @@
   }
   /** Fila de avisos: lo que espera algo de ti (con número) y los accesos de siempre (más apagados). */
   function noticeRow(S) {
+    // El número es lo nuevo desde la última vez que lo abriste: al abrirlo se va, y solo vuelve si llega algo más.
+    // Lo pendiente sigue ahí (sin número) hasta que lo resuelves.
     const L = [], dec = openDecisions(S), off = openOffers(S);
-    const unread = S.inbox.filter(m => !m.read && !dec.includes(m) && !off.includes(m)).length;
-    const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
-    if (dec.length) L.push({ ic: 'scales', n: dec.length, t: 'Decidir', act: `data-act="msg-open" data-id="${dec[0].id}"` });
-    if (off.length) L.push({ ic: 'briefcase', n: off.length, t: 'Ofertas', act: `data-act="msg-open" data-id="${off[0].id}"` });
-    if (nMom) L.push({ ic: 'speech', n: nMom, t: 'Charlas', act: 'data-act="tab" data-tab="squad"' });
-    if (S.mgr.points && (!TL.SkillTree || TL.SkillTree.canSpend(S))) L.push({ ic: 'star', n: S.mgr.points, t: 'Habilidad', act: 'data-act="go-manager"' });
+    const unreadL = S.inbox.filter(m => !m.read && !dec.includes(m) && !off.includes(m)).map(m => 'm' + m.id);
+    const mom = TL.Social && S.lk ? TL.Social.active(S) : [];
+    if (dec.length) L.push({ ic: 'scales', n: fresh(S, 'dec', dec.map(m => 'm' + m.id)), k: 'dec', t: 'Decidir', act: `data-act="msg-open" data-id="${dec[0].id}"` });
+    if (off.length) L.push({ ic: 'briefcase', n: fresh(S, 'off', off.map(m => 'm' + m.id)), k: 'off', t: 'Ofertas', act: `data-act="msg-open" data-id="${off[0].id}"` });
+    if (mom.length) L.push({ ic: 'speech', n: fresh(S, 'mom', mom.map(m => 'k' + m.id)), k: 'mom', t: 'Charlas', act: 'data-act="tab" data-tab="squad"' });
+    const inv = TL.Cloacas && TL.Cloacas.notice(S);
+    if (inv) L.push({ ic: 'search', n: fresh(S, 'clo', [inv.id]), k: 'clo', t: 'Expediente', act: 'data-act="go-cloacas"' });
+    if (S.mgr.points && (!TL.SkillTree || TL.SkillTree.canSpend(S))) L.push({ ic: 'star', n: fresh(S, 'pts', S.mgr.points), k: 'pts', t: 'Habilidad', act: 'data-act="go-manager"' });
     // Lo pendiente del club (patrocinios libres o por renovar, almas sin equipar, la ciudad de las tiendas)
     const td = TL.Setup ? TL.Setup.todos(S).filter(x => x.go !== 'club:manager') : [];
-    const grp = (go, ic, t) => { const g = td.filter(x => x.go === go); if (g.length) L.push({ ic, n: g.length, t, act: `data-act="setup-todo" data-go="${go}"${g[0].sl ? ` data-sl="${g[0].sl}"` : ''}` }); };
-    grp('club:commercial', 'coins', 'Patrocinio'); grp('squad:gear', 'sparkle', 'Almas'); grp('club:tiendas', 'shop', 'Tiendas');
-    L.push({ ic: 'mail', n: unread, t: 'Buzón', quiet: !unread, act: 'data-act="inbox"' });
+    const grp = (go, ic, t, k, now) => { const g = td.filter(x => x.go === go); if (g.length) L.push({ ic, n: fresh(S, k, now != null ? now : g.map(x => (x.sl || '') + ':' + x.t)), k, t, act: `data-act="setup-todo" data-go="${go}"${g[0].sl ? ` data-sl="${g[0].sl}"` : ''}` }); };
+    grp('club:commercial', 'coins', 'Patrocinio', 'spons');
+    grp('squad:gear', 'sparkle', 'Almas', 'almas', S.ev ? S.ev.souls.filter(x => x.pid == null).length : 0);
+    grp('club:tiendas', 'shop', 'Tiendas', 'tiendas');
+    const nMail = fresh(S, 'mail', unreadL);
+    L.push({ ic: 'mail', n: nMail, k: 'mail', t: 'Buzón', quiet: !nMail, act: 'data-act="inbox"' });
     L.push({ ic: 'news', t: 'Noticias', quiet: 1, act: 'data-act="news"' });
-    if (TL.Deleg && S.mode !== 'tour') { const n = TL.Deleg.count(S); L.push({ ic: 'people', t: 'Delegar', n: n ? `${n}/${TL.Deleg.areas(S).length}` : 0, quiet: 1, act: 'data-act="deleg"' }); }
-    if (has(S, 'panel')) { const fresh = TL.Unlock && TL.Unlock.isFresh(S, 'stats'); L.push({ ic: 'chart', t: 'Panel', n: fresh ? 'Nuevo' : 0, quiet: !fresh, act: 'data-act="tab" data-tab="stats"' }); }
+    if (TL.Deleg && S.mode !== 'tour') L.push({ ic: 'people', t: 'Delegar', quiet: 1, act: 'data-act="deleg"' });
+    if (has(S, 'panel')) { const nw = TL.Unlock && TL.Unlock.isFresh(S, 'stats'); L.push({ ic: 'chart', t: 'Panel', n: nw ? 'Nuevo' : 0, quiet: !nw, act: 'data-act="tab" data-tab="stats"' }); }
     const lessons = (TL.Mentor.state(S).lessons || {}), total = TL.School.LESSONS.length;
     const doneN = TL.School.LESSONS.filter(l => lessons[l.id] && lessons[l.id] !== 'read').length;
-    if (doneN < total) L.push({ ic: 'grad', t: 'Lecciones', n: doneN ? 0 : 'Nuevo', quiet: !!doneN, act: 'data-act="school"' });
-    return `<nav class="notices span2" aria-label="Avisos">${L.map(x => `<button class="ntc${x.quiet ? ' quiet' : ''}" ${x.act}><span class="ntc-ic">${TL.ic(x.ic)}${x.n ? `<i class="ntc-n${typeof x.n === 'string' ? ' txt' : ''}">${x.n}</i>` : ''}</span><span class="ntc-t">${x.t}</span></button>`).join('')}</nav>`;
+    if (doneN < total) { const nw = !doneN && fresh(S, 'school', ['nuevo']); L.push({ ic: 'grad', t: 'Lecciones', n: nw ? 'Nuevo' : 0, k: 'school', quiet: !nw, act: 'data-act="school"' }); }
+    return `<nav class="notices span2" aria-label="Avisos">${L.map(x => `<button class="ntc${x.quiet ? ' quiet' : ''}" ${x.k ? `data-ntc="${x.k}" ` : ''}${x.act}><span class="ntc-ic">${TL.ic(x.ic)}${x.n ? `<i class="ntc-n${typeof x.n === 'string' ? ' txt' : ''}">${x.n}</i>` : ''}</span><span class="ntc-t">${x.t}</span></button>`).join('')}</nav>`;
   }
   /** Un titular: lo último de tu club (o lo último de la liga). */
   function headline(S) {
@@ -1915,13 +1962,15 @@
   // ------------------------------------------------------------ Club
   VIEWS.club = S => {
     const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', null, S.mgr.points ? ' •' : '']];
+    // Las cloacas no se anuncian: la pestaña aparece cuando llega el sobre (y nunca en el modo torneo)
+    if (TL.Cloacas && S.mode !== 'tour' && has(S, 'cloacas')) clubItems.push(['cloacas', 'Cloacas', 'cloacas']);
     const t = okTab(S, clubItems, UI.clubTab || 'summary', 'summary');
     UI.clubTab = t;
     if (TL.Unlock) TL.Unlock.seen(S, 'club', t);
     const seg = `<div class="seg" style="margin-bottom:12px">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
     if (t === 'tiendas' && TL.Tiendas) setTimeout(() => TL.Tiendas.mount(G.S), 0);   // el mapa se pinta al montar la pestaña
     if (t === 'manager' && TL.SkillTree) setTimeout(() => TL.SkillTree.mount(G.S), 0);   // el grafo necesita su tamaño real
-    const body = t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
+    const body = t === 'cloacas' ? TL.Cloacas.view(S) : t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
     return pageTitle('Club', esc(S.manager) + ' · ' + esc(S.clubs[S.user].name)) + seg + body;
   };
   A['club-tab'] = el => { UI.clubTab = el.dataset.k; UI.refresh(); };

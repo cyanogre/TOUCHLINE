@@ -55,11 +55,12 @@ Las jornadas cuentan en liga, sumando todas las temporadas.
 | Jornada 11 | Panel TOUCHLINE//OS, ampliar presupuesto salarial y préstamos | Inicio · Club |
 | Mitad de temporada (desde la jornada 12) | Cesiones | Mercado |
 | Segunda temporada | Ampliar el estadio y los palcos, y tiendas por el mundo | Club → Comercial · Club → Tiendas |
+| Segunda temporada, jornada 8 | Las cloacas: la corrupción (secreta: no sale en «Tu camino» ni como pestaña bloqueada; llega con un sobre sin remite). Ver `docs/CLOACAS.md` | Club → Cloacas |
 
 ## Excepciones
 
 - **Préstamos:** si el saldo se pone en rojo antes de la jornada 11, se desbloquean en ese momento. Es una urgencia.
 - **Funcionamiento de fondo:** lo bloqueado sigue funcionando, solo que aún no lo decides tú. El filial juega su liga, los socios pagan su carné y el cuerpo técnico trabaja con lo que hay.
 - **Generación pausada:** los eventos y los momentos del vestuario no aparecen hasta que se desbloquean, para que no caduquen sin que el mánager pueda verlos.
-- **Modo torneo:** todo está disponible desde el principio.
+- **Modo torneo:** todo está disponible desde el principio, menos las cloacas, que no existen en ese modo.
 - **Partidas guardadas antiguas:** si ya estaban en marcha, se abren con todo desbloqueado.
