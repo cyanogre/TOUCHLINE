@@ -74,6 +74,7 @@
     const b = E.bestFormation(sq);
     S.tactics = { formation: b.formation, slots: E.autoLineup(sq, b.formation, false), mentality: 1, autoSubs: true };
     S.com = null; S.wageShift = 0; S.neg = {};
+    if (TL.Train) TL.Train.newClub(S);   // la plantilla se conoce entre ella, pero no a ti ni a tu sistema
     // Las tiendas son del club, no del mánager: se quedan en el que dejas (y el nuevo empieza sin ninguna)
     const shops = S.tiendas && S.tiendas.list ? S.tiendas.list.length : 0;
     S.tiendas = null;

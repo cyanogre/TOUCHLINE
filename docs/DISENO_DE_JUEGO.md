@@ -263,6 +263,37 @@ El modo fantasía es fútbol shonen: poderes exagerados, pero de fútbol y con l
 - **Álbum de almas.** Está en Plantilla, Almas y objetos. Enseña las que tienes, las que te faltan y quién las lleva en otros clubes (fichándole, te la quedas).
 - **Equilibrio.** Medido en 150 partidos contra un rival parejo: con las técnicas al azar no cambian el resultado medio; gritando a tiempo se ganan unos 0,25 goles por partido.
 
+### Mejorar un club: entrenamiento y conjunción (`js/training.js`)
+
+Coger un club del montón y llevarlo arriba depende de tres cosas: a quién fichas, cómo entrenas y cuánto se entiende el equipo.
+
+- **Entrenamiento de la semana.** Se elige en Tácticas.
+  - **Intensidad:**
+    - **Suave:** llegan más frescos a los partidos y apenas hay lesiones, pero mejoran menos. Es para sacar resultados ya.
+    - **Normal:** lo de siempre.
+    - **Fuerte:** mejoran más, también los veteranos, y el equipo se conjunta antes. A cambio, llegan más cansados y hay más lesiones en los entrenamientos. Es invertir en el futuro.
+  - **Lo que se trabaja:**
+    - **Juego:** mejoran algo más.
+    - **Táctica:** el equipo se conjunta antes.
+    - **Físico:** recuperan mejor de un partido a otro.
+- **Conjunción.**
+  - Un once que repite, con el mismo sistema, se entiende de memoria y rinde más en el partido. Los rivales tienen la de un equipo normal.
+  - Baja cuando:
+    - cambias medio equipo de una semana a otra;
+    - cambias de sistema;
+    - metes muchos fichajes a la vez. Cada fichaje tarda unas semanas en conocer a sus compañeros.
+  - En verano baja algo. Al llegar a un club nuevo, la plantilla se conoce entre ella, pero no te conoce a ti.
+  - Se enseña con una palabra: de «Cada uno a lo suyo» a «De memoria».
+- **Mejorar en el techo.**
+  - Para los jugadores hechos (de 23 a 31 años) que ya no tienen margen.
+  - Pueden sacar algo más si juegan buenos partidos y se entrena con intensidad normal o fuerte. Con un buen entrenador técnico, más.
+  - Como mucho, tres puntos en toda su carrera. Sale en el resumen del mes.
+- **Equilibrio.** Medido en 800 partidos del Varensia contra los de su liga:
+  - pasar de una conjunción normal a «Engrasado» suma unos 0,17 goles por partido;
+  - que el once salga al 90 % de forma en vez de al 100 % resta unos 0,14;
+  - así que entrenar fuerte apenas cambia los resultados de la temporada. Lo que da es más mejora para el año siguiente, a cambio de más lesiones. Entrenar suave es lo contrario.
+- **Tu plantilla en la liga.** En Plantilla, una palabra dice cómo es tu mejor once frente a los de tu liga: de «La más floja» a «La mejor». Así se nota cuándo un fichaje o una temporada de trabajo te ha cambiado de escalón.
+
 ### Pendiente
 
 - **Fase 3:**

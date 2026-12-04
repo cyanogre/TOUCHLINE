@@ -114,7 +114,7 @@
     }
     // Forma física y lesiones. El cansancio se acumula: quien juega todas las semanas no llega a
     // recuperarse del todo (hay que rotar); quien descansa recupera bastante más.
-    const fb = TL.Manager.B(S);
+    const fb = TL.Manager.B(S), trRec = TL.Train ? TL.Train.recMult(S) : 1;
     const played = new Set();
     for (const r of results) for (const id in (r.slots || {})) played.add(+id);
     for (const p of S.players) {
@@ -122,7 +122,7 @@
       if (p.inj > 0) p.inj--;
       if (p.fit < 100) {
         const rec = 6 + p.st[5] / 20 + (played.has(p.id) ? 0 : 6);
-        p.fit = Math.min(100, p.fit + Math.round(p.club === S.user ? rec * (2 - fb.fatigue) : rec));
+        p.fit = Math.min(100, p.fit + Math.round(p.club === S.user ? rec * (2 - fb.fatigue) * trRec : rec));
       }
     }
     // Directiva, experiencia y avisos propios
@@ -160,6 +160,7 @@
     // Repaso del Profe (solo a posteriori) y la vida de los banquillos rivales
     for (const r of results) if (r.review) TL.Coach.store(S, r.review);
     TL.Locker.afterRound(S, results);
+    if (TL.Train) TL.Train.week(S, results);   // conjunción, lesiones del entrenamiento y mejoras en el techo
     TL.Staff.weekly(S);
     if (TL.Staff.poach) TL.Staff.poach(S);
     if (TL.Academy && TL.Academy.playRound) TL.Academy.playRound(S);   // la jornada del filial, en su propia liga
@@ -443,6 +444,7 @@
     S.log = { crowd: {} };
     compactPlayers(S);
     W.dirty(S);
+    if (TL.Train) TL.Train.newSeason(S);
     makeFixtures(S);
     setObjective(S);
     TL.Cups.newSeason(S);
@@ -465,6 +467,7 @@
     S.players = keep;
     S.tactics.slots = (S.tactics.slots || []).map(id => remap.has(id) ? remap.get(id) : -1);
     if (TL.Locker) TL.Locker.remap(S, remap);
+    if (TL.Train) TL.Train.remap(S, remap);
     if (TL.Events) TL.Events.remap(S, remap);
     for (const n of S.news || []) n.pid = n.pid >= 0 && remap.has(n.pid) ? remap.get(n.pid) : -1;
     for (const m of S.inbox) if (m.data && m.data.pid != null) m.done = true;

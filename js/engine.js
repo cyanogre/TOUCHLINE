@@ -522,6 +522,8 @@
         }
         if (t.isUser) tm *= LK.matchBoost(this.S);
       }
+      // Conjunción: un once que se conoce de memoria rinde más (training.js)
+      if (t.isUser && TL.Train) tm *= TL.Train.cohMult(this.S);
       const st = teamStrength(t.onPitch.map(o => ({ p: this.P(o.pid), slot: o.slot, hurt: o.hurt, en: this.pl[o.pid] && this.pl[o.pid].en })), mult * tm);
       // Choque de sistemas: puntas contra centrales, bandas, centro del campo
       const c = TL.Coach.clash(t.formation, this.teams[1 - i].formation);
@@ -1693,7 +1695,8 @@
         h: this.teams[0].club, a: this.teams[1].club, hg: this.score[0], ag: this.score[1],
         mom: this.mom, ratings, injuries, reds, yellowBans, scorers, incidents: this.incidents,
         stats: this.stats, ref: this.ref, review,
-        slots: Object.fromEntries(Object.entries(this.pl).map(([id, r]) => [id, r.slot]))
+        slots: Object.fromEntries(Object.entries(this.pl).map(([id, r]) => [id, r.slot])),
+        starters: Object.entries(this.pl).filter(([, r]) => r.on === 0).map(([id]) => +id)
       };
     }
   }
