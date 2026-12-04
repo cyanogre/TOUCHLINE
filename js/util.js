@@ -76,6 +76,12 @@
       const path = C && C[gender] && C[gender][name];
       return path ? C.base + path : null;
     },
+    /** Colores de un club: los tres de su escudo si los tiene; si no, los que salen de su nombre. */
+    colorsOf(club) {
+      if (club && club.c1) return [club.c1, club.c2 || '#ffffff', club.c3 || club.c2 || '#ffffff'];
+      const [a, b] = U.clubColors(club ? club.name : '');
+      return [a, b, b];
+    },
     clubColors(name) {
       // Si conocemos la equipación oficial, mandan sus colores
       const kit = window.TL_KITS && window.TL_KITS[name];

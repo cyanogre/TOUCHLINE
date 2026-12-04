@@ -2,7 +2,7 @@
  *
  * La sala (assets/prensa/sala.webp) con tres puntitos sentados: el jefe de prensa, tú y el mejor del partido
  * (o el capitán). La mesa (assets/prensa/mesa.webp) va delante y les tapa la mitad. En la pantalla pasan
- * anuncios y la pared de cuadros se anima con los colores del club.
+ * los anuncios de los patrocinadores del club y la pared de cuadros se anima con los colores del club.
  *
  * Las preguntas salen de lo que ha pasado de verdad: el resultado y cómo llegó (remontada, gol al final, goleada),
  * tus reclamaciones al árbitro (si tenías razón, si te ganaste una tarjeta), la polémica que no reclamaste, los
@@ -793,7 +793,7 @@
     // Tu mano para toda la rueda de prensa y la fila de periodistas (ves quién pregunta después)
     R.hand = deal(S); R.reps = R.qs.map(() => reporter()); R.lines = []; R.inFollow = false;
     if (!R.qs.length) { if (onDone) onDone(); return; }
-    const club = S.clubs[S.user], [c1, c2] = U.clubColors(club.name);
+    const club = S.clubs[S.user], [c1, c2] = U.colorsOf(club);
     R.cols = [c1, c2];
     const root = document.createElement('div');
     root.id = 'prensa'; root.className = 'prensa' + (pre ? ' previa' : '');
@@ -1623,20 +1623,39 @@
       R.raf = requestAnimationFrame(loop);
     };
     R.raf = requestAnimationFrame(loop);
-    // Anuncios: patrocinadores inventados que van pasando (y el escudo del club de vez en cuando)
+    // Anuncios: los patrocinadores que tiene el club (el principal sale el doble), con su logo y un eslogan de su
+    // sector; cada cuatro, el propio club. Si falta el patrocinador principal, la pantalla vende el hueco.
     const ad = root.querySelector('.pr-ad');
-    const SYL = ['ZU', 'KO', 'RA', 'MI', 'TEX', 'VOL', 'NEX', 'LO', 'PA', 'GRO', 'FI', 'TA', 'XO', 'BRU', 'NOR'];
-    const BG = [['#e63946', '#fff'], ['#1d3557', '#a8dadc'], ['#ffb703', '#023047'], ['#2a9d8f', '#e9f5db'], ['#7b2cbf', '#ffd6ff'], ['#111', '#b8f53d'], ['#0077b6', '#caf0f8']];
-    const TAG = ['Energía para ganar', 'Tu seguro de confianza', 'Siempre en juego', 'El sabor del fútbol', 'Conecta con tu equipo', 'Más rápido que un contraataque'];
-    let n = 0;
+    const S = (R.c && R.c.S) || G.S, SP = TL.Sponsors, MK = TL.Marcas;
+    const ORDER = ['shirt', 'kit', 'sleeve', 'stadium'];
+    const mine = ((S && S.com && S.com.sponsors) || []).slice().sort((x, y) => ORDER.indexOf(x.slot) - ORDER.indexOf(y.slot));
+    const reel = [];
+    for (const o of mine) { reel.push(o); if (o.slot === 'shirt') reel.push(o); }
+    if (!mine.some(o => o.slot === 'shirt')) reel.push(null);   // hueco libre
+    const nm = club.short || club.name;
+    const SLOGAN = {
+      bank: ['Tu dinero, en buenas manos', `Banco oficial del ${nm}`], telco: ['Cobertura hasta en el córner', `Conectados con el ${nm}`],
+      energy: ['Energía para ganar', `La energía del ${nm}`], air: [`Volamos con el ${nm}`, 'Próximo destino: la final'],
+      auto: [`Coche oficial del ${nm}`, 'Arranca como un contraataque'], tech: ['Tecnología de campeones', `Socio tecnológico del ${nm}`],
+      kit: ['Viste la pasión', `La nueva equipación del ${nm}, ya a la venta`], kitRisky: ['Nueva equipación, ya a la venta', 'Hecha para sudarla'],
+      crypto: ['El futuro es ahora', 'Invertir conlleva riesgos'], betting: ['Juega con responsabilidad. +18', 'Apuesta con cabeza. +18'],
+      fashion: ['Estilo de campeones', `La moda del ${nm}`]
+    };
+    const show = o => {
+      if (o === 'club') { ad.style.background = c1; ad.style.color = c2; ad.innerHTML = `<b>${esc(club.name)}</b><span>Juntos, siempre</span>`; return; }
+      if (!o) { ad.style.background = '#0d1117'; ad.style.color = '#e8efe9'; ad.innerHTML = '<b>Tu marca aquí</b><span>Espacio libre para el patrocinador principal</span>'; return; }
+      const b = MK && MK.B[o.brand], lock = MK && MK.lockup(o.brand, { h: 40 });
+      const slogan = esc(pick(SLOGAN[o.sector] || ['Socio oficial']));
+      if (b && lock) { ad.style.background = b.plate || '#ffffff'; ad.style.color = b.c; ad.innerHTML = `${lock}<span>${slogan}</span>`; return; }
+      const L = SP && SP.look ? SP.look(o.brand, o.sector) : { d: '#1d3557', l: '#e8efe9' };
+      ad.style.background = L.d; ad.style.color = L.l;
+      ad.innerHTML = `${SP && SP.logo ? SP.logo(o, 40) : ''}<b class="pr-ad-n">${esc(o.brand)}</b><span>${slogan}</span>`;
+    };
+    let n = 0, k = 0;
     const next = () => {
       if (!document.getElementById('prensa')) return;
       n++;
-      if (n % 4 === 0) { ad.style.background = c1; ad.style.color = c2; ad.innerHTML = `<b>${esc(club.name)}</b><span>Juntos, siempre</span>`; }
-      else {
-        const [bg, fg] = pick(BG), word = Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () => pick(SYL)).join('');
-        ad.style.background = bg; ad.style.color = fg; ad.innerHTML = `<b>${word}</b><span>${pick(TAG)}</span>`;
-      }
+      show(n % 4 === 0 || !reel.length ? 'club' : reel[k++ % reel.length]);
       ad.classList.remove('in'); void ad.offsetWidth; ad.classList.add('in');
       R.timers.push(setTimeout(next, 3200));
     };
@@ -1724,7 +1743,7 @@
     if (TL.Deleg && TL.Deleg.on(S, 'pre')) return then();
     if (!big || S.prensaPreDone === key || !PQS.length || document.getElementById('prensa')) return then();
     S.prensaPreDone = key;
-    const club = S.clubs[S.user], oc = S.clubs[big.opp], [c1, c2] = U.clubColors(club.name);
+    const club = S.clubs[S.user], oc = S.clubs[big.opp], [c1, c2] = U.colorsOf(club);
     R.inv = { S, big, then };
     const box = document.createElement('div');
     box.id = 'prensa-inv'; box.className = 'pv-inv';
