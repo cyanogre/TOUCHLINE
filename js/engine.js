@@ -658,7 +658,7 @@
         }
         this._conduct(i, m, diff);
         this._tire(i, possI);
-        if (Math.random() < 0.22 / 90 * this.bonus[i].injury * this.wfx.injury * this._tiredRisk(i)) this._injury(i);
+        if (Math.random() < 0.22 / 90 * this.bonus[i].injury * this.wfx.injury * this._tiredRisk(i)) this._injury(i, possI);
         // Rayo: rarísimo, solo con temporal (?rayo=1 lo fuerza en las pruebas)
         if (this.weather === 'temporal' && !this.bolt && (Math.random() < 1 / 4000 / 180 || (this.forceBolt && m === 20 && i === 1))) this._lightning(i);
         if (this._autoFor(i) && m >= 58 && m <= 85 && t.subs < 4 && Math.random() < 0.09) this._fatigueSub(i);
@@ -1400,10 +1400,18 @@
       this._str = null;
     }
 
-    _injury(i) {
+    /** Lesión sin choque (un tirón, un mal apoyo): le toca a quien está en la jugada. possI: cuánto balón
+     *  tiene el equipo. El portero casi nunca (solo si les atacan: sin balón cerca no se rompe nadie); con
+     *  balón, más los de arriba; sin balón, más los de atrás. Y siempre más los que van fundidos. */
+    _injury(i, possI) {
       const t = this.teams[i];
       if (!t.onPitch.length) return;
-      const o = U.weighted(t.onPitch, o => 125 - this.energy(o.pid));
+      const att = possI == null ? 0.5 : possI;
+      const o = U.weighted(t.onPitch, o => {
+        const line = F.LINE[o.slot], w = 125 - this.energy(o.pid);
+        if (line === 0) return w * 0.2 * (1 - att);
+        return w * (line === 1 ? 0.7 + 0.6 * (1 - att) : line === 3 ? 0.7 + 0.6 * att : 1);
+      });
       this._hurt(i, o.pid);
     }
 
