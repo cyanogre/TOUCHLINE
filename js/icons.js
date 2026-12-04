@@ -216,6 +216,8 @@
     sneaker: '<path d="M2.5 15.5V8.5l4 1.5 3-2.5 4.5 4.5 5.5 1.5a2.5 2.5 0 0 1 2 2.5v1.5h-19z"/><path d="M2.5 17.5h19M9 10.5l1.5 1.5M11 9.5l1.5 1.5"/>',
     boot: '<path d="M6 3.5h7v8l6 2.5a2.5 2.5 0 0 1 1.5 2.3v2.2H4.5V5a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M4.5 20.5h16M13 11.5h-3M13 8h-3"/>',
     horn: `<g stroke="${GOLD}"><path d="M4 16.5a7.5 7.5 0 0 0 12.6-5.5" stroke-width="2.6"/><path d="M15.2 9.8l5.3-5.3 1 7.5z" fill="${GOLD}"/><circle cx="4" cy="16.5" r="1.6"/><path d="M8.5 19.5l-1-3M12 18.6l-.6-3" stroke-width="1.4"/></g>`,
+    // Bote de espray: cuerpo, válvula y la nube de pintura que sale
+    spray: '<rect x="5.5" y="9.5" width="8.5" height="11.5" rx="1.6"/><path d="M7.5 9.5V7h4.5v2.5M9.8 7V4.5h3.4M5.5 13h8.5"/><circle cx="17.2" cy="4.6" r=".9" fill="currentColor" stroke="none"/><circle cx="20.2" cy="6.6" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="8.4" r=".9" fill="currentColor" stroke="none"/><circle cx="20.4" cy="2.9" r=".75" fill="currentColor" stroke="none"/><circle cx="20.8" cy="10" r=".75" fill="currentColor" stroke="none"/>',
     placard: '<rect x="3" y="3.5" width="18" height="11" rx="1.5"/><path d="M12 14.5v7M7 7.5h10M7 10.5h6"/>',
     // Bufanda de grada al aire: tela que ondea, dos rayas y flecos en los extremos
     scarf: '<path d="M4.5 8C9 4.5 14 11.5 19.5 7V15C14 19.5 9 12.5 4.5 16Z" fill="currentColor" fill-opacity=".28"/><path d="M7.26 6.98Q8.39 6.96 9.55 7.28V15.28Q8.39 14.96 7.26 14.98ZM13.14 8.29Q14.36 8.59 15.63 8.56V16.56Q14.36 16.59 13.14 16.29Z" fill="currentColor" stroke="none"/><path d="M4.5 9.6H2M4.5 12H2M4.5 14.4H2M19.5 8.6h2.5M19.5 11h2.5M19.5 13.4h2.5" stroke-width="1.4"/>',

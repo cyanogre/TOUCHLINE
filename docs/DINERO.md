@@ -57,6 +57,30 @@ Los costes son los del mundo real (`js/tiendas.js`). Cada formato tiene sus metr
 
 Para que te hagas una idea: un gigante con una megastore en su ciudad vende unos 29 millones al año, gana unos 8 y la amortiza en una temporada. Un club pequeño gana con una tienda en su ciudad, pierde con una megastore y no tiene nada que hacer en Londres. En Nueva York o Tokio, con esos alquileres, solo salen las cuentas a un gigante con una estrella de allí.
 
+## Llevar una tienda (puede ir mal)
+
+Una tienda no se abre y ya. En su ficha (Club, Tiendas) se ve cómo está y qué pide:
+
+- **Pedido de cada mes.** El género llega cada cuatro semanas. Se elige cuánto pedir:
+  - **Justo:** cuesta poco, pero si de pronto se vende más (un título, un fichaje sonado) te quedas sin camisetas y la gente se va sin comprar. Con las estanterías vacías la tienda además se deja antes.
+  - **Normal:** algo de margen para las buenas rachas.
+  - **De sobra:** nunca falta, pero el almacén cuesta cada semana, y lo que sobra se malvende en el outlet cuando llega la equipación nueva o cuando se va la estrella (sus camisetas ya no las quiere nadie).
+- **Estado.** Con las semanas la tienda se deja (escaparate viejo, gente sin formar) y vende menos: de «Impecable» a «Hecha un desastre» hay casi un tercio de ventas. **Ponerla al día** cuesta semana y media de alquiler y personal. Un problema sin resolver la deja antes.
+- **Problemas que piden una decisión.** De vez en cuando (más si la tienda está dejada) llega uno, con un correo, un aviso en el Inicio y la decisión en la ficha:
+  - butrón (alarma, o el seguro, que sube la prima);
+  - la caja no cuadra (auditoría, despedir al encargado o creerle; no siempre es quien parece);
+  - camisetas falsas en la puerta (denunciar o sacar una básica con menos margen);
+  - el casero sube el alquiler (aceptar, regatear o mudarse);
+  - la plantilla quemada (refuerzos o una prima);
+  - error de imprenta en el nombre de la estrella (destruir o venderla como edición limitada, que a veces se hace viral);
+  - firma de autógrafos (llena la tienda, pero el jugador vuelve más cansado);
+  - una avería;
+  - pintadas del rival (limpiar o un mural con la peña).
+
+  **Si no decides en tres semanas, pasa lo que suele pasar**, y casi nunca es lo mejor.
+
+Lo que cuestan los problemas, los arreglos y el género que se tira va a «Tiendas por el mundo» en la contabilidad.
+
 ## Tirón comercial (js/sponsors.js)
 
 Lo que pagan las marcas y lo que se vende no depende solo de la talla del club: depende de cómo vas **ahora** frente a lo que se esperaba en verano.

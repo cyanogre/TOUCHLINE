@@ -966,7 +966,7 @@
     if (S.mgr.points && (!TL.SkillTree || TL.SkillTree.canSpend(S))) L.push({ ic: 'star', n: fresh(S, 'pts', S.mgr.points), k: 'pts', t: 'Habilidad', act: 'data-act="go-manager"' });
     // Lo pendiente del club (patrocinios libres o por renovar, almas sin equipar, la ciudad de las tiendas)
     const td = TL.Setup ? TL.Setup.todos(S).filter(x => x.go !== 'club:manager') : [];
-    const grp = (go, ic, t, k, now) => { const g = td.filter(x => x.go === go); if (g.length) L.push({ ic, n: fresh(S, k, now != null ? now : g.map(x => (x.sl || '') + ':' + x.t)), k, t, act: `data-act="setup-todo" data-go="${go}"${g[0].sl ? ` data-sl="${g[0].sl}"` : ''}` }); };
+    const grp = (go, ic, t, k, now) => { const g = td.filter(x => x.go === go); if (g.length) L.push({ ic, n: fresh(S, k, now != null ? now : g.map(x => (x.sl || '') + ':' + x.t)), k, t, act: `data-act="setup-todo" data-go="${go}"${g[0].sl ? ` data-sl="${g[0].sl}"` : ''}${g[0].c ? ` data-c="${esc(g[0].c)}"` : ''}` }); };
     grp('club:commercial', 'coins', 'Patrocinio', 'spons');
     grp('squad:gear', 'sparkle', 'Almas', 'almas', S.ev ? S.ev.souls.filter(x => x.pid == null).length : 0);
     grp('club:tiendas', 'shop', 'Tiendas', 'tiendas');
