@@ -1,34 +1,33 @@
 # Las cloacas: la corrupción
 
-Se puede ser corrupto, pero no desde el principio y nunca gratis. Las cloacas llegan en la segunda temporada, a partir de la jornada 8, con un sobre sin remite. Hasta entonces no se ven: ni en «Tu camino» ni como pestaña bloqueada.
+Se puede ser corrupto, pero no desde el principio, no de golpe y nunca gratis. Las cloacas llegan en la segunda temporada, a partir de la jornada 8, con un sobre sin remite. Hasta entonces no se ven: ni en «Tu camino» ni como pestaña bloqueada.
 
 El código está en `js/cloacas.js` y los textos, en `data/game/cloacas.js`. Se juega en **Club → Cloacas**.
 
-## Favores
+## Favores: se baja poco a poco
 
-Cada favor cuesta dinero (una parte de la masa salarial semanal), sube la **sospecha** y a veces deja un **cabo suelto**. Cuantos más haces, más **contactos** tienes, y con más contactos se abren favores más gordos.
+Nadie se levanta un día y amaña un partido. Los favores van por **escalones**, y se baja de uno a otro haciendo favores o haciendo contactos (en los eventos). La pestaña se lee de arriba abajo, como una escalera: arriba la picaresca, y cuanto más bajas, más hondo. El escalón siguiente se ve cerrado, con sus favores en gris y un «te falta poco» o «te falta bastante»; los de más abajo no se ven.
 
-| Contactos | Desde | Favor | Lo que ganas | Riesgo |
-|---|---|---|---|---|
-| Pocos | El principio | Un topo en su vestuario | Su once exacto (lo ves en el Panel) | Bajo |
-| | | Untar a un periodista | La sala de prensa te trata mejor | Medio |
-| | | Maquillar las cuentas | Confianza de la directiva (gratis) | Alto |
-| | | Pagar en negro | Moral de la plantilla | Medio |
-| Algunos | Tres favores | Un detalle con el árbitro | Tu equipo, algo mejor el próximo partido | Medio |
-| | | Un amigo en el comité | Le quitan la sanción a un jugador tuyo | Medio |
-| Muchos | Seis favores | Pacto entre caballeros | El próximo rival sale a medio gas | Alto |
-| | | El pelotazo | Mucho dinero en caja (una vez por temporada) | Muy alto |
-
-Los favores se reparten en dos tarjetas: **Los despachos** (los de la tabla) y **La noche y el lujo**, lo que en el fútbol de verdad pasa fuera de los despachos:
-
-| Contactos | Favor | Lo que ganas | Lo que cuesta |
+| Escalón | Desde | Favores | Lo que ganas |
 |---|---|---|---|
-| Pocos | Un romance de portada | Tirón comercial y afición | La prensa seria te mira peor |
-| | Una fiesta en el chalet | Moral de la plantilla | El lunes, sin piernas (forma del equipo) |
-| Algunos | Noche de alterne | Tres contactos de golpe | Sospecha alta y, si sale, las marcas se van |
-| Muchos | El fondo del yate | Dinero en caja y la directiva contenta (una vez por temporada) | Sospecha muy alta |
+| **La picaresca** | El principio | El campo, a tu manera (hierba alta y sin agua caliente para el visitante; solo en casa) | El rival, algo incómodo |
+| | | Un jamón al delegado | Un contacto en la federación |
+| | | Palco para el concejal | Un contacto y algo de directiva |
+| | | Un romance de portada | Tirón comercial; la prensa seria, peor |
+| **Los sobres** | Tres favores | Un topo en su vestuario | Su once exacto |
+| | | Untar a un periodista | La sala de prensa te trata mejor |
+| | | Pagar en negro | Moral de la plantilla |
+| | | Una fiesta en el chalet | Moral, pero el lunes sin piernas |
+| | | Maquillar las cuentas | Confianza de la directiva |
+| **Los de arriba** | Siete | Un detalle con el árbitro | Tu equipo, algo mejor |
+| | | Un amigo en el comité | Le quitan la sanción a un jugador |
+| | | Noche de alterne | Tres contactos de golpe |
+| **Las cloacas de verdad** | Doce | Pacto entre caballeros | El rival, a medio gas |
+| | | El pelotazo | Mucho dinero (una vez por temporada) |
+| | | El fondo del yate | Dinero y directiva (una vez por temporada) |
+| | | Apostar contra ti | Mucho dinero, y tu equipo a medio gas (una vez por temporada) |
 
-Si te pillan en uno de la noche, además del escándalo de siempre se enfadan los patrocinadores (pueden recortar o romper el contrato). El dinero del fondo se apunta en las cuentas como «Dinero de un fondo».
+Al bajar un escalón te avisan con humor («Un señor con gafas de sol te espera en el aparcamiento») y el Profe dice lo suyo una vez por escalón. Lo de la noche (fiesta, alterne, fondo, apuestas) espanta a las marcas si te pillan. El dinero del fondo se apunta como «Dinero de un fondo» y el de las apuestas, como «Ingresos sin explicar».
 
 - Cada favor tiene su espera antes de repetirlo, dicha en palabras («otra vez la semana que viene»).
 - Con un expediente abierto, todo sube el doble de sospecha y deja más cabos sueltos.
@@ -63,24 +62,26 @@ Hay tres semanas hasta el veredicto, y una sola jugada:
 
 **Los resultados tapan a medias.** Ganando, lo que te quita la directiva se queda en la mitad («Ganas, y en el palco miran hacia otro lado»). Perdiendo, un 50 % más («Sin resultados, nadie te tapa»).
 
-## La vida fuera del campo
+## La vida fuera del campo: grises
 
-Los eventos de `data/game/eventos-vida.js` traen al día a día lo que rodea al fútbol de verdad, con su cara mala y su cara buena:
+Los eventos de `data/game/eventos-vida.js` traen lo que rodea al fútbol de verdad. Casi nunca hay una opción limpia del todo: entre lo correcto y lo sucio hay grises, y la gente no es buena ni mala.
 
-| Evento | De qué va | Opciones |
+| Evento | De qué va | Opciones (la última, solo si ya estás en ese escalón) |
 |---|---|---|
-| Un positivo en casa | Un análisis del club da positivo por cocaína | Contarlo y pagarle un tratamiento · apartarle y venderle · multa y una semana en la grada · taparlo |
-| La fiesta de un jugador | Modelos, acompañantes de pago y algo más que champán; un paparazzi pide dinero | Contarlo tú primero · que salgan, y multa · defenderle · pagar al paparazzi |
+| Un positivo en casa | Un análisis del club da positivo por cocaína («en la boda de un primo») | Contarlo y pagarle un tratamiento · tratamiento sin comunicado («gastroenteritis»; a veces se sabe) · apartarle y venderle · **taparlo** (los de arriba) |
+| La fiesta de un jugador | Modelos, acompañantes de pago, un mago que nadie contrató; un paparazzi pide dinero | Contarlo tú primero · cambiar las fotos por una exclusiva · defenderle · **pagar al paparazzi** (la picaresca) |
 | Una estrella de cine en el palco | Tirón comercial contra lo que piensa la prensa seria | Foto contigo · sin foto · que compre entrada |
-| Invitación a un yate | Un agente con causas abiertas (solo si ya conoces las cloacas) | Contactos y sospecha · solo comer · decir que no |
-| La tarjeta del club, en un club de alterne | Un directivo y una «reunión de trabajo» de cuatro horas | Al consejo · que lo devuelva · filtrarlo · borrar los cargos |
-| Una denuncia de acoso | Una empleada (o una jugadora del filial) denuncia a un miembro del cuerpo técnico | Apartarle y acompañarla ante la justicia · investigación interna · acuerdo de confidencialidad |
-| La planta de oncología infantil | El hospital invita al club | Con cámaras · sin cámaras (y a veces se sabe igual) · los canteranos · no ir |
-| La fundación pide ayuda | Un programa de fútbol para chavales de barrio | Dinero del club · partido benéfico · que lo pongan los jugadores · no |
+| Invitación a un yate | Un agente con causas abiertas (desde los sobres) | Contactos y sospecha · solo comer · decir que no |
+| La tarjeta del club, en un club de alterne | Un directivo y una «reunión de trabajo» de cuatro horas | Al consejo · que lo devuelva y te deba una · filtrarlo · **borrar los cargos** (los sobres) |
+| Una denuncia de acoso | Una empleada (o una jugadora del filial) denuncia a un miembro del cuerpo técnico | Apartarle y acompañarla ante la justicia · investigación interna · **acuerdo de confidencialidad** (solo en las cloacas de verdad) |
+| El benefactor | Un constructor de dudosa fama quiere pagar la planta del hospital infantil a cambio de una placa enorme | Con placa · sin placa (a veces se ofende) · rechazarlo, y los niños se quedan sin planta |
+| Paco, el utillero | Lleva años robando balones para los chavales de su barrio | Hacer la vista gorda · que el club done el material · a la calle |
+| La planta de oncología infantil | El hospital invita al club; el patrocinador ya tiene las gorras | Con cámaras · sin cámaras (y a veces se sabe igual) · los canteranos · no ir |
+| La fundación pide ayuda | Un programa de fútbol para chavales de barrio | Dinero del club · partido benéfico · **que lo pague un «amigo»** (la picaresca) · no |
 
-**Taparlo** solo aparece si ya conoces las cloacas. No borra nada: lo deja **enterrado**. En Club → Cloacas se ve cuántas cosas tapadas hay. Cada semana, lo tapado puede salir; con sospecha media, sale más o menos una de cada dos antes de que se olvide (unas ochenta semanas del reloj interno), y antes cuanta más sospecha haya. Si sale: noticia, directiva, afición, sala de prensa y patrocinadores en contra, más sospecha y un cabo suelto. Lo más grave (tapar una denuncia de acoso) abre expediente en el acto.
+**Taparlo** no borra nada: lo deja **enterrado**. En Club → Cloacas se ve cuántas cosas tapadas hay. Cada semana, lo tapado puede salir; con sospecha media, sale más o menos una de cada dos antes de que se olvide, y antes cuanta más sospecha haya. Si sale: noticia, directiva, afición, sala de prensa y patrocinadores en contra, más sospecha y un cabo suelto. Lo más grave (tapar una denuncia de acoso) abre expediente en el acto.
 
-**Las buenas obras** (el hospital, la fundación, tratar bien una denuncia) contentan a los patrocinadores, a la afición y a la prensa, y bajan la sospecha.
+**Las buenas obras** contentan a los patrocinadores, a la afición y a la prensa, y bajan la sospecha. Tampoco son puras: hacerlo con cámaras renta más y queda más feo.
 
 ## Tu imagen
 

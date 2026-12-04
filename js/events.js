@@ -177,8 +177,9 @@
     if (c.souls && !st(S).souls.length) return false;
     // Tu personalidad (js/persona.js): solo cuenta la que ya se ha empezado a notar fuera
     if (c.persona && !(TL.Persona && TL.Persona.is(S, c.persona))) return false;
-    // Las cloacas (js/cloacas.js): las opciones de tapar algo solo aparecen cuando ya conoces ese mundo
-    if (c.clo != null && !!(TL.Cloacas && TL.Cloacas.on(S)) !== !!c.clo) return false;
+    // Las cloacas (js/cloacas.js): clo = el escalón que hace falta (1 la picaresca … 4 las cloacas de verdad).
+    // Lo más gordo solo se te ocurre cuando ya estás muy metido
+    if (c.clo != null) { const L = TL.Cloacas && TL.Cloacas.on(S) ? TL.Cloacas.lvl(S) : 0; if (c.clo ? L < c.clo : L > 0) return false; }
     if (!p) return true;
     const L = LK();
     if (c.mor && !inR(p.mor == null ? 70 : p.mor, c.mor)) return false;
