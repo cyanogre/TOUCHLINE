@@ -4,6 +4,7 @@
  * imágenes residuales, se para en el centro, carga un aura y estalla: destello, ondas de choque,
  * temblor, letras enormes con aberración cromática y el potencial subiendo número a número.
  * Suena assets/sfx/limit-break/1.mp3 si existe (si no, un efecto sintetizado).
+ * Las escenas de carrera usan una ilustración con movimiento de cámara y una capa de ambiente.
  */
 (function () {
   'use strict';
@@ -209,5 +210,20 @@
     if (TL.FX && !reduce()) setTimeout(() => TL.FX.sparkle && TL.FX.sparkle(el), 120);
   }
 
-  TL.Cine = { boom, limitBreak, reward, sleep };
+  function scene(key) {
+    const confetti = key === 'ascenso' ? Array.from({ length: 14 }, (_, i) =>
+      `<i style="--x:${(i * 43 + 7) % 98}%;--delay:${(i * 17) % 63 * 26}ms;--spin:${i % 2 ? 288 : -235}deg"></i>`).join('') : '';
+    return `<div class="career-scene career-scene--${key}" aria-hidden="true">
+      <img src="assets/carrera/${key}.webp" width="1160" height="773" alt="" decoding="async">
+      <div class="career-scene-air">${confetti}</div>
+    </div>`;
+  }
+
+  function mountScene(root) {
+    const art = root.querySelector('.career-scene');
+    if (!art) return;
+    art.querySelector('img').decode().then(() => art.classList.add('is-ready'), () => { art.hidden = true; });
+  }
+
+  TL.Cine = { boom, limitBreak, reward, sleep, scene, mountScene };
 })();
