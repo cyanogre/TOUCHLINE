@@ -1,19 +1,34 @@
 /* TOUCHLINE — balones desbloqueables (assets/balones.png: 8×8 balones de 32 px).
  * Los 4 primeros son de serie; cada uno de los otros 60 es el premio de un logro del juego.
- * Cada balón deja una estela de su color; algunos tienen efecto propio (fuego, hielo, rayo…).
+ * Cada balón tiene su efecto, sacado de su dibujo (fuego, agua, murciélagos, pintura…): ver js/ballfx.js.
  */
 (function () {
   'use strict';
   const TL = window.TL;
   const COL = ['#b1b2b3', '#e1b5b8', '#b6c1da', '#b4d4bc', '#b35b1d', '#b2b04a', '#a46385', '#b45592', '#dbb03f', '#9ea8b1', '#b5704d', '#35892d', '#167470', '#de7a24', '#84d4ee', '#1e0c32', '#69613b', '#96af5d', '#2c305e', '#80808b', '#e8b4b9', '#6c747c', '#a4541e', '#808080', '#856a4e', '#539175', '#5d2e22', '#58a0d8', '#397838', '#81938b', '#48257c', '#66894f', '#797784', '#965db3', '#9e8e82', '#a5864f', '#916b76', '#63515d', '#433849', '#8e7f78', '#bbe7cc', '#e59295', '#c05d15', '#895336', '#64c529', '#bd7954', '#172429', '#b5b0ac', '#83573e', '#894c2f', '#797a7b', '#dcbe76', '#cca1d9', '#afc3ca', '#f27e3e', '#8f5231', '#be6666', '#5a4294', '#8a5269', '#94891e', '#9a9364', '#c1c6cb', '#3f2825', '#766d6c'];
-  // Efectos especiales (el resto: estela de su color)
-  const FX = { 13: 'fuego', 14: 'hielo', 15: 'vacio', 18: 'galaxia', 19: 'arcoiris', 28: 'rayo', 30: 'galaxia', 40: 'fantasma', 42: 'fuego', 44: 'toxico', 54: 'fuego', 57: 'galaxia', 58: 'rayo' };
-  const NAMES = { fuego: 'Fuego', hielo: 'Hielo', vacio: 'Vacío', galaxia: 'Galaxia', arcoiris: 'Arcoíris', rayo: 'Rayo', fantasma: 'Fantasma', toxico: 'Tóxico', estela: 'Estela' };
+  // Efecto de cada balón, sacado de su dibujo (js/ballfx.js): la calabaza suelta murciélagos, el de agua salpica…
+  const FX = [
+    'estela', 'estela', 'estela', 'estela', 'estela', 'estela', 'estela', 'estela',           // 0-7 de colores de equipo
+    'oro', 'brillo', 'polvo', 'neon', 'neon', 'fuego', 'hielo', 'vacio',                        // 8-15
+    'hojas', 'arcoiris', 'galaxia', 'cuadros', 'corazones', 'espiral', 'tigre', 'rayas',          // 16-23
+    'roca', 'circuito', 'lava', 'agua', 'hojas', 'rayo', 'galaxia', 'joya',                      // 24-31
+    'cuadros', 'lunares', 'dual', 'ondas', 'confeti', 'vidriera', 'mosaico', 'mosaico',          // 32-39
+    'fantasma', 'rayas', 'calabaza', 'nieve', 'toxico', 'brillo', 'glitch', 'ondas',             // 40-47
+    'vapor', 'madera', 'roca', 'arena', 'burbujas', 'brillo', 'atardecer', 'polvo',              // 48-55
+    'pintura', 'galaxia', 'brillo', 'toxico', 'cuadros', 'roca', 'brasas', 'flores'              // 56-63
+  ];
+  const NAMES = { fuego: 'Fuego', hielo: 'Hielo', vacio: 'Agujero negro', galaxia: 'Galaxia', arcoiris: 'Arcoíris', rayo: 'Rayo', fantasma: 'Fantasma', toxico: 'Tóxico', estela: 'Estela de píxeles',
+    oro: 'Oro', brillo: 'Destellos', polvo: 'Polvareda', neon: 'Neón', hojas: 'Hojas', cuadros: 'Cuadros', corazones: 'Corazones', espiral: 'Espiral', tigre: 'Zarpazo', rayas: 'Rayas',
+    roca: 'Roca', circuito: 'Circuito', lava: 'Lava', agua: 'Agua', joya: 'Joyas', lunares: 'Lunares', dual: 'Dos colores', ondas: 'Ondas', confeti: 'Confeti', vidriera: 'Vidriera',
+    mosaico: 'Mosaico', calabaza: 'Murciélagos', nieve: 'Nieve', glitch: 'Glitch', vapor: 'Vapor', madera: 'Astillas', arena: 'Arena', burbujas: 'Burbujas', atardecer: 'Atardecer',
+    pintura: 'Pintura', brasas: 'Brasas', flores: 'Pétalos' };
+  // Los que dan luz (iluminan el estadio de noche con su color)
+  const GLOW = new Set(['fuego', 'hielo', 'vacio', 'galaxia', 'arcoiris', 'rayo', 'fantasma', 'toxico', 'oro', 'neon', 'lava', 'brasas', 'joya', 'glitch', 'atardecer', 'calabaza']);
   const img = new Image(); img.src = 'assets/balones.png';
   const st = () => { try { return JSON.parse(localStorage.getItem('touchline.balls') || '{}'); } catch (e) { return {}; } };
   const save = o => { try { localStorage.setItem('touchline.balls', JSON.stringify(o)); } catch (e) { /* nada */ } };
   // Logros: [id, nombre, cómo se consigue, balón, condición(c = acumulados, x = este partido)]
-  // Los balones con efecto especial van a los logros más difíciles.
+  // Los balones más llamativos van a los logros más difíciles.
   const ACH = [
     ['debut', 'Debut', 'Juega tu primer partido en directo', 4, c => c.pj >= 1],
     ['gol1', 'Primer gol', 'Marca un gol en directo', 5, c => c.gf >= 1],
@@ -84,6 +99,7 @@
     color: i => COL[i] || '#ffffff',
     fx: i => FX[i] || 'estela',
     fxName: i => NAMES[FX[i] || 'estela'],
+    glow: i => GLOW.has(FX[i]),
     unlocked,
     /** Logro que desbloquea el balón i (o null si es de serie). */
     ach: i => { const a = BY_BALL[i]; return a ? { id: a[0], name: a[1], how: a[2] } : null; },
