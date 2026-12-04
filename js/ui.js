@@ -549,7 +549,12 @@
     return mine > opp ? 'V' : mine < opp ? 'D' : 'E';
   }
 
-  function msgHtml(S, m) {
+  function isScoutingMessage(m) {
+    return m.data?.ev === 'lk_scout' ||
+      (m.kind === 'good' && /^En la cantera hay (un chaval distinto|una chavala distinta)$/.test(m.title));
+  }
+
+  function msgHtml(S, m, detail) {
     const ic = { board: '🏛️', market: '💼', offer: '📩', news: '📰', med: '🏥', club: '📋', decision: '⚖️', good: '⭐' }[m.kind] || '✉️';
     let actions = '';
     if (m.kind === 'decision' && !m.done && m.data && m.data.opts) {
@@ -561,6 +566,9 @@
       actions = `<div class="btn-row"><button class="btn sm primary" data-act="offer-accept" data-id="${m.id}">Aceptar</button>
         <button class="btn sm" data-act="offer-reject" data-id="${m.id}">Rechazar</button>
         <button class="btn sm ghost" data-act="player" data-id="${m.data.pid}">Ver ficha</button></div>`;
+    }
+    if (!detail && isScoutingMessage(m)) {
+      actions += `<div class="btn-row"><button class="btn sm" data-act="msg-open" data-inbox data-id="${m.id}">Ver informe</button></div>`;
     }
     return `<div class="msg ${m.read ? '' : 'unread'}"><div class="ic">${ic}</div><div class="grow">
       <div class="t">${esc(m.title)}</div><div class="b">${esc(m.body)}</div>
@@ -1069,8 +1077,12 @@
   A['msg-open'] = el => {
     const S = G.S, m = S.inbox.find(x => x.id === +el.dataset.id);
     if (!m) return;
-    m.read = true; UI.msgOpen = m.id;
-    sheet(sheetHead(m.kind === 'offer' ? 'Oferta' : m.kind === 'decision' ? 'Decisión' : 'Mensaje') + msgHtml(S, m));
+    const inbox = el.hasAttribute('data-inbox'), scouting = isScoutingMessage(m);
+    m.read = true; UI.msgOpen = inbox ? null : m.id;
+    const title = scouting ? 'Cantera' : m.kind === 'offer' ? 'Oferta' : m.kind === 'decision' ? 'Decisión' : 'Mensaje';
+    const back = inbox ? '<button class="btn sm ghost" data-act="inbox">Buzón</button>' : '';
+    const sh = sheet(sheetHead(title, back) + (scouting ? TL.Cine.scene('cantera') : '') + msgHtml(S, m, true));
+    if (scouting) TL.Cine.mountScene(sh);
     renderTop(S);
   };
   /** Tras decidir: si estabas en un mensaje suelto, se cierra; si estabas en el buzón, se repinta. */
@@ -2597,14 +2609,18 @@
     return pool[(p.id * 7 + S.season) % pool.length];
   }
   function presentSigning(S, p, loan) {
-    const q = welcomeQuote(S, p, loan);
+    const line = `«${welcomeQuote(S, p, loan)}»`;
+    const quote = esc(TL.t ? TL.t(line) : line);
+    const arrival = S.gender === 'F' ? 'llega cedida' : 'llega cedido';
+    const title = loan ? arrival.charAt(0).toUpperCase() + arrival.slice(1) : 'Presentación';
     const so = TL.Events?.soulOf(S, p.id);
-    sheet(sheetHead(loan ? 'Llega cedido' : 'Presentación') + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? 'llega cedido' : 'posa con la camiseta'} y dice unas palabras:</p></div>
-      <p class="sign-quote">«${esc(q)}»</p>
+    const sh = sheet(sheetHead(title, crest(S.clubs[S.user], 'sm')) + TL.Cine.scene('firma') + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? arrival : 'firma el contrato'} y dice unas palabras:</p></div>
+      <p class="sign-quote sign-quote--typed" data-noi18n><span class="sign-quote-space" aria-hidden="true">${quote}</span><span class="sign-quote-line">${quote}</span></p>
       ${so ? `<div class="gear-it soul on" style="--c1:${so.def.c}"><span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><span class="grow">
         <b>${esc(so.def.name)}</b><small>${loan ? 'El alma viaja con el jugador durante la cesión.' : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}
       <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">¡Bienvenido!</button></div></div>`);
-    speakEl(document.querySelector('.sheet .sign-quote'), { pid: p.id, fem: S.gender === 'F' }, 450);
+    TL.Cine.mountScene(sh);
+    speakEl(sh.querySelector('.sign-quote-line'), { pid: p.id, fem: S.gender === 'F' }, 450);
   }
   A.sign = el => {
     const S = G.S, p = S.players[+el.dataset.id], n = UI.nego;
@@ -2732,7 +2748,8 @@
     const moved = sum.moved === 'up' ? '<p class="pos-ok" style="font-weight:700">¡Ascenso conseguido!</p>' :
       sum.moved === 'down' ? '<p class="neg" style="font-weight:700">Descenso de categoría.</p>' : '';
     const youth = sum.youth.map(id => S.players[id]);
-    sheet(sheetHead(`Temporada ${U.seasonLabel(sum.season)}`) + `
+    const sh = sheet(sheetHead(`Temporada ${U.seasonLabel(sum.season)}`) + `
+      ${sum.moved === 'up' ? TL.Cine.scene('ascenso') : ''}
       <div class="center" style="margin:6px 0 14px"><div class="num" style="font-size:56px;font-weight:800;line-height:1">${sum.pos}º</div>
       <div class="muted">de ${sum.n} en ${esc(sum.league)}</div>${moved}</div>
       <div class="info">
@@ -2757,6 +2774,7 @@
       ${jobsHtml(S, sum.jobs, sum.fired)}
       <button class="btn primary block mt" data-act="season-next">${sum.fired ? 'Continuar' : `Empezar temporada ${U.seasonLabel(sum.season + 1)}`}</button>`,
     { onClose: () => { if (UI.seasonSum) A['season-next'](); } });
+    if (sum.moved === 'up') TL.Cine.mountScene(sh);
   };
   A['season-next'] = () => {
     const S = G.S;
@@ -2778,6 +2796,7 @@
     const pendingEnd = S.over && !S.endDone;
     app().innerHTML = `<div class="title-screen"><div class="logo"><h1>DESTI<span>TUIDO</span></h1>
       <p>${esc(S.clubs[S.user].name)} prescinde de ti</p></div>
+      ${TL.Cine.scene('destitucion')}
       <div class="card" style="max-width:460px;width:100%"><p class="muted" style="margin:0">${esc(S.firedWhy || 'La directiva ha perdido la confianza en tu proyecto.')}
         ${S.history.length ? `Temporadas dirigidas: ${S.history.length}.` : ''} Reputación de mánager: ${TL.Career.rep(S)}.</p>
         ${pendingEnd ? '<p class="note mt">Cierra la temporada para ver qué clubes te llaman.</p>' : jobsHtml(S, S.jobOffers, true)}</div>
@@ -2785,6 +2804,7 @@
       <div class="title-actions">
         ${pendingEnd ? '<button class="btn primary" data-act="season-end">Cerrar la temporada</button>' : ''}
         <button class="btn ${pendingEnd || (S.jobOffers && S.jobOffers.length) ? 'ghost' : 'primary'}" data-act="fired-new">Empezar una partida nueva</button></div></div>`;
+    TL.Cine.mountScene(app());
   }
   A['fired-new'] = () => { G.wipe(); renderTitle(); };
 

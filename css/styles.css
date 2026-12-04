@@ -1537,6 +1537,85 @@ body.advancing .nm-actions .btn { pointer-events: none; opacity: .7; }
 body.shake-s { animation: shake-s .35s; }
 @keyframes shake-s { 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 2px); } }
 
+/* Escenas de carrera */
+.career-scene {
+  position: relative; isolation: isolate; overflow: hidden;
+  width: 100%; aspect-ratio: 16 / 9; margin-bottom: 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+}
+.career-scene img, .career-scene-air, .career-scene::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.career-scene img {
+  display: block; object-fit: cover; object-position: 50% var(--frame-y);
+  transform-origin: var(--camera-origin); opacity: 0;
+}
+.career-scene.is-ready img { opacity: 1; }
+.career-scene::after { content: ''; box-shadow: inset 0 0 40px rgb(7 15 11 / .3); pointer-events: none; }
+.career-scene--firma {
+  --frame-y: 66%; --camera-origin: 63% 70%; --camera-end: 1.13;
+  --camera-from: translateX(1.5%) scale(1.05); --camera-duration: 3.4s;
+}
+.career-scene--cantera {
+  --frame-y: 48%; --camera-origin: 51% 47%; --camera-end: 1.17;
+  --camera-from: scale(1.04); --camera-duration: 4.1s;
+}
+.career-scene--ascenso {
+  --frame-y: 70%; --camera-origin: 51% 49%; --camera-end: 1.025;
+  --camera-from: translateY(3%) scale(1.23); --camera-duration: 3.2s;
+}
+.career-scene--destitucion {
+  --frame-y: 66%; --camera-origin: 52% 78%; --camera-end: 1.14;
+  --camera-from: translateX(-1.5%) scale(1.05); --camera-duration: 4.3s;
+  max-width: 460px; max-height: 32dvh; margin-bottom: 0;
+}
+.career-scene-air { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .career-scene.is-ready img {
+    animation: career-camera var(--camera-duration) cubic-bezier(.16, .63, .28, 1) both;
+  }
+  .career-scene--firma.is-ready .career-scene-air {
+    background: radial-gradient(ellipse at 38% 64%, rgb(255 197 98 / .40), transparent 50%);
+    mix-blend-mode: screen; animation: career-light 2.4s ease-out both;
+  }
+  .career-scene--cantera.is-ready .career-scene-air {
+    inset: -26%; width: 152%; height: 152%;
+    background:
+      linear-gradient(115deg, transparent 47%, rgb(191 224 238 / .30) 50%, transparent 53%) 0 0 / 29px 53px,
+      linear-gradient(115deg, transparent 48%, rgb(222 238 246 / .34) 50%, transparent 52%) 8px 14px / 47px 73px;
+    animation: career-rain .65s linear 6;
+  }
+  .career-scene--ascenso.is-ready .career-scene-air { opacity: 1; }
+  .career-scene--ascenso.is-ready .career-scene-air i {
+    position: absolute; left: var(--x); top: -8%; width: 8px; height: 4px;
+    background: #e8c77a; animation: career-confetti 2s var(--delay) ease-in both;
+  }
+  .career-scene--ascenso .career-scene-air i:nth-child(3n) { background: #e9ebd8; width: 5px; }
+  .career-scene--destitucion.is-ready .career-scene-air {
+    background: radial-gradient(ellipse at 57% 77%, rgb(252 189 104 / .24), transparent 45%);
+    mix-blend-mode: screen; animation: career-light 3.5s ease-out both;
+  }
+}
+@keyframes career-camera {
+  0% { opacity: .48; transform: var(--camera-from); }
+  15% { opacity: 1; }
+  100% { transform: scale(var(--camera-end)); }
+}
+@keyframes career-light {
+  0%, 100% { opacity: 0; }
+  26% { opacity: .7; transform: translateX(-2%); }
+  65% { opacity: .25; transform: translateX(5%); }
+}
+@keyframes career-rain {
+  0% { opacity: .15; transform: translate(5%, -10%); }
+  30%, 78% { opacity: .42; }
+  100% { opacity: .15; transform: translate(-5%, 10%); }
+}
+@keyframes career-confetti {
+  0% { opacity: 0; transform: translateY(-5vh) rotate(0); }
+  15%, 78% { opacity: .9; }
+  100% { opacity: 0; transform: translate(44px, 42vh) rotate(var(--spin)); }
+}
+
 /* ¡BUM! */
 .cine.boom { display: grid; place-items: center; background: radial-gradient(circle, rgb(0 0 0 / .35), rgb(0 0 0 / .7)); animation: fade-in .12s ease-out; cursor: pointer; }
 .boom-burst { position: relative; width: min(72vw, 360px); aspect-ratio: 1; display: grid; place-items: center; animation: boom-in .42s cubic-bezier(.2, 1.8, .4, 1) both; }
@@ -1695,6 +1774,9 @@ body.shake-s { animation: shake-s .35s; }
 .ball-cell.locked { position: relative; }
 
 .sign-quote { margin: 12px 4px 4px; font-size: 18px; font-weight: 600; line-height: 1.4; font-style: italic; color: var(--text); }
+.sign-quote--typed { position: relative; overflow-wrap: anywhere; }
+.sign-quote-space { display: block; visibility: hidden; }
+.sign-quote-line { position: absolute; inset: 0; }
 
 /* Carga inicial (solo la primera vez) */
 #preload { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 30%, #12301f, #050a07 70%); transition: opacity .45s; }
