@@ -20,6 +20,7 @@
   const WEEKS = 60;                       // semanas por temporada para el reloj interno (sobra)
   const PRESCRIBE = 30;                   // un cabo suelto se olvida a las 30 semanas
   const INV_WEEKS = 3;                    // del expediente al veredicto
+  const BOMB_LIFE = 80;                   // lo tapado deja de poder salir a las 80 semanas
 
   const has = S => !TL.Unlock || TL.Unlock.has(S, 'cloacas');
   const on = S => !!(S && S.user != null && S.mode !== 'tour' && !S.fired && S.board && has(S));
@@ -121,9 +122,13 @@
       extra = ` Saldrán con ${b.formation} y mentalidad ${TL.Intel.MENT[I.lock.mentality]}. Lo tienes en el Panel.`;
     }
     if (fx.sala) { const ps = S.prensaStats || (S.prensaStats = { n: 0, wins: 0, bestStreak: 0, twists: 0, twistOk: 0, rep: 50, skipped: 0 }); ps.rep = U.clamp(ps.rep + fx.sala, 0, 100); }
-    if (fx.board) board(S, fx.board, 'Unas cuentas preciosas');
+    if (fx.board) board(S, fx.board, f.bt || 'Unas cuentas preciosas');
     if (fx.teamMor && TL.News && TL.News.fx) TL.News.fx.teamMor(S, fx.teamMor);
-    if (fx.cash) { const v = Math.round(bill(S) * fx.cash); c.cash += v; if (S.fin) S.fin.terrenos = (S.fin.terrenos || 0) + v; extra = ` Entran ${U.money(v)} en caja.`; }
+    if (fx.teamFit) for (const p of W().squad(S, S.user)) p.fit = U.clamp(p.fit + fx.teamFit, 30, 100);
+    if (fx.fans && TL.News && TL.News.fx) TL.News.fx.fans(S, fx.fans);
+    if (fx.tiron && S.com) { const t = S.com.tiron || (S.com.tiron = { v: 0, hot: {} }); t.v = U.clamp(t.v + fx.tiron, -1, 1.5); }
+    if (fx.contactos) z.n += fx.contactos - 1;   // el favor ya cuenta uno
+    if (fx.cash) { const v = Math.round(bill(S) * fx.cash), k = f.fin || 'terrenos'; c.cash += v; if (S.fin) S.fin[k] = (S.fin[k] || 0) + v; extra = ` Entran ${U.money(v)} en caja.`; }
     if (fx.unsus) { const p = suspended(S); if (p) p.sus = 0; }
     signal(S, f.sig);
     // Lo que puede dejar: un cabo suelto (y, con la sospecha alta, un escándalo)
@@ -137,6 +142,8 @@
         news(S, (D().pillado || {})[f.id], ex);
         board(S, -2 * cover(S).k, 'Escándalo: ' + f.n.toLowerCase());
         signal(S, { polemista: 0.5 });
+        // Lo de la noche espanta a las marcas más que unas cuentas raras
+        if (f.sp && TL.Sponsors) extra += TL.Sponsors.scandal(S, f.sp * 0.6);
       }
     }
     z.hist.unshift({ id: f.id, a: abs(S), s: S.season, w: S.week, cabo });
@@ -247,6 +254,50 @@
     if (TL.Presion) TL.Presion.fire(S, 'Te inhabilitan por corrupción y el club, sin resultados que te protejan, te despide.');
   }
 
+  // ------------------------------------------------------------ Lo que se tapa (desde los eventos: js/events.js, data/game/eventos-vida.js)
+  /** Tapar algo (un positivo, una denuncia, unas fotos) no lo borra: lo deja enterrado, y puede salir. sev: 1 o 2. */
+  function tapar(S, k, sev) {
+    const z = st(S), B = z.bombs || (z.bombs = []);
+    sev = sev || 1;
+    B.push({ k, t: abs(S), sev });
+    z.n++;
+    z.heat = U.clamp(z.heat + 6 * sev, 0, 100);
+    z.hist.unshift({ id: 'tapa:' + k, a: abs(S), s: S.season, w: S.week, cabo: false });
+    if (z.hist.length > 12) z.hist.length = 12;
+    signal(S, { chanchullero: sev });
+    if (z.n === 1) profe(S, 'aviso');
+  }
+  /** Las buenas obras (y los buenos abogados) también enfrían. n > 0 baja la sospecha; n < 0 la sube. */
+  function lavar(S, n) { const z = st(S); z.heat = U.clamp(z.heat - n, 0, 100); }
+  /** Gente que conoces fuera del despacho: cuenta como favores hechos para abrir los siguientes. */
+  function contactos(S, n) { st(S).n += n; }
+  const tapaInfo = id => { const k = String(id).slice(5), T = (D().estalla || {})[k]; return T ? { n: T.n } : null; };
+  /** Cada semana, lo enterrado puede salir. Cuanta más sospecha, más gente escarbando. Se olvida a los dos años. */
+  function bombs(S, A) {
+    const z = st(S);
+    if (!z.bombs || !z.bombs.length) return;
+    z.bombs = z.bombs.filter(b => A - b.t < BOMB_LIFE);
+    for (const b of z.bombs) {
+      if (A - b.t < 2) continue;
+      const p = (0.008 + z.heat / 6000) * (0.8 + 0.2 * b.sev);   // con sospecha media, sale una de cada dos
+      if (Math.random() < p) { z.bombs = z.bombs.filter(x => x !== b); return boom(S, b); }
+    }
+  }
+  function boom(S, b) {
+    const z = st(S), cv = cover(S), Dx = D(), T = (Dx.estalla || {})[b.k] || (Dx.estalla || {}).otro;
+    if (!T) return;
+    news(S, T.news, null, 'neg', 'polemica');
+    board(S, -5 * b.sev * cv.k, 'Sale a la luz: ' + T.n.toLowerCase());
+    if (TL.News && TL.News.fx) TL.News.fx.fans(S, -0.004 * b.sev);
+    if (S.prensaStats) S.prensaStats.rep = U.clamp((S.prensaStats.rep || 50) - 4 * b.sev, 0, 100);
+    const sp = TL.Sponsors ? TL.Sponsors.scandal(S, 0.6 * b.sev) : '';
+    z.heat = U.clamp(z.heat + 10 * b.sev, 0, 100);
+    if (z.inv) z.inv.cabos++; else z.cabos.push({ id: 'tapa:' + b.k, t: abs(S) });
+    mail(S, 'Sale lo que tapaste', fill(S, T.mail) + cv.t + sp);
+    signal(S, { polemista: 0.5, chanchullero: 1 });
+    if (b.sev >= 2 && !z.inv) openInv(S);
+  }
+
   // ------------------------------------------------------------ Cada semana (después de la jornada de liga)
   function weekly(S) {
     if (!S.clo || !on(S)) return;
@@ -255,6 +306,8 @@
     const busy = z.hist.some(h => A - h.a < 4);
     z.heat = Math.max(0, z.heat - (busy ? 2 : 4));
     z.cabos = z.cabos.filter(c => A - c.t < PRESCRIBE);
+    bombs(S, A);
+    if (!on(S)) return;   // lo que estalla puede costarte el puesto
     if (z.next && (!nextMatch(S) || z.next.key !== keyOf(S, nextMatch(S).opp))) z.next = null;
     if (z.inv) { z.inv.left--; if (z.inv.left <= 0) verdict(S); return; }
     const n = z.cabos.length;
@@ -302,11 +355,12 @@
     const z = st(S), h = z.heat, c = S.clubs[S.user], Dx = D(), ic = TL.ic;
     const lit = h <= 0 ? 0 : D().calor.findIndex(x => h < x[0]) + 1;
     const segs = [0, 1, 2, 3, 4].map(i => `<i class="${i < lit ? 'on' : ''}"></i>`).join('');
+    const buried = (z.bombs || []).length ? `<p class="cl-buried">${ic('bomb')}<span>Cosas tapadas: <b>${numF(z.bombs.length)}</b>. Pueden salir cualquier semana, y antes cuanta más sospecha haya.</span></p>` : '';
     const meter = `<div class="card span2 cl-meter">
       <div class="cl-top"><span class="cl-tic ${heatCls(h)}">${ic('thermo')}</span>
         <div class="grow"><small>Sospecha</small><b class="cl-w ${heatCls(h)}">${heatWord(h)}</b></div>
         <div class="cl-bar ${heatCls(h)}" aria-hidden="true">${segs}</div></div>
-      <div class="cl-facts"><span>Cabos sueltos <b>${numM(z.cabos.length)}</b></span><span>Contactos <b>${lvlWord(S)}</b></span><span>Caja <b>${U.money(c.cash)}</b></span></div>
+      <div class="cl-facts"><span>Cabos sueltos <b>${numM(z.cabos.length)}</b></span><span>Contactos <b>${lvlWord(S)}</b></span><span>Caja <b>${U.money(c.cash)}</b></span></div>${buried}
       <p class="note">Lo que pasa aquí no sale en ningún informe. Hasta que sale. La sospecha baja sola si te estás quieto, y los cabos sueltos se olvidan con el tiempo.</p>
     </div>`;
     let inv = '';
@@ -319,17 +373,23 @@
         <p>Te investiga ${esc(i.quien)}. Veredicto ${weeksTxt(i.left)}. Pruebas en tu contra: <b>${numF(i.cabos + i.obst)}</b>.</p>${resp}</div>`;
     }
     const L = lvl(S);
-    const favs = Dx.favores.map(f => {
+    const favCard = f => {
       const why = block(S, f), cost = costOf(S, f), lock = f.nivel > L;
       const btn = why ? `<span class="cl-why">${esc(why)}</span>` : `<button class="btn sm" data-act="clo-do" data-id="${f.id}">Hacerlo</button>`;
       return `<div class="cl-fav${lock ? ' locked' : ''}"><span class="cl-fic">${ic(lock ? 'lock' : f.ic)}</span>
         <div class="grow"><b>${esc(lock ? f.n : fill(S, f.n))}</b><p>${esc(lock ? 'Necesitas más contactos para esto.' : fill(S, f.d))}</p>
         ${lock ? '' : `<p class="cl-ef">${esc(fill(S, f.ef))}</p><div class="cl-foot"><span class="cl-tags"><span>Riesgo: ${riskWord(f)}</span><span>${cost ? U.money(cost) : 'Gratis'}</span></span>${btn}</div>`}</div></div>`;
+    };
+    // Los favores, por mundos: los despachos y la noche
+    const groups = (Dx.grupos || [{ id: null, n: 'Favores' }]).map(g => {
+      const fs = Dx.favores.filter(f => (f.g || null) === g.id || (!g.id && !f.g));
+      return fs.length ? `<div class="card span2 cl-g"><h2>${g.ic ? ic(g.ic) + ' ' : ''}${esc(g.n)}</h2>${g.d ? `<p class="note">${esc(g.d)}</p>` : ''}<div class="cl-favs">${fs.map(favCard).join('')}</div></div>` : '';
     }).join('');
+
     const hist = z.hist.length ? `<div class="card span2 cl-hist"><h2>Lo que has hecho</h2>${z.hist.slice(0, 6).map(x => {
-      const f = fav(x.id), ago = S.season === x.s ? (S.week - x.w <= 0 ? 'Esta semana' : S.week - x.w === 1 ? 'La semana pasada' : `Hace ${numF(S.week - x.w)} semanas`) : 'La temporada pasada';
+      const f = fav(x.id) || tapaInfo(x.id), ago = S.season === x.s ? (S.week - x.w <= 0 ? 'Esta semana' : S.week - x.w === 1 ? 'La semana pasada' : `Hace ${numF(S.week - x.w)} semanas`) : 'La temporada pasada';
       return `<div class="why-row"><span>${f ? esc(f.n) : ''}${x.cabo ? ' <i class="cl-cabo">cabo suelto</i>' : ''}</span><b>${ago}</b></div>`; }).join('')}</div>` : '';
-    return `<div class="grid two cl">${meter}${inv}<div class="card span2"><h2>Favores</h2><div class="cl-favs">${favs}</div></div>${hist}</div>`;
+    return `<div class="grid two cl">${meter}${inv}${groups}${hist}</div>`;
   }
 
   const A = TL.UI && TL.UI.actions;
@@ -349,5 +409,5 @@
     A['go-cloacas'] = () => { TL.UI.tab = 'club'; TL.UI.clubTab = 'cloacas'; TL.UI.render(false); };
   }
 
-  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, _verdict: verdict, _open: openInv };
+  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, tapar, lavar, contactos, _verdict: verdict, _open: openInv, _boom: boom };
 })();
