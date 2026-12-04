@@ -306,9 +306,18 @@ Coger un club del montón y llevarlo arriba depende de tres cosas: a quién fich
   - la cebra y el bastón de caramelo dejan rayas; los de cuadros, una estela a cuadros;
   - el de neón, una línea de luz; el glitch se descompone en rojo y cian; el atardecer deja franjas de colores;
   - y así con la roca, la madera, la arena, el vapor, la vidriera, las joyas, el oro, la lava y las brasas.
-- **Colores del propio balón.** El juego lee los píxeles del dibujo, así que cada balón salpica con sus colores. Los de colores de equipo dejan una estela de píxeles con sus dos colores.
-- **Momentos.** Chut fuerte, gol, palo, parada y bote tienen su destello. Al marcar, el balón suelta sus píxeles y su efecto, y la cámara tiembla un poco.
+- **Colores del propio balón.** El juego lee los píxeles del dibujo, así que cada balón salpica con sus colores. Los de colores de equipo dejan un cometa de su color, con el centro casi blanco.
+- **Todo en píxeles.** También los de siempre (fuego, hielo, rayo, galaxia, arcoíris, fantasma, tóxico y agujero negro), que antes usaban trazos suaves:
+  - el fuego es una llamarada que va de blanco a rojo y humo, y su cola sube;
+  - el rayo deja una línea quebrada que salta;
+  - el arcoíris, seis franjas que ondean;
+  - el agujero negro, un cometa negro con el borde morado que se traga lo que tiene cerca.
+  - Las rayas son dos cintas que ondean, y los cuadros una bandera.
+  - En los chuts de cometa salen líneas de velocidad finas.
+  - Durante un supertiro mandan los colores de la supertécnica.
+- **Momentos.** Chut fuerte, gol, palo, parada y bote tienen su destello. Al marcar, el balón suelta sus píxeles (sin el contorno oscuro, que en el césped parecía tierra), una onda de choque con borde de luz que se rompe en trozos, brillos que suben y caen, y la cámara tiembla un poco.
 - **El balón manda.** Todo se dibuja por debajo del balón para que se vea siempre. Con «reducir movimiento» no hay temblor ni fogonazo.
+- **Verlo antes de elegir.** En Club, Partida, Balón del partido, arriba hay un trozo de césped con portería donde el balón se conduce, se chuta y marca con su efecto, en bucle. Tocar un balón bloqueado también lo enseña, con el logro que pide.
 - **Arreglado:** algunos efectos no casaban con el dibujo. El balón de cuadros tenía arcoíris y el del rayo no tenía rayo.
 
 ### Pendiente

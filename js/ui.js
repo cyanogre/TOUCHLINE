@@ -370,18 +370,33 @@
     renderTitle();
   };
   A['opt-music'] = () => { Music.toggle(); UI.refresh(); };
+  // Balón del partido: arriba, el efecto en acción (js/ballfx.js); abajo, los 64 balones
+  const ballCap = i => {
+    const B = TL.Balls, a = B.ach(i);
+    if (!B.unlocked(i)) return `${TL.ic ? TL.ic('lock') : ''}<div><b>${esc(B.fxName(i))}</b><span>Bloqueado. Logro «${esc(a.name)}»: ${esc(a.how)}</span></div>`;
+    return `<div><b>${esc(B.fxName(i))}</b><span>${i === B.selected() ? 'El que llevas' : 'Disponible'}${a ? ' · logro «' + esc(a.name) + '»' : ' · de serie'}</span></div>`;
+  };
+  const ballShow = i => {
+    const B = TL.Balls, sel = B.selected();
+    document.querySelectorAll('.ball-cell').forEach(el => { const j = +el.dataset.i; el.classList.toggle('on', j === sel); el.classList.toggle('peek', j === i && j !== sel); el.setAttribute('aria-pressed', j === sel); });
+    const cap = document.getElementById('ball-cap'); if (cap) cap.innerHTML = ballCap(i);
+    if (UI.ballPrev) UI.ballPrev.set(i);
+  };
   A['opt-balls'] = () => {
     const B = TL.Balls, sel = B.selected();
     const cells = Array.from({ length: B.count }, (_, i) => {
       const ok = B.unlocked(i);
-      return `<button class="ball-cell ${i === sel ? 'on' : ''} ${ok ? '' : 'locked'}" data-act="${ok ? 'ball-pick' : 'ball-info'}" data-i="${i}" title="${esc(B.ach(i) ? B.ach(i).name + ' — ' + B.ach(i).how : 'De serie')}${ok ? ' · ' + B.fxName(i) : ''}">
+      return `<button class="ball-cell ${i === sel ? 'on' : ''} ${ok ? '' : 'locked'}" data-act="${ok ? 'ball-pick' : 'ball-info'}" data-i="${i}" aria-pressed="${i === sel}" title="${esc(B.fxName(i))}${B.ach(i) ? ' · ' + esc(B.ach(i).name) : ''}">
         <span style="background-position:${(i % 8) / 7 * 100}% ${Math.floor(i / 8) / 7 * 100}%"></span>${ok ? '' : '<i class="lk">🔒</i>'}</button>`;
     }).join('');
     const achList = `<div class="card mt">${Array.from({ length: B.count }, (_, i) => B.ach(i) && { i, a: B.ach(i), ok: B.unlocked(i) }).filter(Boolean).map(r => `<div class="ach-row"><span>${r.ok ? '🏆' : '🔒'}</span><div><b>${esc(r.a.name)}</b><span class="note">${esc(r.a.how)}</span></div></div>`).join('')}</div>`;
-    UI.sheet(UI.sheetHead('Balón del partido') + `<p class="note">Cada <b>logro</b> en los partidos en directo desbloquea un balón (${B.total()}/64). Toca uno bloqueado para ver qué logro pide. Cada balón tiene su efecto, sacado de su dibujo: la calabaza suelta murciélagos, el de agua salpica, el de pintura mancha el césped…</p><div class="ball-grid">${cells}</div><p class="note mt">Elegido: <b>${B.fxName(sel)}</b>${B.ach(sel) ? ' · logro «' + esc(B.ach(sel).name) + '»' : ''}</p>${achList}`);
+    const prev = TL.BallFX && TL.BallFX.preview ? `<div class="ball-prev"><canvas aria-hidden="true"></canvas><div class="ball-cap" id="ball-cap" aria-live="polite">${ballCap(sel)}</div></div>` : '';
+    const sh = UI.sheet(UI.sheetHead('Balón del partido') + prev + `<p class="note">Cada <b>logro</b> en los partidos en directo desbloquea un balón (${B.total()}/64), y cada balón tiene su efecto, sacado de su dibujo. Toca uno para verlo en acción; si está bloqueado, te dice qué logro pide.</p><div class="ball-grid">${cells}</div>${achList}`);
+    const cv = sh && sh.querySelector('.ball-prev canvas');
+    UI.ballPrev = cv ? TL.BallFX.preview(cv, sel) : null;
   };
-  A['ball-info'] = b => { const a = TL.Balls.ach(+b.dataset.i); if (a) UI.toast(`🔒 ${a.name}: ${a.how}`); };
-  A['ball-pick'] = b => { TL.Balls.select(+b.dataset.i); A['opt-balls'](); };
+  A['ball-info'] = b => { const i = +b.dataset.i; if (document.getElementById('ball-cap')) ballShow(i); else { const a = TL.Balls.ach(i); if (a) UI.toast(`${a.name}: ${a.how}`); } };
+  A['ball-pick'] = b => { TL.Balls.select(+b.dataset.i); ballShow(+b.dataset.i); };
   A['opt-crt'] = () => { try { localStorage.setItem('touchline.crt', localStorage.getItem('touchline.crt') !== '0' ? '0' : '1'); } catch (e) { /* nada */ } UI.refresh(); };
   A['opt-campo'] = () => { try { localStorage.setItem('touchline.campo', localStorage.getItem('touchline.campo') !== '0' ? '0' : '1'); } catch (e) { /* nada */ } UI.toast('Se aplicará al recargar la página'); UI.refresh(); };
   A['opt-sfx'] = () => { TL.SFX.setOn(!TL.SFX.on()); TL.SFX.toggle(TL.SFX.on()); UI.refresh(); };

@@ -1772,6 +1772,14 @@ body.shake-s { animation: shake-s .35s; }
 .ball-cell.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .ball-cell.locked span { filter: grayscale(1) brightness(.35); }
 .ball-cell.locked { position: relative; }
+.ball-cell.peek { border-color: var(--muted); box-shadow: 0 0 0 2px var(--muted); }
+/* El efecto en acción, sobre un trocito de césped */
+.ball-prev { margin: 4px 0 10px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--bg2); }
+.ball-prev canvas { display: block; width: 100%; height: 132px; background: #2a6e36; image-rendering: pixelated; }
+.ball-cap { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border-top: 1px solid var(--line); }
+.ball-cap svg { flex: none; width: 18px; height: 18px; }
+.ball-cap b { display: block; line-height: 1.25; }
+.ball-cap span { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); }
 
 .sign-quote { margin: 12px 4px 4px; font-size: 18px; font-weight: 600; line-height: 1.4; font-style: italic; color: var(--text); }
 .sign-quote--typed { position: relative; overflow-wrap: anywhere; }
