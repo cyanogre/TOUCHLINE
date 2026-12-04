@@ -93,6 +93,7 @@
       TL.News.add(S, 'club', `${S.manager}, nuevo entrenador de ${c.name}`,
         `El club presenta a su nuevo técnico con un objetivo claro: ${S.board.text.toLowerCase()}.`, S.user, null, 'pos');
       Game.S = S;
+      if (TL.Train) TL.Train.st(S);   // la plantilla de partida ya se conoce; lo que se fiche desde aquí, no
       TL.Cups.newSeason(S);
       if (TL.Events) TL.Events.start(S, extra && extra.fan);
       TL.Market.aiListings(S);

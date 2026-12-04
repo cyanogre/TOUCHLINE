@@ -26,7 +26,7 @@
   const INT = [
     { n: 'Suave', d: 'Llegan más frescos a los partidos y apenas hay lesiones, pero mejoran menos.', rec: 1.08, grow: 0.75, inj: 0.35, coh: 0, late: 0 },
     { n: 'Normal', d: 'Lo de siempre: ni se machacan ni se relajan.', rec: 1, grow: 1, inj: 1, coh: 0, late: 0.45 },
-    { n: 'Fuerte', d: 'Mejoran más, también los veteranos, y el equipo se conjunta antes. Llegan más cansados a los partidos y hay más lesiones.', rec: 0.9, grow: 1.3, inj: 3, coh: 0.6, late: 1 }
+    { n: 'Fuerte', d: 'Mejoran más, también los veteranos, y el equipo se conjunta antes. Llegan más cansados a los partidos y hay más lesiones.', rec: 0.9, grow: 1.3, inj: 2.6, coh: 0.6, late: 1 }
   ];
   const FOC = {
     juego: { n: 'Juego', d: 'Técnica y remate: los jugadores mejoran algo más.', grow: 1.12, rec: 1, coh: 0 },
@@ -42,6 +42,7 @@
   function st(S) {
     const T = S.tr || (S.tr = { i: 1, f: 'juego', coh: BASE, xi: [], form: null, known: null, late: {}, gain: {} });
     if (!T.known) { T.known = {}; for (const p of W().squad(S, S.user)) T.known[p.id] = 0; }   // los que ya estaban se conocen
+    else for (const p of W().squad(S, S.user)) if (T.known[p.id] == null) T.known[p.id] = abs(S);   // fichajes, cedidos, canteranos que suben
     return T;
   }
   const recMult = S => { const T = st(S); return INT[T.i].rec * FOC[T.f].rec; };
@@ -57,8 +58,6 @@
     const T = st(S), now = abs(S);
     const mine = (results || []).find(r => r.h === S.user || r.a === S.user);
     const sq = W().squad(S, S.user);
-    // Los que llegan nuevos (fichajes, cedidos, canteranos que suben) aún no se conocen con el resto
-    for (const p of sq) if (T.known[p.id] == null) T.known[p.id] = now;
     if (mine && mine.starters) {
       const xi = mine.starters.filter(id => S.players[id] && S.players[id].club === S.user);
       const form = S.lastForm && S.lastForm[S.user];
