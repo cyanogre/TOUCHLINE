@@ -288,7 +288,7 @@ p, .note { text-wrap: pretty; }
 .fixture { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid rgb(255 255 255 / 0.04); }
 .fixture .h { display: flex; align-items: center; justify-content: flex-end; gap: 8px; text-align: right; min-width: 0; }
 .fixture .a { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.fixture .sc { font-family: var(--font-c); font-weight: 800; font-size: 18px; min-width: 56px; text-align: center; background: var(--bg2); border-radius: 8px; padding: 2px 8px; }
+.fixture .sc { font-family: var(--font-c); font-weight: 800; font-size: 18px; min-width: 56px; text-align: center; background: var(--bg2); border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
 .fixture.me { background: rgb(184 245 61 / 0.06); border-radius: 10px; }
 .fixture .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 
@@ -392,7 +392,7 @@ p, .note { text-wrap: pretty; }
 .score { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 10px 0 8px; }
 .score .t { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
 .score .t b { font-family: var(--font-c); font-size: 16px; line-height: 1.05; max-width: 100%; }
-.score .res { font-family: var(--font-c); font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: 0.04em; }
+.score .res { font-family: var(--font-c); font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: 0.04em; white-space: nowrap; }   /* el marcador, siempre en una fila (el guion no corta) */
 .score .min { text-align: center; font-family: var(--font-c); color: var(--accent); font-weight: 700; font-size: 16px; }
 .mprog { height: 4px; background: var(--bg2); border-radius: 9px; overflow: hidden; }
 .mprog i { display: block; height: 100%; background: var(--accent); transition: width 0.2s linear; }
@@ -980,7 +980,7 @@ details summary { list-style: revert; }
 .ct-team.win { font-weight: 800; color: var(--text); }
 .ct-team.out { color: var(--muted); opacity: 0.75; }
 .ct-team.me span { color: var(--accent); }
-.ct-score { display: flex; flex-direction: column; align-items: center; font-weight: 800; min-width: 54px; }
+.ct-score { display: flex; flex-direction: column; align-items: center; font-weight: 800; min-width: 54px; white-space: nowrap; }
 .ct-score small { font-size: 10.5px; color: var(--muted); font-weight: 600; }
 /* ---------------------------------------------------------------- Gráficas */
 .chart { width: 100%; height: auto; display: block; overflow: visible; }
@@ -1457,7 +1457,7 @@ body.advancing .nm-actions .btn { pointer-events: none; opacity: .7; }
 .sm-team { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
 .sm-team b { font: 700 13px/1.1 var(--font-c); text-transform: uppercase; }
 .sm-opp { font-size: 26px; line-height: 1; }
-.sm-score { display: flex; align-items: baseline; gap: 6px; font: 900 40px/1 var(--font-c); position: relative; padding-bottom: 14px; }
+.sm-score { display: flex; align-items: baseline; gap: 6px; font: 900 40px/1 var(--font-c); position: relative; padding-bottom: 14px; white-space: nowrap; }
 .sm-score i { font-style: normal; color: var(--muted); }
 .sm-score small { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 700 12px/1 var(--font); color: var(--accent); }
 .sm-feed { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
@@ -2671,18 +2671,18 @@ body.sk-lock { overflow: hidden; }
 /* ---------- Inicio: el club de un vistazo ---------- */
 /* Cuatro indicadores fijos: cada uno con su icono y su color de siempre; la palabra dice cómo va */
 .res-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.res {
+.res-bar .res {
   display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 7px 8px 8px;
   text-align: left; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, background 0.15s;
 }
-.res:hover, .res:focus-visible { border-color: var(--hue); background: color-mix(in srgb, var(--hue) 8%, var(--surface)); }
-.res:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; }
+.res-bar .res:hover, .res-bar .res:focus-visible { border-color: var(--hue); background: color-mix(in srgb, var(--hue) 8%, var(--surface)); }
+.res-bar .res:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; }
 .res-ic { color: var(--hue); font-size: 14px; line-height: 1; }
 .res-n { display: flex; align-items: center; gap: 4px; max-width: 100%; font-size: 10.5px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 /* La palabra nunca se parte por dentro: si la tarjeta es estrecha, encoge la letra; si son varias palabras, salta entre ellas.
    La flecha va pegada a la última palabra. */
-.res { container-type: inline-size; }
+.res-bar .res { container-type: inline-size; }   /* solo las fichas del Inicio: el marcador del partido también se llama .res */
 .res-w { display: block; max-width: 100%; font-family: var(--font-c); font-size: 13px; font-size: clamp(12px, 19cqi, 15px); line-height: 1.05; letter-spacing: 0.01em; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .res-w .nw { white-space: nowrap; }
 .res-w .res-d { vertical-align: -1px; margin-left: 2px; }
@@ -2775,10 +2775,10 @@ body.sk-lock { overflow: hidden; }
 .deleg.on b em { color: var(--accent); }
 
 /* La presión (js/presion.js): peligro, tendencia y lo que resta */
-.res.alarm { border-color: rgb(255 93 93 / 0.55); background: rgb(255 93 93 / 0.08); }
-.res.alarm .res-ic { color: var(--danger); }
+.res-bar .res.alarm { border-color: rgb(255 93 93 / 0.55); background: rgb(255 93 93 / 0.08); }
+.res-bar .res.alarm .res-ic { color: var(--danger); }
 @media (prefers-reduced-motion: no-preference) {
-  .res.alarm { animation: res-alarm 2.4s ease-in-out infinite; }
+  .res-bar .res.alarm { animation: res-alarm 2.4s ease-in-out infinite; }
   @keyframes res-alarm { 50% { border-color: rgb(255 93 93 / 0.95); } }
 }
 .res-d { display: inline-flex; width: 12px; height: 12px; flex: none; }
