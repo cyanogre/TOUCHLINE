@@ -426,7 +426,7 @@
     const cv = document.createElement('canvas'); cv.className = 'hud-wipe'; document.body.appendChild(cv);
     const dpr = Math.min(2, window.devicePixelRatio || 1), W0 = window.innerWidth, H0 = window.innerHeight;
     cv.width = W0 * dpr; cv.height = H0 * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [c1, c2] = U.clubColors(S.clubs[S.user].name), cols = [c1, '#050c14', c2, '#3ef0ff'];
+    const [c1, c2] = U.colorsOf(S.clubs[S.user]), cols = [c1, '#050c14', c2, '#3ef0ff'];
     if (TL.SFX) { try { if (TL.SFX.rec) TL.SFX.rec('cortinilla', TL.SFX.swoosh); if (TL.SFX.sample) setTimeout(() => TL.SFX.sample('cortinilla-voz', { maxWait: 400 }), 180); } catch (e) { /* sin sonido */ } }
     const t0 = performance.now(), DUR = 1.45, seed = Math.random();
     let over = false;

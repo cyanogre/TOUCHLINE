@@ -1735,6 +1735,9 @@ body.shake-s { animation: shake-s .35s; }
 .pr-ad { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4%; }
 .pr-ad b { font: italic 900 clamp(12px, 3.4vw, 30px)/1 var(--font-c), sans-serif; letter-spacing: .02em; }
 .pr-ad span { font-size: clamp(7px, 1.2vw, 12px); opacity: .85; margin-top: 3%; }
+.pr-ad .brand-lockup { height: 46%; width: auto; max-width: 94%; display: block; }
+.pr-ad .spn-logo { width: 34%; height: auto; }
+.pr-ad b.pr-ad-n { font-size: clamp(10px, 2.4vw, 22px); margin-top: 2%; }
 .pr-ad.in { animation: prAd .45s ease-out; }
 @keyframes prAd { from { opacity: 0; filter: brightness(3) blur(2px); } to { opacity: 1; filter: none; } }
 .pr-dot { position: absolute; top: 57.5%; width: 11.5%; aspect-ratio: 1; transform: translate(-50%, -50%); }

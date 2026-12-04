@@ -49,7 +49,7 @@
   /** Animación del puntito del entrenador haciendo lo que sea durante el día. */
   function dayAnim(S, anim) {
     const [icon, label] = anim || ['📅', 'Un día más'];
-    const c = S.clubs[S.user], [c1] = U.clubColors(c.name);
+    const c = S.clubs[S.user], [c1] = U.colorsOf(c);
     return new Promise(res => {
       const el = document.createElement('div');
       el.className = 'mv-day';
