@@ -1475,6 +1475,23 @@
   A['loan-in'] = el => { const S = G.S, p = S.players[+el.dataset.id]; const r = TL.Locker.loanIn(S, p); toast(r.msg, !r.ok); if (r.ok) { TL.SFX && TL.SFX.coin(); G.save(); closeSheet(); UI.refresh(); setTimeout(() => presentSigning(S, p, true), 700); } };
   A['loan-recall'] = el => { const S = G.S, p = S.players[+el.dataset.id]; const r = TL.Locker.recall(S, p); toast(r.msg, !r.ok); if (r.ok) { G.save(); openPlayer(p.id); UI.refresh(); } };
 
+  /** Cómo de buena es tu plantilla frente a las de tu liga (por la calidad del mejor once). En palabras. */
+  let rankMemo = null;
+  function squadRank(S) {
+    const sq = W.squad(S, S.user), L = W.userLeague(S);
+    if (!L || !L.clubs || L.clubs.length < 4) return null;
+    const key = `${S.season}:${S.week}:${S.user}:${sq.length}:${sq.reduce((t, p) => t + p.id * 7 + p.ovr, 0)}`;
+    if (rankMemo && rankMemo.key === key) return rankMemo.v;
+    const str = id => E.bestFormation(W.squad(S, id).map(p => Object.assign({}, p, { fit: 100, inj: 0, sus: 0 }))).score;
+    const mine = str(S.user), n = L.clubs.length;
+    const r = 1 + L.clubs.filter(id => id !== S.user && str(id) > mine).length;
+    const q = (r - 1) / (n - 1);
+    const v = r === 1 ? 'La mejor' : r <= Math.max(2, Math.round(n * 0.15)) ? 'De las mejores' : q <= 0.35 ? 'Zona alta'
+      : q <= 0.65 ? 'Del montón' : r === n ? 'La más floja' : 'De las flojas';
+    rankMemo = { key, v };
+    return v;
+  }
+
   VIEWS.squad = S => {
     const AC = TL.Academy, hasRes = AC && AC.on(S);
     const fan = TL.Events?.fantasy(S);
@@ -1544,6 +1561,7 @@
     }
     return pageTitle('Plantilla', `${sq.length}/${S.mode === 'tour' ? sq.length : M.MAX_SQUAD} jugadores`) + seg + (S.mode === 'tour' ? '' : (has(S, 'vestuario') ? lockerCard(S) : '') + devCard(S)) +
       `<div class="kpis" style="margin-bottom:12px">
+        ${S.mode === 'tour' ? '' : (rk => rk ? `<div class="kpi" style="grid-column:span 2"><div class="k">Tu plantilla en la liga</div><div class="v">${rk}</div></div>` : '')(squadRank(S))}
         <div class="kpi"><div class="k">Media</div><div class="v">${avg.toFixed(1)}</div></div>
         <div class="kpi"><div class="k">Nivel club</div><div class="v">${S.clubs[S.user].rep.toFixed(1)}</div></div>
         <div class="kpi"><div class="k">Valor plantilla</div><div class="v">${U.money(total)}</div></div>
@@ -1602,6 +1620,7 @@
             <label class="row between mt" style="font-size:14px"><span>Cambios automáticos (cansancio y lesiones)</span>
               <input type="checkbox" style="width:22px;min-height:22px" data-change="tac-auto" ${T.autoSubs ? 'checked' : ''}></label>
           </div>
+          ${TL.Train ? TL.Train.card(S) : ''}
           <div class="card" style="padding:6px 8px"><div class="group-title">Suplentes y reservas · ${rest.length}</div>
             <div class="plist">${restRows || '<div class="empty">No hay más jugadores.</div>'}</div></div>
         </div>

@@ -668,7 +668,7 @@
     const L = state(S);
     L.dp = L.dp || {}; L.rh = L.rh || {}; L.month = L.month || [];
     const slots = (mine && mine.slots) || {}, ratings = (mine && mine.ratings) || {};
-    const youthSkill = TL.Manager.B(S).youthGrowth;
+    const youthSkill = TL.Manager.B(S).youthGrowth, trG = TL.Train ? TL.Train.growMult(S) : 1;
     const out = W().squad(S, S.user).concat(L.loans.filter(l => l.from === S.user).map(l => S.players[l.pid]).filter(Boolean));
     for (const p of out) {
       const away = p.club !== S.user;
@@ -684,7 +684,7 @@
       const rateF = r == null ? 1 : r >= 7.5 ? 1.45 : r >= 7 ? 1.2 : r >= 6.4 ? 1 : r >= 6 ? 0.75 : 0.5;
       const m = p.mor == null ? 70 : p.mor;
       const morF = m >= 75 ? 1.15 : m >= 55 ? 1 : m >= 40 ? 0.8 : 0.6;
-      const gain = room * 0.016 * ageF * minF * rateF * morF * growth(S, p) * (p.age <= 23 ? youthSkill : 1);
+      const gain = room * 0.016 * ageF * minF * rateF * morF * growth(S, p) * (p.age <= 23 ? youthSkill : 1) * (away ? 1 : trG);
       L.dp[p.id] = (L.dp[p.id] || 0) + gain;
       while (L.dp[p.id] >= 1 && p.ovr < p.pot) { L.dp[p.id] -= 1; const b = p.ovr; raise(S, p, 1); L.month.push([p.id, b, p.ovr]); }
       // Para mal: sin minutos y triste, el techo baja; para bien, partidazos que lo suben
