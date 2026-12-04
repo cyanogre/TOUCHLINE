@@ -29,3 +29,13 @@ node tools/build-crest-atlas.js
 ## Escudos propios
 
 En `propios/` están los escudos dibujados aparte (FC Balcerona, Real Matled y Varensia CF), ya recortados y con fondo transparente. Están pegados en sus casillas de las dos imágenes (masculino y femenino). Si vuelves a generar las imágenes con `tools/build-crest-atlas.js`, hay que volver a pegarlos.
+
+## Colores de las camisetas
+
+Cada club viste los tres colores de su escudo: camiseta, dibujo (rayas, banda...) y remates (cuello, bandas de las mangas y dorsal). Salen de `data/game/colores-escudo.js`, que se rehace con:
+
+```
+python3 tools/colores-escudo.py
+```
+
+Los escudos dibujados a mano (los de `propios/`) no tienen SVG del que medir los colores: sus equipaciones van a mano en `KIT_FIX`, dentro de `js/world.js`. Si pegas un escudo nuevo, añade allí sus colores; el script avisa si una casilla no se parece a su SVG.

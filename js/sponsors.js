@@ -412,12 +412,12 @@
   function kitColors(S) {
     const c = S.clubs[S.user];
     const K = c.kit || (window.TL_KITS && window.TL_KITS[c.name]);
-    if (K && K[0]) return [K[0][0], K[0][1] || '#ffffff', K[0][2] || ''];
+    if (K && K[0]) return [K[0][0], K[0][1] || '#ffffff', K[0][2] || '', K[0][3] || K[0][1] || '#ffffff'];
     const cc = U.clubColors ? U.clubColors(c.name) : ['#2c7a4b', '#ffffff'];
-    return [cc[0], cc[1], ''];
+    return [cc[0], cc[1], '', cc[1]];
   }
   function shirt(S) {
-    const [c1, c2, pat] = kitColors(S);
+    const [c1, c2, pat, c3] = kitColors(S);
     const shirtS = CM().sponsor(S, 'shirt'), kitS = CM().sponsor(S, 'kit'), sleeve = CM().sponsor(S, 'sleeve');
     const body = 'M70 14Q100 32 130 14L166 26L197 64L173 88L158 74L158 198Q100 206 42 198L42 74L27 88L3 64L34 26Z';
     const P = {
@@ -450,7 +450,7 @@
       <path d="${body}" fill="${c1}"/><g clip-path="url(#spn-clip)" fill="${c2}">${P}</g>
       <path d="${body}" fill="url(#spn-shade)"/>
       <path d="M70 14Q100 32 130 14Q100 44 70 14Z" fill="${c2}"/>
-      <path d="M190 57L167 80M10 57L33 80" stroke="${c2}" stroke-width="6"/>
+      <path d="M190 57L167 80M10 57L33 80" stroke="${c3}" stroke-width="6"/>
       ${crest}${maker}${mark}${slv}
       <path d="${body}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/></svg>`;
   }

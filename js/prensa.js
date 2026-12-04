@@ -718,7 +718,8 @@
   function kitCss(club) {
     const K = club.kit || (window.TL_KITS && window.TL_KITS[club.name]);
     const c1 = K ? K[0][0] : club.c1 || '#888', c2 = K ? (K[0][1] || K[0][0]) : (club.c2 && club.c2 !== '#111' ? club.c2 : club.c1), p = K ? K[0][2] || '' : '';
-    if (c1 === c2 || !p) return { bg: c1, ring: c2 === c1 ? 'rgba(255,255,255,.85)' : c2 };
+    const c3 = K && K[0][3];
+    if (c1 === c2 || !p) return { bg: c1, ring: c3 || (c2 === c1 ? 'rgba(255,255,255,.85)' : c2) };
     const bg = {
       s: `repeating-linear-gradient(90deg, ${c1} 0 14%, ${c2} 14% 28%)`,
       h: `repeating-linear-gradient(0deg, ${c1} 0 16%, ${c2} 16% 32%)`,
@@ -727,7 +728,7 @@
       x: `linear-gradient(135deg, ${c1} 38%, ${c2} 38% 62%, ${c1} 62%)`,
       k: `conic-gradient(${c1} 25%, ${c2} 0 50%, ${c1} 0 75%, ${c2} 0) 0 0 / 50% 50%`
     }[p] || c1;
-    return { bg, ring: c2 };
+    return { bg, ring: c3 || c2 };
   }
   const R = { c: null, qs: [], k: 0, log: {}, timers: [], raf: 0, onDone: null };
   // ---- Voces (animalés) y frases que se escriben: cada frase sale en un solo sitio, a su ritmo, con la voz de quien habla
