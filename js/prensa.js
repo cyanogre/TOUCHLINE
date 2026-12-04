@@ -308,13 +308,17 @@
   // destapa que le gustas, os pillan de croquetas… y si la cosa sale bien, desbloqueas un alma especial y un supertiro
   // (en el modo fantasía) o un subidón de verdad para ese jugador. O acabas en la friendzone, que también pasa.
   const ago = (S, r) => (S.season - r.s) * 52 + (S.week - r.w);
-  const romAt = (S, stage, gap) => { const r = S.romance; return r && !r.done && r.stage === stage && S.players[r.pid] && ago(S, r) >= gap; };
+  // Solo entre entrenador y jugadoras o entre entrenadora y jugadores: si sois del mismo género, no hay culebrón
+  // (y si había uno a medias de una partida antigua, se apaga).
+  const crossG = S => (S.mgrG || 'M') !== (S.gender || 'M');
+  const majo = S => (S.mgrG === 'F' ? 'una tía maja' : 'un tío majo');
+  const romAt = (S, stage, gap) => { const r = S.romance; return crossG(S) && r && !r.done && r.stage === stage && S.players[r.pid] && ago(S, r) >= gap; };
   const rn = c => c.S.players[c.S.romance.pid].short;
   const romStep = (d, fx) => Object.assign({ arc: S => { const r = S.romance; r.aff = (r.aff || 0) + d; r.stage++; r.w = S.week; r.s = S.season; } }, fx ? { fx } : {});
   function romFinish(S) {
     const r = S.romance, p = S.players[r.pid], club = S.clubs[S.user];
     r.done = true; r.win = (r.aff || 0) >= 2;
-    if (!r.win) { if (TL.News) TL.News.add(S, 'redes', `${p.short} manda a ${S.manager} a la friendzone`, `«Es como un tío majo que me explica el fuera de juego», declara. Las redes, en shock.`, club.id, null, 'neg'); return; }
+    if (!r.win) { if (TL.News) TL.News.add(S, 'redes', `${p.short} manda a ${S.manager} a la friendzone`, `«Es como ${majo(S)} que me explica el fuera de juego», declara. Las redes, en shock.`, club.id, null, 'neg'); return; }
     p.mor = 100;
     let extra = '';
     if (TL.Events && TL.Events.fantasy(S)) {
@@ -346,13 +350,13 @@
       Object.assign({ t: 'Mi vida privada es privada. Las croquetas, también.', g: 1 }, romStep(1)),
       Object.assign({ t: 'Me habéis pillado. Pero eran de jamón, y eso no lo voy a negar.', g: 1 }, romStep(2, { fans: 0.004 })),
       Object.assign({ t: 'Coincidencia. Tengo muchas croquetas en mi vida.', g: 0 }, romStep(-1))] },
-    { id: 'rom4', w: c => (romAt(c.S, 4, 4) ? 9 : 0), q: c => (c.S.romance.aff >= 2 ? `${rn(c)} ha celebrado su último gol haciendo un corazón hacia el banquillo. ¿Algo que declarar?` : `${rn(c)} dice que usted es «como un tío majo que le explica el fuera de juego». ¿Cómo lo encaja?`), o: c => (c.S.romance.aff >= 2 ? [
+    { id: 'rom4', w: c => (romAt(c.S, 4, 4) ? 9 : 0), q: c => (c.S.romance.aff >= 2 ? `${rn(c)} ha celebrado su último gol haciendo un corazón hacia el banquillo. ¿Algo que declarar?` : `${rn(c)} dice que usted es «como ${majo(c.S)} que le explica el fuera de juego». ¿Cómo lo encaja?`), o: c => (c.S.romance.aff >= 2 ? [
       { t: 'Que me ha dedicado un gol. Y yo le dedico la temporada.', g: 2, arc: romFinish, fx: { fans: 0.005 } },
       { t: 'Que el amor y el fútbol no se mezclan… pero hoy un poquito sí.', g: 2, arc: romFinish },
       { t: 'Sin comentarios. Pero que no pare de marcar.', g: 1, arc: romFinish }] : [
       { t: 'Con deportividad. El fuera de juego se lo seguiré explicando, que no lo pilla.', g: 2, arc: romFinish },
       { t: 'Friendzone confirmada. Lo superaré con una caña.', g: 1, arc: romFinish, fx: { fans: 0.003 } },
-      { t: 'Yo tampoco estaba interesado. Que conste.', g: 0, arc: romFinish, fx: { team: -0.5 } }]) }
+      { t: c.S.mgrG === 'F' ? 'Yo tampoco estaba interesada. Que conste.' : 'Yo tampoco estaba interesado. Que conste.', g: 0, arc: romFinish, fx: { team: -0.5 } }]) }
   ];
   QS.push(...ROM);
   RESULT.push('rom1', 'rom2', 'rom3', 'rom4');
@@ -364,12 +368,12 @@
   // jugadora y para entrenadora con jugador (los textos no dan por hecho el género).
   function affairMaybe(S) {
     const r = S.romance;
-    if (S.affair || !r || r.stage < 2 || (r.done && !r.win) || Math.random() > 0.18) return;
+    if (!crossG(S) || S.affair || !r || r.stage < 2 || (r.done && !r.win) || Math.random() > 0.18) return;
     const sq = W.squad(S, S.user).filter(p => p.id !== r.pid && p.age >= 20);
     if (!sq.length) return;
     S.affair = { pid: pick(sq).id, stage: 1, risk: 0.25, w: S.week, s: S.season };
   }
-  const affAt = (S, stage, gap) => { const a = S.affair; return a && !a.done && a.stage === stage && S.players[a.pid] && S.romance && S.players[S.romance.pid] && ago(S, a) >= gap; };
+  const affAt = (S, stage, gap) => { const a = S.affair; return crossG(S) && a && !a.done && a.stage === stage && S.players[a.pid] && S.romance && S.players[S.romance.pid] && ago(S, a) >= gap; };
   const an = c => c.S.players[c.S.affair.pid].short;
   const affStep = (dr, fx) => Object.assign({ arc: S => { const a = S.affair; a.risk = Math.max(0, a.risk + dr); a.stage++; a.w = S.week; a.s = S.season; } }, fx ? { fx } : {});
   function affEnd(S, dr) {
@@ -578,7 +582,7 @@
     TL.News.fx.board(S, -0.8); TL.News.fx.fans(S, -0.002);
     R.log.twistBad = R.twisted;
     const hot = R.twistHot && /físico|Espectacular/.test(R.twisted);
-    if (!S.romance && R.twistPid != null && S.players[R.twistPid] && S.players[R.twistPid].club === S.user && (hot ? Math.random() < 0.3 : Math.random() < 0.04))
+    if (crossG(S) && !S.romance && R.twistPid != null && S.players[R.twistPid] && S.players[R.twistPid].club === S.user && (hot ? Math.random() < 0.3 : Math.random() < 0.04))
       { S.romance = { pid: R.twistPid, stage: 1, w: S.week, s: S.season, aff: 0 }; if (TL.Persona) TL.Persona.signal(S, 'flechazo'); }
     return 'Mañana estará en todas partes.';
   }
