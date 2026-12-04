@@ -632,6 +632,7 @@
       const p = S.players[inst.pid], c = S.clubs[S.user];
       await TL.Cine.limitBreak({ name: p.name, num: (S.tactics.slots || []).indexOf(p.id) + 1 || '', from: inst.lb.from, to: inst.lb.to, o0: inst.lb.o0, o1: inst.lb.o1, col: c.c1 || '#2b6cff', ink: '#ffffff' });
     } else await TL.Cine.boom({ tone: v.tone, label: v.catName, icon: v.icon });
+    if ((v.cat === 'prensa' || v.cat === 'escandalo') && TL.SFX && TL.SFX.paper) TL.SFX.paper({ delay: 0.05 });   // sale en los periódicos
     if (UI.tab === 'home') render(false);
     openEvent(S);
   }
@@ -1156,6 +1157,7 @@
     const S = G.S;
     const f = (el && el.dataset.f) || UI.newsFilter || 'all';
     UI.newsFilter = f;
+    if (TL.SFX && TL.SFX.paper) TL.SFX.paper();   // abres el periódico (o pasas de sección)
     const hot = ['polemica', 'vestuario', 'sucesos', 'tribunales', 'dopaje', 'redes', 'ocio'];
     const list = S.news.filter(n => f === 'all' || (f === 'mine' ? n.club === S.user : f === 'hot' ? hot.includes(n.cat) : n.cat === f));
     sheet(sheetHead('Noticias') + `<div class="chips" style="margin-bottom:8px">${NEWS_FILTERS.map(([k, l]) =>

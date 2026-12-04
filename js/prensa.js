@@ -566,6 +566,7 @@
     const stage = document.querySelector('#prensa .pr-stage');
     if (stage) { stage.classList.remove('murmur'); void stage.offsetWidth; stage.classList.add('murmur'); }
     burst(9); react(RX.scoop, 4);
+    if (TL.SFX && TL.SFX.typewriter) TL.SFX.typewriter();   // el titular ya se está escribiendo
     R.temp += 8; meter();
     typeIn(panel.querySelector('.pr-qt'), 'Así titularemos mañana. ¿Algo que añadir?', repVoice(R.rep), () => { if (R.cur) startClock(); });
   }
@@ -807,6 +808,7 @@
       <div class="pr-panel"><div class="pr-meter"></div><div class="pr-q"></div><div class="pr-as"></div></div>`;
     document.body.appendChild(root);
     requestAnimationFrame(() => root.classList.add('on'));
+    if (TL.SFX && TL.SFX.cameras) R.timers.push(setTimeout(() => TL.SFX.cameras(0.8), 250));   // entras: flashes y murmullo
     if (TL.SFX && TL.SFX.babble && TL.SFX.babble.load) TL.SFX.babble.load();   // la voz (animalés), antes de la primera pregunta
     R.typing = null; R.typingFin = null; R.goNext = null;
     root.querySelector('.pr-panel').addEventListener('click', e => { if (R.typingFin && !e.target.closest('button')) R.typingFin(); });
@@ -1031,6 +1033,7 @@
       if (nick && !R.nickUsed && Math.random() < 0.3) R.nickUsed = true, qtxt = `Míster —o «${nick}», como ya le llaman—: ${qtxt.charAt(0).toLowerCase()}${qtxt.slice(1)}`;
       opts = options(S, q, c);
       tag = `${R.k + 1}/${R.qs.length}`;
+      if (R.k === 0 && TL.SFX && TL.SFX.mic) TL.SFX.mic();   // empieza: toques al micrófono
       R.k++;
     }
     opts.forEach(o => { o.cat = catOf(o); });
@@ -1300,6 +1303,7 @@
     else if (score >= 2) { burst(3); react(RX.good, 2); }
     else if (score >= 0) react(RX.meh, 1);
     else { burst(score <= -2 ? 9 : 6); react(RX.bad, score <= -2 ? 5 : 3); }
+    if ((score >= 2 || score <= -2) && TL.SFX && TL.SFX.cameras) TL.SFX.cameras(score <= -2 ? 0.9 : 0.6);
     const stage = document.querySelector('#prensa .pr-stage');
     if (stage) { stage.classList.remove('murmur'); if (score < 0) { void stage.offsetWidth; stage.classList.add('murmur'); } }
     meter();
@@ -1408,6 +1412,7 @@
     panel.querySelector('.pr-as').innerHTML = portada(S, v) + `<ul class="pr-sum">${fame.map(x => `<li class="pr-fame">${esc(x)}</li>`).join('')}${summary(S, R.log).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <button class="btn primary block" data-act="pr-close">${v.fired ? 'Recoger tus cosas' : 'Salir de la sala'}</button>`;
     burst(v.win ? 4 : 8);
+    if (TL.SFX && TL.SFX.printing) TL.SFX.printing();   // sale la portada de mañana
     if (v.fired) { const st = document.querySelector('#prensa .pr-stage'); if (st) st.classList.add('fired'); }
     G.save();
   }
