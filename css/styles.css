@@ -2971,29 +2971,62 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .gr-more > summary { cursor: pointer; list-style: none; padding: 8px 2px; font: 600 12.5px/1.2 var(--font); color: #c4a7ff; }
 .gr-more > summary::-webkit-details-marker { display: none; }
 .gr-more[open] > summary { margin-bottom: 4px; }
-/* Las cloacas (Club → Cloacas): despacho a media luz. Ámbar de sobre para los favores; el rojo, solo para lo que quema. */
-.cl-intro { padding: 0; overflow: hidden; }
-.cl-intro summary { position: relative; display: flex; align-items: flex-end; min-height: clamp(150px, 28vw, 250px); list-style: none; cursor: pointer; }
-.cl-intro:not([open]) summary { min-height: clamp(100px, 20vw, 150px); }
-.cl-intro summary::-webkit-details-marker { display: none; }
-.cl-intro summary:focus-visible { outline: 2px solid var(--warn); outline-offset: -3px; }
-.cl-intro-art, .cl-intro-art::after, .cl-intro-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cl-intro-art { overflow: hidden; background: #23251a; }
-.cl-intro-art::after { content: ''; background: linear-gradient(0deg, rgb(13 17 12 / .94), rgb(13 17 12 / .32) 50%, transparent 76%); }
-.cl-intro-art img { display: block; object-fit: cover; object-position: 50% 70%; transform-origin: 55% 60%; }
-.cl-intro-title { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 16px; color: #ffe4a9; font: 800 clamp(24px, 4vw, 33px)/1.1 var(--font-c); }
-.cl-intro-title::after { content: ''; width: 8px; height: 8px; flex: none; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.cl-intro[open] .cl-intro-title::after { transform: rotate(225deg); }
-.cl-intro-text { padding: 12px 16px 16px; color: var(--text); font-size: 15px; line-height: 1.55; }
-.cl-intro-text p { margin: 0; }
-.cl-intro-text p + p { margin-top: 8px; color: var(--muted); }
-@media (prefers-reduced-motion: no-preference) {
-  .cl-intro[open] .cl-intro-art img { --camera-from: scale(1.02); --camera-end: 1.12; animation: career-camera 3.5s cubic-bezier(.16, .63, .28, 1) both; }
+/* Las cloacas (Club → Cloacas): despacho a media luz. Ámbar de sobre para lo que haces; verde lo que ganas, rojo lo que te juegas. */
+.cl-art-contactos { --art: url(../assets/carrera/cloacas/contactos.webp); }
+.cl-art-sobres { --art: url(../assets/carrera/cloacas/sobres.webp); }
+.cl-art-palcos { --art: url(../assets/carrera/cloacas/palcos.webp); }
+.cl-art-grandes-tratos { --art: url(../assets/carrera/cloacas/grandes-tratos.webp); }
+.cl-art-expediente { --art: url(../assets/carrera/cloacas/expediente.webp); }
+
+/* La introducción: el palco, con la cámara acercándose al sobre */
+.cl-welcome { padding: 0; overflow: hidden; }
+.cl-welcome .career-scene { max-height: min(430px, 52vh); margin: 0; border: 0; border-radius: 0; }
+.career-scene--cloacas {
+  --frame-y: 64%; --camera-origin: 47% 72%; --camera-end: 1.12;
+  --camera-from: translateX(-1.2%) scale(1.03); --camera-duration: 4.6s;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .career-scene--cloacas.is-ready .career-scene-air {
+    background: radial-gradient(ellipse at 48% 74%, rgb(255 197 98 / .32), transparent 40%);
+    mix-blend-mode: screen; animation: career-light 3.8s ease-out both;
+  }
+}
+.cl-welcome-body { padding: 14px 16px 16px; }
+.cl-welcome h2 { margin: 0 0 8px; color: #ffe4a9; font: 800 clamp(26px, 4.4vw, 34px)/1.05 var(--font-c); text-transform: none; letter-spacing: 0; }
+.cl-lede { max-width: 66ch; margin: 0; font-size: 15px; line-height: 1.55; }
+.cl-lede + .cl-lede { margin-top: 8px; color: var(--muted); }
+.cl-welcome .btn-row .btn { flex: 0 1 auto; }
+
+/* Lo que ganas y lo que pagas, uno al lado del otro */
+.cl-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+@media (max-width: 560px) { .cl-terms { grid-template-columns: minmax(0, 1fr); } }
+.cl-terms > div { padding: 10px 12px 11px; border-radius: 12px; }
+.cl-gain { background: rgb(47 209 124 / .07); border: 1px solid rgb(47 209 124 / .28); }
+.cl-lose { background: rgb(255 93 93 / .06); border: 1px solid rgb(255 93 93 / .26); }
+.cl-terms h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 700 15px/1.2 var(--font-c); text-transform: uppercase; letter-spacing: .04em; }
+.cl-gain h3 { color: var(--accent2); }
+.cl-lose h3 { color: var(--danger); }
+.cl-terms h3 .ic { width: 16px; height: 16px; }
+.cl-terms ul { display: grid; gap: 5px; margin: 0; padding: 0 0 0 16px; font-size: 14px; line-height: 1.4; }
+.cl-terms li::marker { color: var(--faint); }
+.cl-h3 { margin: 14px 0 8px; color: var(--text); font: 700 17px/1.2 var(--font-c); }
+
+/* Cómo funciona: cuatro pasos encadenados */
+.cl-how { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.cl-how li { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding-bottom: 12px; }
+.cl-how li:not(:last-child)::before { content: ''; position: absolute; left: 16px; top: 34px; bottom: 2px; width: 2px; border-radius: 2px; background: var(--line); }
+.cl-how li > .ic { box-sizing: border-box; width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--line); color: var(--warn); --ic-tint: currentColor; }
+.cl-how li:last-child > .ic { color: var(--danger); }
+.cl-how p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.cl-how b { color: var(--text); }
+.cl-how-note { margin: 0; }
+.cl-how-box { padding: 12px 12px 10px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); }
+
+/* La sospecha y lo que te puede pasar */
 .cl-top { display: flex; align-items: center; gap: 12px; }
-.cl-tic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font-size: 22px; }
-.cl-top small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.cl-w { display: block; font: 700 22px/1.15 var(--font-c); }
+.cl-tic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font-size: 22px; --ic-tint: currentColor; }
+.cl-k { display: block; color: var(--muted); font-size: 13px; }
+.cl-w { display: block; font: 700 24px/1.1 var(--font-c); }
 .cl-tic.ok, .cl-w.ok { color: var(--accent2); }
 .cl-tic.mid, .cl-w.mid { color: var(--warn); }
 .cl-tic.low, .cl-w.low { color: var(--danger); }
@@ -3002,48 +3035,102 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .cl-bar.ok i.on { background: var(--accent2); }
 .cl-bar.mid i.on { background: var(--warn); }
 .cl-bar.low i.on { background: var(--danger); }
-.cl-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; color: var(--muted); font-size: 13.5px; }
-.cl-facts b { margin-left: 4px; color: var(--text); }
-.cl-meter .note { margin: 10px 0 0; }
-.cl-buried { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; padding: 8px 10px; border-radius: var(--radius-sm); background: rgb(255 93 93 / 0.07); color: var(--muted); font-size: 13px; line-height: 1.4; }
-.cl-buried svg { flex: none; width: 18px; height: 18px; color: var(--danger); }
-.cl-buried b { color: var(--text); }
+.cl-facts { display: grid; margin: 10px 0 0; }
+.cl-fact { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.cl-fact > span { color: var(--muted); }
+.cl-fact > b { text-align: right; }
+.cl-fact > small { grid-column: 1 / -1; color: var(--faint); font-size: 12.5px; line-height: 1.4; }
+.cl-fact .ok { color: var(--accent2); }
+.cl-fact .mid { color: var(--warn); }
+.cl-fact .low { color: var(--danger); }
+
+/* La escalera del veredicto */
+.cl-ladder { margin: 6px 0 0; padding: 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); }
+.cl-ladder-t { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.cl-ladder-t b { color: var(--muted); font-weight: 600; }
+.cl-ladder ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+.cl-ladder li { display: grid; place-items: center; min-height: 40px; padding: 4px; border-radius: 6px; background: var(--surface2); color: var(--faint); font: 600 13px/1.1 var(--font-c); text-align: center; text-transform: uppercase; letter-spacing: .02em; }
+.cl-ladder li:first-child { border-radius: 9px 4px 4px 9px; }
+.cl-ladder li:last-child { border-radius: 4px 9px 9px 4px; }
+.cl-ladder li.on { color: #10140f; font-weight: 800; }
+.cl-ladder li.s0.on { background: var(--accent2); }
+.cl-ladder li.s1.on { background: var(--warn); }
+.cl-ladder li.s2.on { background: #ff8a4c; }
+.cl-ladder li.s3.on { background: var(--danger); }
+.cl-ladder-d { margin: 8px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+@media (min-width: 900px) {
+  .cl-meter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: 24px; }
+  .cl-meter > .cl-top, .cl-meter > .cl-more { grid-column: 1 / -1; }
+  .cl-meter > .cl-ladder { margin-top: 10px; }
+}
+.cl-more { margin-top: 12px; }
+.cl-more > summary { cursor: pointer; color: var(--warn); font-size: 14px; font-weight: 600; }
+.cl-more[open] > summary { margin-bottom: 10px; }
+.cl-more .btn { margin-top: 10px; }
+
+/* Los favores: una fila por favor, con su viñeta; la hoja cuenta el resto */
 .cl-g h2 { display: flex; align-items: center; gap: 8px; }
 .cl-g h2 .ic { color: var(--warn); --ic-tint: currentColor; }
 .cl-g h2 + .note { margin: -2px 0 10px; }
+.cl-list { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) { .cl-list { grid-template-columns: minmax(0, 1fr); } }
+.cl-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.cl-row:hover { border-color: rgb(255 194 71 / .45); }
+.cl-row:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+.cl-row:active { transform: scale(.99); }
+.cl-row.off .cl-thumb { filter: saturate(.35) brightness(.7); }
+.cl-row.off .cl-row-top b { color: var(--muted); }
+.cl-thumb { position: relative; display: block; width: 64px; height: 64px; overflow: hidden; border-radius: 10px; background: #23251a; }
+.cl-thumb i { position: absolute; inset: 0; background: var(--art) no-repeat; background-size: 300% 200%; background-position: calc(12.5% + var(--art-x) * .75) var(--art-y); }
+.cl-row-main { display: grid; gap: 4px; min-width: 0; }
+.cl-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cl-row-top b { font: 700 18px/1.15 var(--font-c); }
+.cl-row-top em { flex: none; color: var(--muted); font-size: 12.5px; font-style: normal; white-space: nowrap; }
+.cl-row-ef { color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.cl-chip { padding: 2px 8px; border-radius: 999px; background: var(--surface2); font-size: 12px; line-height: 1.4; }
+.cl-chip.ok { color: var(--accent2); }
+.cl-chip.mid { color: var(--warn); }
+.cl-chip.low { color: var(--danger); background: rgb(255 93 93 / .1); }
+.cl-row-why { color: var(--faint); font-size: 12.5px; }
 .cl-next { border-style: dashed; background: transparent; }
 .cl-next h2, .cl-next h2 .ic { color: var(--faint); }
-.cl-preview > summary { cursor: pointer; color: var(--warn); font-weight: 600; font-size: 14px; }
-.cl-preview[open] > summary { margin-bottom: 10px; }
-.cl-deals { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 650px) { .cl-deals { grid-template-columns: minmax(0, 1fr); } }
-.cl-deal { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
-.cl-deal-art { aspect-ratio: 3 / 2; background: #23251a var(--art) var(--art-x) var(--art-y) / 200% 200% no-repeat; }
-.cl-art-contactos { --art: url(../assets/carrera/cloacas/contactos.webp); }
-.cl-art-sobres { --art: url(../assets/carrera/cloacas/sobres.webp); }
-.cl-art-palcos { --art: url(../assets/carrera/cloacas/palcos.webp); }
-.cl-art-grandes-tratos { --art: url(../assets/carrera/cloacas/grandes-tratos.webp); }
-.cl-art-expediente { --art: url(../assets/carrera/cloacas/expediente.webp); }
-.cl-deal-body { display: flex; flex: 1; flex-direction: column; gap: 9px; padding: 12px; }
-.cl-deal h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 20px/1.1 var(--font-c); }
-.cl-deal h3 .ic { flex: none; color: var(--warn); --ic-tint: currentColor; }
-.cl-story { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
-.cl-effects { display: grid; gap: 8px; margin: 0; }
-.cl-effects > div { padding: 6px 9px; border-left: 2px solid var(--warn); background: rgb(255 194 71 / .06); }
-.cl-effects > .cl-risk { border-color: var(--line); background: var(--surface2); }
-.cl-effects dt { color: var(--warn); font-size: 12px; font-weight: 700; }
-.cl-effects .cl-risk dt { color: var(--muted); }
-.cl-effects dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; }
-.cl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
-.cl-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.cl-tags span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
-.cl-why { color: var(--faint); font-size: 12.5px; }
+.cl-soon { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-soon-i { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; }
+.cl-soon-i .ic { width: 16px; height: 16px; color: var(--faint); --ic-tint: currentColor; }
+
+/* La hoja de un favor (o de una jugada) */
+.cl-plate { position: relative; display: block; width: min(100%, 36dvh * 1.5); aspect-ratio: 3 / 2; margin: 0 auto 12px; overflow: hidden; border-radius: 12px; background: #23251a; }
+.cl-plate i { position: absolute; inset: 0; background: var(--art) var(--art-x) var(--art-y) / 200% 200% no-repeat; transform-origin: 50% 62%; }
+.cl-plate::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 36px rgb(7 15 11 / .35); }
+@media (prefers-reduced-motion: no-preference) { .cl-plate i { animation: cl-plate 2.8s cubic-bezier(.16, .63, .28, 1) both; } }
+@keyframes cl-plate { 0% { opacity: .5; transform: scale(1.07); } 25% { opacity: 1; } 100% { transform: scale(1); } }
+.cl-story, .cl-said { margin: 0; font-size: 15px; line-height: 1.5; }
+.cl-story { color: var(--muted); }
+.cl-sheet .cl-terms { margin-bottom: 4px; }
+.cl-sheet .cl-facts { margin-top: 0; }
+.cl-sheet .cl-h3 { margin-top: 16px; }
+.cl-cond { margin: 10px 0 12px; }
+.cl-sheet .btn-row .btn { flex: 1 1 0; }
+.btn.cl-go { background: var(--warn); color: #1d1405; border-color: transparent; }
+.btn.cl-go:hover { background: #ffd377; }
+.cl-sheet > .btn.cl-go { width: 100%; }
+.cl-why { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--faint); font-size: 13px; }
+.cl-why .ic { width: 16px; height: 16px; }
+.cl-step { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgb(255 194 71 / .08); color: var(--text); font-size: 14px; line-height: 1.45; }
+.cl-step .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--warn); --ic-tint: currentColor; }
+.cl-said + .cl-facts, .cl-said + .cl-ladder { margin-top: 12px; }
+
+/* El expediente */
 .cl-inv { border-color: rgb(255 93 93 / 0.5); }
-.cl-inv h2 { display: flex; align-items: center; gap: 8px; color: var(--danger); }
-.cl-inv > p { margin: 6px 0 10px; font-size: 14px; }
-.cl-done { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.cl-inv h2 { display: flex; align-items: center; gap: 8px; color: var(--danger); --ic-tint: currentColor; }
+.cl-inv-who { margin: 6px 0 10px; font-size: 14.5px; line-height: 1.45; }
+.cl-inv .cl-list { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 701px) { .cl-inv .cl-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cl-inv > .note { margin: 10px 0 0; }
+.cl-done { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+.cl-done b { color: var(--text); }
 .cl-cabo { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgb(255 93 93 / 0.12); color: var(--danger); font-size: 11px; font-style: normal; }
-.cl-tic, .cl-inv h2 { --ic-tint: currentColor; }
 /* El saldo de arriba se puede tocar: abre la hoja del dinero */
 .topbar button.cash { padding: 4px 2px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
 .topbar button.cash:hover small { color: var(--text); }

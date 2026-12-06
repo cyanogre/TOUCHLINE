@@ -4,6 +4,16 @@ Se puede ser corrupto, pero no desde el principio, no de golpe y nunca gratis. L
 
 El código está en `js/cloacas.js` y los textos, en `data/game/cloacas.js`. Se juega en **Club → Cloacas**.
 
+## La pestaña
+
+Todo se dice en palabras, sin porcentajes, y cada cosa enseña a la vez lo que ganas, lo que pagas y lo que arriesgas.
+
+- **La introducción** (la primera vez, y cuando quieras desde «Cómo funciona»): el palco privado, con la cámara acercándose al sobre (`assets/carrera/cloacas.webp`, la misma escena de carrera que la firma o el ascenso). Debajo, «Lo que te ofrecen» y «Lo que te juegas», y los cuatro pasos de cómo funciona: haces un favor, sube la sospecha, a veces queda un cabo suelto, alguien abre un expediente. Se elige entre «Escuchar la oferta» y «Levantarse» (vuelves al resumen del club; el número sigue en el cajón). Los que ya habían hecho favores antes de este cambio también la ven una vez.
+- **La sospecha**, arriba: la palabra y sus cinco rayas, y debajo lo que te puede pasar hoy: el riesgo de expediente (Ninguno por ahora · Bajo · Medio · Alto · Muy alto, sacado de la misma cuenta que lo abre), los cabos sueltos y cuándo se olvida el más viejo, las cosas tapadas, si tus resultados te cubren y en qué escalón estás. Y la escalera del veredicto, «Si te investigaran hoy», con el escalón que tocaría marcado y lo que costaría en una frase.
+- **Los favores**: una fila por favor, con su viñeta (un cuadrante del atlas de `assets/carrera/cloacas/`), el precio, lo que ganas y dos etiquetas: cuánto sube la sospecha (sube poco · bastante · mucho · se dispara) y cada cuánto deja un cabo suelto (rara vez · a veces · a menudo · muy a menudo). Si ahora no se puede, la fila lo dice. El escalón siguiente solo enseña los nombres.
+- **La hoja de un favor**: la ilustración entera, la historia, «Ganas» y «Pagas» (el dinero sin factura, lo que pierdes y la fama que te ganas), y «Lo que arriesgas» con lo que cambiaría: de qué palabra a qué palabra pasa la sospecha, qué veredicto saldría con un cabo suelto más, cómo queda el riesgo de expediente y si podría salir en las noticias. Al hacerlo, la misma hoja cuenta lo que ha pasado: la frase, la sospecha nueva, si has dejado un cabo suelto, el escándalo y si bajas de escalón.
+- **El expediente**, el primero cuando lo hay: quién te investiga, cuándo llega el veredicto, la escalera con lo que saldría hoy y las cuatro jugadas. Cada jugada abre su hoja con «Así quedaría» (y en la trituradora, si sale bien y si te pillan) antes de elegirla.
+
 ## Favores: se baja poco a poco
 
 Nadie se levanta un día y amaña un partido. Los favores van por **escalones**, y se baja de uno a otro haciendo favores o haciendo contactos (en los eventos). La pestaña se lee de arriba abajo, como una escalera: arriba la picaresca, y cuanto más bajas, más hondo. El escalón siguiente se ve cerrado, con sus favores en gris y un «te falta poco» o «te falta bastante»; los de más abajo no se ven.

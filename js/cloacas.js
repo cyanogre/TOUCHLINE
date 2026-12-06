@@ -10,6 +10,9 @@
  * - Veredicto (según las pruebas): ninguna, archivado; una o dos, multa; tres o cuatro, multa y tres puntos;
  *   cinco o más, inhabilitación. Los resultados tapan a medias: ganando, el palco
  *   aprieta la mitad (y con un caso muy gordo, te protege); perdiendo, nadie te tapa.
+ * La pestaña: una introducción la primera vez (el palco, lo que te ofrecen y lo que te juegas), la sospecha con lo que te
+ *   puede pasar hoy (riesgo de expediente, cabos sueltos y el veredicto que saldría) y cada favor en una fila que abre su
+ *   hoja: lo que ganas, lo que pagas y lo que arriesgas. Al hacerlo, la misma hoja cuenta lo que ha pasado.
  * Todo en palabras: sin porcentajes. */
 (function () {
   'use strict';
@@ -37,7 +40,7 @@
   const has = S => !TL.Unlock || TL.Unlock.has(S, 'cloacas');
   const on = S => !!(S && S.user != null && S.mode !== 'tour' && !S.fired && S.board && has(S));
   function st(S) {
-    const z = S.clo || (S.clo = { heat: 0, cabos: [], n: 0, last: {}, inv: null, hist: [], past: [], seen: {} });
+    const z = S.clo || (S.clo = { heat: 0, cabos: [], n: 0, last: {}, inv: null, hist: [], past: [], seen: {}, intro: 0 });
     if (!z.seen) z.seen = {};
     return z;
   }
@@ -65,7 +68,7 @@
       rival: x.rival || (nm ? S.clubs[nm.opp].name : 'el rival'), club: S.clubs[S.user].name, yo: S.manager || 'el míster',
       pres: 'El presidente', jug: x.jug || (suspended(S) ? suspended(S).short : 'un jugador tuyo'), saldo: x.saldo || '',
       quien: x.quien || '', o: S.gender === 'F' ? 'a' : 'o', quien_M: x.quien ? x.quien.charAt(0).toUpperCase() + x.quien.slice(1) : ''
-    })[k] ?? m).replace(/\b([Dd])e el /g, '$1el ').replace(/\b([Aa]) el /g, '$1l ');
+    })[k] ?? m).replace(/(^|\s)([Dd])e el /g, '$1$2el ').replace(/(^|\s)([Aa]) el /g, '$1$2l ');
   }
   /** La directiva, apuntado en su hoja (y en la jornada que toca). */
   function board(S, d, t, w) {
@@ -107,7 +110,7 @@
     if (S.clubs[S.user].cash < costOf(S, f)) return 'No hay dinero. Ni en la caja B';
     return null;
   }
-  /** Hace un favor. Devuelve { ok, msg, cabo, scandal }. */
+  /** Hace un favor. Devuelve { ok, msg, line (lo que ha pasado), step (si bajas de escalón), cabo, scandal }. */
   function doFavor(S, id) {
     const f = fav(id);
     if (!on(S) || !f) return { ok: false, msg: 'Eso no se puede hacer.' };
@@ -163,9 +166,10 @@
     if (z.hist.length > 12) z.hist.length = 12;
     if (z.n === 1) profe(S, 'aviso');
     else if (z.heat >= 75) profe(S, 'hondo');
-    const msg = fill(S, U.pick(f.ok), ex) + extra + (scandal ? ' Pero alguien se ha ido de la lengua: ya sale en las noticias.' : cabo ? ' Has dejado un cabo suelto.' : '') + stepDown(S, L0);
+    const line = fill(S, U.pick(f.ok), ex) + extra, step = stepDown(S, L0);
+    const msg = line + (scandal ? ' Pero alguien se ha ido de la lengua: ya sale en las noticias.' : cabo ? ' Has dejado un cabo suelto.' : '') + step;
     TL.Game.save();
-    return { ok: true, msg, cabo, scandal };
+    return { ok: true, msg, line, step: step.trim(), cabo, scandal };
   }
 
   // ------------------------------------------------------------ El expediente
@@ -374,99 +378,242 @@
   }
 
   // ------------------------------------------------------------ La pestaña (Club → Cloacas)
-  function dealCard(S, deal, benefit, tags, action, risk = '') {
-    const art = ART[deal.id];
-    return `<article class="cl-deal">
-      ${art ? `<div class="cl-deal-art cl-art-${art.atlas}" aria-hidden="true" style="--art-x:${art.x}%;--art-y:${art.y}%"></div>` : ''}
-      <div class="cl-deal-body">
-        <h3>${TL.ic(deal.ic)}${esc(fill(S, deal.n))}</h3>
-        <p class="cl-story">${esc(fill(S, deal.d))}</p>
-        <dl class="cl-effects">
-          <div><dt>Beneficio</dt><dd>${esc(benefit)}</dd></div>
-          ${risk ? `<div class="cl-risk"><dt>Contrapartida</dt><dd>${esc(risk)}</dd></div>` : ''}
-        </dl>
-        ${tags || action ? `<div class="cl-foot">${tags}${action}</div>` : ''}
+  // Todo en palabras: cuánto sube la sospecha, cada cuánto queda un cabo suelto, el riesgo de expediente y el veredicto.
+  const heatUp = c => (c <= 3 ? 'Sube poco' : c <= 10 ? 'Sube bastante' : c <= 20 ? 'Sube mucho' : 'Se dispara');
+  const heatUpCls = c => (c <= 3 ? 'ok' : c <= 10 ? 'mid' : 'low');
+  const trail = p => (p < 0.18 ? 'Rara vez' : p < 0.3 ? 'A veces' : p < 0.42 ? 'A menudo' : 'Muy a menudo');
+  const trailCls = p => (p < 0.18 ? 'ok' : p < 0.3 ? 'mid' : 'low');
+  /** La misma cuenta que weekly: lo que cuesta que alguien abra un expediente una semana cualquiera. */
+  const invP = (h, n) => (h < 30 && n < 2 ? 0 : U.clamp((h - 30) / 200 + (n >= 2 ? 0.05 * n : 0), 0, 0.45));
+  const invWord = p => (p <= 0 ? 'Ninguno por ahora' : p < 0.06 ? 'Bajo' : p < 0.15 ? 'Medio' : p < 0.3 ? 'Alto' : 'Muy alto');
+  const invCls = p => (p <= 0 ? 'ok' : p < 0.15 ? 'mid' : 'low');
+  const STEPS = ['Archivado', 'Multa', 'Tres puntos menos', 'Inhabilitación'];
+  const stepOf = lv => (lv <= 0 ? 0 : lv <= 2 ? 1 : lv <= 4 ? 2 : 3);
+  const invLv = i => i.cabos + 2 * i.obst - 2 * i.law;
+  const favWord = (S, k) => { const F = S.gender === 'F'; return { chanchullo: F ? 'chanchullera' : 'chanchullero', juerguista: 'juerguista', ligon: F ? 'ligona' : 'ligón' }[k]; };
+  /** El veredicto que saldría con estas pruebas, en una frase. */
+  function outcome(S, lv) {
+    const b = bill(S), k = stepOf(lv);
+    if (k === 0) return 'Sin pruebas, se archiva y la sospecha baja.';
+    if (k === 1) return `Multa de ${U.money(Math.round(b * (lv + 2)))} y la directiva se enfada.`;
+    if (k === 2) return `Multa de ${U.money(Math.round(b * 5))}, tres puntos menos y la directiva, muy enfadada.`;
+    return cover(S).f === 'good' && S.board.conf >= 45
+      ? `Te salvan los resultados: seis puntos menos y una multa de ${U.money(Math.round(b * 8))}, pero sigues.`
+      : 'Inhabilitación y despido: se acaba tu etapa en el club.';
+  }
+  /** La escalera del veredicto, con el escalón que toca marcado. */
+  function ladder(S, lv, title) {
+    const k = stepOf(lv);
+    return `<div class="cl-ladder"><p class="cl-ladder-t">${esc(title)}<b>${lv > 0 ? `Pruebas: ${numF(lv)}` : 'Sin pruebas'}</b></p>
+      <ol>${STEPS.map((s, i) => `<li class="s${i}${i === k ? ' on' : ''}"${i === k ? ' aria-current="step"' : ''}>${s}</li>`).join('')}</ol>
+      <p class="cl-ladder-d">${esc(outcome(S, lv))}</p></div>`;
+  }
+  /** Una fila de la ficha: lo que es, cómo está (en color) y por qué. */
+  const fact = (k, v, cls, sub) => `<div class="cl-fact"><span>${k}</span><b class="${cls || ''}">${esc(String(v).charAt(0).toUpperCase() + String(v).slice(1))}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const art = (id, cls) => { const a = ART[id]; return a ? `<span class="${cls} cl-art-${a.atlas}" style="--art-x:${a.x}%;--art-y:${a.y}%" aria-hidden="true"><i></i></span>` : ''; };
+  /** Cómo funciona, de un vistazo (en la introducción y, plegado, debajo de la sospecha). */
+  const how = () => `<ol class="cl-how">
+      <li>${TL.ic('sobre')}<p><b>Haces un favor.</b> Pagas sin factura y ganas algo: un partido más fácil, dinero, moral, contactos.</p></li>
+      <li>${TL.ic('thermo')}<p><b>Sube la sospecha.</b> Baja sola cada semana, y más deprisa si te estás quieto.</p></li>
+      <li>${TL.ic('huella')}<p><b>A veces queda un cabo suelto.</b> Es una prueba contra ti. Se olvida a las treinta semanas.</p></li>
+      <li>${TL.ic('search')}<p><b>Alguien abre un expediente.</b> Pasa con mucha sospecha o con dos cabos sueltos. Tres semanas después llega el veredicto: cuantas más pruebas, peor. Antes puedes mover ficha una vez.</p></li>
+    </ol>
+    <p class="note cl-how-note">Los resultados te tapan a medias: ganando, el palco aprieta la mitad; perdiendo, nadie te tapa.</p>`;
+
+  function welcome() {
+    return `<section class="card span2 cl-welcome">
+      <div class="cl-intro">${TL.Cine.scene('cloacas')}</div>
+      <div class="cl-welcome-body">
+        <h2>El sobre sin remite</h2>
+        <p class="cl-lede">Marcas el número del sobre. Esa misma noche te citan en un palco privado: vistas al campo, dos vasos sobre la mesa y alguien de la casa que no dice su cargo. «Cuando los puntos no lleguen, un favor a tiempo puede darte una jornada más».</p>
+        <p class="cl-lede">Se empieza por poco: un jamón, unas entradas, una avería oportuna. Cada favor te abre la puerta del siguiente.</p>
+        <div class="cl-terms">
+          <div class="cl-gain"><h3>${TL.ic('arrow-up')}Lo que te ofrecen</h3><ul>
+            <li>Partidos más fáciles: el campo a tu manera, un detalle con el árbitro, un rival que se deja.</li>
+            <li>El once exacto del rival antes de jugar.</li>
+            <li>Dinero que no sale en ningún papel y una directiva más contenta.</li>
+            <li>Moral en el vestuario, una prensa amable y sanciones que desaparecen.</li></ul></div>
+          <div class="cl-lose"><h3>${TL.ic('arrow-down')}Lo que te juegas</h3><ul>
+            <li>Cada favor se paga de la caja, sin factura, y sube la sospecha.</li>
+            <li>Algunos dejan un cabo suelto: una prueba contra ti.</li>
+            <li>Un expediente acaba en multa, en puntos menos o en inhabilitación y despido.</li>
+            <li>Si sale en las noticias: la directiva, la afición y las marcas.</li></ul></div>
+        </div>
+        <h3 class="cl-h3">Cómo funciona</h3>
+        <div class="cl-how-box">${how()}</div>
+        <div class="btn-row mt"><button class="btn cl-go" data-act="clo-intro">Escuchar la oferta</button><button class="btn ghost" data-act="clo-leave">Levantarse</button></div>
       </div>
-    </article>`;
+    </section>`;
+  }
+
+  /** La ficha de arriba: la sospecha y lo que te puede pasar, en palabras. */
+  function situation(S) {
+    const z = st(S), h = z.heat, n = z.cabos.length, A = abs(S), ic = TL.ic;
+    const lit = h <= 0 ? 0 : D().calor.findIndex(x => h < x[0]) + 1;
+    const segs = [0, 1, 2, 3, 4].map(i => `<i class="${i < lit ? 'on' : ''}"></i>`).join('');
+    const p = invP(h, n), L = lvl(S), N = D().niveles.find(x => x.n === L + 1), cv = cover(S), B = (z.bombs || []).length;
+    const oldest = n ? Math.max(1, PRESCRIBE - (A - Math.min(...z.cabos.map(c => c.t)))) : 0;
+    const facts = [
+      z.inv ? fact('Riesgo de expediente', 'Ya te investigan', 'low', `El veredicto llega ${weeksTxt(z.inv.left)}.`)
+        : fact('Riesgo de expediente', invWord(p), invCls(p), p <= 0 ? 'Con poca sospecha y menos de dos cabos sueltos, nadie se mueve.' : 'Cualquier semana pueden abrirte uno. Cuanta más sospecha, antes.'),
+      z.inv ? '' : fact('Cabos sueltos', n ? numM(n) : 'Ninguno', n >= 2 ? 'low' : n ? 'mid' : 'ok', n ? `Cada uno es una prueba. El más viejo se olvida ${oldest > 10 ? 'dentro de unos meses' : weeksTxt(oldest)}.` : 'No hay pruebas contra ti.'),
+      B ? fact('Cosas tapadas', numF(B), 'low', 'Pueden salir cualquier semana, y antes cuanta más sospecha haya.') : '',
+      fact('Tus resultados', cv.f === 'good' ? 'Te cubren' : cv.f === 'bad' ? 'Nadie te cubre' : 'Lo justo', cv.f === 'good' ? 'ok' : cv.f === 'bad' ? 'low' : 'mid',
+        cv.f === 'good' ? 'Ganando, lo que salga dolerá la mitad en el palco.' : cv.f === 'bad' ? 'Perdiendo, lo que salga dolerá más.' : 'Ni te tapan ni te hunden.'),
+      fact('Escalón', lvlInfo(S).w || '', '', N ? `${N.desde - z.n <= 2 ? 'Te falta poco' : 'Te falta bastante'} para «${esc(N.w)}».` : 'Más abajo no hay nada.')
+    ].join('');
+    return `<section class="card span2 cl-meter">
+      <div class="cl-top"><span class="cl-tic ${heatCls(h)}">${ic('thermo')}</span>
+        <div class="grow"><span class="cl-k">Sospecha</span><b class="cl-w ${heatCls(h)}">${heatWord(h)}</b></div>
+        <div class="cl-bar ${heatCls(h)}" aria-hidden="true">${segs}</div></div>
+      <div class="cl-facts">${facts}</div>
+      ${z.inv ? '' : ladder(S, n, 'Si te investigaran hoy')}
+      <details class="cl-more"><summary>Cómo funciona</summary>${how()}<button class="btn sm ghost" data-act="clo-intro-again">Volver a ver la introducción</button></details>
+    </section>`;
+  }
+
+  const priceOf = (S, f) => { const c = costOf(S, f); return c ? `Cuesta ${U.money(c)}` : 'Gratis'; };
+  function favRow(S, f) {
+    const z = st(S), why = block(S, f), k = z.inv ? 2 : 1, m = z.inv ? 1.5 : 1;
+    const earned = f.fx.cash ? U.money(Math.round(bill(S) * f.fx.cash)) : '';
+    return `<button class="cl-row${why && f.nivel <= lvl(S) ? ' off' : ''}" data-act="clo-fav" data-id="${f.id}">
+      ${art(f.id, 'cl-thumb')}
+      <span class="cl-row-main"><span class="cl-row-top"><b>${esc(fill(S, f.n))}</b><em>${esc(priceOf(S, f))}</em></span>
+        <span class="cl-row-ef">${esc(fill(S, f.ef, { saldo: earned }))}</span>
+        <span class="cl-chips"><span class="cl-chip ${heatUpCls(f.calor * k)}">Sospecha: ${heatUp(f.calor * k).toLowerCase()}</span><span class="cl-chip ${trailCls(f.cabo * m)}">Cabo suelto: ${trail(f.cabo * m).toLowerCase()}</span></span>
+        ${why && f.nivel <= lvl(S) ? `<span class="cl-row-why">Ahora no: ${esc(why.charAt(0).toLowerCase() + why.slice(1))}.</span>` : ''}</span>
+    </button>`;
+  }
+  function respRow(S, r) {
+    const cost = Math.round(bill(S) * (r.coste || 0));
+    const price = r.id === 'confesar' ? `Multa de ${U.money(Math.round(bill(S) * CONFESSION_FINE))}` : cost ? `Cuesta ${U.money(cost)}` : 'Gratis';
+    return `<button class="cl-row" data-act="clo-rsp" data-id="${r.id}">${art(r.id, 'cl-thumb')}
+      <span class="cl-row-main"><span class="cl-row-top"><b>${esc(r.n)}</b><em>${esc(price)}</em></span><span class="cl-row-ef">${esc(r.ef)}</span></span></button>`;
+  }
+
+  function invCard(S) {
+    const z = st(S), i = z.inv, Dx = D(), done = i.resp && Dx.resp.find(r => r.id === i.resp);
+    return `<section class="card span2 cl-inv"><h2>${TL.ic('search')} Te investigan</h2>
+      <p class="cl-inv-who">${esc(fill(S, '{quien_M}', { quien: i.quien }))} ha abierto expediente a ${esc(S.clubs[S.user].name)}. El veredicto llega ${weeksTxt(i.left)}.</p>
+      ${ladder(S, invLv(i), 'Si el veredicto fuera hoy')}
+      ${done ? `<p class="cl-done">${TL.ic('check')}<span>Ya has movido ficha: <b>${esc(done.n.toLowerCase())}</b>. Ahora toca esperar.</span></p>`
+        : `<h3 class="cl-h3">Puedes mover ficha una vez</h3><div class="cl-list">${Dx.resp.map(r => respRow(S, r)).join('')}</div>`}
+      <p class="note">Mientras dure, cada favor sube el doble la sospecha y sus cabos sueltos van directos al expediente.</p>
+    </section>`;
   }
 
   function view(S) {
-    const z = st(S), h = z.heat, c = S.clubs[S.user], Dx = D(), ic = TL.ic;
-    const intro = `<details class="card span2 cl-intro"${!z.n && !z.inv && !z.hist.length ? ' open' : ''}>
-      <summary>
-        <span class="cl-intro-art" aria-hidden="true"><img src="assets/carrera/cloacas.webp" width="1160" height="653" alt="" decoding="async"></span>
-        <span class="cl-intro-title">El sobre sin remite</span>
-      </summary>
-      <div class="cl-intro-text">
-        <p>Llamas al número del sobre que dejaron en tu despacho. Te citan en un palco privado, con vistas al campo y dos vasos sobre la mesa. Quien te espera es de la directiva. «Cuando te juegues el puesto y los puntos no lleguen, un favor a tiempo puede darte una jornada más».</p>
-        <p>Puedes levantarte y volver al campo. Si aceptas, cada favor te abre puertas y puede dejar un cabo suelto.</p>
-      </div>
-    </details>`;
-    const lit = h <= 0 ? 0 : D().calor.findIndex(x => h < x[0]) + 1;
-    const segs = [0, 1, 2, 3, 4].map(i => `<i class="${i < lit ? 'on' : ''}"></i>`).join('');
-    const buried = (z.bombs || []).length ? `<p class="cl-buried">${ic('bomb')}<span>Cosas tapadas: <b>${numF(z.bombs.length)}</b>. Pueden salir cualquier semana, y antes cuanta más sospecha haya.</span></p>` : '';
-    const meter = `<div class="card span2 cl-meter">
-      <div class="cl-top"><span class="cl-tic ${heatCls(h)}">${ic('thermo')}</span>
-        <div class="grow"><small>Sospecha</small><b class="cl-w ${heatCls(h)}">${heatWord(h)}</b></div>
-        <div class="cl-bar ${heatCls(h)}" aria-hidden="true">${segs}</div></div>
-      <div class="cl-facts"><span>Estás en <b>${esc(lvlInfo(S).w || '')}</b></span><span>Cabos sueltos <b>${numM(z.cabos.length)}</b></span><span>Caja <b>${U.money(c.cash)}</b></span></div>${buried}
-      <p class="note">Lo que pasa aquí no sale en ningún informe. Hasta que sale. La sospecha baja sola si te estás quieto, y los cabos sueltos se olvidan con el tiempo.</p>
-    </div>`;
-    let inv = '';
-    if (z.inv) {
-      const i = z.inv;
-      const responseCard = r => {
-        const cost = Math.round(bill(S) * (r.coste || 0)), poor = cost > c.cash && cost > 0;
-        const price = r.id === 'confesar' ? `Multa: ${U.money(Math.round(bill(S) * CONFESSION_FINE))}` : cost ? `Coste: ${U.money(cost)}` : 'Sin coste directo';
-        const status = i.resp ? '' : poor ? '<span class="cl-why">No hay dinero para un bufete así.</span>'
-          : `<button class="btn sm" data-act="clo-resp" data-id="${r.id}">Elegir respuesta</button>`;
-        return dealCard(S, r, r.ef, `<span class="cl-tags"><span>${esc(price)}</span></span>`, status, r.risk);
-      };
-      const selected = Dx.resp.find(r => r.id === i.resp);
-      const resp = i.resp ? `<p class="cl-done">${ic('check')}<span>Ya has movido ficha. Ahora toca esperar.</span></p>
-        ${selected ? `<div class="cl-deals">${responseCard(selected)}</div>` : ''}`
-        : `<div class="cl-deals">${Dx.resp.map(responseCard).join('')}</div>`;
-      inv = `<div class="card span2 cl-inv"><h2>${ic('search')} Expediente abierto</h2>
-        <p>Te investiga ${esc(i.quien)}. Veredicto ${weeksTxt(i.left)}. Pruebas en tu contra: <b>${numF(i.cabos + i.obst)}</b>.</p>${resp}</div>`;
-    }
-    const L = lvl(S);
-    const favCard = f => {
-      const why = block(S, f), cost = costOf(S, f);
-      const btn = why ? `<span class="cl-why">${esc(why)}</span>` : `<button class="btn sm" data-act="clo-do" data-id="${f.id}">Hacerlo</button>`;
-      const earned = f.fx.cash ? U.money(Math.round(bill(S) * f.fx.cash)) : '';
-      return dealCard(S, f, fill(S, f.ef, { saldo: earned }),
-        `<span class="cl-tags"><span>Riesgo: ${riskWord(f)}</span><span>${cost ? `Coste: ${U.money(cost)}` : 'Gratis'}</span></span>`, btn, f.risk);
-    };
+    const z = st(S), Dx = D(), L = lvl(S);
+    if (!z.intro && !z.inv) { setTimeout(() => { const r = document.querySelector('.cl-welcome'); if (r && TL.Cine) TL.Cine.mountScene(r); }, 0); return `<div class="grid two cl">${welcome()}</div>`; }
     // Los escalones, de arriba abajo: los que ya conoces y, cerrado, el siguiente
     const groups = Dx.niveles.filter(t => t.n <= L + 1).map(t => {
       const fs = Dx.favores.filter(f => f.nivel === t.n);
       if (!fs.length) return '';
       if (t.n > L) {
-        const left = t.desde - z.n;
-        return `<div class="card span2 cl-g cl-next"><h2>${ic('lock')} ${esc(t.w)}</h2>
-          <p class="note">${left <= 2 ? 'Te falta poco' : 'Te falta bastante'}: aún no te conocen lo bastante. Cada favor, y cada contacto, te acerca.</p>
-          <details class="cl-preview"><summary>Ver los favores del siguiente escalón</summary><div class="cl-deals">${fs.map(favCard).join('')}</div></details></div>`;
+        return `<section class="card span2 cl-g cl-next"><h2>${TL.ic('lock')} ${esc(t.w)}</h2>
+          <p class="note">${t.desde - z.n <= 2 ? 'Te falta poco' : 'Te falta bastante'}: aún no te conocen lo bastante. Cada favor, y cada contacto, te acerca.</p>
+          <div class="cl-soon">${fs.map(f => `<button class="cl-soon-i" data-act="clo-fav" data-id="${f.id}">${TL.ic(f.ic)}${esc(fill(S, f.n))}</button>`).join('')}</div></section>`;
       }
-      return `<div class="card span2 cl-g"><h2>${ic(t.ic)} ${esc(t.w)}</h2>${t.d ? `<p class="note">${esc(t.d)}</p>` : ''}<div class="cl-deals cl-favs">${fs.map(favCard).join('')}</div></div>`;
+      return `<section class="card span2 cl-g"><h2>${TL.ic(t.ic)} ${esc(t.w)}</h2>${t.d ? `<p class="note">${esc(t.d)}</p>` : ''}<div class="cl-list cl-favs">${fs.map(f => favRow(S, f)).join('')}</div></section>`;
     }).join('');
-    const hist = z.hist.length ? `<div class="card span2 cl-hist"><h2>Lo que has hecho</h2>${z.hist.slice(0, 6).map(x => {
+    const hist = z.hist.length ? `<section class="card span2 cl-hist"><h2>Lo que has hecho</h2>${z.hist.slice(0, 6).map(x => {
       const f = fav(x.id) || tapaInfo(x.id), ago = S.season === x.s ? (S.week - x.w <= 0 ? 'Esta semana' : S.week - x.w === 1 ? 'La semana pasada' : `Hace ${numF(S.week - x.w)} semanas`) : 'La temporada pasada';
-      return `<div class="why-row"><span>${f ? esc(f.n) : ''}${x.cabo ? ' <i class="cl-cabo">cabo suelto</i>' : ''}</span><b>${ago}</b></div>`; }).join('')}</div>` : '';
-    return `<div class="grid two cl">${z.inv ? meter + inv + intro : intro + meter}${groups}${hist}</div>`;
+      return `<div class="why-row"><span>${f ? esc(f.n) : ''}${x.cabo ? ' <i class="cl-cabo">cabo suelto</i>' : ''}</span><b>${ago}</b></div>`; }).join('')}</section>` : '';
+    return `<div class="grid two cl">${z.inv ? invCard(S) : ''}${situation(S)}${groups}${hist}</div>`;
+  }
+
+  // ------------------------------------------------------------ Las hojas: un favor, una jugada y lo que ha pasado
+  const UIx = () => TL.UI;
+  function favSheet(S, id) {
+    const f = fav(id), z = st(S);
+    if (!f) return;
+    const why = block(S, f), locked = f.nivel > lvl(S), k = z.inv ? 2 : 1, m = z.inv ? 1.5 : 1, n = z.cabos.length;
+    const h0 = z.heat, h1 = U.clamp(h0 + f.calor * k, 0, 100), cost = costOf(S, f);
+    const earned = f.fx.cash ? U.money(Math.round(bill(S) * f.fx.cash)) : '';
+    const N = D().niveles.find(x => x.n === lvl(S) + 1);
+    const gain = [fill(S, f.ef, { saldo: earned })];
+    if (N && !locked) gain.push(`Te conocen más: te acerca a «${N.w}».`);
+    const pay = [cost ? `${U.money(cost)} de la caja, sin factura.` : 'No pones dinero.'];
+    if (f.risk && !/^Si /.test(f.risk)) pay.push(f.risk);   // lo seguro va en «Pagas»; lo que puede pasar, en «Lo que arriesgas»
+    const sk = ['chanchullo', 'juerguista', 'ligon'].find(x => (f.sig || {})[x]);
+    if (sk) pay.push(`Más fama de ${favWord(S, sk)}: a la larga, ${sk === 'chanchullo' ? 'peor con la directiva, la prensa y las marcas' : sk === 'juerguista' ? 'cae bien en la grada y mal en el palco y en las marcas' : 'gusta en la grada y menos en el palco y en el vestuario'}.`);
+    const lv1 = z.inv ? invLv(z.inv) + 1 : n + 1;
+    const risks = [
+      fact('Sospecha', heatUp(f.calor * k), heatUpCls(f.calor * k), heatWord(h1) !== heatWord(h0) ? `Pasarías de «${heatWord(h0)}» a «${heatWord(h1)}».` : `Seguirías en «${heatWord(h0)}».`),
+      fact('Cabo suelto', trail(f.cabo * m), trailCls(f.cabo * m), `Si queda uno, ${z.inv ? 'va directo al expediente' : 'es una prueba más'}: con ${numF(lv1)}, el veredicto sería «${STEPS[stepOf(lv1)]}».`),
+      z.inv ? fact('Expediente', 'Ya abierto', 'low', 'Todo cuenta el doble mientras dure.')
+        : fact('Riesgo de expediente', invWord(invP(h1, n)), invCls(invP(h1, n)), invWord(invP(h1, n)) !== invWord(invP(h0, n)) ? `Ahora: ${invWord(invP(h0, n)).toLowerCase()}.` : 'No cambia.'),
+      h1 > 45 ? fact('Escándalo', 'Posible', 'low', `Si queda un cabo suelto, puede salir en las noticias: la directiva se enfada${f.sp ? ' y se van marcas' : ''}.${f.risk && /^Si /.test(f.risk) ? ' ' + esc(f.risk) : ''}`)
+        : fact('Escándalo', 'Improbable', 'ok', 'Con tan poca sospecha, nadie lo contaría.')
+    ].join('');
+    const cond = [f.need === 'match' ? 'Vale para el próximo partido.' : f.need === 'home' ? 'Solo para el próximo partido, y si es en casa.' : f.need === 'sus' ? 'Hace falta un jugador tuyo sancionado.' : '',
+      f.cd === 0 ? 'Una vez por temporada.' : f.cd === 1 ? 'Se puede repetir cada semana.' : `Se puede repetir a las ${numF(f.cd)} semanas.`].filter(Boolean).join(' ');
+    const act = locked ? `<p class="cl-why">${TL.ic('lock')}Aún no te conocen lo bastante para esto.</p>`
+      : why ? `<button class="btn cl-go" disabled>Hacerlo</button><p class="cl-why">Ahora no: ${esc(why.charAt(0).toLowerCase() + why.slice(1))}.</p>`
+      : `<div class="btn-row"><button class="btn cl-go" data-act="clo-do" data-id="${f.id}">Hacerlo</button><button class="btn ghost" data-act="close-sheet">Mejor no</button></div>`;
+    UIx().sheet(UIx().sheetHead(esc(fill(S, f.n))) + `<div class="cl-sheet">${art(f.id, 'cl-plate')}
+      <p class="cl-story">${esc(fill(S, f.d))}</p>
+      <div class="cl-terms"><div class="cl-gain"><h3>${TL.ic('arrow-up')}Ganas</h3><ul>${gain.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div class="cl-lose"><h3>${TL.ic('arrow-down')}Pagas</h3><ul>${pay.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      <h3 class="cl-h3">Lo que arriesgas</h3><div class="cl-facts">${risks}</div>
+      <p class="note cl-cond">${esc(cond)}</p>${act}</div>`);
+  }
+  function resultSheet(S, f, r, h0) {
+    const z = st(S), h1 = z.heat;
+    const rows = [
+      fact('Sospecha', heatWord(h1), heatCls(h1), heatWord(h1) !== heatWord(h0) ? `Antes: «${heatWord(h0)}».` : 'Sigue igual.'),
+      r.cabo ? fact('Cabo suelto', 'Has dejado uno', 'low', z.inv ? 'Va directo al expediente.' : `Ya tienes ${numM(z.cabos.length)}. Se olvida a las treinta semanas.`)
+        : fact('Cabo suelto', 'Ninguno', 'ok', 'Esta vez no has dejado rastro.'),
+      r.scandal ? fact('Escándalo', 'Sale en las noticias', 'low', 'La directiva se enfada y la sospecha se dispara.') : ''
+    ].join('');
+    UIx().sheet(UIx().sheetHead(esc(fill(S, f.n))) + `<div class="cl-sheet">${art(f.id, 'cl-plate')}
+      <p class="cl-said">${esc(r.line)}</p><div class="cl-facts">${rows}</div>
+      ${r.step ? `<p class="cl-step">${TL.ic('lock')}<span>${esc(r.step)}</span></p>` : ''}
+      <button class="btn block mt" data-act="close-sheet">Volver</button></div>`);
+  }
+  /** Lo que haría cada jugada con el veredicto, antes de elegirla. */
+  function respSheet(S, rid) {
+    const z = st(S), i = z.inv, r = (D().resp || []).find(x => x.id === rid);
+    if (!i || !r) return;
+    const lv = invLv(i), c = S.clubs[S.user], cost = Math.round(bill(S) * (r.coste || 0));
+    const sure = (t, v) => fact(t, STEPS[stepOf(v)], ['ok', 'mid', 'low', 'low'][stepOf(v)], esc(outcome(S, v)));
+    const then = rid === 'abogados' ? sure('Así quedaría', lv - 2)
+      : rid === 'turco' ? sure('Así quedaría', Math.max(0, i.cabos - 2) + 2 * i.obst - 2 * i.law)
+      : rid === 'trituradora' ? sure('Si sale bien', 2 * i.obst - 2 * i.law) + sure('Si te pillan', i.cabos + 2 + 2 - 2 * i.law) + '<p class="note">Sale bien algo más de la mitad de las veces.</p>'
+      : fact('Se cierra hoy', 'Confesado', 'mid', `Multa de ${esc(U.money(Math.round(bill(S) * CONFESSION_FINE)))}, la directiva se enfada y la sospecha vuelve a cero.`);
+    const poor = rid === 'abogados' && cost > c.cash;
+    const act = i.resp ? '<p class="cl-why">Ya has movido ficha en este expediente.</p>'
+      : poor ? '<button class="btn cl-go" disabled>Elegir esto</button><p class="cl-why">No hay dinero para un bufete así.</p>'
+      : `<div class="btn-row"><button class="btn cl-go" data-act="clo-resp" data-id="${r.id}">Elegir esto</button><button class="btn ghost" data-act="close-sheet">Mejor no</button></div>`;
+    UIx().sheet(UIx().sheetHead(esc(r.n)) + `<div class="cl-sheet">${art(r.id, 'cl-plate')}
+      <p class="cl-story">${esc(r.d)}</p>
+      <div class="cl-terms"><div class="cl-gain"><h3>${TL.ic('arrow-up')}Ganas</h3><ul><li>${esc(r.ef)}</li></ul></div>
+        <div class="cl-lose"><h3>${TL.ic('arrow-down')}Pagas</h3><ul>${cost ? `<li>${esc(U.money(cost))} de la caja.</li>` : ''}<li>${esc(r.risk)}</li></ul></div></div>
+      <h3 class="cl-h3">El veredicto</h3><div class="cl-facts">${fact('Ahora mismo', STEPS[stepOf(lv)], ['ok', 'mid', 'low', 'low'][stepOf(lv)], esc(outcome(S, lv)))}${then}</div>
+      <p class="note cl-cond">Solo puedes mover ficha una vez por expediente.</p>${act}</div>`);
   }
 
   const A = TL.UI && TL.UI.actions;
   if (A) {
+    A['clo-intro'] = () => { const S = TL.Game.S; st(S).intro = 1; TL.Game.save(); TL.UI.refresh(); window.scrollTo(0, 0); };
+    A['clo-intro-again'] = () => { const S = TL.Game.S; st(S).intro = 0; TL.UI.refresh(); window.scrollTo(0, 0); };
+    A['clo-leave'] = () => { TL.UI.clubTab = 'summary'; TL.UI.render(false); TL.UI.toast('Te levantas y vuelves al campo. El número sigue en el cajón.'); };
+    A['clo-fav'] = el => favSheet(TL.Game.S, el.dataset.id);
+    A['clo-rsp'] = el => respSheet(TL.Game.S, el.dataset.id);
     A['clo-do'] = el => {
-      const S = TL.Game.S, r = doFavor(S, el.dataset.id);
-      TL.UI.toast(r.msg);
-      if (r.ok && TL.SFX && TL.SFX.click) TL.SFX.click();
+      const S = TL.Game.S, f = fav(el.dataset.id), h0 = st(S).heat, r = doFavor(S, el.dataset.id);
+      if (!r.ok) { TL.UI.toast(r.msg); return; }
+      if (TL.SFX && TL.SFX.click) TL.SFX.click();
+      resultSheet(S, f, r, h0);
       TL.UI.refresh();
     };
     A['clo-resp'] = el => {
-      const S = TL.Game.S, r = respond(S, el.dataset.id);
-      TL.UI.toast(r.msg);
+      const S = TL.Game.S, r = respond(S, el.dataset.id), x = (D().resp || []).find(y => y.id === el.dataset.id);
       TL.Game.save();
+      if (!r.ok) { TL.UI.toast(r.msg); return; }
+      const i = st(S).inv;
+      UIx().sheet(UIx().sheetHead(esc(x ? x.n : 'Expediente')) + `<div class="cl-sheet">${x ? art(x.id, 'cl-plate') : ''}<p class="cl-said">${esc(r.msg)}</p>
+        ${i ? ladder(S, invLv(i), 'Si el veredicto fuera hoy') : ''}<button class="btn block mt" data-act="close-sheet">Volver</button></div>`);
       TL.UI.refresh();
     };
     A['go-cloacas'] = () => { TL.UI.tab = 'club'; TL.UI.clubTab = 'cloacas'; TL.UI.render(false); };
