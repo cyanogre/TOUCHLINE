@@ -9,6 +9,7 @@
  *   tapa: [clave, gravedad]  lo tapas: queda enterrado en las cloacas y puede salir más adelante (data/game/cloacas.js, estalla)
  *   heat: sube (+) o baja (−) la sospecha de las cloacas · contactos: cuentan como favores hechos
  *   spons: + contentos, − molestos (puede romper contratos) · tiron: tirón comercial · sala: reputación en la sala de prensa
+ *   story: [historia, evento siguiente, semanas] o [historia, 'fin'] · unlockFav: abre el favor de esa historia (data/game/cloacas.js)
  *   if: { clo: N } en una opción: solo se te ocurre si ya has bajado a ese escalón de las cloacas
  *       (1 la picaresca · 2 los sobres · 3 los de arriba · 4 las cloacas de verdad). Lo más gordo, solo muy abajo.
  *
@@ -171,6 +172,60 @@
           r: 'El constructor paga el programa entero y se hace la foto con los chavales. Sonríe mucho. Ya te pedirá algo, y lo sabes.' },
         { l: 'No es buen momento', fx: { fans: -0.002 },
           r: 'La fundación busca el dinero en otra parte. En el barrio se acuerdan de quién dijo que no.' }
+      ] },
+
+    // ------------------------------------------------------------ Historias de las cloacas (manual: no salen solas; las encola js/cloacas.js)
+    // La dueña del Terciopelo: empieza con la primera «Noche en el burdel». Si sigues el hilo, el consejo cambia de opinión y se abre
+    // «Un jueves en el Terciopelo», el favor que sube la directiva. Por el otro camino, la libreta: más directiva de golpe y una bomba.
+    { id: 'clo_terc_1', cat: 'club', tone: 'neu', who: 'c', manual: true,
+      t: 'Una tarjeta de terciopelo',
+      b: 'En tu despacho aparece una tarjeta granate, sin sello, que huele a perfume caro: «Me gustó cómo escuchas. En mi casa entra más gente de {c} de la que crees. Los jueves, por ejemplo, tu vicepresidente. V.». Es Valeria, la dueña del burdel. Y Ordóñez, el vicepresidente, es el que pide tu cabeza en cada consejo.',
+      o: [
+        { l: 'Llamarla', d: 'Solo para escuchar. Escuchar no es delito.', fx: { heat: 2, story: ['terciopelo', 'clo_terc_2', 1], sig: { chanchullo: 0.5 } },
+          r: 'Valeria te cita en su despacho, detrás del escenario. «Un café», dice. En el Terciopelo, los cafés llevan hielo.' },
+        { l: 'Contárselo al presidente', d: 'Que sepa con quién se sienta en el consejo.',
+          odds: [
+            { p: 0.5, fx: { board: 2, story: ['terciopelo', 'fin'] },
+              r: 'El presidente escucha, suspira y dice que Ordóñez es así desde el colegio. Te agradece la discreción. La tarjeta se la queda él.' },
+            { p: 0.5, tone: 'bad', fx: { board: -3, story: ['terciopelo', 'fin'] },
+              r: '«¿Y tú de qué conoces a la dueña de un burdel?», pregunta el presidente. No hay buena respuesta a eso.' }
+          ] },
+        { l: 'Romper la tarjeta', fx: { heat: -2, story: ['terciopelo', 'fin'] },
+          r: 'La tarjeta acaba en la papelera. El despacho huele a perfume una semana entera.' }
+      ] },
+    { id: 'clo_terc_2', cat: 'club', tone: 'neu', who: 'c', manual: true,
+      t: 'Los jueves de Ordóñez',
+      b: 'El despacho de Valeria tiene una ventana al escenario y una caja fuerte del tamaño de una nevera. «Ordóñez viene cada jueves y siempre habla de más. Dice que este mes el consejo vota si sigues, y que tú no llegas. El jueves que viene, invítale tú. Aquí la gente se relaja… y cambia de opinión».',
+      o: [
+        { l: 'Invitarle el jueves', d: 'La cuenta, a la tarjeta del club. El resto, cosa de Valeria.',
+          fx: { cost: 0.3, heat: 6, story: ['terciopelo', 'clo_terc_3', 2], sig: { chanchullo: 1, juerguista: 0.5 } },
+          r: 'Ordóñez llega con corbata y se va sin ella. A las tres de la mañana te abraza y te llama «el mejor entrenador que ha tenido este club». Valeria lo apunta todo en una libreta.' },
+        { l: 'Pagar por lo que sabe de él', d: 'Nada de fiestas: información. Valeria cobra caro.',
+          fx: { cost: 0.6, heat: 8, story: ['terciopelo', 'clo_terc_3b', 1], sig: { chanchullo: 1.5 } },
+          r: 'Valeria cuenta los billetes sin prisa, abre la caja fuerte y saca una libreta de tapas rojas. «Siéntate. Esto va para largo».' },
+        { l: 'Levantarte e irte', fx: { heat: -2, story: ['terciopelo', 'fin'] },
+          r: 'Valeria ni se levanta. «La puerta no se cierra. Se entorna», dice mientras sales.' }
+      ] },
+    { id: 'clo_terc_3', cat: 'club', tone: 'pos', who: 'c', manual: true,
+      t: 'El consejo vota',
+      b: 'El consejo vota si sigues. Ordóñez, el que pedía tu cabeza, pide la palabra: «Hay que darle tiempo al míster. Es un hombre de… de proyecto». Nadie sabe de dónde sale el cambio. Tú sí. Al salir, un mensaje: «¿Repetimos? Mi salón puede ser vuestro todos los jueves. V.».',
+      now: { board: 6 },
+      o: [
+        { l: 'Que el salón sea del club', d: 'Un reservado fijo para los consejeros. Valeria se queda la libreta.',
+          fx: { unlockFav: 'terciopelo', tapa: ['libreta', 1], sig: { chanchullo: 1 } },
+          r: 'Desde hoy hay un reservado a nombre de {c} en el Terciopelo. Valeria guarda la libreta en la caja fuerte. «Por si acaso», dice. No dice por si acaso qué.' },
+        { l: 'Una vez, y no más', fx: { heat: -3, story: ['terciopelo', 'fin'] },
+          r: 'Le das las gracias y borras el número. Ordóñez sigue de tu lado. Hasta el siguiente mal resultado.' }
+      ] },
+    { id: 'clo_terc_3b', cat: 'club', tone: 'neu', who: 'c', manual: true,
+      t: 'La libreta de tapas rojas',
+      b: 'En la libreta de Valeria hay fechas, cantidades y el nombre de Ordóñez en muchas páginas: deudas de juego, y no pequeñas. «Con esto, en el consejo dirá lo que tú quieras. Pero acuérdate: esta libreta la escribo yo, y tengo más páginas».',
+      o: [
+        { l: 'Usarla en el consejo', d: 'Una fotocopia, encima de su carpeta, antes de votar.',
+          fx: { board: 8, heat: 8, tapa: ['libreta', 2], story: ['terciopelo', 'fin'], sig: { chanchullo: 2, despota: 1 } },
+          r: 'Ordóñez ve la fotocopia, se pone pálido y vota a tu favor. Desde entonces no te saluda en el palco. Valeria, en cambio, te saluda siempre.' },
+        { l: 'Quemar la fotocopia', fx: { heat: -3, story: ['terciopelo', 'fin'] },
+          r: 'La quemas en el cenicero del despacho. Valeria se ríe: «Tengo el original».' }
       ] }
   ];
   for (const e of V) D.events.push(e);

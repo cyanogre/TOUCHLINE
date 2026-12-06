@@ -36,6 +36,7 @@
   ].flatMap(([atlas, ids]) => ids.map((id, i) => [id, {
     atlas, x: (i % 2) * 100, y: (i >> 1) * 100
   }])));
+  ART.terciopelo = Object.assign({}, ART.alterne, { tx: 100 });   // la misma sala; la miniatura, hacia el pasillo de los reservados
 
   const has = S => !TL.Unlock || TL.Unlock.has(S, 'cloacas');
   const on = S => !!(S && S.user != null && S.mode !== 'tour' && !S.fired && S.board && has(S));
@@ -97,11 +98,50 @@
     if (t) setTimeout(() => TL.Mentor.say([{ text: t, emo: 'worried' }], { dim: true }), 500);
   }
 
+  // ------------------------------------------------------------ Historias (data/game/cloacas.js, C.historias)
+  // Lo que no se compra: un favor (empieza) arranca una historia de eventos encadenados (data/game/eventos-vida.js) y,
+  // si la sigues hasta el final, se abre otro favor (pide). z.tales[k]: { ev, at } en marcha · { fin, s } cerrada · { done } acabada.
+  const STORY_BLOCK = 'Te lo tienen que ofrecer';
+  const tales = S => st(S).tales || (st(S).tales = {});
+  function startStory(S, k) {
+    const H = (D().historias || {})[k], t = tales(S)[k];
+    if (!H || (st(S).unl || {})[k] || (t && !t.fin) || (t && t.fin && t.s === S.season)) return;
+    tales(S)[k] = { ev: H.empieza, at: abs(S) + 1 };
+  }
+  /** Desde los eventos: x = [historia, siguiente evento, semanas] o [historia, 'fin']. */
+  function story(S, x) {
+    if (!Array.isArray(x)) return;
+    const T = tales(S);
+    if (x[1] === 'fin') T[x[0]] = { fin: 1, s: S.season };
+    else T[x[0]] = { ev: x[1], at: abs(S) + (x[2] || 1) };
+  }
+  /** Desde los eventos: se abre el favor de la historia k. Devuelve su nombre. */
+  function unlockFav(S, k) {
+    const z = st(S);
+    (z.unl || (z.unl = {}))[k] = 1;
+    tales(S)[k] = { done: 1 };
+    profe(S, k);
+    const f = D().favores.find(x => x.pide === k);
+    return f ? f.n : '';
+  }
+  /** Cada semana: el paso que toca se encola en el calendario (y se vuelve a encolar si cambia la temporada). */
+  function storyTick(S) {
+    if (!TL.Events || !TL.Events.queue) return;
+    const T = st(S).tales || {}, A = abs(S);
+    for (const k in T) if (T[k].ev && A >= T[k].at) TL.Events.queue(S, T[k].ev, U.int(1, 3));
+  }
+  /** La pista de un favor que pide historia, según vaya. */
+  function storyHint(S, f) {
+    const H = (D().historias || {})[f.pide] || {}, t = (st(S).tales || {})[f.pide];
+    return !t || (t.fin && t.s !== S.season) ? H.pista : t.ev ? H.curso : H.cerrada;
+  }
+
   // ------------------------------------------------------------ Favores
   /** ¿Por qué no se puede ahora? (null si se puede) */
   function block(S, f) {
     const z = st(S);
     if (f.nivel > lvl(S)) return 'Te faltan contactos';
+    if (f.pide && !(z.unl || {})[f.pide]) return STORY_BLOCK;
     if (f.cd === 0 && z.last[f.id] === S.season) return 'Una vez por temporada';
     if (f.cd && z.last[f.id] != null) { const left = z.last[f.id] + f.cd - abs(S); if (left > 0) return `Otra vez ${weeksTxt(left)}`; }
     if (f.need === 'match' && !nextMatch(S)) return 'No hay partido a la vista';
@@ -147,6 +187,7 @@
     if (fx.cash) { const v = Math.round(bill(S) * fx.cash), k = f.fin || 'terrenos'; c.cash += v; if (S.fin) S.fin[k] = (S.fin[k] || 0) + v; extra = ` Entran ${U.money(v)} en caja.`; }
     if (fx.unsus) { const p = suspended(S); if (p) p.sus = 0; }
     signal(S, f.sig);
+    if (f.empieza) startStory(S, f.empieza);
     // Lo que puede dejar: un cabo suelto (y, con la sospecha alta, un escándalo)
     const cabo = Math.random() < Math.min(0.9, f.cabo * (z.inv ? 1.5 : 1));
     let scandal = false;
@@ -335,6 +376,7 @@
     z.cabos = z.cabos.filter(c => A - c.t < PRESCRIBE);
     bombs(S, A);
     if (!on(S)) return;   // lo que estalla puede costarte el puesto
+    storyTick(S);
     if (z.next && (!nextMatch(S) || z.next.key !== keyOf(S, nextMatch(S).opp))) z.next = null;
     if (z.inv) { z.inv.left--; if (z.inv.left <= 0) verdict(S); return; }
     const n = z.cabos.length;
@@ -410,7 +452,7 @@
   }
   /** Una fila de la ficha: lo que es, cómo está (en color) y por qué. */
   const fact = (k, v, cls, sub) => `<div class="cl-fact"><span>${k}</span><b class="${cls || ''}">${esc(String(v).charAt(0).toUpperCase() + String(v).slice(1))}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const art = (id, cls) => { const a = ART[id]; return a ? `<span class="${cls} cl-art-${a.atlas}" style="--art-x:${a.x}%;--art-y:${a.y}%" aria-hidden="true"><i></i></span>` : ''; };
+  const art = (id, cls) => { const a = ART[id]; return a ? `<span class="${cls} cl-art-${a.atlas}" style="--art-x:${a.x}%;--art-y:${a.y}%${a.tx != null ? `;--tx:${a.tx}%` : ''}" aria-hidden="true"><i></i></span>` : ''; };
   /** Cómo funciona, de un vistazo (en la introducción y, plegado, debajo de la sospecha). */
   const how = () => `<ol class="cl-how">
       <li>${TL.ic('sobre')}<p><b>Haces un favor.</b> Pagas sin factura y ganas algo: un partido más fácil, dinero, moral, contactos.</p></li>
@@ -460,6 +502,7 @@
       B ? fact('Cosas tapadas', numF(B), 'low', 'Pueden salir cualquier semana, y antes cuanta más sospecha haya.') : '',
       fact('Tus resultados', cv.f === 'good' ? 'Te cubren' : cv.f === 'bad' ? 'Nadie te cubre' : 'Lo justo', cv.f === 'good' ? 'ok' : cv.f === 'bad' ? 'low' : 'mid',
         cv.f === 'good' ? 'Ganando, lo que salga dolerá la mitad en el palco.' : cv.f === 'bad' ? 'Perdiendo, lo que salga dolerá más.' : 'Ni te tapan ni te hunden.'),
+      ...Object.keys(z.tales || {}).filter(k => z.tales[k].ev).map(k => fact('Una historia', ((D().historias || {})[k] || {}).n || 'En marcha', 'mid', esc(((D().historias || {})[k] || {}).curso || ''))),
       fact('Escalón', lvlInfo(S).w || '', '', N ? `${N.desde - z.n <= 2 ? 'Te falta poco' : 'Te falta bastante'} para «${esc(N.w)}».` : 'Más abajo no hay nada.')
     ].join('');
     return `<section class="card span2 cl-meter">
@@ -481,7 +524,7 @@
       <span class="cl-row-main"><span class="cl-row-top"><b>${esc(fill(S, f.n))}</b><em>${esc(priceOf(S, f))}</em></span>
         <span class="cl-row-ef">${esc(fill(S, f.ef, { saldo: earned }))}</span>
         <span class="cl-chips"><span class="cl-chip ${heatUpCls(f.calor * k)}">Sospecha: ${heatUp(f.calor * k).toLowerCase()}</span><span class="cl-chip ${trailCls(f.cabo * m)}">Cabo suelto: ${trail(f.cabo * m).toLowerCase()}</span></span>
-        ${why && f.nivel <= lvl(S) ? `<span class="cl-row-why">Ahora no: ${esc(why.charAt(0).toLowerCase() + why.slice(1))}.</span>` : ''}</span>
+        ${why === STORY_BLOCK ? `<span class="cl-row-why">${TL.ic('lock')}${esc(storyHint(S, f))}</span>` : why && f.nivel <= lvl(S) ? `<span class="cl-row-why">Ahora no: ${esc(why.charAt(0).toLowerCase() + why.slice(1))}.</span>` : ''}</span>
     </button>`;
   }
   function respRow(S, r) {
@@ -549,6 +592,7 @@
     const cond = [f.need === 'match' ? 'Vale para el próximo partido.' : f.need === 'home' ? 'Solo para el próximo partido, y si es en casa.' : f.need === 'sus' ? 'Hace falta un jugador tuyo sancionado.' : '',
       f.cd === 0 ? 'Una vez por temporada.' : f.cd === 1 ? 'Se puede repetir cada semana.' : `Se puede repetir a las ${numF(f.cd)} semanas.`].filter(Boolean).join(' ');
     const act = locked ? `<p class="cl-why">${TL.ic('lock')}Aún no te conocen lo bastante para esto.</p>`
+      : why === STORY_BLOCK ? `<p class="cl-why">${TL.ic('lock')}${esc(storyHint(S, f))}</p>`
       : why ? `<button class="btn cl-go" disabled>Hacerlo</button><p class="cl-why">Ahora no: ${esc(why.charAt(0).toLowerCase() + why.slice(1))}.</p>`
       : `<div class="btn-row"><button class="btn cl-go" data-act="clo-do" data-id="${f.id}">Hacerlo</button><button class="btn ghost" data-act="close-sheet">Mejor no</button></div>`;
     UIx().sheet(UIx().sheetHead(esc(fill(S, f.n))) + `<div class="cl-sheet">${art(f.id, 'cl-plate')}
@@ -619,5 +663,5 @@
     A['go-cloacas'] = () => { TL.UI.tab = 'club'; TL.UI.clubTab = 'cloacas'; TL.UI.render(false); };
   }
 
-  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, tapar, lavar, contactos, lvl, _verdict: verdict, _open: openInv, _boom: boom };
+  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, tapar, lavar, contactos, lvl, story, unlockFav, _verdict: verdict, _open: openInv, _boom: boom };
 })();

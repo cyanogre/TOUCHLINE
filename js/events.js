@@ -458,6 +458,9 @@
     if (fx.tapa && TL.Cloacas) { TL.Cloacas.tapar(S, fx.tapa[0], fx.tapa[1] || 1); chip('Queda tapado. De momento', false); }
     if (fx.heat && TL.Cloacas && TL.Cloacas.on(S)) { TL.Cloacas.lavar(S, -fx.heat); chip(fx.heat < 0 ? 'Sospecha ▼' : 'Sospecha ▲', fx.heat < 0); }
     if (fx.contactos && TL.Cloacas && TL.Cloacas.on(S)) { TL.Cloacas.contactos(S, fx.contactos); chip('Contactos ▲', null); }
+    // Las historias de las cloacas: el siguiente paso, el final y el favor que abren (sin etiqueta: se cuenta en el texto)
+    if (fx.story && TL.Cloacas) TL.Cloacas.story(S, fx.story);
+    if (fx.unlockFav && TL.Cloacas) { const n = TL.Cloacas.unlockFav(S, fx.unlockFav); if (n) chip(`Se abre «${n}» en las Cloacas`, true); }
     if (fx.spons && S.com && S.com.sponsors && S.com.sponsors.length) {
       if (fx.spons > 0) { for (const s0 of S.com.sponsors) s0.rel = U.clamp((s0.rel != null ? s0.rel : 60) + 6 * fx.spons, 0, 100); chip('Patrocinadores, contentos', true); }
       else { const t = TL.Sponsors ? TL.Sponsors.scandal(S, -fx.spons * 0.6) : ''; chip('Patrocinadores, molestos', false); if (t) out.extra = (out.extra || '') + t; }
@@ -477,6 +480,14 @@
       const E = st(S);
       E.q.push({ id: fx.next[0], at: ABS(S, E.d) + fx.next[1], pid: inst.pid, qid: inst.qid, vi: fx.next[2] == null ? null : fx.next[2], v: inst.v, s: S.season });
     }
+  }
+
+  /** Encola un evento manual para dentro de unos días (las historias de las cloacas). No lo repite si ya espera. */
+  function queue(S, id, days) {
+    const E = st(S);
+    if (!byId(id) || E.q.some(x => x.id === id) || (E.pend && E.pend.id === id)) return false;
+    E.q.push({ id, at: ABS(S, E.d) + (days || 1), pid: null, qid: null, vi: null, v: {}, s: S.season });
+    return true;
   }
 
   // ------------------------------------------------------------ Partidos especiales
@@ -753,7 +764,7 @@
   }
 
   TL.Events = {
-    CONFLICT, st, start, init, newSeason, matchDay, dateOf, daysLeft, step, played, roll, view, resolve, force, fantasy,
+    CONFLICT, st, start, init, newSeason, matchDay, dateOf, daysLeft, step, played, roll, view, resolve, force, fantasy, queue,
     soulOf, itemOf, canEquip, equip, giveItem, giveSoul, recruitSoul, affinity, effs, auras, soulShotFactor, SOUL_TRIGGERS, isLB, remap, release, form, share,
     DB, byId, cats: () => DB().cats
   };

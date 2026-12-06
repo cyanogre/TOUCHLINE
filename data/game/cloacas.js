@@ -10,7 +10,8 @@
  *       · teamFit (forma de la plantilla) · fans (afición, en tanto por uno) · tiron (tirón comercial) · contactos (cuentan como favores),
  *   sp: si te pillan, cuánto se enfadan las marcas · fin: línea de las cuentas para cash ('terrenos' por defecto)
  *   · bt: lo que apunta la directiva con board,
- *   ok: frases si sale bien (una al azar), sig: señales para tu personalidad.
+ *   ok: frases si sale bien (una al azar), sig: señales para tu personalidad,
+ *   empieza: la historia que arranca la primera vez (C.historias) · pide: la historia que hay que acabar para que se abra.
  * Huecos: {rival} {club} {yo} {pres} {jug} (el sancionado) {saldo} (ingreso calculado) {quien} (quién investiga) {o} (o / a, según seas entrenador o entrenadora).
  * Se baja poco a poco: de la picaresca (un jamón, una avería oportuna) a las cloacas de verdad (apuestas, partidos, fondos).
  * Límites: humor de despacho y de tertulia. Nada de instrucciones reales, nada de insultos a colectivos. */
@@ -68,11 +69,17 @@
       d: 'Necesitas a {jug} y tiene un partido de sanción. Un contacto del comité ofrece revisar el expediente antes de que se juegue la jornada.', ef: 'Se retira la sanción a {jug}.',
       fx: { unsus: 1 }, sig: { chanchullo: 1.5 },
       ok: ['El comité descubre, tras revisar las imágenes, que {jug} «solo pasaba por allí». Sanción anulada.', 'Anulada la sanción de {jug} por «defecto de forma». Nadie sabe qué forma.'] },
-    { id: 'alterne', n: 'Noche en el burdel', ic: 'sunglasses', nivel: 3, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5,
+    { id: 'alterne', n: 'Noche en el burdel', ic: 'sunglasses', nivel: 3, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5, empieza: 'terciopelo',
       d: 'Un agente te cita en un burdel de lujo. Pasas junto al escenario y la dueña te lleva a un reservado donde esperan un federativo y un directivo rival. Sales con los números de los tres. La cuenta va a la tarjeta del club.',
       ef: 'Sumas tres contactos para abrir el siguiente escalón.', risk: 'Si se filtra la factura, los patrocinadores pueden reaccionar.',
       fx: { contactos: 3 }, sig: { chanchullo: 1.5, juerguista: 1 },
       ok: ['La dueña hace las presentaciones. Cuando llega la cuenta, ya tienes tres nombres nuevos en la agenda.', 'La factura llega al club como «reunión de trabajo». De trabajo, poco.'] },
+    // Solo con historia: se abre al final de «La dueña del Terciopelo» (C.historias), que empieza con la primera noche en el burdel
+    { id: 'terciopelo', n: 'Un jueves en el Terciopelo', ic: 'toast', nivel: 3, pide: 'terciopelo', coste: 0.35, calor: 12, cabo: 0.3, cd: 4, sp: 1.5, bt: 'Un jueves en el Terciopelo',
+      d: 'Llamas a Valeria y te guarda el salón del fondo para tus consejeros: copas, espectáculo y compañía hasta que cierra. La factura llega al club como «comida de trabajo». El lunes, el consejo te mira con otros ojos.',
+      ef: 'Sube mucho la confianza de la directiva.', risk: 'Si se filtra la factura, los patrocinadores pueden reaccionar.',
+      fx: { board: 7 }, sig: { chanchullo: 1, juerguista: 1 },
+      ok: ['Ordóñez llega el primero y se va el último. El lunes, en el consejo, aplaude cuando entras.', '{pres} pregunta quién organizó «esa cena tan agradable». Nadie contesta. Todos sonríen.', 'Al despedirte, Valeria te guiña un ojo: «Tus consejeros son muy simpáticos. Y muy habladores».'] },
 
     // ------------------------------------------------ Escalón 4: las cloacas de verdad (de aquí se sale en portada o en el telediario)
     { id: 'pacto', n: 'Pacto entre caballeros', ic: 'pacto', nivel: 4, need: 'match', coste: 1.2, calor: 24, cabo: 0.45, cd: 6,
@@ -105,6 +112,15 @@
     2: 'Te llama un número oculto: «Me han hablado muy bien de usted». Se abre «Los sobres».',
     3: 'Un señor con gafas de sol te espera en el aparcamiento. No dice su nombre, pero sabe el tuyo. Se abre «Los de arriba».',
     4: 'Ya no te llaman: te citan. En un yate, en un reservado o en la servilleta de un asador. Se abre «Las cloacas de verdad».'
+  };
+
+  // Historias: lo que no se compra, te lo tienen que ofrecer. Empiezan con un favor (empieza: clave) y siguen con eventos
+  // encadenados de data/game/eventos-vida.js; al final abren un favor (pide: clave). La pestaña da la pista en palabras.
+  C.historias = {
+    terciopelo: { n: 'La dueña del Terciopelo', empieza: 'clo_terc_1',
+      pista: 'Esto no se compra: te lo tienen que ofrecer. Empieza con una noche en el burdel.',
+      curso: 'Valeria mueve ficha. Ya te llamará.',
+      cerrada: 'Le dijiste que no a Valeria. Quizá vuelva a llamar otra temporada, si vuelves al burdel.' }
   };
 
   // Sospecha, en palabras (de menos a más)
@@ -146,6 +162,7 @@
     arbitro: ['El árbitro y {yo}, en la misma cena', 'Un camarero hace la foto y la vende a un periódico. El colegiado dice que «estaba allí por el cordero».'],
     comite: ['Polémica por la sanción retirada a {jug}', 'Nadie entiende por qué el comité se ha echado atrás. Los demás clubes piden explicaciones.'],
     pacto: ['Sospechas sobre el {club}-{rival}', 'Las casas de apuestas detectan movimientos raros. Los dos clubes dicen que «el fútbol es así».'],
+    terciopelo: ['El consejo de {club}, de jueves en un burdel', 'Una foto a la salida del Terciopelo: medio consejo de {club} a las cuatro de la mañana. El club habla de «una comida de trabajo que se alargó».'],
     pelotazo: ['El pelotazo de {club}, en los juzgados', 'Una asociación de vecinos denuncia la recalificación de la ciudad deportiva. Tienen fotos, planos y mucho tiempo libre.'],
     famoso: ['El romance de {yo}, un montaje', 'Una agencia de comunicación confiesa que el club pagó las fotos «robadas». La estrella dice que solo iba por el marisco.'],
     fiesta: ['Fiesta hasta el amanecer en un chalet pagado por {club}', 'Un vecino graba la salida a las nueve de la mañana: jugadores, modelos, un DJ y, según la policía local, «algo más que champán». Las marcas llaman a primera hora.'],
@@ -171,6 +188,9 @@
     alterne: { n: 'Unos cargos borrados',
       news: ['La tarjeta de {club}, en un club de alterne: el club lo borró', 'Los cargos que se maquillaron como «gastos de representación» aparecen en una auditoría. Los socios piden dimisiones.'],
       mail: 'Ha salido lo de la tarjeta del club en el club de alterne, y que lo borraste tú. Los socios piden cabezas, y la tuya está en la lista.' },
+    libreta: { n: 'La libreta de Valeria',
+      news: ['La libreta del Terciopelo salpica a {club}', 'Una antigua camarera del burdel entrega a la prensa una libreta de tapas rojas: nombres, fechas y facturas. El vicepresidente de {club} sale en muchas páginas. El entrenador, también.'],
+      mail: 'Ha salido la libreta de Valeria. Ordóñez no coge el teléfono, el presidente tampoco, y las marcas preguntan qué hacía la tarjeta del club en un burdel.' },
     otro: { n: 'Algo que tapaste',
       news: ['Sale a la luz un secreto de {club}', 'Lo que el club pagó por esconder ya no está escondido.'],
       mail: 'Ha salido algo que tapaste. Lo enterrado no se olvida: espera.' }
@@ -182,7 +202,8 @@
     n2: 'Ya hay sobres. Mira, yo también he aceptado una cena en mi vida. Pero de la cena al sobre hay un paso, y tú ya lo has dado.',
     n3: 'Árbitros y comités. A esa gente no se le piden favores, chaval: se le deben. Y siempre vuelven a cobrar.',
     n4: 'Más abajo ya no hay nada. Solo la portada o el telediario. Tú sabrás cuál prefieres.',
-    hondo: 'He visto a muchos entrenadores pensar que nunca les pillarían. A todos les pillaron. A algunos, ganando.'
+    hondo: 'He visto a muchos entrenadores pensar que nunca les pillarían. A todos les pillaron. A algunos, ganando.',
+    terciopelo: 'Un salón fijo en un burdel para tu consejo, chaval. Ahora la directiva te quiere. Y Valeria tiene una libreta. Adivina quién manda.'
   };
 
   // ------------------------------------------------ Personalidad: el Chanchullero (mismo esquema que personalidades-1.js)
