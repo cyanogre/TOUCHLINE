@@ -68,10 +68,11 @@
       d: 'Necesitas a {jug} y tiene un partido de sanción. Un contacto del comité ofrece revisar el expediente antes de que se juegue la jornada.', ef: 'Se retira la sanción a {jug}.',
       fx: { unsus: 1 }, sig: { chanchullo: 1.5 },
       ok: ['El comité descubre, tras revisar las imágenes, que {jug} «solo pasaba por allí». Sanción anulada.', 'Anulada la sanción de {jug} por «defecto de forma». Nadie sabe qué forma.'] },
-    { id: 'alterne', n: 'Noche de alterne', ic: 'sunglasses', nivel: 3, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5,
-      d: 'Un agente te invita a un reservado donde coinciden un federativo y un directivo rival. La tarjeta del club paga la noche y tú sales con sus números.', ef: 'Sumas tres contactos para abrir el siguiente escalón.',
+    { id: 'alterne', n: 'Noche en el burdel', ic: 'sunglasses', nivel: 3, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5,
+      d: 'Un agente reserva un salón en un burdel de lujo. La dueña te presenta a un federativo y a un directivo rival. Al acabar la noche tienes los números de los tres. La cuenta va a la tarjeta del club.',
+      ef: 'Sumas tres contactos para abrir el siguiente escalón.', risk: 'Si se filtra la factura, los patrocinadores pueden reaccionar.',
       fx: { contactos: 3 }, sig: { chanchullo: 1.5, juerguista: 1 },
-      ok: ['Al federativo le encanta el karaoke. Al directivo, hablar de más. Vuelves con tres favores debidos.', 'La factura llega al club como «reunión de trabajo». De trabajo, poco.'] },
+      ok: ['La dueña hace las presentaciones. Cuando llega la cuenta, ya tienes tres nombres nuevos en la agenda.', 'La factura llega al club como «reunión de trabajo». De trabajo, poco.'] },
 
     // ------------------------------------------------ Escalón 4: las cloacas de verdad (de aquí se sale en portada o en el telediario)
     { id: 'pacto', n: 'Pacto entre caballeros', ic: 'pacto', nivel: 4, need: 'match', coste: 1.2, calor: 24, cabo: 0.45, cd: 6,
