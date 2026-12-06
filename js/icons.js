@@ -240,11 +240,12 @@
     crystal: `<circle cx="12" cy="10.5" r="7" fill="#b38bff" fill-opacity=".3" stroke="#b38bff"/><path d="M9 7.5a4 4 0 0 1 3-1.5" stroke="#fff" stroke-opacity=".7"/><path d="M6.5 16.5L5 20.5h14l-1.5-4"/>`,
     pot: '<path d="M4 10h16v6a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 16zM2 10h20M9 10V8.5a3 3 0 0 1 6 0V10"/><path d="M9 3.5c-.7 1 .7 1.8 0 3M13 3c-.7 1 .7 1.8 0 3" stroke-width="1.5"/>',
     salt: '<path d="M8 9.5h8l1 11H7z"/><path d="M8 9.5a4 4 0 0 1 8 0"/><path d="M10.5 5.8v.1M12 5v.1M13.5 5.8v.1" stroke-width="2"/><path d="M9.5 14h5"/>',
-    // Las cloacas: el sobre con billete, el apretón de manos y la grúa del pelotazo
+    // Las cloacas: el sobre con billete, el apretón de manos, la grúa del pelotazo y la huella (un cabo suelto)
     sobre: '<path d="M6.5 9.5V4h11v5.5"/><path d="M10 6.8h4"/><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3.6 10.4L12 16l8.4-5.6"/>',
     pacto: '<path d="M2.5 10.5L6 6.5l3.5 1.2M21.5 10.5L18 6.5l-4.5.3-4 3.2a1.4 1.4 0 0 0 1.8 2.1l2.7-1.6 4.5 4.5"/><path d="M2.5 10.5l4.3 5.2M17.5 15l-1 1.2M7 15.8l1.4 1.4a1.2 1.2 0 0 0 1.7-1.7M10.1 15.5l1.6 1.6a1.2 1.2 0 0 0 1.7-1.7M13.4 15.4l1.2 1.2a1.2 1.2 0 0 0 1.7-1.7l-1.6-1.6"/>',
     grua: '<path d="M7 20.5V3.5M3.5 6.5L7 3.5l14 3.5M7 7h14M18 7v4"/><rect x="16" y="11" width="4" height="3.2" rx=".6"/><path d="M7 11l3.5-4M7 15l3.5-4M3.5 20.5h8"/>',
     jamon: '<path d="M3 21h18M5.5 21V7.5M3.8 7.5h3.4"/><path d="M6.2 9l2.6 2.6"/><path d="M8.8 11.6c3.6-1.2 9 1.6 11 4.8 1.1 1.9-.1 3.4-2.4 3.1-4.6-.5-8.7-3.8-8.6-7.9z"/><path d="M10.8 13c1 2.4 3.4 4.4 6.4 5.2"/>',
+    huella: '<path d="M5 8.2A8 8 0 0 1 19.6 9.5M4 12.5a9 9 0 0 1 .3-1.6M20 12.8v.7"/><path d="M7.6 19.8A9.4 9.4 0 0 1 6.8 16v-3a5.2 5.2 0 0 1 10.4 0v2.2M17 18.6c-.2.7-.5 1.4-.8 2"/><path d="M12 13v3c0 1.9.5 3.6 1.4 5M9.6 20.6a12 12 0 0 1-.4-3.6V13a2.8 2.8 0 0 1 5.6 0v2.6"/>',
     yate: '<path d="M2.5 15.5h19l-2.6 4.2a1.5 1.5 0 0 1-1.3.8H6.4a1.5 1.5 0 0 1-1.3-.8z"/><path d="M6 15.5V12h9.5l3 3.5"/><path d="M8.5 12V9h5l2 3"/><path d="M9.5 13.8h1.6M13 13.8h1.6"/><path d="M11 9V4.5"/>',
     'arrow-up': `<path d="M12 20V5M6 11l6-6 6 6" stroke="${GREEN}" stroke-width="2.4"/>`,
     'arrow-down': `<path d="M12 4v15M6 13l6 6 6-6" stroke="${RED}" stroke-width="2.4"/>`

@@ -81,7 +81,7 @@
       { text: 'Míster, ha llegado un **sobre sin remite** a tu despacho. Dentro, un número de teléfono y una palabra: **cloacas**. Yo no he visto nada.', emo: 'worried' }],
       tour: [
         { go: ['club', 'cloacas'], sel: '.cl-intro', text: 'Aquí se hacen **favores**. Se empieza por la **picaresca**: un jamón, unas entradas, una avería oportuna. Cada uno sube la **sospecha**, a veces deja un **cabo suelto** y te baja un escalón más.', emo: 'worried' },
-        { sel: '.cl-favs', text: 'Con mucha sospecha o varios cabos sueltos, alguien abre un **expediente**. Si ganas, el palco te tapa a medias; si no, te deja caer. Tú verás, chaval.', emo: 'thinking' }] },
+        { sel: '.cl-how-box', text: 'Con mucha sospecha o varios cabos sueltos, alguien abre un **expediente**. Si ganas, el palco te tapa a medias; si no, te deja caer. Tú verás, chaval.', emo: 'thinking' }] },
     { id: 'rojo', when: S => S.clubs[S.user].cash < 0, feats: ['prestamos'], lines: [
       { text: 'Estamos en **números rojos**. Te enseño una herramienta antes de tiempo: los **préstamos**.', emo: 'worried' }],
       tour: [
