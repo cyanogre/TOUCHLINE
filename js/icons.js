@@ -120,7 +120,7 @@
     'f-blush': FC(`${EH}<path d="M8.5 14.2a4 4 0 0 0 7 0"/><path d="M5.8 13h1.8M16.4 13h1.8" stroke="${PINK}" stroke-width="2.2"/>`),
     'f-monkey': FC('<path d="M8.5 14.8a4 4 0 0 0 7 0"/>') + '<path d="M4.6 12.4c.3-2.8 1.8-4.3 4-4.3s3.2 1.2 3.4 2.9M19.4 12.4c-.3-2.8-1.8-4.3-4-4.3s-3.2 1.2-3.4 2.9" fill="currentColor" fill-opacity=".35"/>',
     'f-joy': FC(`${EH}<path d="M7.6 13.4a4.4 4.4 0 0 0 8.8 0z" fill="currentColor"/>`) + `<path d="M4.4 11.6c-.8 1.4-1.4 2.4-1.4 3.1a1.3 1.3 0 0 0 2.6 0c0-.7-.5-1.7-1.2-3.1zM19.6 11.6c.8 1.4 1.4 2.4 1.4 3.1a1.3 1.3 0 0 1-2.6 0c0-.7.5-1.7 1.2-3.1z" fill="${BLUE}" stroke="${BLUE}" stroke-width=".8"/>`,
-    'f-rofl': `<g transform="rotate(-24 12 12)">${FC(`${EH}<path d="M7.6 13.4a4.4 4.4 0 0 0 8.8 0z" fill="currentColor"/>`)}<path d="M19.6 11.6c.8 1.4 1.4 2.4 1.4 3.1a1.3 1.3 0 0 1-2.6 0c0-.7.5-1.7 1.2-3.1z" fill="${BLUE}" stroke="${BLUE}" stroke-width=".8"/></g>`,
+    'f-rofl': `<g transform="translate(12 12) rotate(-24) scale(.92) translate(-12 -12)">${FC(`${EH}<path d="M7.6 13.4a4.4 4.4 0 0 0 8.8 0z" fill="currentColor"/>`)}<path d="M19.6 11.6c.8 1.4 1.4 2.4 1.4 3.1a1.3 1.3 0 0 1-2.6 0c0-.7.5-1.7 1.2-3.1z" fill="${BLUE}" stroke="${BLUE}" stroke-width=".8"/></g>`,
     'f-huff': FC(`${E2}<path d="M7.3 7.4l3 1.3M16.7 7.4l-3 1.3M9 16.2h6"/>`) + '<path d="M2.6 19.6c1.1-.8 2.3-.4 3 .6M21.4 19.6c-1.1-.8-2.3-.4-3 .6" stroke-width="1.6"/>',
     'f-shush': FC(`${E2}<path d="M9.3 15.6h5.4"/>`) + '<path d="M12 11.8v8.4" stroke-width="2.6"/>',
     'f-think': FC('<circle cx="9" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M7.3 7.6l2.8-.8M13.8 7.8h2.6M10.4 15.4h4.4"/>') + '<path d="M5.8 21c1.6-2.3 3.6-3 6-2.6l1.8.5" stroke-width="2"/>',
@@ -208,7 +208,7 @@
     cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.4 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
     rain: `<path d="M7 14.5h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 6.2 4.2 4.2 0 0 0 7 14.5z"/><path d="M8 17.5l-1 3M12 17.5l-1 3M16 17.5l-1 3" stroke="${BLUE}"/>`,
     storm: `<path d="M7 14.5h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 6.2 4.2 4.2 0 0 0 7 14.5z"/><path d="M12.8 13.5l-2.6 4h3l-2 4.5" stroke="${YEL}" stroke-width="2"/>`,
-    'snow-cloud': `<path d="M7 14h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 5.7 4.2 4.2 0 0 0 7 14z"/><path d="M8 17.5v.1M12 19.5v.1M16 17.5v.1M10 21.5v.1M14 21.5v.1" stroke="${BLUE}" stroke-width="2.6"/>`,
+    'snow-cloud': `<path d="M7 14.6h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 6.3 4.2 4.2 0 0 0 7 14.6z"/><path d="M8 17.5v.1M12 19.5v.1M16 17.5v.1M10 21.5v.1M14 21.5v.1" stroke="${BLUE}" stroke-width="2.6"/>`,
     snowflake: `<g stroke="${BLUE}"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.6 4.2L12 6.4l2.4-2.2M9.6 19.8l2.4-2.2 2.4 2.2M4.4 10.4l3.2-.9-.7-3.2M19.6 13.6l-3.2.9.7 3.2M4.4 13.6l3.2.9-.7 3.2M19.6 10.4l-3.2-.9.7-3.2" stroke-width="1.5"/></g>`,
     leaves: `<path d="M3.5 9.5h9a2.5 2.5 0 1 0-2.5-2.5M3 13.5h14a3 3 0 1 1-3 3"/><path d="M15.5 4.5c3 0 5 2 5 5-3 0-5-2-5-5z" fill="${GREEN}" stroke="${GREEN}" stroke-width="1.2"/>`,
     // ---- Casa, ropa, música, varios
@@ -247,23 +247,27 @@
     jamon: '<path d="M3 21h18M5.5 21V7.5M3.8 7.5h3.4"/><path d="M6.2 9l2.6 2.6"/><path d="M8.8 11.6c3.6-1.2 9 1.6 11 4.8 1.1 1.9-.1 3.4-2.4 3.1-4.6-.5-8.7-3.8-8.6-7.9z"/><path d="M10.8 13c1 2.4 3.4 4.4 6.4 5.2"/>',
     huella: '<path d="M5 8.2A8 8 0 0 1 19.6 9.5M4 12.5a9 9 0 0 1 .3-1.6M20 12.8v.7"/><path d="M7.6 19.8A9.4 9.4 0 0 1 6.8 16v-3a5.2 5.2 0 0 1 10.4 0v2.2M17 18.6c-.2.7-.5 1.4-.8 2"/><path d="M12 13v3c0 1.9.5 3.6 1.4 5M9.6 20.6a12 12 0 0 1-.4-3.6V13a2.8 2.8 0 0 1 5.6 0v2.6"/>',
     yate: '<path d="M2.5 15.5h19l-2.6 4.2a1.5 1.5 0 0 1-1.3.8H6.4a1.5 1.5 0 0 1-1.3-.8z"/><path d="M6 15.5V12h9.5l3 3.5"/><path d="M8.5 12V9h5l2 3"/><path d="M9.5 13.8h1.6M13 13.8h1.6"/><path d="M11 9V4.5"/>',
+    // Brazalete de capitán (sustituye al «©» de emoji que salía en el móvil)
+    captain: `<path d="M7 2.5v4.7M17 2.5v4.7M7 18.3v3.2M17 18.3v3.2"/><path d="M4.5 7.3c4.9 1.5 10.1 1.5 15 0v10.4c-4.9 1.5-10.1 1.5-15 0z" fill="${GOLD}" fill-opacity=".3" stroke="${GOLD}"/><path d="M14.4 10.5a2.9 2.9 0 1 0 0 4" stroke="${GOLD}" stroke-width="2.2"/>`,
     'arrow-up': `<path d="M12 20V5M6 11l6-6 6 6" stroke="${GREEN}" stroke-width="2.4"/>`,
     'arrow-down': `<path d="M12 4v15M6 13l6 6 6-6" stroke="${RED}" stroke-width="2.4"/>`
   };
 
-  // Emoji → icono (sin el selector de variación U+FE0F)
+  // Emoji → icono (sin el selector de variación U+FE0F). Excepción: los signos que también son letra normal (©)
+  // solo se cambian cuando llevan el selector de emoji, que es cuando el sistema los pinta como emoji.
   const EMOJI = {
     '⚽': 'ball', '🧤': 'glove', '💨': 'whoosh', '🟨': 'card-y', '🟥': 'card-r', '🚑': 'med', '🏥': 'med', '🔁': 'sub', '⏸': 'pause', '▶': 'play',
     '🏁': 'finish', '📣': 'megaphone', '📢': 'megaphone', '🎙': 'mic', '⚠': 'warn', '🎯': 'target', '❌': 'x', '✅': 'check', '📺': 'tv',
     '🚫': 'ban', '⚖': 'scales', '🤼': 'clash', '🗣': 'speech', '📋': 'clipboard', '🚩': 'flag', '🔥': 'fire', '🅰': 'assist', '⏭': 'skip',
     '⚙': 'gear', '⇲': 'resize', '🌍': 'globe', '🌎': 'globe', '🏆': 'trophy', '⭐': 'star', '🌟': 'starglow', '✨': 'sparkle', '🔶': 'diamond',
     '👑': 'crown', '🎖': 'medal', '👁': 'eye', '👀': 'eye', '🌀': 'swirl', '🐯': 'claw', '🍖': 'grill', '🛌': 'bed', '🏨': 'hotel',
-    '📈': 'chart', '🚪': 'door', '🧠': 'bulb', '💪': 'dumbbell', '🌱': 'sprout', '💼': 'briefcase', '🤝': 'heart', '⚡': 'bolt',
+    '📈': 'chart', '🚪': 'door', '🧠': 'bulb', '💪': 'dumbbell', '🌱': 'sprout', '💼': 'briefcase', '🤝': 'pacto', '⚡': 'bolt',
     '😄': 'face-5', '🙂': 'face-4', '😐': 'face-3', '😕': 'face-2', '😠': 'face-1', '😡': 'face-1', '🧩': 'puzzle', '💰': 'coins',
     '🚀': 'rocket', '🩹': 'bandage', '🩺': 'stetho', '🏃': 'stopwatch', '🔭': 'binoculars', '🏛': 'bank', '📩': 'mail', '✉': 'mail',
     '📤': 'upload', '📥': 'download', '📰': 'news', '🎓': 'grad', '🚨': 'siren', '💉': 'syringe', '📱': 'phone', '🍸': 'cocktail',
     '🏟': 'stadium', '⚔': 'swords', '🔋': 'battery', '🎲': 'dice', '🔍': 'search', '💾': 'save', '🧭': 'compass', '🎵': 'music', '🔊': 'sound',
-    '😏': 'f-smirk', '😅': 'f-sweat', '😎': 'f-cool', '😳': 'f-flushed', '🫡': 'f-salute', '😬': 'f-grimace', '😘': 'f-kiss', '🙄': 'f-roll', '😊': 'f-blush', '🙈': 'f-monkey', '😂': 'f-joy', '🤣': 'f-rofl', '😤': 'f-huff', '🤫': 'f-shush', '🤔': 'f-think', '😱': 'f-scream', '🫢': 'f-oops', '🥵': 'f-hot', '🤐': 'f-zip', '🧍': 'person', '🧓': 'elder', '👥': 'people', '💑': 'couple', '🧘': 'meditate', '👂': 'ear', '🦵': 'leg', '✋': 'hand', '🙌': 'hands-up', '🙏': 'pray', '👏': 'clap', '🖋': 'pen', '✍': 'pen', '✏': 'pencil', '📝': 'memo', '🎒': 'backpack', '📷': 'camera', '📸': 'camera-flash', '📻': 'radio', '🃏': 'joker', '🖼': 'frame', '💔': 'heart-broken', '🎥': 'movie', '❔': 'question', '❓': 'question', '💸': 'money-fly', '💥': 'boom', '📅': 'calendar', '☕': 'coffee', '📊': 'bars', '💣': 'bomb', '⛶': 'expand', '🔷': 'diamond-b', '💧': 'drop', '🌋': 'volcano', '🎭': 'masks', '↩': 'undo', '👕': 'shirt', '🪑': 'chair', '🏖': 'beach', '🌫': 'fog', '🎗': 'ribbon', '🧢': 'cap', '🎻': 'violin', '🧽': 'eraser', '🪣': 'bucket', '🧱': 'bricks', '🌶': 'chili', '🎉': 'party', '🕶': 'sunglasses', '🛍': 'bags', '🥂': 'toast', '🎩': 'tophat', '🍽': 'dinner', '🍻': 'beers', '🎮': 'gamepad', '♟': 'pawn', '🌅': 'sunrise', '🕯': 'candle', '📍': 'pin', '🛡': 'shield', '🔨': 'hammer', '🌡': 'thermo', '⌚': 'watch', '📞': 'phone-call', '🧯': 'extinguisher', '🛒': 'cart', '🏪': 'shop', '🏬': 'store', '💶': 'euro', '⛺': 'tent', '🏷': 'tag', '🔒': 'lock', '🔓': 'unlock', '☀': 'sun', '☁': 'cloud', '🌧': 'rain', '⛈': 'storm', '🌩': 'storm', '🌨': 'snow-cloud', '❄': 'snowflake', '🍃': 'leaves', '🏠': 'house', '👟': 'sneaker', '🥾': 'boot', '📯': 'horn', '🪧': 'placard', '🧣': 'scarf', '🕷': 'spider', '🐺': 'wolf', '📐': 'set-square', '🏹': 'bow', '🦁': 'lion', '🐜': 'ant', '🦒': 'giraffe', '🗝': 'key', '🌊': 'wave', '🪵': 'log', '🚆': 'train', '🪡': 'needle', '🐝': 'bee', '🛸': 'ufo', '🎺': 'trumpet', '💦': 'sweat', '🔮': 'crystal', '🍲': 'pot', '🧂': 'salt', '⬆': 'arrow-up', '⬇': 'arrow-down', '🎤': 'mic', '❤': 'heart', '✔': 'check', '💡': 'bulb', '⏱': 'stopwatch', '🏅': 'medal', '🥇': 'medal', '🏋': 'dumbbell', '🏦': 'bank', '💬': 'speech', '♛': 'crown', '💫': 'swirl'
+    '😏': 'f-smirk', '😅': 'f-sweat', '😎': 'f-cool', '😳': 'f-flushed', '🫡': 'f-salute', '😬': 'f-grimace', '😘': 'f-kiss', '🙄': 'f-roll', '😊': 'f-blush', '🙈': 'f-monkey', '😂': 'f-joy', '🤣': 'f-rofl', '😤': 'f-huff', '🤫': 'f-shush', '🤔': 'f-think', '😱': 'f-scream', '🫢': 'f-oops', '🥵': 'f-hot', '🤐': 'f-zip', '🧍': 'person', '🧓': 'elder', '👥': 'people', '💑': 'couple', '🧘': 'meditate', '👂': 'ear', '🦵': 'leg', '✋': 'hand', '🙌': 'hands-up', '🙏': 'pray', '👏': 'clap', '🖋': 'pen', '✍': 'pen', '✏': 'pencil', '📝': 'memo', '🎒': 'backpack', '📷': 'camera', '📸': 'camera-flash', '📻': 'radio', '🃏': 'joker', '🖼': 'frame', '💔': 'heart-broken', '🎥': 'movie', '❔': 'question', '❓': 'question', '💸': 'money-fly', '💥': 'boom', '📅': 'calendar', '☕': 'coffee', '📊': 'bars', '💣': 'bomb', '⛶': 'expand', '🔷': 'diamond-b', '💧': 'drop', '🌋': 'volcano', '🎭': 'masks', '↩': 'undo', '👕': 'shirt', '🪑': 'chair', '🏖': 'beach', '🌫': 'fog', '🎗': 'ribbon', '🧢': 'cap', '🎻': 'violin', '🧽': 'eraser', '🪣': 'bucket', '🧱': 'bricks', '🌶': 'chili', '🎉': 'party', '🕶': 'sunglasses', '🛍': 'bags', '🥂': 'toast', '🎩': 'tophat', '🍽': 'dinner', '🍻': 'beers', '🎮': 'gamepad', '♟': 'pawn', '🌅': 'sunrise', '🕯': 'candle', '📍': 'pin', '🛡': 'shield', '🔨': 'hammer', '🌡': 'thermo', '⌚': 'watch', '📞': 'phone-call', '🧯': 'extinguisher', '🛒': 'cart', '🏪': 'shop', '🏬': 'store', '💶': 'euro', '⛺': 'tent', '🏷': 'tag', '🔒': 'lock', '🔓': 'unlock', '☀': 'sun', '☁': 'cloud', '🌧': 'rain', '⛈': 'storm', '🌩': 'storm', '🌨': 'snow-cloud', '❄': 'snowflake', '🍃': 'leaves', '🏠': 'house', '👟': 'sneaker', '🥾': 'boot', '📯': 'whistle', '🪧': 'placard', '🧣': 'scarf', '🕷': 'spider', '🐺': 'wolf', '📐': 'set-square', '🏹': 'bow', '🦁': 'lion', '🐜': 'ant', '🦒': 'giraffe', '🗝': 'key', '🌊': 'wave', '🪵': 'log', '🚆': 'train', '🪡': 'needle', '🐝': 'bee', '🛸': 'ufo', '🎺': 'trumpet', '💦': 'sweat', '🔮': 'crystal', '🍲': 'pot', '🧂': 'salt', '⬆': 'arrow-up', '⬇': 'arrow-down', '🎤': 'mic', '❤': 'heart', '✔': 'check', '💡': 'bulb', '⏱': 'stopwatch', '🏅': 'medal', '🥇': 'medal', '🏋': 'dumbbell', '🏦': 'bank', '💬': 'speech', '♛': 'crown', '💫': 'swirl',
+    '\u00a9\ufe0f': 'captain'
   };
   const keys = Object.keys(EMOJI).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const RE = new RegExp(`(?:${keys.join('|')})\\uFE0F?`, 'gu');
@@ -309,7 +313,7 @@
     s.appendChild(u);
     return s;
   }
-  const name = m => EMOJI[m.replace(/️/g, '')];
+  const name = m => EMOJI[m] || EMOJI[m.replace(/️/g, '')];
   /** Cambia los emojis de un texto HTML por iconos. */
   const swap = html => String(html).replace(RE, m => (name(m) ? ic(name(m)) : m));
 
