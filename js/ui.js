@@ -120,6 +120,9 @@
     if (p.club === S.user && p.contract <= S.season + 1) t.push(`<span class="tag exp">FIN ${p.contract}</span>`);
     const LK = TL.Locker;
     if (LK && S.lk) {
+      // Minutos prometidos: siempre a la vista, para poder cumplir
+      const pm = LK.promiseOf && p.club === S.user ? LK.promiseOf(S, p.id) : null;
+      if (pm) t.push(`<span class="tag prom${pm.tight ? ' tight' : ''}" title="Le prometiste minutos. ${esc(LK.promiseTxt(S, p.id))}">${TL.ic('stopwatch')}${pm.tight ? 'TIENE QUE JUGAR' : 'MINUTOS'}</span>`);
       const l = LK.loanOf(S, p.id);
       if (l) t.push(`<span class="tag loan">${S.gender === 'F' ? (l.to === S.user ? 'CEDIDA' : 'CEDIDA FUERA') : (l.to === S.user ? 'CEDIDO' : 'CEDIDO FUERA')}</span>`);
       const g = S.lk.gems[p.id];
@@ -969,6 +972,9 @@
     if (hurt.length) out.push({ ic: 'bandage', t: `${hurt.length} ${hurt.length === 1 ? 'titular' : 'titulares'} de baja`, sub: `${names(hurt, p => esc(p.short))}. Si no cambias el once, entra otro.`, act: 'data-act="tab" data-tab="tactics"' });
     if (tired.length) out.push({ ic: 'battery', t: tired.length === 1 ? `1 titular llega ${fem ? 'cansada' : 'cansado'}` : `${tired.length} titulares llegan ${fem ? 'cansadas' : 'cansados'}`, sub: `${names(tired, p => esc(p.short) + ' ' + Math.round(p.fit) + ' %')}. Rota, o deja que lo haga tu segundo.`, act: 'data-act="tab" data-tab="tactics"' });
     if (dec.length) out.push({ ic: 'scales', t: dec.length === 1 ? 'Una decisión pendiente' : `${dec.length} decisiones pendientes`, sub: esc(dec[0].title), act: `data-act="msg-open" data-id="${dec[0].id}"` });
+    // Minutos prometidos: los que tienen que jugar ya y no están en el once
+    const owed = TL.Locker && TL.Locker.promises ? TL.Locker.promises(S).filter(o => o.tight && E.available(o.p) && !xiOf(S).includes(o.p)) : [];
+    if (owed.length) out.splice(hurt.length ? 1 : 0, 0, { ic: 'stopwatch', t: owed.length === 1 ? `Le prometiste minutos a ${esc(owed[0].p.short)}` : `${owed.length} promesas de minutos en juego`, sub: owed.length === 1 ? 'Tiene que jugar y no está en el once. Si no juega, rompes tu palabra.' : `${names(owed, o => esc(o.p.short))} tienen que jugar y no están en el once.`, act: 'data-act="tab" data-tab="tactics"', bad: 1 });
     const exp = expiring(S);
     if (exp.length && !(S.deleg && S.deleg.ren) && S.week >= Math.floor(S.fixtures.length / 2) - 1) out.push({ ic: 'pen', t: exp.length === 1 ? '1 contrato acaba en verano' : `${exp.length} contratos acaban en verano`, sub: `${names(exp, p => esc(p.short))}. Si no renuevas, se irán gratis.`, act: 'data-act="renewals"' });
     if (!out.length) return '';
@@ -1028,8 +1034,8 @@
         + '<p class="why-p">Sube ganando. El cansancio se acumula: si no rotas, llegan peor y se lesionan más.</p>';
       go = (TL.Deleg ? TL.Deleg.one(S, 'xi') : '') + `<button class="btn primary block mt" data-act="res-go" data-tab="tactics">Ir a Tácticas</button>`;
     } else if (k === 'vestuario') {
-      const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0;
-      body = row('Charlas pendientes', nMom || 'Ninguna') + '<p class="why-p">Sube con victorias, minutos para quien los pide y buenas charlas. Baja con derrotas, suplencias largas y polémicas.</p>';
+      const nMom = TL.Social && S.lk ? TL.Social.active(S).length : 0, prm = TL.Locker && TL.Locker.promises ? TL.Locker.promises(S) : [];
+      body = row('Charlas pendientes', nMom || 'Ninguna') + row('Minutos prometidos', prm.length ? names(prm, o => esc(o.p.short)) : 'A nadie') + '<p class="why-p">Sube con victorias, minutos para quien los pide y buenas charlas. Baja con derrotas, suplencias largas y polémicas.</p>';
       go = `<button class="btn primary block" data-act="res-go" data-tab="squad">Ir al vestuario</button>`;
     } else if (k === 'aficion') {
       const com = S.com || {}, g = com.fans0 ? com.fans / com.fans0 - 1 : 0;
@@ -1593,6 +1599,26 @@
   // ------------------------------------------------------------ Tácticas
   const MENT = ['Defensiva', 'Equilibrada', 'Ofensiva'];
 
+  // ------------------------------------------------------------ Minutos prometidos: apuntados solos, para poder cumplir
+  /** En la ficha del jugador: qué le prometiste y cuánto falta. */
+  function promNote(S, p) {
+    const o = TL.Locker && TL.Locker.promiseOf ? TL.Locker.promiseOf(S, p.id) : null;
+    if (!o) return '';
+    return `<div class="prom-note${o.tight ? ' tight' : ''}">${TL.ic('stopwatch')}<span><b>Le prometiste minutos.</b> ${esc(TL.Locker.promiseTxt(S, p.id))}${o.done ? ` Ya ha jugado ${o.done === 1 ? 'uno' : o.done}.` : ''} Si cumples, confiará más en ti; si no, se sentirá ${S.gender === 'F' ? 'engañada' : 'engañado'}.</span></div>`;
+  }
+  /** En Tácticas: a quién le debes minutos y si está en el once. */
+  function promCard(S, inXI, dlg) {
+    const L = TL.Locker && TL.Locker.promises ? TL.Locker.promises(S) : [];
+    if (!L.length) return '';
+    const rows = L.map(o => {
+      const on = inXI.has(o.p.id), av = E.available(o.p);
+      const st = on ? ['En el once', 'ok'] : !av ? [o.p.inj > 0 ? 'Lesionado' : o.p.sus > 0 ? 'Sancionado' : 'No disponible', 'mid'] : o.tight ? ['Fuera del once', 'low'] : ['En el banquillo', 'mid'];
+      return `<button class="prom-row" data-act="player" data-id="${o.p.id}">${posB(o.p.pos)}<span class="grow"><b>${esc(o.p.short)}</b><small>${esc(TL.Locker.promiseTxt(S, o.p.id))}</small></span><span class="prom-st feel ${st[1]}">${st[0]}</span></button>`;
+    }).join('');
+    return `<div class="card prom-card"><div class="group-title">${TL.ic('stopwatch')}Minutos prometidos</div>${rows}
+      <p class="note">${dlg ? 'Tu segundo los tiene apuntados: si a alguien ya no le quedan jornadas de margen, lo pone de titular.' : 'Juega aunque sea unos minutos y cuenta. Toca una posición del campo para meterlo.'}</p></div>`;
+  }
+
   VIEWS.tactics = S => {
     const T = S.tactics;
     const lu = E.userLineup(S);
@@ -1622,6 +1648,7 @@
       `<button class="deleg ${dlg ? 'on' : ''}" data-act="tac-deleg" aria-pressed="${dlg}"><span class="deleg-ic">${TL.ic('people')}</span><span class="grow"><b>${dlg ? 'El once lo elige tu segundo' : 'Que elija el once mi segundo'}</b><small>${dlg ? 'Pone a los mejores y deja descansar a los que llegan fundidos. Toca para elegirlo tú.' : 'Antes de cada partido pondrá a los mejores y rotará a los cansados.'}</small></span><span class="deleg-sw" aria-hidden="true"><i></i></span></button>` +
       `<div class="chips" style="margin-bottom:12px">${Object.keys(E.FORMATIONS).map(f =>
         `<button class="chip ${T.formation === f ? 'on' : ''}" data-act="tac-form" data-f="${f}">${f}</button>`).join('')}</div>
+      ${promCard(S, inXI, dlg)}
       <div class="pitch-wrap">
         <div><div class="pitch">
           <i class="mk half"></i><i class="mk circle"></i><i class="mk box-b"></i><i class="mk box-t"></i><i class="mk six-b"></i><i class="mk six-t"></i>
@@ -2445,6 +2472,7 @@
       ${cell('Forma física', fitW(S, p.fit))}
       ${cell('Moral', `${mor[1]} <span>${mor[0]}</span>`)}
       ${cell('Contrato', free || retired ? '—' : 'Hasta ' + p.contract, mine && p.contract <= S.season + 1 ? 'warn' : '')}</div>
+      ${promNote(S, p)}
       <div class="group-title">Perfil</div><div class="info">
       ${cell('Valor', U.money(W.value(S, p)))}
       ${cell('Salario', free || retired ? '—' : U.money(p.wage) + '/sem')}

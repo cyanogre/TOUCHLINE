@@ -634,6 +634,46 @@
   // ------------------------------------------------------------ Despacho y semana a semana
   function appsOf(S, pid) { return (S.stats[pid] || [0])[0]; }
 
+  // ------------------------------------------------------------ Promesas de minutos
+  // Se apuntan solas al prometer: salen en la ficha, en Tácticas, en la plantilla y en «Antes de jugar».
+  // { pid, apps0 (partidos que llevaba), need (los que tiene que jugar), until (la jornada en que se acaba el plazo) }
+  /** Le prometes minutos: jugar `need` de las próximas `rounds` jornadas. Si ya le debías, se amplía (no se duplica). */
+  function promise(S, p, need, rounds) {
+    const L = state(S);
+    need = need || 2; rounds = rounds || 4;
+    const old = L.promises.find(x => x.pid === p.id);
+    if (old) {
+      const o = promiseOf(S, p.id);
+      Object.assign(old, { apps0: appsOf(S, p.id), need: Math.max(need, o ? o.left : 0), until: Math.max(old.until, S.week + rounds) });
+      return old;
+    }
+    const pr = { pid: p.id, apps0: appsOf(S, p.id), need, until: S.week + rounds };
+    L.promises.push(pr);
+    return pr;
+  }
+  /** Cómo va la promesa con este jugador (o null): left, partidos que aún le debes; rounds, jornadas que quedan
+   *  (la próxima incluida); tight, si ya no puede faltar a ninguna. */
+  function promiseOf(S, pid) {
+    const pr = S.lk && (S.lk.promises || []).find(x => x.pid === pid);
+    const p = pr && S.players[pid];
+    if (!p || p.club !== S.user) return null;
+    const done = Math.max(0, appsOf(S, pid) - pr.apps0), left = Math.max(1, pr.need - done), rounds = Math.max(1, pr.until - S.week);
+    return { p, done, left, rounds, tight: left >= rounds };
+  }
+  /** Todas las promesas vivas, las más urgentes primero. */
+  function promises(S) {
+    return ((S.lk && S.lk.promises) || []).map(x => promiseOf(S, x.pid)).filter(Boolean).sort((a, b) => (b.tight - a.tight) || (a.rounds - a.left) - (b.rounds - b.left));
+  }
+  const NUM = ['ningún', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
+  /** En palabras: «Tiene que jugar un partido más en las tres próximas jornadas». */
+  function promiseTxt(S, pid) {
+    const o = promiseOf(S, pid);
+    if (!o) return '';
+    const n = NUM[o.left] || o.left, r = NUM[o.rounds] || o.rounds;
+    if (o.left >= o.rounds) return o.rounds === 1 ? 'Tiene que jugar la próxima jornada, o habrás roto tu promesa.' : `Tiene que jugar todas las jornadas que quedan (${o.rounds === 2 ? 'las dos próximas' : 'las ' + r + ' próximas'}).`;
+    return `Tiene que jugar ${o.left === 1 ? 'un partido más' : n + ' partidos más'} en ${o.rounds === 1 ? 'la próxima jornada' : 'las ' + r + ' próximas jornadas'}.`;
+  }
+
   // ------------------------------------------------------------ Desarrollo semana a semana
   // Estadísticas que más trabaja cada puesto [rit, tir, pas, reg, def, fis]
   const POS_ST = { GK: [4, 5], CB: [4, 5], RB: [0, 4], LB: [0, 4], CDM: [4, 2], CM: [2, 5], CAM: [2, 3], RM: [0, 2], LM: [0, 2], RW: [0, 3], LW: [0, 3], ST: [1, 3] };
@@ -752,7 +792,7 @@
         bossAdd(S, p.id, 15);
         if (TL.Social) TL.Social.remember(S, p, 'promesa', 6, 8, 'Cumpliste tu promesa de minutos'); else p.mor = Math.min(100, (p.mor || 70) + 6);
         TL.Game.mail(S, `Promesa cumplida con ${p.short}`, `Le prometiste minutos y los ha tenido. ${p.name} confía más en ti.`, 'good');
-      } else if (S.week >= pr.until) {
+      } else if (pr.need - (appsOf(S, p.id) - pr.apps0) > pr.until - (S.week + 1)) {   // ya no llega: no quedan jornadas (afterRound va antes de S.week++)
         L.promises = L.promises.filter(x => x !== pr);
         bossAdd(S, p.id, -25);
         if (TL.Social) TL.Social.remember(S, p, 'promesa', -12, 12, 'Rompiste tu promesa de minutos'); else p.mor = Math.max(0, (p.mor || 70) - 15);
@@ -869,6 +909,8 @@
       L.nextGem = S.season + 1 + U.int(5, 10);
     }
     L.posApps = {};
+    // Promesas de minutos a caballo entre temporadas: lo que falta pasa a la siguiente (las estadísticas vuelven a cero)
+    L.promises = (L.promises || []).map(x => { const o = promiseOf(S, x.pid); return o && { pid: x.pid, apps0: 0, need: o.left, until: Math.max(o.left, o.rounds) }; }).filter(Boolean);
     // Limpieza: relaciones de jugadores que ya no están
     const ids = new Set(sq.map(p => p.id));
     for (const k in L.rel) { const [a, b] = k.split('_').map(Number); if (!ids.has(a) && !ids.has(b)) delete L.rel[k]; }
@@ -899,7 +941,7 @@
     return pool[Math.floor(r * pool.length)];
   }
   const FOLLOW = {
-    f_promise: (S, p) => { state(S).promises.push({ pid: p.id, apps0: appsOf(S, p.id), need: 2, until: S.week + 4 }); mor(p, 8); bossAdd(S, p.id, 4); return { msg: 'Le prometes jugar al menos 2 de los próximos 4 partidos. Sale del despacho con otra cara. No le falles.', good: true }; },
+    f_promise: (S, p) => { promise(S, p); mor(p, 8); bossAdd(S, p.id, 4); return { msg: 'Le prometes jugar al menos 2 de los próximos 4 partidos. Sale del despacho con otra cara. No le falles. Queda apuntado en su ficha y en Tácticas.', good: true }; },
     f_earn: (S, p) => { const c = TL.Social ? TL.Social.charOf(S, p.id) : 'pro'; const q = { comp: 2, sens: -1, pro: 1, amb: 1, cha: 0, vol: 'x' }[c]; const v = q === 'x' ? (Math.random() < 0.5 ? 2 : -2) : q; const t = TL.Social ? TL.Social.react(S, p, v, 'earn', 'Le pediste que se lo ganara', 4) : ''; return { msg: `«Vale, míster. Te lo voy a demostrar.» ${t}`, good: v > 0, bad: v < 0 }; },
     f_renew: (S, p) => { const y = TL.Market.renewOptions(S, p); if (!y.length) return { msg: 'Ya tiene un contrato largo: se lo recuerdas y se queda tranquilo.' }; const r = TL.Market.renew(S, p, y[Math.min(1, y.length - 1)]); bossAdd(S, p.id, 8); return { msg: r.msg, good: !!r.ok }; },
     f_wait: (S, p) => { mor(p, -3); return { msg: '«Vale… pero que no se nos olvide.» Se va pensativo.' }; },
@@ -1001,7 +1043,7 @@
   const mor = (p, d) => { p.mor = U.clamp((p.mor == null ? 70 : p.mor) + d, 0, 100); };
   const DEC = {
     lk_minutes: { opts: [
-      ['promise', 'Prometerle minutos', (S, p) => { state(S).promises.push({ pid: p.id, apps0: appsOf(S, p.id), need: 2, until: S.week + 4 }); mor(p, 10); bossAdd(S, p.id, 4); return 'Le prometes jugar al menos 2 de los próximos 4 partidos. No le falles.'; }],
+      ['promise', 'Prometerle minutos', (S, p) => { promise(S, p); mor(p, 10); bossAdd(S, p.id, 4); return 'Le prometes jugar al menos 2 de los próximos 4 partidos. No le falles. Queda apuntado en su ficha y en Tácticas.'; }],
       ['patience', 'Pedirle paciencia', (S, p) => { if (boss(S, p.id) >= 20) { mor(p, 3); return 'Confía en ti y lo acepta.'; } mor(p, -6); bossAdd(S, p.id, -5); return 'Sale del despacho de morros.'; }],
       ['list', 'Ponerle en venta', (S, p) => { p.listed = true; mor(p, 5); return gx(S, 'Lo pones en la lista de transferibles.', 'La pones en la lista de transferibles.'); }],
       ['talk', 'Explicarle su papel', (S, p) => { if (Math.random() < 0.55) { mor(p, 4); bossAdd(S, p.id, 4); return 'Entiende su papel en el equipo.'; } mor(p, -4); return gx(S, 'No le convences.', 'No la convences.'); }]
@@ -1009,7 +1051,7 @@
     lk_loan: { opts: [
       ['loan', 'Buscarle una cesión', (S, p) => { const r = loanOut(S, p); return r.msg; }],
       ['loanLater', 'Cederle en el próximo mercado', (S, p) => { mor(p, 3); (state(S).loanLater || (S.lk.loanLater = [])).push(p.id); return 'Le buscarás equipo en cuanto abra el mercado.'; }],
-      ['promise', 'Prometerle minutos', (S, p) => { state(S).promises.push({ pid: p.id, apps0: appsOf(S, p.id), need: 2, until: S.week + 4 }); mor(p, 8); return 'Le prometes minutos en las próximas 4 jornadas.'; }],
+      ['promise', 'Prometerle minutos', (S, p) => { promise(S, p); mor(p, 8); return 'Le prometes jugar al menos 2 de los próximos 4 partidos. Queda apuntado en su ficha y en Tácticas.'; }],
       ['refuse', 'Negarte', (S, p) => { mor(p, -10); bossAdd(S, p.id, -10); return gx(S, 'Se queda, pero muy molesto.', 'Se queda, pero muy molesta.'); }]
     ] },
     lk_raise: { opts: [
@@ -1106,7 +1148,7 @@
     TRAITS, traitInfo, dnaHint, DNA, FOCUS, STAFF, ACT, init, state, remap, traits, hasTrait, addTrait, fx, rel, bond, boss, bossAdd, relLabel, bossLabel, chem, pairs,
     canMentor, canBePupil, pupilsOf, setMentor, staffBonus, growth, afterDevelop, onRetire, makeGem, scoutOffer,
     onLoan, loanOf, loanOut, loanIn, loanable, loanTerms, LOAN_MAX, loanReport, loanCandidates, LOAN_WHY, recall, endLoans, activity, actCost, actReady, matchBoost,
-    afterRound, weekly, seasonEnd, windowStart, DEC, meetOptions, meet, grows, pushHist, raise, seedPerks, removeTrait, minutesShare
+    afterRound, weekly, seasonEnd, promise, promiseOf, promises, promiseTxt, windowStart, DEC, meetOptions, meet, grows, pushHist, raise, seedPerks, removeTrait, minutesShare
   };
   if (TL.News && TL.News.EV) Object.assign(TL.News.EV, DEC);
 })();
