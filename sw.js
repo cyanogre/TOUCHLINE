@@ -1,7 +1,7 @@
 /* TOUCHLINE — service worker: juego offline y carga rápida en móvil.
  * La versión la sustituye el workflow de GitHub Pages por el commit (si publica con Actions).
  * Publicando desde la rama no cambia sola: por eso los datos y los escudos se comprueban siempre con el servidor. */
-const VERSION = 'touchline-v13-__BUILD__';
+const VERSION = 'touchline-v14-__BUILD__';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/icons.js', 'js/pantalla.js', 'js/foul-icons.js', 'js/i18n.js', 'data/i18n/ui.js', 'data/i18n/ui2.js', 'data/i18n/prensa1.js', 'data/i18n/prensa2.js', 'data/i18n/prensa3.js', 'data/i18n/prensa4.js', 'data/i18n/prensa5.js', 'data/i18n/panel.js', 'data/i18n/movil.js', 'data/i18n/ligas.js', 'data/i18n/club.js', 'data/i18n/match.js', 'data/i18n/reglas.js', 'data/i18n/social.js', 'data/i18n/news.js', 'data/i18n/profe.js', 'data/i18n/school.js', 'data/i18n/fem.js', 'data/i18n/lower.js', 'data/i18n/manage.js', 'data/i18n/vestuario.js', 'data/i18n/mercado.js', 'data/i18n/copas.js', 'data/i18n/cara.js', 'data/i18n/eventos.js', 'data/i18n/cantera.js', 'data/i18n/feel.js', 'js/formulas.js', 'js/util.js', 'js/events-data.js', 'js/manager.js', 'js/staff.js', 'js/world.js', 'js/weather.js', 'js/special.js', 'js/engine.js', 'js/coach.js',
