@@ -365,6 +365,16 @@
   // ------------------------------------------------------------ La pestaña (Club → Cloacas)
   function view(S) {
     const z = st(S), h = z.heat, c = S.clubs[S.user], Dx = D(), ic = TL.ic;
+    const intro = `<details class="card span2 cl-intro"${!z.n && !z.inv && !z.hist.length ? ' open' : ''}>
+      <summary>
+        <span class="cl-intro-art" aria-hidden="true"><img src="assets/carrera/cloacas.webp" width="1160" height="653" alt="" decoding="async"></span>
+        <span class="cl-intro-title">El sobre sin remite</span>
+      </summary>
+      <div class="cl-intro-text">
+        <p>Llamas al número del sobre que dejaron en tu despacho. Te citan en un palco privado, con vistas al campo y dos vasos sobre la mesa. Quien te espera es de la directiva. «Cuando te juegues el puesto y los puntos no lleguen, un favor a tiempo puede darte una jornada más».</p>
+        <p>Puedes levantarte y volver al campo. Si aceptas, cada favor te abre puertas y puede dejar un cabo suelto.</p>
+      </div>
+    </details>`;
     const lit = h <= 0 ? 0 : D().calor.findIndex(x => h < x[0]) + 1;
     const segs = [0, 1, 2, 3, 4].map(i => `<i class="${i < lit ? 'on' : ''}"></i>`).join('');
     const buried = (z.bombs || []).length ? `<p class="cl-buried">${ic('bomb')}<span>Cosas tapadas: <b>${numF(z.bombs.length)}</b>. Pueden salir cualquier semana, y antes cuanta más sospecha haya.</span></p>` : '';
@@ -407,7 +417,7 @@
     const hist = z.hist.length ? `<div class="card span2 cl-hist"><h2>Lo que has hecho</h2>${z.hist.slice(0, 6).map(x => {
       const f = fav(x.id) || tapaInfo(x.id), ago = S.season === x.s ? (S.week - x.w <= 0 ? 'Esta semana' : S.week - x.w === 1 ? 'La semana pasada' : `Hace ${numF(S.week - x.w)} semanas`) : 'La temporada pasada';
       return `<div class="why-row"><span>${f ? esc(f.n) : ''}${x.cabo ? ' <i class="cl-cabo">cabo suelto</i>' : ''}</span><b>${ago}</b></div>`; }).join('')}</div>` : '';
-    return `<div class="grid two cl">${meter}${inv}${groups}${hist}</div>`;
+    return `<div class="grid two cl">${z.inv ? meter + inv + intro : intro + meter}${groups}${hist}</div>`;
   }
 
   const A = TL.UI && TL.UI.actions;
