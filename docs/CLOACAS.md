@@ -31,7 +31,8 @@ Nadie se levanta un día y amaña un partido. Los favores van por **escalones**,
 | | | Maquillar las cuentas | Confianza de la directiva |
 | **Los de arriba** | Siete | Un detalle con el árbitro | Tu equipo, algo mejor |
 | | | Un amigo en el comité | Le quitan la sanción a un jugador |
-| | | Noche de alterne | Tres contactos de golpe |
+| | | Noche en el burdel | Tres contactos de golpe (y empieza «La dueña del Terciopelo») |
+| | | Un jueves en el Terciopelo (solo con historia) | Mucha directiva |
 | **Las cloacas de verdad** | Doce | Pacto entre caballeros | El rival, a medio gas |
 | | | El pelotazo | Mucho dinero (una vez por temporada) |
 | | | El fondo del yate | Dinero y directiva (una vez por temporada) |
@@ -42,6 +43,20 @@ Al bajar un escalón te avisan con humor («Un señor con gafas de sol te espera
 - Cada favor tiene su espera antes de repetirlo, dicha en palabras («otra vez la semana que viene»).
 - Con un expediente abierto, todo sube el doble de sospecha y deja más cabos sueltos.
 - Con la sospecha alta, un cabo suelto puede saltar a las noticias en el momento: escándalo, directiva y más sospecha.
+
+## Historias: lo que no se compra
+
+Algunos favores no están a la venta: te los tienen que ofrecer. Empiezan con otro favor y siguen con eventos encadenados (en `data/game/eventos-vida.js`, marcados `manual`: no salen solos, los encola `js/cloacas.js` cada semana). Si sigues el hilo hasta el final, se abre el favor. En la pestaña, el favor se ve cerrado con su pista en palabras, y arriba sale «Una historia» mientras está en marcha.
+
+**La dueña del Terciopelo** (la directiva, con el burdel):
+
+1. **Una tarjeta de terciopelo.** Una semana después de la primera noche en el burdel, Valeria, la dueña, te deja una tarjeta: Ordóñez, el vicepresidente que pide tu cabeza en cada consejo, va los jueves. Puedes llamarla, contárselo al presidente (a cara o cruz: te lo agradece o te pregunta de qué conoces a la dueña de un burdel) o romper la tarjeta.
+2. **Los jueves de Ordóñez.** En su despacho, Valeria te propone invitarle tú. O venderte lo que sabe de él. O te levantas y te vas.
+3. Según lo que hayas elegido:
+   - **El consejo vota** (si le invitaste): Ordóñez cambia de bando y la directiva sube. Valeria ofrece su salón todos los jueves: si aceptas, se abre «Un jueves en el Terciopelo», el favor que sube mucho la directiva, y su libreta queda enterrada en las cloacas (puede salir). Si no, una vez y no más.
+   - **La libreta de tapas rojas** (si pagaste por información): las deudas de juego de Ordóñez. Usarla en el consejo sube mucho la directiva de golpe, pero deja enterrada una bomba gorda: si sale, abre expediente. O quemas la fotocopia.
+
+Decir que no cierra la historia esa temporada. Si vuelves al burdel otra temporada, Valeria puede volver a llamar.
 
 ## Sospecha y cabos sueltos
 
