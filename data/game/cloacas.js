@@ -69,7 +69,7 @@
       fx: { unsus: 1 }, sig: { chanchullo: 1.5 },
       ok: ['El comité descubre, tras revisar las imágenes, que {jug} «solo pasaba por allí». Sanción anulada.', 'Anulada la sanción de {jug} por «defecto de forma». Nadie sabe qué forma.'] },
     { id: 'alterne', n: 'Noche en el burdel', ic: 'sunglasses', nivel: 3, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5,
-      d: 'Un agente reserva un salón en un burdel de lujo. La dueña te presenta a un federativo y a un directivo rival. Al acabar la noche tienes los números de los tres. La cuenta va a la tarjeta del club.',
+      d: 'Un agente te cita en un burdel de lujo. Pasas junto al escenario y la dueña te lleva a un reservado donde esperan un federativo y un directivo rival. Sales con los números de los tres. La cuenta va a la tarjeta del club.',
       ef: 'Sumas tres contactos para abrir el siguiente escalón.', risk: 'Si se filtra la factura, los patrocinadores pueden reaccionar.',
       fx: { contactos: 3 }, sig: { chanchullo: 1.5, juerguista: 1 },
       ok: ['La dueña hace las presentaciones. Cuando llega la cuenta, ya tienes tres nombres nuevos en la agenda.', 'La factura llega al club como «reunión de trabajo». De trabajo, poco.'] },
