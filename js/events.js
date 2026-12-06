@@ -456,10 +456,14 @@
     if (fx.xp) TL.Manager.addXp(S, fx.xp);
     // La vida pública: lo que se tapa, lo que se lava y lo que ven las marcas y la prensa
     if (fx.tapa && TL.Cloacas) { TL.Cloacas.tapar(S, fx.tapa[0], fx.tapa[1] || 1); chip('Queda tapado. De momento', false); }
+    // La puerta va antes que la sospecha: si te dejas untar, el sobre ya cuenta
+    if (fx.cloDoor && TL.Cloacas) { const t = TL.Cloacas.answerDoor(S, fx.cloDoor); if (t) chip(t, null); }
     if (fx.heat && TL.Cloacas && TL.Cloacas.on(S)) { TL.Cloacas.lavar(S, -fx.heat); chip(fx.heat < 0 ? 'Sospecha ▼' : 'Sospecha ▲', fx.heat < 0); }
     if (fx.contactos && TL.Cloacas && TL.Cloacas.on(S)) { TL.Cloacas.contactos(S, fx.contactos); chip('Contactos ▲', null); }
     // Las historias de las cloacas: el siguiente paso, el final y el favor que abren (sin etiqueta: se cuenta en el texto)
     if (fx.story && TL.Cloacas) TL.Cloacas.story(S, fx.story);
+    // Los escalones: te los ofrecen y aceptas o no
+    if (fx.cloStep != null && TL.Cloacas) { const t = TL.Cloacas.stepTo(S, fx.cloStep); if (t) chip(t, null); }
     if (fx.unlockFav && TL.Cloacas) { const n = TL.Cloacas.unlockFav(S, fx.unlockFav); if (n) chip(`Se abre «${n}» en las Cloacas`, true); }
     if (fx.spons && S.com && S.com.sponsors && S.com.sponsors.length) {
       if (fx.spons > 0) { for (const s0 of S.com.sponsors) s0.rel = U.clamp((s0.rel != null ? s0.rel : 60) + 6 * fx.spons, 0, 100); chip('Patrocinadores, contentos', true); }
@@ -482,11 +486,12 @@
     }
   }
 
-  /** Encola un evento manual para dentro de unos días (las historias de las cloacas). No lo repite si ya espera. */
-  function queue(S, id, days) {
+  /** Encola un evento manual para dentro de unos días (las cloacas: la puerta, los escalones y las historias).
+   *  pid: el jugador, si el evento va de alguien. No lo repite si ya espera. */
+  function queue(S, id, days, pid) {
     const E = st(S);
     if (!byId(id) || E.q.some(x => x.id === id) || (E.pend && E.pend.id === id)) return false;
-    E.q.push({ id, at: ABS(S, E.d) + (days || 1), pid: null, qid: null, vi: null, v: {}, s: S.season });
+    E.q.push({ id, at: ABS(S, E.d) + (days || 1), pid: pid == null ? null : pid, qid: null, vi: null, v: {}, s: S.season });
     return true;
   }
 

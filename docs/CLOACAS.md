@@ -1,6 +1,21 @@
 # Las cloacas: la corrupción
 
-Se puede ser corrupto, pero no desde el principio, no de golpe y nunca gratis. Las cloacas llegan en la segunda temporada, a partir de la jornada 8, con un sobre sin remite. Hasta entonces no se ven: ni en «Tu camino» ni como pestaña bloqueada.
+Se puede ser corrupto, pero no desde el principio, no de golpe y nunca gratis. Las cloacas no vienen de serie y no se ven (ni en «Tu camino» ni como pestaña bloqueada) hasta que **te dejas untar**.
+
+## La puerta: alguien te unta
+
+A partir de la jornada 8 de la segunda temporada, alguien intenta untarte. Es un evento de la vida del club (`data/game/eventos-vida.js`, los `clo_unte_*`; los encola `knock` en `js/cloacas.js` cada semana mientras las cloacas sigan cerradas):
+
+| Evento | Quién | Si te dejas | Si no |
+|---|---|---|---|
+| Un sobre en el coche | El agente de un suplente: dinero a cambio de que juegue | Dinero sin factura, una promesa de minutos y su moral | Devolverlo, o denunciarlo (directiva y prensa, pero el jugador se enfada) |
+| Una comida con postre | Un constructor del palco: «entre amigos» | Dinero sin factura | Devolverlo, o contárselo al presidente (puede salir bien o mal) |
+| Un sobre sin remite | Nadie sabe quién: dinero, un teléfono y la palabra «cloacas» | Dinero sin factura | Dejarlo en el cajón, o llevarlo a la policía |
+
+- **Si te dejas** (`cloDoor: 'si'`), se abren las cloacas en el momento y el Profe lo presenta tras el siguiente partido.
+- **Si dices que no** (`cloDoor: 'no'`), lo intenta otro unos tres meses después.
+- **Si lo denuncias** (`cloDoor: 'denuncia'`), tardan el doble en volver. Los tres primeros intentos van en ese orden; luego, al azar.
+- El del agente necesita un suplente de 30 años o menos; si no lo hay, viene el constructor.
 
 El código está en `js/cloacas.js` y los textos, en `data/game/cloacas.js`. Se juega en **Club → Cloacas**.
 
@@ -14,9 +29,19 @@ Todo se dice en palabras, sin porcentajes, y cada cosa enseña a la vez lo que g
 - **La hoja de un favor**: la ilustración entera, la historia, «Ganas» y «Pagas» (el dinero sin factura, lo que pierdes y la fama que te ganas), y «Lo que arriesgas» con lo que cambiaría: de qué palabra a qué palabra pasa la sospecha, qué veredicto saldría con un cabo suelto más, cómo queda el riesgo de expediente y si podría salir en las noticias. Al hacerlo, la misma hoja cuenta lo que ha pasado: la frase, la sospecha nueva, si has dejado un cabo suelto, el escándalo y si bajas de escalón.
 - **El expediente**, el primero cuando lo hay: quién te investiga, cuándo llega el veredicto, la escalera con lo que saldría hoy y las cuatro jugadas. Cada jugada abre su hoja con «Así quedaría» (y en la trituradora, si sale bien y si te pillan) antes de elegirla.
 
-## Favores: se baja poco a poco
+## Favores: se baja poco a poco, y solo si te lo ofrecen
 
-Nadie se levanta un día y amaña un partido. Los favores van por **escalones**, y se baja de uno a otro haciendo favores o haciendo contactos (en los eventos). La pestaña se lee de arriba abajo, como una escalera: arriba la picaresca, y cuanto más bajas, más hondo. El escalón siguiente se ve cerrado, con sus favores en gris y un «te falta poco» o «te falta bastante»; los de más abajo no se ven.
+Nadie se levanta un día y amaña un partido. Los favores van por **escalones**, y bajar no se compra a base de favores. Hacen falta tres cosas:
+
+1. **Que te conozcan.** Cada favor y cada contacto (en los eventos) cuentan. La columna «Desde» dice cuántos hacen falta.
+2. **Tiempo.** Como poco, seis semanas desde que entraste o desde el último escalón.
+3. **Que alguien te lo ofrezca, y aceptar.** Llega como evento (`clo_baja_2`, `clo_baja_3`, `clo_baja_4`): un número oculto, unas gafas de sol en el aparcamiento, una cena en un yate. Si dices que no, te lo vuelven a ofrecer entre seis y diez semanas después (y baja un poco la sospecha).
+
+Hacer muchos favores seguidos solo sirve para que te conozcan antes: al llegar a la cifra, la hoja del favor lo dice («Ya te conocen en ciertos sitios. Alguien te llamará»), pero el escalón no baja hasta que llega la oferta y la aceptas.
+
+El escalón se guarda en `S.clo.lv` (y cuándo bajaste, en `lvAt`). Las partidas de antes lo sacan de los favores hechos, como se hacía hasta ahora, así que nadie sube ni baja al actualizar.
+
+La pestaña se lee de arriba abajo, como una escalera: arriba la picaresca, y cuanto más bajas, más hondo. El escalón siguiente se ve cerrado, con sus favores en gris y en qué punto estás: «te falta poco (o bastante) para que te conozcan», «ya te conocen: alguien te lo ofrecerá dentro de un tiempo», «cualquier día» o «dijiste que no: volverán más adelante». Los de más abajo no se ven.
 
 | Escalón | Desde | Favores | Lo que ganas |
 |---|---|---|---|
@@ -38,7 +63,7 @@ Nadie se levanta un día y amaña un partido. Los favores van por **escalones**,
 | | | El fondo del yate | Dinero y directiva (una vez por temporada) |
 | | | Apostar contra ti | Mucho dinero, y tu equipo a medio gas (una vez por temporada) |
 
-Al bajar un escalón te avisan con humor («Un señor con gafas de sol te espera en el aparcamiento») y el Profe dice lo suyo una vez por escalón. Lo de la noche (fiesta, alterne, fondo, apuestas) espanta a las marcas si te pillan. El dinero del fondo se apunta como «Dinero de un fondo» y el de las apuestas, como «Ingresos sin explicar».
+Al aceptar un escalón, el Profe dice lo suyo una vez por escalón. Lo de la noche (fiesta, alterne, fondo, apuestas) espanta a las marcas si te pillan. El dinero del fondo se apunta como «Dinero de un fondo» y el de las apuestas, como «Ingresos sin explicar».
 
 - Cada favor tiene su espera antes de repetirlo, dicha en palabras («otra vez la semana que viene»).
 - Con un expediente abierto, todo sube el doble de sospecha y deja más cabos sueltos.

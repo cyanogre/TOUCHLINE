@@ -55,7 +55,7 @@ Las jornadas cuentan en liga, sumando todas las temporadas.
 | Jornada 11 | Panel TOUCHLINE//OS, ampliar presupuesto salarial y préstamos | Inicio · Club |
 | Mitad de temporada (desde la jornada 12) | Cesiones | Mercado |
 | Segunda temporada | Ampliar el estadio y los palcos, y tiendas por el mundo | Club → Comercial · Club → Tiendas |
-| Segunda temporada, jornada 8 | Las cloacas: la corrupción (secreta: no sale en «Tu camino» ni como pestaña bloqueada; llega con un sobre sin remite). Ver `docs/CLOACAS.md` | Club → Cloacas |
+| Desde la segunda temporada, jornada 8, si te dejas untar | Las cloacas: la corrupción (secreta: no sale en «Tu camino» ni como pestaña bloqueada; alguien intenta untarte y solo se abre si aceptas). Ver `docs/CLOACAS.md` | Club → Cloacas |
 
 ## Excepciones
 

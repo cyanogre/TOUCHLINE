@@ -1,8 +1,12 @@
 /* TOUCHLINE — las cloacas: la corrupción. Llega tarde (segunda temporada, js/unlock.js) y se paga cara.
  *
+ * - La puerta: nadie entra solo. A partir de la jornada 8 de la segunda temporada, alguien intenta untarte (un agente,
+ *   un constructor, un sobre sin remite: eventos de data/game/eventos-vida.js). Si te dejas, se abren las cloacas; si no,
+ *   lo intenta otro más adelante (y si lo denuncias, tarda más).
  * - Favores (data/game/cloacas.js), por escalones: la picaresca (un jamón, una avería oportuna), los sobres, los de
  *   arriba (árbitros, comités) y las cloacas de verdad (partidos, apuestas, fondos). Cuestan dinero, suben la sospecha
- *   y a veces dejan un cabo suelto. Cada favor (y cada contacto) te baja un poco más: se entra poco a poco.
+ *   y a veces dejan un cabo suelto. Bajar no se compra a base de favores: cuando te conocen lo bastante (favores y
+ *   contactos) y ha pasado un tiempo desde el último escalón, alguien te lo ofrece, y tú decides.
  * - Lo tapado (desde los eventos): queda enterrado y puede salir cualquier semana.
  * - Sospecha (0-100, en palabras): baja sola cada semana, más deprisa si te estás quieto.
  * - Expediente: con mucha sospecha o varios cabos sueltos, alguien abre una investigación. Tres semanas hasta el
@@ -43,11 +47,15 @@
   function st(S) {
     const z = S.clo || (S.clo = { heat: 0, cabos: [], n: 0, last: {}, inv: null, hist: [], past: [], seen: {}, intro: 0 });
     if (!z.seen) z.seen = {};
+    if (z.lv == null) z.lv = legacyLv(z.n || 0);
     return z;
   }
   const abs = S => S.season * WEEKS + (S.week || 0);
   const fav = id => D().favores.find(f => f.id === id);
-  const lvl = S => { const n = S.clo ? S.clo.n : 0, L = D().niveles; let k = 1; for (const x of L) if (n >= x.desde) k = x.n; return k; };
+  /** El escalón de las partidas de antes (salía de los favores hechos). */
+  function legacyLv(n) { let k = 1; for (const x of D().niveles) if (n >= x.desde) k = x.n; return k; }
+  const lvl = S => (S.clo ? (S.clo.lv != null ? S.clo.lv : legacyLv(S.clo.n || 0)) : 1);
+  const STEP_GAP = 6;                     // semanas como poco entre un escalón y la oferta del siguiente
   const lvlInfo = S => D().niveles.find(x => x.n === lvl(S)) || {};
   const heatWord = h => (D().calor.find(x => h < x[0]) || [0, 'Te tienen cercado'])[1];
   const heatCls = h => (h < 15 ? 'ok' : h < 55 ? 'mid' : 'low');
@@ -156,7 +164,7 @@
     if (!on(S) || !f) return { ok: false, msg: 'Eso no se puede hacer.' };
     const why = block(S, f);
     if (why) return { ok: false, msg: why + '.' };
-    const z = st(S), c = S.clubs[S.user], cost = costOf(S, f), fx = f.fx || {}, nm = nextMatch(S), L0 = lvl(S);
+    const z = st(S), c = S.clubs[S.user], cost = costOf(S, f), fx = f.fx || {}, nm = nextMatch(S), n0 = z.n;
     const ex = { rival: nm ? S.clubs[nm.opp].name : null, jug: suspended(S) ? suspended(S).short : null };
     c.cash -= cost;
     if (S.fin && cost) S.fin.negro = (S.fin.negro || 0) + cost;   // «Sin factura», en las cuentas del club
@@ -207,7 +215,7 @@
     if (z.hist.length > 12) z.hist.length = 12;
     if (z.n === 1) profe(S, 'aviso');
     else if (z.heat >= 75) profe(S, 'hondo');
-    const line = fill(S, U.pick(f.ok), ex) + extra, step = stepDown(S, L0);
+    const line = fill(S, U.pick(f.ok), ex) + extra, step = known(S, n0);
     const msg = line + (scandal ? ' Pero alguien se ha ido de la lengua: ya sale en las noticias.' : cabo ? ' Has dejado un cabo suelto.' : '') + step;
     TL.Game.save();
     return { ok: true, msg, line, step: step.trim(), cabo, scandal };
@@ -315,7 +323,7 @@
   // ------------------------------------------------------------ Lo que se tapa (desde los eventos: js/events.js, data/game/eventos-vida.js)
   /** Tapar algo (un positivo, una denuncia, unas fotos) no lo borra: lo deja enterrado, y puede salir. sev: 1 o 2. */
   function tapar(S, k, sev) {
-    const z = st(S), B = z.bombs || (z.bombs = []), L0 = lvl(S);
+    const z = st(S), B = z.bombs || (z.bombs = []), n0 = z.n;
     sev = sev || 1;
     B.push({ k, t: abs(S), sev });
     z.n++;
@@ -324,21 +332,72 @@
     if (z.hist.length > 12) z.hist.length = 12;
     signal(S, { chanchullero: sev });
     if (z.n === 1) profe(S, 'aviso');
-    stepMail(S, L0);
+    knownMail(S, n0);
   }
   /** Las buenas obras (y los buenos abogados) también enfrían. n > 0 baja la sospecha; n < 0 la sube. */
   function lavar(S, n) { const z = st(S); z.heat = U.clamp(z.heat - n, 0, 100); }
   /** Gente que conoces fuera del despacho: cuenta como favores hechos para abrir los siguientes. */
-  function contactos(S, n) { const L0 = lvl(S); st(S).n += n; stepMail(S, L0); }
-  /** Si con esto has bajado un escalón, te lo dicen (y el Profe también). */
-  function stepDown(S, L0) {
-    const L = lvl(S);
-    if (L <= L0) return '';
-    if (L > 1) profe(S, 'n' + L);
-    const N = D().niveles.find(x => x.n === L) || {};
-    return ' ' + ((D().subes || {})[L] || `Se abre «${N.w}».`);
+  function contactos(S, n) { const z = st(S), n0 = z.n; z.n += n; knownMail(S, n0); }
+  /** Si con esto ya te conocen lo bastante para el siguiente escalón, te lo dicen: alguien llamará. */
+  function known(S, n0) {
+    const N = D().niveles.find(x => x.n === lvl(S) + 1), n = st(S).n;
+    return N && n0 < N.desde && n >= N.desde ? 'Ya te conocen en ciertos sitios. Alguien te llamará.' : '';
   }
-  function stepMail(S, L0) { const t = stepDown(S, L0); if (t) mail(S, 'Te conocen más', t.trim()); }
+  function knownMail(S, n0) { const t = known(S, n0); if (t) mail(S, 'Te conocen más', t); }
+
+  // ------------------------------------------------------------ La puerta y los escalones (eventos de data/game/eventos-vida.js)
+  const DOOR = ['clo_unte_agente', 'clo_unte_comida', 'clo_unte_sobre'];
+  /** Un suplente que no juega: el que le interesa al agente. */
+  const bench = S => { const sq = W().squad(S, S.user).filter(p => p.inj <= 0 && !p.away && p.age <= 30).sort((a, b) => b.ovr - a.ovr); return sq.length > 14 ? U.pick(sq.slice(13)) : null; };
+  /** Cada semana, con las cloacas cerradas: ¿toca que alguien intente untarte? */
+  function knock(S) {
+    if (!S || S.user == null || S.mode === 'tour' || S.fired || !S.board || !S.unlock || has(S) || !TL.Events || !TL.Events.queue) return;
+    if (TL.Unlock && !TL.Unlock.has(S, 'eventos')) return;
+    const sn = S.season - S.unlock.start + 1;
+    if (sn < 2 || (sn === 2 && (S.week || 0) < 8)) return;   // como poco, en la jornada 8 de la segunda temporada
+    const z = st(S), d = z.door || (z.door = { n: 0, next: 0 });
+    if (d.in || abs(S) < d.next) return;
+    let id = d.n < DOOR.length ? DOOR[d.n] : U.pick(DOOR), pid = null;
+    if (id === 'clo_unte_agente') { const p = bench(S); if (p) pid = p.id; else id = 'clo_unte_comida'; }
+    TL.Events.queue(S, id, U.int(1, 4), pid);
+  }
+  /** Desde los eventos: 'si' te dejas untar · 'no' lo devuelves · 'denuncia' lo denuncias. Devuelve la etiqueta. */
+  function answerDoor(S, x) {
+    const z = st(S), d = z.door || (z.door = { n: 0, next: 0 });
+    if (x === 'si') {
+      d.in = 1; z.lv = Math.max(1, z.lv || 1); z.lvAt = abs(S);
+      if (TL.Unlock && TL.Unlock.grantEarly) TL.Unlock.grantEarly(S, 'cloacas');
+      return 'Se abren las Cloacas (Club)';
+    }
+    d.n++;
+    d.next = abs(S) + (x === 'denuncia' ? U.int(24, 32) : U.int(10, 14));
+    return x === 'denuncia' ? 'Tardarán en volver a intentarlo' : 'Volverán a intentarlo';
+  }
+  /** Con las cloacas abiertas: si ya te conocen y ha pasado un tiempo, alguien te ofrece bajar un escalón. */
+  function offerTick(S) {
+    const z = st(S), N = D().niveles.find(x => x.n === lvl(S) + 1), A = abs(S);
+    if (!N || z.n < N.desde || A < (z.lvAt || 0) + STEP_GAP || A < (z.offerAt || 0) || !TL.Events || !TL.Events.queue) return;
+    TL.Events.queue(S, 'clo_baja_' + N.n, U.int(1, 4));
+  }
+  /** Desde los eventos: L > 0 aceptas bajar a ese escalón · 0 dices que no (te lo volverán a ofrecer). */
+  function stepTo(S, L) {
+    const z = st(S);
+    if (!L) { z.offerAt = abs(S) + U.int(6, 10); return 'Te lo volverán a ofrecer'; }
+    if (L <= lvl(S)) return '';
+    z.lv = L; z.lvAt = abs(S);
+    profe(S, 'n' + L);
+    const N = D().niveles.find(x => x.n === L) || {};
+    return `Se abre «${N.w}» en las Cloacas`;
+  }
+  /** En palabras: cuándo llega el siguiente escalón. */
+  function nextTxt(S) {
+    const z = st(S), N = D().niveles.find(x => x.n === lvl(S) + 1), A = abs(S);
+    if (!N) return 'Más abajo no hay nada.';
+    if (z.n < N.desde) return `${N.desde - z.n <= 2 ? 'Te falta poco' : 'Te falta bastante'} para que te conozcan en «${N.w}». Cada favor, y cada contacto, te acerca.`;
+    if (A < (z.offerAt || 0)) return `Dijiste que no. Volverán a ofrecerte «${N.w}» más adelante.`;
+    if (A < (z.lvAt || 0) + STEP_GAP) return `Ya te conocen. Alguien te ofrecerá «${N.w}» dentro de un tiempo: aquí no se baja de golpe.`;
+    return `Ya te conocen. Alguien te ofrecerá «${N.w}» cualquier día: si te dejas, bajas.`;
+  }
   const tapaInfo = id => { const k = String(id).slice(5), T = (D().estalla || {})[k]; return T ? { n: T.n } : null; };
   /** Cada semana, lo enterrado puede salir. Cuanta más sospecha, más gente escarbando. Se olvida a los dos años. */
   function bombs(S, A) {
@@ -368,6 +427,7 @@
 
   // ------------------------------------------------------------ Cada semana (después de la jornada de liga)
   function weekly(S) {
+    knock(S);
     if (!S.clo || !on(S)) return;
     const z = st(S), A = abs(S);
     // Se enfría sola; más deprisa si llevas un tiempo quieto
@@ -377,6 +437,7 @@
     bombs(S, A);
     if (!on(S)) return;   // lo que estalla puede costarte el puesto
     storyTick(S);
+    offerTick(S);
     if (z.next && (!nextMatch(S) || z.next.key !== keyOf(S, nextMatch(S).opp))) z.next = null;
     if (z.inv) { z.inv.left--; if (z.inv.left <= 0) verdict(S); return; }
     const n = z.cabos.length;
@@ -466,9 +527,9 @@
     return `<section class="card span2 cl-welcome">
       <div class="cl-intro">${TL.Cine.scene('cloacas')}</div>
       <div class="cl-welcome-body">
-        <h2>El sobre sin remite</h2>
-        <p class="cl-lede">Marcas el número del sobre. Esa misma noche te citan en un palco privado: vistas al campo, dos vasos sobre la mesa y alguien de la casa que no dice su cargo. «Cuando los puntos no lleguen, un favor a tiempo puede darte una jornada más».</p>
-        <p class="cl-lede">Se empieza por poco: un jamón, unas entradas, una avería oportuna. Cada favor te abre la puerta del siguiente.</p>
+        <h2>Ya estás dentro</h2>
+        <p class="cl-lede">Te quedaste el sobre, y eso no se olvida. Esa misma noche te citan en un palco privado: vistas al campo, dos vasos sobre la mesa y alguien de la casa que no dice su cargo. «Cuando los puntos no lleguen, un favor a tiempo puede darte una jornada más».</p>
+        <p class="cl-lede">Se empieza por poco: un jamón, unas entradas, una avería oportuna. Más abajo no se baja pagando: cuando te conozcan lo bastante, alguien vendrá a ofrecértelo.</p>
         <div class="cl-terms">
           <div class="cl-gain"><h3>${TL.ic('arrow-up')}Lo que te ofrecen</h3><ul>
             <li>Partidos más fáciles: el campo a tu manera, un detalle con el árbitro, un rival que se deja.</li>
@@ -503,7 +564,7 @@
       fact('Tus resultados', cv.f === 'good' ? 'Te cubren' : cv.f === 'bad' ? 'Nadie te cubre' : 'Lo justo', cv.f === 'good' ? 'ok' : cv.f === 'bad' ? 'low' : 'mid',
         cv.f === 'good' ? 'Ganando, lo que salga dolerá la mitad en el palco.' : cv.f === 'bad' ? 'Perdiendo, lo que salga dolerá más.' : 'Ni te tapan ni te hunden.'),
       ...Object.keys(z.tales || {}).filter(k => z.tales[k].ev).map(k => fact('Una historia', ((D().historias || {})[k] || {}).n || 'En marcha', 'mid', esc(((D().historias || {})[k] || {}).curso || ''))),
-      fact('Escalón', lvlInfo(S).w || '', '', N ? `${N.desde - z.n <= 2 ? 'Te falta poco' : 'Te falta bastante'} para «${esc(N.w)}».` : 'Más abajo no hay nada.')
+      fact('Escalón', lvlInfo(S).w || '', '', esc(nextTxt(S)))
     ].join('');
     return `<section class="card span2 cl-meter">
       <div class="cl-top"><span class="cl-tic ${heatCls(h)}">${ic('thermo')}</span>
@@ -554,7 +615,7 @@
       if (!fs.length) return '';
       if (t.n > L) {
         return `<section class="card span2 cl-g cl-next"><h2>${TL.ic('lock')} ${esc(t.w)}</h2>
-          <p class="note">${t.desde - z.n <= 2 ? 'Te falta poco' : 'Te falta bastante'}: aún no te conocen lo bastante. Cada favor, y cada contacto, te acerca.</p>
+          <p class="note">${esc(nextTxt(S))}</p>
           <div class="cl-soon">${fs.map(f => `<button class="cl-soon-i" data-act="clo-fav" data-id="${f.id}">${TL.ic(f.ic)}${esc(fill(S, f.n))}</button>`).join('')}</div></section>`;
       }
       return `<section class="card span2 cl-g"><h2>${TL.ic(t.ic)} ${esc(t.w)}</h2>${t.d ? `<p class="note">${esc(t.d)}</p>` : ''}<div class="cl-list cl-favs">${fs.map(f => favRow(S, f)).join('')}</div></section>`;
@@ -612,7 +673,7 @@
     ].join('');
     UIx().sheet(UIx().sheetHead(esc(fill(S, f.n))) + `<div class="cl-sheet">${art(f.id, 'cl-plate')}
       <p class="cl-said">${esc(r.line)}</p><div class="cl-facts">${rows}</div>
-      ${r.step ? `<p class="cl-step">${TL.ic('lock')}<span>${esc(r.step)}</span></p>` : ''}
+      ${r.step ? `<p class="cl-step">${TL.ic('phone')}<span>${esc(r.step)}</span></p>` : ''}
       <button class="btn block mt" data-act="close-sheet">Volver</button></div>`);
   }
   /** Lo que haría cada jugada con el veredicto, antes de elegirla. */
@@ -663,5 +724,5 @@
     A['go-cloacas'] = () => { TL.UI.tab = 'club'; TL.UI.clubTab = 'cloacas'; TL.UI.render(false); };
   }
 
-  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, tapar, lavar, contactos, lvl, story, unlockFav, _verdict: verdict, _open: openInv, _boom: boom };
+  TL.Cloacas = { on, st, view, doFavor, respond, weekly, newSeason, boost, street, dangers, notice, heatWord, block, tapar, lavar, contactos, lvl, story, unlockFav, answerDoor, stepTo, _verdict: verdict, _open: openInv, _boom: boom };
 })();
