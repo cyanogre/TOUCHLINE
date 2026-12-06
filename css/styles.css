@@ -3013,35 +3013,37 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .cl-g h2 + .note { margin: -2px 0 10px; }
 .cl-next { border-style: dashed; background: transparent; }
 .cl-next h2, .cl-next h2 .ic { color: var(--faint); }
-.cl-soon { display: flex; flex-wrap: wrap; gap: 6px; }
-.cl-soon span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--faint); font-size: 12.5px; --ic-tint: currentColor; }
-.cl-soon .ic { width: 15px; height: 15px; }
-.cl-fav { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-.cl-fav:first-child { padding-top: 4px; border-top: 0; }
-.cl-fic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgb(255 194 71 / 0.08); color: var(--warn); font-size: 20px; }
-.cl-fav b { display: block; font-size: 15px; }
-.cl-fav p { margin: 2px 0 7px; color: var(--muted); font-size: 13px; line-height: 1.4; }
-.cl-ef { margin: 0 0 8px !important; color: var(--warn) !important; font-weight: 600; }
-.cl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cl-preview > summary { cursor: pointer; color: var(--warn); font-weight: 600; font-size: 14px; }
+.cl-preview[open] > summary { margin-bottom: 10px; }
+.cl-deals { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 650px) { .cl-deals { grid-template-columns: minmax(0, 1fr); } }
+.cl-deal { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+.cl-deal-art { aspect-ratio: 3 / 2; background: #23251a var(--art) var(--art-x) var(--art-y) / 200% 200% no-repeat; }
+.cl-art-contactos { --art: url(../assets/carrera/cloacas/contactos.webp); }
+.cl-art-sobres { --art: url(../assets/carrera/cloacas/sobres.webp); }
+.cl-art-palcos { --art: url(../assets/carrera/cloacas/palcos.webp); }
+.cl-art-grandes-tratos { --art: url(../assets/carrera/cloacas/grandes-tratos.webp); }
+.cl-art-expediente { --art: url(../assets/carrera/cloacas/expediente.webp); }
+.cl-deal-body { display: flex; flex: 1; flex-direction: column; gap: 9px; padding: 12px; }
+.cl-deal h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 20px/1.1 var(--font-c); }
+.cl-deal h3 .ic { flex: none; color: var(--warn); --ic-tint: currentColor; }
+.cl-story { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.cl-effects { display: grid; gap: 8px; margin: 0; }
+.cl-effects > div { padding: 6px 9px; border-left: 2px solid var(--warn); background: rgb(255 194 71 / .06); }
+.cl-effects > .cl-risk { border-color: var(--line); background: var(--surface2); }
+.cl-effects dt { color: var(--warn); font-size: 12px; font-weight: 700; }
+.cl-effects .cl-risk dt { color: var(--muted); }
+.cl-effects dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; }
+.cl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
 .cl-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .cl-tags span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
 .cl-why { color: var(--faint); font-size: 12.5px; }
-.cl-fav.locked { opacity: 0.55; }
-.cl-fav.locked .cl-fic { background: var(--bg2); color: var(--faint); }
 .cl-inv { border-color: rgb(255 93 93 / 0.5); }
 .cl-inv h2 { display: flex; align-items: center; gap: 8px; color: var(--danger); }
-.cl-inv p { margin: 6px 0 10px; font-size: 14px; }
-.cl-resp { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-.cl-r { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.cl-r:hover { border-color: var(--warn); }
-.cl-r:disabled { opacity: 0.45; pointer-events: none; }
-.cl-r b { display: block; font-size: 14.5px; }
-.cl-r small { display: block; margin: 2px 0 4px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-.cl-r em { color: var(--warn); font-size: 12px; font-style: normal; }
-.cl-ric { flex: none; color: var(--warn); font-size: 20px; }
+.cl-inv > p { margin: 6px 0 10px; font-size: 14px; }
 .cl-done { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .cl-cabo { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgb(255 93 93 / 0.12); color: var(--danger); font-size: 11px; font-style: normal; }
-.cl-tic, .cl-fic, .cl-ric, .cl-inv h2 { --ic-tint: currentColor; }
+.cl-tic, .cl-inv h2 { --ic-tint: currentColor; }
 /* El saldo de arriba se puede tocar: abre la hoja del dinero */
 .topbar button.cash { padding: 4px 2px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
 .topbar button.cash:hover small { color: var(--text); }

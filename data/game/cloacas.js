@@ -11,7 +11,7 @@
  *   sp: si te pillan, cuánto se enfadan las marcas · fin: línea de las cuentas para cash ('terrenos' por defecto)
  *   · bt: lo que apunta la directiva con board,
  *   ok: frases si sale bien (una al azar), sig: señales para tu personalidad.
- * Huecos: {rival} {club} {yo} {pres} {jug} (el sancionado) {quien} (quién investiga) {o} (o / a, según seas entrenador o entrenadora).
+ * Huecos: {rival} {club} {yo} {pres} {jug} (el sancionado) {saldo} (ingreso calculado) {quien} (quién investiga) {o} (o / a, según seas entrenador o entrenadora).
  * Se baja poco a poco: de la picaresca (un jamón, una avería oportuna) a las cloacas de verdad (apuestas, partidos, fondos).
  * Límites: humor de despacho y de tertulia. Nada de instrucciones reales, nada de insultos a colectivos. */
 (function () {
@@ -21,73 +21,73 @@
   C.favores = [
     // ------------------------------------------------ Escalón 1: la picaresca (lo de toda la vida; casi nadie va a la cárcel por esto)
     { id: 'casa', n: 'El campo, a tu manera', ic: 'drop', nivel: 1, need: 'home', coste: 0.03, calor: 2, cabo: 0.1, cd: 2,
-      d: 'Hierba alta y sin regar para el {rival}, y en su vestuario el agua caliente se «avería». Lo de toda la vida.', ef: 'El rival, algo incómodo en tu campo',
+      d: 'El encargado del césped te enseña el panel de riego desde el pasillo del estadio. Si deja el campo más seco de lo habitual, al {rival} le costará imponer su ritmo.', ef: 'El rival rinde un poco peor en el próximo partido en casa.',
       fx: { rivalK: 0.985 }, sig: { chanchullo: 0.3 },
       ok: ['El fontanero del club dice que es una avería «de las que vuelven cada quince días». Qué casualidad.', 'El jardinero lleva tres semanas sin cortar el césped «por la sequía». Ha llovido todos los días.'] },
     { id: 'jamon', n: 'Un jamón al delegado', ic: 'jamon', nivel: 1, coste: 0.05, calor: 3, cabo: 0.1, cd: 4,
-      d: 'Un jamón de bellota para el delegado de la federación, «por las fiestas». Qué fiestas, no se sabe.', ef: 'Un amigo en la federación',
+      d: 'El delegado de la federación pasa por el club. Le dejas un jamón de bellota en el despacho a la salida. Quieres que te coja el teléfono la próxima vez.', ef: 'Ganas un contacto que te acerca a nuevos favores.',
       fx: { contactos: 1 }, sig: { chanchullo: 0.3 },
       ok: ['El delegado lo acepta «por no hacer un feo». Se lleva también el soporte y el cuchillo.', 'Te manda un audio dando las gracias con la boca llena. Ya tienes un amigo en la federación.'] },
     { id: 'concejal', n: 'Palco para el concejal', ic: 'stadium', nivel: 1, coste: 0.05, calor: 3, cabo: 0.15, cd: 4, bt: 'Un amigo en el ayuntamiento',
-      d: 'Entradas de palco para el concejal de urbanismo, su familia y su cuñado, que es el que más grita. Nunca se sabe cuándo hará falta un permiso.', ef: 'Un amigo en el ayuntamiento',
+      d: 'El concejal de urbanismo busca entradas para su familia. La directiva te reserva sitio en el palco por si algún día necesita que le atiendan en el ayuntamiento.', ef: 'Ganas un contacto y sube la confianza de la directiva.',
       fx: { board: 2, contactos: 1 }, sig: { chanchullo: 0.5 },
       ok: ['«Para lo que necesites», te dice al irse. Y se lleva una botella de vino del palco debajo del abrigo.', 'El cuñado del concejal canta los goles del rival. Da igual: el concejal ya te debe una.'] },
     { id: 'famoso', n: 'Un romance de portada', ic: 'movie', nivel: 1, coste: 0.15, calor: 3, cabo: 0.2, cd: 8,
-      d: 'Una agencia te empareja con una estrella de cine: cenas caras, fotos «robadas» que no lo son y un rumor que nadie desmiente.', ef: 'Las marcas te miran; la prensa seria, menos',
+      d: 'Tu agente te cita en una terraza con una estrella de cine. Habrá una cena, cámaras al salir y un rumor que hará que las marcas vuelvan a preguntar por ti.', ef: 'Suben el interés comercial y el apoyo de la afición.', risk: 'Pierdes reputación ante la prensa.',
       fx: { tiron: 0.2, sala: -3, fans: 0.003 }, sig: { ligon: 2 },
       ok: ['Las fotos salen en todas las revistas. Tu director comercial no da abasto con el teléfono.', 'La estrella te coge de la mano para la foto y la suelta en cuanto se apaga el flash. Profesional.'] },
 
     // ------------------------------------------------ Escalón 2: los sobres (ya corre dinero que no sale en ningún papel)
     { id: 'topo', n: 'Un topo en su vestuario', ic: 'binoculars', nivel: 2, need: 'match', coste: 0.25, calor: 8, cabo: 0.2, cd: 1,
-      d: 'Un utillero del {rival} con la hipoteca apretada te cuenta su once y su plan.', ef: 'Sabrás su once exacto',
+      d: 'Se acerca el partido y las pistas sobre el {rival} no cuadran. Alguien de su vestuario te ofrece su plan, a cambio de un pago.', ef: 'Ves el once exacto, la formación y la mentalidad del rival en el Panel.',
       fx: { lock: 1 }, sig: { chanchullo: 1 },
       ok: ['El utillero te manda una foto de la pizarra. Desenfocada, pero se lee todo.', 'Te llega un audio de once minutos. Los diez primeros son quejas sobre su cuñado. El último, oro.'] },
     { id: 'periodista', n: 'Untar a un periodista', ic: 'mic', nivel: 2, coste: 0.2, calor: 6, cabo: 0.25, cd: 2,
-      d: 'Unas entradas de palco, una cena y la exclusiva del próximo fichaje. Mañana escribirá bonito.', ef: 'La prensa te trata mejor',
+      d: 'Un periodista que te suele apretar en las ruedas de prensa acepta cenar en un reservado. Tú tienes la exclusiva del próximo fichaje y entradas de palco. Él tiene una columna.', ef: 'Mejora tu reputación en la sala de prensa.',
       fx: { sala: 8 }, sig: { chanchullo: 1 },
       ok: ['Al día siguiente, una columna entera sobre tu «visión de juego». Con foto tuya de perfil bueno.', 'El periodista te llama «el entrenador del momento». Ha cenado muy bien.'] },
     { id: 'negro', n: 'Pagar en negro', ic: 'coins', nivel: 2, coste: 0.5, calor: 10, cabo: 0.3, cd: 3,
-      d: 'Un sobre para cada uno «por el esfuerzo». Sin nómina, sin papeles, sin preguntas.', ef: 'La plantilla, más contenta',
+      d: 'El vestuario espera una prima por el esfuerzo y la directiva no quiere anunciarla. Sobre el banco aparecen los sobres de cada jugador.', ef: 'Sube la moral de la plantilla.',
       fx: { teamMor: 4 }, sig: { chanchullo: 1.5 },
       ok: ['El vestuario entrena cantando. Alguno ha cambiado de coche.', 'Los sobres desaparecen en un minuto. El ambiente, ahora, es de lo mejor.'] },
     { id: 'fiesta', n: 'Una fiesta en el chalet', ic: 'cocktail', nivel: 2, coste: 0.3, calor: 6, cabo: 0.35, cd: 4, sp: 1,
-      d: 'Chalet alquilado, modelos, champán y un DJ que cobra más que tu central. Lo que pasa allí no sale de allí. En teoría.', ef: 'La plantilla, encantada; el lunes, sin piernas',
+      d: 'Alguien del vestuario te pide una noche para olvidar la mala racha. El club paga un chalet, un DJ y champán. El lunes hay entrenamiento.', ef: 'Sube la moral de la plantilla.', risk: 'Los jugadores pierden forma física.',
       fx: { teamMor: 5, teamFit: -8 }, sig: { juerguista: 2 },
       ok: ['El lunes, el preparador físico cuenta cabezas: faltan dos y sobra un primo de alguien.', 'La fiesta acaba a las nueve de la mañana. El entrenamiento empieza a las diez. Se nota.'] },
     { id: 'cuentas', n: 'Maquillar las cuentas', ic: 'memo', nivel: 2, coste: 0, calor: 12, cabo: 0.4, cd: 4,
-      d: 'El contable mueve unas columnas y el déficit se convierte en «inversión estratégica».', ef: 'La directiva confía más en ti',
+      d: 'La directiva va a revisar el balance y el déficit te deja en mala posición. El contable propone cambiar cómo presenta las pérdidas antes de la reunión.', ef: 'Sube la confianza de la directiva.',
       fx: { board: 6 }, sig: { chanchullo: 1.5 },
       ok: ['{pres} lee el informe y dice «esto es otra cosa». Lo es, literalmente.', 'Las cuentas salen tan bonitas que el contable pide que no se las enseñes a nadie que sepa sumar.'] },
 
     // ------------------------------------------------ Escalón 3: los de arriba (ya no pides favores: los debes)
     { id: 'arbitro', n: 'Un detalle con el árbitro', ic: 'sobre', nivel: 3, need: 'match', coste: 0.6, calor: 16, cabo: 0.3, cd: 2,
-      d: 'Una cena, un reloj bonito y un «ya nos veremos». El domingo, las dudosas caen de tu lado.', ef: 'Tu equipo, algo mejor el próximo partido',
+      d: 'El próximo partido se puede decidir por una jugada dudosa. En el reservado de un restaurante te presentan al árbitro. El reloj que hay en la mesa es para él.', ef: 'Tu equipo recibe una pequeña ventaja en el próximo partido.',
       fx: { ownK: 1.03 }, sig: { chanchullo: 2 },
       ok: ['El colegiado te saluda con un guiño que nadie más ha visto. O eso esperas.', 'El reloj le ha gustado. Dice que «el tiempo lo cura todo».'] },
     { id: 'comite', n: 'Un amigo en el comité', ic: 'scales', nivel: 3, need: 'sus', coste: 0.4, calor: 14, cabo: 0.35, cd: 4,
-      d: 'Un viejo conocido del comité de competición revisa «de oficio» la sanción de {jug}.', ef: 'Le quitan la sanción a {jug}',
+      d: 'Necesitas a {jug} y tiene un partido de sanción. Un contacto del comité ofrece revisar el expediente antes de que se juegue la jornada.', ef: 'Se retira la sanción a {jug}.',
       fx: { unsus: 1 }, sig: { chanchullo: 1.5 },
       ok: ['El comité descubre, tras revisar las imágenes, que {jug} «solo pasaba por allí». Sanción anulada.', 'Anulada la sanción de {jug} por «defecto de forma». Nadie sabe qué forma.'] },
     { id: 'alterne', n: 'Noche de alterne', ic: 'sunglasses', nivel: 3, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5,
-      d: 'Agentes, un federativo y un directivo de otro club, en un club de alterne de carretera. Paga la tarjeta del club. Allí se cierran más tratos que en los despachos.', ef: 'Muchos contactos de golpe',
+      d: 'Un agente te invita a un reservado donde coinciden un federativo y un directivo rival. La tarjeta del club paga la noche y tú sales con sus números.', ef: 'Sumas tres contactos para abrir el siguiente escalón.',
       fx: { contactos: 3 }, sig: { chanchullo: 1.5, juerguista: 1 },
       ok: ['Al federativo le encanta el karaoke. Al directivo, hablar de más. Vuelves con tres favores debidos.', 'La factura llega al club como «reunión de trabajo». De trabajo, poco.'] },
 
     // ------------------------------------------------ Escalón 4: las cloacas de verdad (de aquí se sale en portada o en el telediario)
     { id: 'pacto', n: 'Pacto entre caballeros', ic: 'pacto', nivel: 4, need: 'match', coste: 1.2, calor: 24, cabo: 0.45, cd: 6,
-      d: 'Una llamada al despacho del {rival}. Ellos no se juegan nada y a ti te vienen bien los puntos. Todo el mundo sale ganando, menos el fútbol.', ef: 'El rival, a medio gas',
+      d: 'Necesitas puntos y el {rival} tiene la temporada resuelta. Su directiva te ofrece guardarse en el siguiente partido, a cambio de que le debas una.', ef: 'El rival rinde peor durante el próximo partido.',
       fx: { rivalK: 0.955 }, sig: { chanchullo: 3 },
       ok: ['Cuelgan con un «ya hablaremos en verano». Su entrenador aún no sabe nada.', 'El del {rival} dice que lo de «perder con dignidad» lo tienen muy trabajado.'] },
     { id: 'pelotazo', n: 'El pelotazo', ic: 'grua', nivel: 4, coste: 0, calor: 30, cabo: 0.55, cd: 0,
-      d: 'Los terrenos de la ciudad deportiva se recalifican «por error» y un constructor muy simpático los compra.', ef: 'Entra mucho dinero en caja',
+      d: 'En la maqueta de un promotor, los campos de la cantera ya son un residencial. Te ofrece comprar los terrenos de la ciudad deportiva en cuanto se apruebe la recalificación.', ef: 'Entran {saldo} en la caja del club.',
       fx: { cash: 6 }, sig: { chanchullo: 3 },
       ok: ['Firmas en una servilleta del restaurante del constructor. La servilleta vale más que tu delantero.', 'Donde estaban los campos de la cantera habrá «un residencial con alma deportiva». El dinero ya está en caja.'] },
     { id: 'fondo', n: 'El fondo del yate', ic: 'yate', nivel: 4, coste: 0, calor: 20, cabo: 0.4, cd: 0, sp: 1, fin: 'fondo', bt: 'Llega dinero de un fondo',
-      d: 'Un fondo de inversión con más yates que escrúpulos quiere «asociar su imagen» al club. Pone el dinero; tú pones la sonrisa en las fotos y no preguntas de dónde sale.', ef: 'Entra dinero y el palco te adora',
+      d: 'El dueño de un fondo te invita a firmar en su yate. El club necesita liquidez y la directiva quiere cerrar el acuerdo antes de que alguien pregunte por el origen de la inversión.', ef: 'Entran {saldo} en caja y sube la confianza de la directiva.',
       fx: { cash: 4, board: 3 }, sig: { chanchullo: 2 },
       ok: ['Firmas en la cubierta de un yate tan grande que lleva otro yate dentro. El dinero llega antes que el postre.', 'Te regalan un reloj que vale más que tu casa y te piden una foto con el dueño. Sonríes. Mucho.'] },
     { id: 'apuestas', n: 'Apostar contra ti', ic: 'dice', nivel: 4, need: 'match', coste: 0, calor: 32, cabo: 0.6, cd: 0, sp: 2, fin: 'raro',
-      d: 'Un amigo de un amigo apuesta fuerte a que perdéis con el {rival}, y tú te encargas de que salga. Esto ya no es picaresca: es delito.', ef: 'Mucho dinero, y tu equipo a medio gas',
+      d: 'Un conocido te ofrece dinero si perdéis con el {rival}. Para cobrar por adelantado tienes que aceptar que tu equipo juegue por debajo de lo habitual.', ef: 'Entran {saldo} en la caja del club.', risk: 'Tu equipo rinde peor en el próximo partido.',
       fx: { cash: 5, ownK: 0.94 }, sig: { chanchullo: 3 },
       ok: ['El lunes tu amigo estrena coche. Tú, insomnio.', 'Haces los cambios más raros de tu carrera. En la tertulia dicen que estás «experimentando».'] }
   ];
@@ -116,10 +116,10 @@
     ['Registran las oficinas de {club}', 'Salen cajas de documentos y una trituradora todavía caliente. {pres} asegura que «es para el papel de regalo».']
   ];
   C.resp = [
-    { id: 'abogados', n: 'Un bufete caro', ic: 'briefcase', coste: 1.5, d: 'Los mejores abogados del país. Cobran por minuto, incluso cuando piensan.', ef: 'El castigo será menor' },
-    { id: 'turco', n: 'Cabeza de turco', ic: 'person', coste: 0, d: 'El director financiero «actuó por su cuenta». Se va del club con una indemnización y la boca cerrada.', ef: 'Desaparecen pruebas, pero el vestuario y el palco lo ven feo' },
-    { id: 'trituradora', n: 'La trituradora', ic: 'bomb', coste: 0, d: 'Una noche entera en la oficina con una trituradora y mucho café. Si te pillan, peor.', ef: 'Todo o nada' },
-    { id: 'confesar', n: 'Confesar', ic: 'hand', coste: 0, d: 'Rueda de prensa, cara de arrepentido y una multa que te va a doler. Pero se acaba ya.', ef: 'Multa segura y borrón y cuenta nueva' }
+    { id: 'abogados', n: 'Un bufete caro', ic: 'briefcase', coste: 1.5, d: 'Tienes delante el expediente y sus pruebas. Un bufete de primera te ofrece preparar la defensa antes del veredicto.', ef: 'La defensa rebaja el peso de las pruebas al calcular el castigo.', risk: 'Pagas al bufete y el expediente sigue abierto.' },
+    { id: 'turco', n: 'Cabeza de turco', ic: 'person', coste: 0, d: 'La directiva propone atribuir los pagos al director financiero. Él dimite y el club presenta su salida como un asunto interno.', ef: 'Se retiran hasta dos pruebas del expediente.', risk: 'Bajan la moral del vestuario y la confianza de la directiva.' },
+    { id: 'trituradora', n: 'La trituradora', ic: 'bomb', coste: 0, d: 'Quedan papeles comprometedores en el despacho. Te planteas destruirlos antes de que vuelva el comité.', ef: 'Si sale bien, se eliminan las pruebas del expediente.', risk: 'Si te pillan, aparecen dos pruebas más y una acusación de obstrucción.' },
+    { id: 'confesar', n: 'Confesar', ic: 'hand', coste: 0, d: 'Pides una rueda de prensa antes del veredicto. Admitir los hechos te cuesta una multa, pero te permite cortar el asunto hoy.', ef: 'Se cierra el expediente y la sospecha vuelve a cero.', risk: 'Sube el coste para el club y baja la confianza de la directiva.' }
   ];
   C.respOk = {
     abogados: 'El bufete presenta un recurso de cuatrocientas páginas. La primera frase ya da sueño a la jueza. Bien.',

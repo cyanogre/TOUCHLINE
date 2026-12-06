@@ -21,7 +21,18 @@
   const WEEKS = 60;                       // semanas por temporada para el reloj interno (sobra)
   const PRESCRIBE = 30;                   // un cabo suelto se olvida a las 30 semanas
   const INV_WEEKS = 3;                    // del expediente al veredicto
+  const CONFESSION_FINE = 3;              // semanas de masa salarial
   const BOMB_LIFE = 80;                   // lo tapado deja de poder salir a las 80 semanas
+  // Cuadrantes de los atlas de arriba abajo y de izquierda a derecha.
+  const ART = Object.fromEntries([
+    ['contactos', ['casa', 'jamon', 'concejal', 'famoso']],
+    ['sobres', ['topo', 'periodista', 'negro', 'fiesta']],
+    ['palcos', ['cuentas', 'arbitro', 'comite', 'alterne']],
+    ['grandes-tratos', ['pacto', 'pelotazo', 'fondo', 'apuestas']],
+    ['expediente', ['abogados', 'turco', 'trituradora', 'confesar']]
+  ].flatMap(([atlas, ids]) => ids.map((id, i) => [id, {
+    atlas, x: (i % 2) * 100, y: (i >> 1) * 100
+  }])));
 
   const has = S => !TL.Unlock || TL.Unlock.has(S, 'cloacas');
   const on = S => !!(S && S.user != null && S.mode !== 'tour' && !S.fired && S.board && has(S));
@@ -52,7 +63,7 @@
     const nm = nextMatch(S), x = ex || {};
     return String(t || '').replace(/\{(\w+)\}/g, (m, k) => ({
       rival: x.rival || (nm ? S.clubs[nm.opp].name : 'el rival'), club: S.clubs[S.user].name, yo: S.manager || 'el míster',
-      pres: 'El presidente', jug: x.jug || (suspended(S) ? suspended(S).short : 'un jugador tuyo'),
+      pres: 'El presidente', jug: x.jug || (suspended(S) ? suspended(S).short : 'un jugador tuyo'), saldo: x.saldo || '',
       quien: x.quien || '', o: S.gender === 'F' ? 'a' : 'o', quien_M: x.quien ? x.quien.charAt(0).toUpperCase() + x.quien.slice(1) : ''
     })[k] ?? m).replace(/\b([Dd])e el /g, '$1el ').replace(/\b([Aa]) el /g, '$1l ');
   }
@@ -197,7 +208,7 @@
       return { ok: true, msg: T.trituradoraKo };
     }
     if (rid === 'confesar') {
-      const amt = fine(S, bill(S) * 3);
+      const amt = fine(S, bill(S) * CONFESSION_FINE);
       board(S, -3 * cover(S).k, 'Confiesas: corrupción en el club');
       close(S, 'confesado', amt);
       z.heat = 0; z.cabos = [];
@@ -363,6 +374,22 @@
   }
 
   // ------------------------------------------------------------ La pestaña (Club → Cloacas)
+  function dealCard(S, deal, benefit, tags, action, risk = '') {
+    const art = ART[deal.id];
+    return `<article class="cl-deal">
+      ${art ? `<div class="cl-deal-art cl-art-${art.atlas}" aria-hidden="true" style="--art-x:${art.x}%;--art-y:${art.y}%"></div>` : ''}
+      <div class="cl-deal-body">
+        <h3>${TL.ic(deal.ic)}${esc(fill(S, deal.n))}</h3>
+        <p class="cl-story">${esc(fill(S, deal.d))}</p>
+        <dl class="cl-effects">
+          <div><dt>Beneficio</dt><dd>${esc(benefit)}</dd></div>
+          ${risk ? `<div class="cl-risk"><dt>Contrapartida</dt><dd>${esc(risk)}</dd></div>` : ''}
+        </dl>
+        ${tags || action ? `<div class="cl-foot">${tags}${action}</div>` : ''}
+      </div>
+    </article>`;
+  }
+
   function view(S) {
     const z = st(S), h = z.heat, c = S.clubs[S.user], Dx = D(), ic = TL.ic;
     const intro = `<details class="card span2 cl-intro"${!z.n && !z.inv && !z.hist.length ? ' open' : ''}>
@@ -388,19 +415,27 @@
     let inv = '';
     if (z.inv) {
       const i = z.inv;
-      const resp = i.resp ? `<p class="cl-done">${ic('check')}<span>Ya has movido ficha: <b>${esc((Dx.resp.find(r => r.id === i.resp) || {}).n)}</b>. Ahora toca esperar.</span></p>`
-        : `<div class="cl-resp">${Dx.resp.map(r => { const cost = Math.round(bill(S) * (r.coste || 0)), poor = cost && c.cash < cost;
-          return `<button class="cl-r" data-act="clo-resp" data-id="${r.id}"${poor ? ' disabled' : ''}><span class="cl-ric">${ic(r.ic)}</span><span class="grow"><b>${esc(r.n)}</b><small>${esc(r.d)}</small><em>${esc(r.ef)}${cost ? ' · ' + U.money(cost) : ''}</em></span></button>`; }).join('')}</div>`;
+      const responseCard = r => {
+        const cost = Math.round(bill(S) * (r.coste || 0)), poor = cost > c.cash && cost > 0;
+        const price = r.id === 'confesar' ? `Multa: ${U.money(Math.round(bill(S) * CONFESSION_FINE))}` : cost ? `Coste: ${U.money(cost)}` : 'Sin coste directo';
+        const status = i.resp ? '' : poor ? '<span class="cl-why">No hay dinero para un bufete así.</span>'
+          : `<button class="btn sm" data-act="clo-resp" data-id="${r.id}">Elegir respuesta</button>`;
+        return dealCard(S, r, r.ef, `<span class="cl-tags"><span>${esc(price)}</span></span>`, status, r.risk);
+      };
+      const selected = Dx.resp.find(r => r.id === i.resp);
+      const resp = i.resp ? `<p class="cl-done">${ic('check')}<span>Ya has movido ficha. Ahora toca esperar.</span></p>
+        ${selected ? `<div class="cl-deals">${responseCard(selected)}</div>` : ''}`
+        : `<div class="cl-deals">${Dx.resp.map(responseCard).join('')}</div>`;
       inv = `<div class="card span2 cl-inv"><h2>${ic('search')} Expediente abierto</h2>
         <p>Te investiga ${esc(i.quien)}. Veredicto ${weeksTxt(i.left)}. Pruebas en tu contra: <b>${numF(i.cabos + i.obst)}</b>.</p>${resp}</div>`;
     }
     const L = lvl(S);
     const favCard = f => {
-      const why = block(S, f), cost = costOf(S, f), lock = f.nivel > L;
+      const why = block(S, f), cost = costOf(S, f);
       const btn = why ? `<span class="cl-why">${esc(why)}</span>` : `<button class="btn sm" data-act="clo-do" data-id="${f.id}">Hacerlo</button>`;
-      return `<div class="cl-fav${lock ? ' locked' : ''}"><span class="cl-fic">${ic(lock ? 'lock' : f.ic)}</span>
-        <div class="grow"><b>${esc(lock ? f.n : fill(S, f.n))}</b><p>${esc(lock ? 'Necesitas más contactos para esto.' : fill(S, f.d))}</p>
-        ${lock ? '' : `<p class="cl-ef">${esc(fill(S, f.ef))}</p><div class="cl-foot"><span class="cl-tags"><span>Riesgo: ${riskWord(f)}</span><span>${cost ? U.money(cost) : 'Gratis'}</span></span>${btn}</div>`}</div></div>`;
+      const earned = f.fx.cash ? U.money(Math.round(bill(S) * f.fx.cash)) : '';
+      return dealCard(S, f, fill(S, f.ef, { saldo: earned }),
+        `<span class="cl-tags"><span>Riesgo: ${riskWord(f)}</span><span>${cost ? `Coste: ${U.money(cost)}` : 'Gratis'}</span></span>`, btn, f.risk);
     };
     // Los escalones, de arriba abajo: los que ya conoces y, cerrado, el siguiente
     const groups = Dx.niveles.filter(t => t.n <= L + 1).map(t => {
@@ -410,9 +445,9 @@
         const left = t.desde - z.n;
         return `<div class="card span2 cl-g cl-next"><h2>${ic('lock')} ${esc(t.w)}</h2>
           <p class="note">${left <= 2 ? 'Te falta poco' : 'Te falta bastante'}: aún no te conocen lo bastante. Cada favor, y cada contacto, te acerca.</p>
-          <div class="cl-soon">${fs.map(f => `<span>${ic(f.ic)}${esc(fill(S, f.n))}</span>`).join('')}</div></div>`;
+          <details class="cl-preview"><summary>Ver los favores del siguiente escalón</summary><div class="cl-deals">${fs.map(favCard).join('')}</div></details></div>`;
       }
-      return `<div class="card span2 cl-g"><h2>${ic(t.ic)} ${esc(t.w)}</h2>${t.d ? `<p class="note">${esc(t.d)}</p>` : ''}<div class="cl-favs">${fs.map(favCard).join('')}</div></div>`;
+      return `<div class="card span2 cl-g"><h2>${ic(t.ic)} ${esc(t.w)}</h2>${t.d ? `<p class="note">${esc(t.d)}</p>` : ''}<div class="cl-deals cl-favs">${fs.map(favCard).join('')}</div></div>`;
     }).join('');
     const hist = z.hist.length ? `<div class="card span2 cl-hist"><h2>Lo que has hecho</h2>${z.hist.slice(0, 6).map(x => {
       const f = fav(x.id) || tapaInfo(x.id), ago = S.season === x.s ? (S.week - x.w <= 0 ? 'Esta semana' : S.week - x.w === 1 ? 'La semana pasada' : `Hace ${numF(S.week - x.w)} semanas`) : 'La temporada pasada';
