@@ -395,8 +395,8 @@
       if (key === 'door') p.listed = true;
       if (key === 'galones') L.galones[p.id] = S.season;
     } else if (q === 'promise') {
-      LK().state(S).promises.push({ pid: p.id, apps0: (S.stats[p.id] || [0])[0], need: 2, until: S.week + 4 });
-      msg = react(S, p, 1, 'bench:promise', 'Le prometiste minutos') + ' Tiene que jugar al menos 2 de las próximas 4 jornadas: no le falles.';
+      LK().promise(S, p);
+      msg = react(S, p, 1, 'bench:promise', 'Le prometiste minutos') + ' Tiene que jugar al menos 2 de las próximas 4 jornadas: no le falles. Queda apuntado en su ficha y en Tácticas.';
       good = true;
     } else if (q === 'keep') {
       const tab = TL.Season.table(S), pos = tab.findIndex(r => r.id === S.user) + 1;

@@ -452,7 +452,7 @@
     if (fx.untrait && p && L.hasTrait(S, p.id, fx.untrait)) { L.removeTrait(S, p.id, fx.untrait); chip(`${p.short} pierde «${L.traitInfo(S, fx.untrait).name}»`, CONFLICT.includes(fx.untrait)); }
     if (fx.ego && p && L.hasTrait(S, p.id, 'ego')) { L.removeTrait(S, p.id, 'ego'); L.addTrait(S, p.id, 'egoTeam'); chip(`${p.short} gana «${L.traitInfo(S, 'egoTeam').name}»`, true); }
     if (fx.list && p) { p.listed = true; chip(`${p.short}: en venta`, null); }
-    if (fx.promise && p) { L.state(S).promises.push({ pid: p.id, apps0: (S.stats[p.id] || [0])[0], need: 2, until: S.week + 4 }); chip(`Promesa: 2 partidos de 4 para ${p.short}`, null); }
+    if (fx.promise && p) { L.promise(S, p); chip(`Minutos prometidos a ${p.short}: apuntado en su ficha`, null); }
     if (fx.xp) TL.Manager.addXp(S, fx.xp);
     // La vida pública: lo que se tapa, lo que se lava y lo que ven las marcas y la prensa
     if (fx.tapa && TL.Cloacas) { TL.Cloacas.tapar(S, fx.tapa[0], fx.tapa[1] || 1); chip('Queda tapado. De momento', false); }

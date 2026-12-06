@@ -320,6 +320,20 @@ Coger un club del montón y llevarlo arriba depende de tres cosas: a quién fich
 - **Verlo antes de elegir.** En Club, Partida, Balón del partido, arriba hay un trozo de césped con portería donde el balón se conduce, se chuta y marca con su efecto, en bucle. Tocar un balón bloqueado también lo enseña, con el logro que pide.
 - **Arreglado:** algunos efectos no casaban con el dibujo. El balón de cuadros tenía arcoíris y el del rayo no tenía rayo.
 
+### Minutos prometidos, apuntados solos (`js/locker.js`)
+
+Al prometer minutos (en el despacho, en una charla o en un evento), la promesa se apunta sola y se ve donde hace falta para cumplirla:
+
+- **En las listas de jugadores** sale la etiqueta «Minutos», o «Tiene que jugar» cuando ya no queda margen.
+- **En la ficha:** qué le prometiste y cuánto falta, en palabras («dos partidos más en las cuatro próximas jornadas»).
+- **En Tácticas:** una tarjeta con todos a los que les debes minutos y si están en el once, en el banquillo o fuera.
+- **Antes de jugar**, en el Inicio, avisa si alguien tiene que jugar ya y no está en el once.
+- **Si delegas el once**, tu segundo mete de titular al que ya no tiene margen, en el puesto donde menos se pierde.
+- **Cuenta cualquier partido en el que juegue**, aunque sea unos minutos.
+- **Si ya no llega**, la promesa se da por rota en ese momento, sin esperar al final del plazo.
+- **Prometer dos veces al mismo jugador** amplía la promesa, no la duplica.
+- **Al cambiar de temporada**, lo que faltaba pasa a la siguiente.
+
 ### Pendiente
 
 - **Fase 3:**

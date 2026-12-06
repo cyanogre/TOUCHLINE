@@ -164,13 +164,33 @@
     return bench;
   }
 
+  /** El segundo cumple tu palabra: a quien le prometiste minutos y ya no tiene jornadas de margen, lo pone de
+   *  titular en el puesto donde menos se pierde (js/locker.js, promesas de minutos). */
+  function keepPromises(S, players, slots, ids) {
+    const LK = TL.Locker;
+    if (!LK || !LK.promises) return ids;
+    for (const o of LK.promises(S)) {
+      const p = o.p;
+      if (!o.tight || !available(p) || ids.includes(p.id)) continue;
+      let bi = -1, bl = Infinity;
+      ids.forEach((id, i) => {
+        const cur = id >= 0 ? S.players[id] : null;
+        if (cur && LK.promiseOf(S, cur.id) && LK.promiseOf(S, cur.id).tight) return;   // no quita a otro con promesa
+        const loss = (cur ? eff(cur, slots[i][0]) : 0) - eff(p, slots[i][0]);
+        if (loss < bl) { bl = loss; bi = i; }
+      });
+      if (bi >= 0) ids[bi] = p.id;
+    }
+    return ids;
+  }
+
   /** Valida el once del usuario: rellena huecos/indisponibles con el mejor disponible. */
   function userLineup(S) {
     const T = S.tactics;
     const players = TL.World.squad(S, S.user);
     const slots = FORMATIONS[T.formation];
     // Delegado: el segundo entrenador pone el mejor once disponible y deja descansar a los que llegan fundidos
-    if (S.deleg && S.deleg.xi) T.slots = autoLineup(players, T.formation, true);
+    if (S.deleg && S.deleg.xi) T.slots = keepPromises(S, players, slots, autoLineup(players, T.formation, true));
     const mine = new Set(players.map(p => p.id));
     let ids = (T.slots || []).slice(0, slots.length);
     while (ids.length < slots.length) ids.push(-1);
