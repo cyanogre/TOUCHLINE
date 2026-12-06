@@ -23,7 +23,7 @@
     cesiones: { n: 'Cesiones', tab: 'market', sub: 'loans' },
     estadio: { n: 'Estadio y palcos', tab: 'club', sub: 'commercial' },
     tiendas: { n: 'Tiendas por el mundo', tab: 'club', sub: 'tiendas' },
-    // Secreta: no sale en «Tu camino» ni como pestaña bloqueada. Llega con un sobre sin remite.
+    // Secreta: no sale en «Tu camino» ni como pestaña bloqueada. No llega sola: se abre si te dejas untar (js/cloacas.js, knock).
     cloacas: { n: 'Las cloacas', tab: 'club', sub: 'cloacas', secret: 1 }
   };
   const half = S => Math.max(12, Math.floor(((S.fixtures && S.fixtures.length) || 38) / 2));
@@ -77,10 +77,10 @@
         { go: ['club', 'commercial'], sel: '[data-tour="estadio"]', text: 'Ya puedes **ampliar el estadio**: varias semanas de obras, pero más entradas cada partido. En Socios tienes también los **palcos VIP**, que dejan mucho dinero.', emo: 'thinking' },
         { go: ['club', 'tiendas'], wait: 1100, sel: '.td-card', text: 'Y las **tiendas por el mundo**. Empieza por tu ciudad, donde la afición es tuya: toca una ciudad para ver cuánto venderías y lo que cuesta abrir.', emo: 'happy' }] },
     // La corrupción: tarde, cuando ya llevas media temporada en la segunda. El Profe no la aprueba.
-    { id: 'm10', secret: 1, when: S => seasonN(S) >= 2 && (S.week || 0) >= 8, feats: ['cloacas'], lines: [
-      { text: 'Míster, ha llegado un **sobre sin remite** a tu despacho. Dentro, un número de teléfono y una palabra: **cloacas**. Yo no he visto nada.', emo: 'worried' }],
+    { id: 'm10', secret: 1, when: S => !!(S.clo && S.clo.door && S.clo.door.in), feats: ['cloacas'], lines: [
+      { text: 'Míster, te has quedado el **sobre**. Desde hoy estás en una libreta que no se borra: las **cloacas**. Yo no he visto nada.', emo: 'worried' }],
       tour: [
-        { go: ['club', 'cloacas'], sel: '.cl-intro', text: 'Aquí se hacen **favores**. Se empieza por la **picaresca**: un jamón, unas entradas, una avería oportuna. Cada uno sube la **sospecha**, a veces deja un **cabo suelto** y te baja un escalón más.', emo: 'worried' },
+        { go: ['club', 'cloacas'], sel: '.cl-intro', text: 'Aquí se hacen **favores**. Se empieza por la **picaresca**: un jamón, unas entradas, una avería oportuna. Cada uno sube la **sospecha** y a veces deja un **cabo suelto**. Más abajo no se baja pagando: cuando te conozcan, alguien te lo ofrecerá.', emo: 'worried' },
         { sel: '.cl-how-box', text: 'Con mucha sospecha o varios cabos sueltos, alguien abre un **expediente**. Si ganas, el palco te tapa a medias; si no, te deja caer. Tú verás, chaval.', emo: 'thinking' }] },
     { id: 'rojo', when: S => S.clubs[S.user].cash < 0, feats: ['prestamos'], lines: [
       { text: 'Estamos en **números rojos**. Te enseño una herramienta antes de tiempo: los **préstamos**.', emo: 'worried' }],

@@ -26,7 +26,7 @@
       fx: { rivalK: 0.985 }, sig: { chanchullo: 0.3 },
       ok: ['El fontanero del club dice que es una avería «de las que vuelven cada quince días». Qué casualidad.', 'El jardinero lleva tres semanas sin cortar el césped «por la sequía». Ha llovido todos los días.'] },
     { id: 'jamon', n: 'Un jamón al delegado', ic: 'jamon', nivel: 1, coste: 0.05, calor: 3, cabo: 0.1, cd: 4,
-      d: 'El delegado de la federación pasa por el club. Le dejas un jamón de bellota en el despacho a la salida. Quieres que te coja el teléfono la próxima vez.', ef: 'Ganas un contacto que te acerca a nuevos favores.',
+      d: 'El delegado de la federación pasa por el club. Le dejas un jamón de bellota en el despacho a la salida. Quieres que te coja el teléfono la próxima vez.', ef: 'Ganas un contacto: te conocerán antes más abajo.',
       fx: { contactos: 1 }, sig: { chanchullo: 0.3 },
       ok: ['El delegado lo acepta «por no hacer un feo». Se lleva también el soporte y el cuchillo.', 'Te manda un audio dando las gracias con la boca llena. Ya tienes un amigo en la federación.'] },
     { id: 'concejal', n: 'Palco para el concejal', ic: 'stadium', nivel: 1, coste: 0.05, calor: 3, cabo: 0.15, cd: 4, bt: 'Un amigo en el ayuntamiento',
@@ -71,7 +71,7 @@
       ok: ['El comité descubre, tras revisar las imágenes, que {jug} «solo pasaba por allí». Sanción anulada.', 'Anulada la sanción de {jug} por «defecto de forma». Nadie sabe qué forma.'] },
     { id: 'alterne', n: 'Noche en el burdel', ic: 'sunglasses', nivel: 3, coste: 0.25, calor: 14, cabo: 0.45, cd: 5, sp: 1.5, empieza: 'terciopelo',
       d: 'Un agente te cita en un burdel de lujo. Pasas junto al escenario y la dueña te lleva a un reservado donde esperan un federativo y un directivo rival. Sales con los números de los tres. La cuenta va a la tarjeta del club.',
-      ef: 'Sumas tres contactos para abrir el siguiente escalón.', risk: 'Si se filtra la factura, los patrocinadores pueden reaccionar.',
+      ef: 'Sumas tres contactos: te conocerán antes más abajo.', risk: 'Si se filtra la factura, los patrocinadores pueden reaccionar.',
       fx: { contactos: 3 }, sig: { chanchullo: 1.5, juerguista: 1 },
       ok: ['La dueña hace las presentaciones. Cuando llega la cuenta, ya tienes tres nombres nuevos en la agenda.', 'La factura llega al club como «reunión de trabajo». De trabajo, poco.'] },
     // Solo con historia: se abre al final de «La dueña del Terciopelo» (C.historias), que empieza con la primera noche en el burdel
@@ -100,20 +100,14 @@
       ok: ['El lunes tu amigo estrena coche. Tú, insomnio.', 'Haces los cambios más raros de tu carrera. En la tertulia dicen que estás «experimentando».'] }
   ];
 
-  // Los escalones: cuántos favores (o contactos) hacen falta para bajar al siguiente. Se ven de arriba abajo en la pestaña.
+  // Los escalones. desde: cuántos favores (o contactos) hacen falta para que te conozcan en él; entonces alguien te lo ofrece
+  // (eventos clo_baja_N de data/game/eventos-vida.js) y bajas solo si aceptas. Se ven de arriba abajo en la pestaña.
   C.niveles = [
     { n: 1, desde: 0, t: 'Pocos', w: 'La picaresca', ic: 'joker', d: 'Lo de toda la vida: un jamón, unas entradas, una avería oportuna. Nadie va a la cárcel por esto. Casi nadie.' },
     { n: 2, desde: 3, t: 'Algunos', w: 'Los sobres', ic: 'sobre', d: 'Aquí ya corre dinero que no sale en ningún papel. Y hay gente que se acuerda de quién se lo dio.' },
     { n: 3, desde: 7, t: 'Muchos', w: 'Los de arriba', ic: 'scales', d: 'Árbitros, comités y federativos. Ya no pides favores: los debes.' },
     { n: 4, desde: 12, t: 'Eres de la casa', w: 'Las cloacas de verdad', ic: 'bomb', d: 'Partidos, terrenos, apuestas y fondos con yate. De aquí se sale en portada o en el telediario.' }
   ];
-  // Lo que pasa cuando bajas un escalón
-  C.subes = {
-    2: 'Te llama un número oculto: «Me han hablado muy bien de usted». Se abre «Los sobres».',
-    3: 'Un señor con gafas de sol te espera en el aparcamiento. No dice su nombre, pero sabe el tuyo. Se abre «Los de arriba».',
-    4: 'Ya no te llaman: te citan. En un yate, en un reservado o en la servilleta de un asador. Se abre «Las cloacas de verdad».'
-  };
-
   // Historias: lo que no se compra, te lo tienen que ofrecer. Empiezan con un favor (empieza: clave) y siguen con eventos
   // encadenados de data/game/eventos-vida.js; al final abren un favor (pide: clave). La pestaña da la pista en palabras.
   C.historias = {

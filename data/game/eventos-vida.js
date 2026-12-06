@@ -10,6 +10,8 @@
  *   heat: sube (+) o baja (−) la sospecha de las cloacas · contactos: cuentan como favores hechos
  *   spons: + contentos, − molestos (puede romper contratos) · tiron: tirón comercial · sala: reputación en la sala de prensa
  *   story: [historia, evento siguiente, semanas] o [historia, 'fin'] · unlockFav: abre el favor de esa historia (data/game/cloacas.js)
+ *   cloDoor: 'si' (te dejas untar: se abren las cloacas) · 'no' (vuelven a intentarlo) · 'denuncia' (tardan más en volver)
+ *   cloStep: N (aceptas bajar al escalón N) · 0 (dices que no: te lo vuelven a ofrecer más adelante)
  *   if: { clo: N } en una opción: solo se te ocurre si ya has bajado a ese escalón de las cloacas
  *       (1 la picaresca · 2 los sobres · 3 los de arriba · 4 las cloacas de verdad). Lo más gordo, solo muy abajo.
  *
@@ -172,6 +174,80 @@
           r: 'El constructor paga el programa entero y se hace la foto con los chavales. Sonríe mucho. Ya te pedirá algo, y lo sabes.' },
         { l: 'No es buen momento', fx: { fans: -0.002 },
           r: 'La fundación busca el dinero en otra parte. En el barrio se acuerdan de quién dijo que no.' }
+      ] },
+
+    // ------------------------------------------------------------ La puerta de las cloacas (manual: las encola js/cloacas.js)
+    // Nadie entra solo: alguien intenta untarte y, si te dejas, estás dentro. Si no, lo intenta otro más adelante.
+    { id: 'clo_unte_agente', cat: 'club', tone: 'neu', who: 'p', manual: true, x: [0.4, 0.8],
+      t: 'Un sobre en el coche',
+      b: 'Al salir del entrenamiento encuentras un sobre en el asiento del copiloto. Dentro hay {x} y una nota del agente de {n}: «Un par de domingos de titular y el chaval se revaloriza. Usted también». Nadie te ha visto. De momento.',
+      o: [
+        { l: 'Quedarte el sobre', d: 'El dinero, a la caja sin factura. Y {s}, de titular un par de domingos.',
+          fx: { gain: 'x', promise: 1, mor: 6, heat: 4, cloDoor: 'si', sig: { chanchullo: 1 } },
+          r: 'El sobre va a la caja fuerte del club. El agente te manda un pulgar hacia arriba. Desde hoy estás apuntado en una libreta que no se borra.' },
+        { l: 'Devolverlo', d: 'Sin abrirlo y sin dar explicaciones.', fx: { cloDoor: 'no' },
+          r: 'Le devuelves el sobre en el aparcamiento. Se lo guarda sin mirarte: «Ya cambiará de idea. Todos cambian».' },
+        { l: 'Denunciarlo', d: 'A la directiva y a la federación. {s} no tiene la culpa, pero lo va a pasar mal.',
+          fx: { board: 3, sala: 2, mor: -8, cloDoor: 'denuncia', sig: { curante: 1 } },
+          r: 'La federación multa al agente. {s} se entera por la prensa y no te habla en una semana, pero en el palco se habla bien de ti.' }
+      ] },
+    { id: 'clo_unte_comida', cat: 'club', tone: 'neu', who: 'c', manual: true, x: [0.4, 0.8],
+      t: 'Una comida con postre',
+      b: 'Un constructor que se sienta en el palco te invita a comer. En los postres desliza un sobre con {x}: «Para tus gastos. Entre amigos no hace falta pedir nada». Todavía no pide nada.',
+      o: [
+        { l: 'Aceptarlo, entre amigos', d: 'A la caja del club, sin factura. Ya te pedirá algo.',
+          fx: { gain: 'x', heat: 4, cloDoor: 'si', sig: { chanchullo: 1 } },
+          r: 'Te guardas el sobre en la chaqueta. El constructor pide otro café y la cuenta. «Ya nos veremos», dice, como quien apunta algo.' },
+        { l: 'Devolverlo con educación', fx: { cloDoor: 'no' },
+          r: '«Muy amable, pero no». El constructor se ríe y se lo guarda: «Qué integridad. Eso se cura».' },
+        { l: 'Contárselo al presidente', d: 'Que sepa quién se sienta en su palco.',
+          odds: [
+            { p: 0.5, fx: { board: 2, cloDoor: 'denuncia' },
+              r: 'El presidente te lo agradece y deja de invitarle al palco. Durante una semana.' },
+            { p: 0.5, tone: 'bad', fx: { board: -2, cloDoor: 'no' },
+              r: '«¿Sabes quién paga las obras del estadio?», te pregunta el presidente. Ahora ya lo sabes.' }
+          ] }
+      ] },
+    { id: 'clo_unte_sobre', cat: 'club', tone: 'neu', who: 'c', manual: true, x: [0.5, 1],
+      t: 'Un sobre sin remite',
+      b: 'En tu despacho aparece un sobre sin remite. Dentro, {x} en billetes usados, un número de teléfono y una palabra escrita a mano: «cloacas». Alguien sabe que el club va justo. Y que tú también.',
+      o: [
+        { l: 'Quedártelo y llamar', d: 'El dinero, a la caja. La llamada, desde una cabina.',
+          fx: { gain: 'x', heat: 4, cloDoor: 'si', sig: { chanchullo: 1 } },
+          r: 'Contesta una voz que no se presenta: «Bienvenido. Ya le llamaremos». Cuelga antes de que digas nada.' },
+        { l: 'Llevarlo a la policía', fx: { board: 2, sala: 2, cloDoor: 'denuncia', sig: { curante: 1 } },
+          r: 'La policía se lleva el sobre y abre diligencias. Nunca se sabe de quién era. Pero alguien ya sabe que no te dejas.' },
+        { l: 'Dejarlo en el cajón', d: 'Ni lo tocas ni llamas. Que se pudra ahí.', fx: { cloDoor: 'no' },
+          r: 'El sobre se queda en el cajón. Una semana después ya no está. Nadie ha visto quién se lo llevó.' }
+      ] },
+
+    // Los escalones: bajar no se compra a base de favores. Cuando te conocen lo bastante, alguien te lo ofrece, y tú decides.
+    { id: 'clo_baja_2', cat: 'club', tone: 'neu', who: 'c', manual: true,
+      t: 'Un número oculto',
+      b: 'Te llama un número oculto: «Me han hablado muy bien de usted. Hay gente que paga primas sin factura, periodistas que cenan donde les dicen y cuentas que cuadran solas. Si quiere, le presento». Al fondo se oye una cafetera.',
+      o: [
+        { l: 'Que te presente', d: 'Aquí ya corre dinero que no sale en ningún papel.', fx: { cloStep: 2, heat: 3, sig: { chanchullo: 0.5 } },
+          r: '«Sabía que era de los nuestros». Al día siguiente, tres números nuevos en tu agenda y ninguno con nombre.' },
+        { l: 'Colgar', fx: { cloStep: 0, heat: -2 },
+          r: 'Cuelgas. El número oculto vuelve a llamar a los dos minutos, solo para decir: «Ya hablaremos».' }
+      ] },
+    { id: 'clo_baja_3', cat: 'club', tone: 'neu', who: 'c', manual: true,
+      t: 'Gafas de sol en el aparcamiento',
+      b: 'Un señor con gafas de sol te espera junto a tu coche. No dice su nombre, pero sabe el tuyo y el de todos tus favores. «Arriba hay gente que puede ayudarle: árbitros, comités, federativos. Ellos no piden favores: los cobran».',
+      o: [
+        { l: 'Subir a su coche', d: 'Árbitros y comités. Ya no pides favores: los debes.', fx: { cloStep: 3, heat: 4, sig: { chanchullo: 1 } },
+          r: 'Dais una vuelta a la manzana con los cristales tintados. Al bajar, él sabe tu precio y tú sabes el suyo.' },
+        { l: 'Seguir andando', fx: { cloStep: 0, heat: -2 },
+          r: 'Pasas de largo. Él no se mueve: «Tengo tiempo».' }
+      ] },
+    { id: 'clo_baja_4', cat: 'club', tone: 'neu', who: 'c', manual: true,
+      t: 'Ya no te llaman: te citan',
+      b: 'Una invitación en papel grueso: cena en un yate, esta noche. Te espera gente que no sale en los periódicos, salvo en las páginas de sucesos. «Partidos, terrenos, apuestas, fondos. Aquí se juega de verdad. ¿Juega usted?».',
+      o: [
+        { l: 'Sentarte a la mesa', d: 'De aquí se sale en portada o en el telediario.', fx: { cloStep: 4, heat: 5, sig: { chanchullo: 1.5 } },
+          r: 'Brindas con gente cuyo apellido no vas a repetir nunca. A partir de hoy, tampoco el tuyo.' },
+        { l: 'Bajarte del yate', fx: { cloStep: 0, heat: -3 },
+          r: 'Pides que te acerquen a puerto. Te acercan, con una sonrisa que no te gusta nada.' }
       ] },
 
     // ------------------------------------------------------------ Historias de las cloacas (manual: no salen solas; las encola js/cloacas.js)
