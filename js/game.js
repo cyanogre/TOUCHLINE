@@ -86,7 +86,7 @@
       S.tactics.formation = E.bestFormation(W.squad(S, S.user)).formation;
       S.tactics.slots = E.autoLineup(W.squad(S, S.user), S.tactics.formation, false);
       const c = S.clubs[S.user];
-      Game.mail(S, `Bienvenido a ${c.name}`,
+      Game.mail(S, `${S.mgrG === 'F' ? 'Bienvenida' : 'Bienvenido'} a ${c.name}`,
         `La directiva te da la bienvenida, ${S.manager}. Objetivo para la temporada: ${S.board.text}. ` +
         `Saldo disponible: ${U.money(c.cash)}. Presupuesto salarial: ${U.money(c.wageBudget)}/sem ` +
         `(gasto actual ${U.money(W.wageBill(S, S.user))}/sem). El mercado de verano está abierto hasta la jornada 3.`, 'board');

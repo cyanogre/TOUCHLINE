@@ -2689,12 +2689,12 @@
       '¡Por fin! Llevaba semanas esperando este momento. Vamos a por todas.',
       'Hola a todos. No soy de hablar mucho: prefiero que hable el campo.',
       `La afición va a estar ${a('contenta', 'contenta')} conmigo, se lo prometo.`,
-      '¿Dónde está el vestuario? Quiero conocer a mis compañeros ya.',
+      `¿Dónde está el vestuario? Quiero conocer a mis ${a('compañeros', 'compañeras')} ya.`,
       'He venido a ganar títulos, no a pasear.',
       `Mi familia está loca de contenta. Gracias, míster, por confiar en mí.`
     ];
-    if (!loan && young) pool.push(`Soy ${a('joven', 'joven')}, pero no tengo miedo a nada. Quiero aprender de los mayores.`, 'De pequeño soñaba con esto. Ahora toca cumplirlo.');
-    if (!loan && vet) pool.push('Me quedan años buenos y los quiero pasar aquí. Experiencia no me falta.', `Vengo a ayudar a los jóvenes y a ganar. Ese es el plan.`);
+    if (!loan && young) pool.push(`Soy ${a('joven', 'joven')}, pero no tengo miedo a nada. Quiero aprender de ${a('los mayores', 'las mayores')}.`, `De ${a('pequeño', 'pequeña')} soñaba con esto. Ahora toca cumplirlo.`);
+    if (!loan && vet) pool.push('Me quedan años buenos y los quiero pasar aquí. Experiencia no me falta.', `Vengo a ayudar a ${a('los', 'las')} jóvenes y a ganar. Ese es el plan.`);
     if (!loan && star) pool.push(`Sé lo que se espera de mí. Estoy ${a('listo', 'lista')} para esa presión.`, 'Elegí este proyecto entre varias ofertas. No me equivoqué.');
     return pool[(p.id * 7 + S.season) % pool.length];
   }
@@ -2708,7 +2708,7 @@
       <p class="sign-quote sign-quote--typed" data-noi18n><span class="sign-quote-space" aria-hidden="true">${quote}</span><span class="sign-quote-line">${quote}</span></p>
       ${so ? `<div class="gear-it soul on" style="--c1:${so.def.c}"><span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><span class="grow">
         <b>${esc(so.def.name)}</b><small>${loan ? 'El alma viaja con el jugador durante la cesión.' : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}
-      <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">¡Bienvenido!</button></div></div>`);
+      <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">¡Bienvenid${S.gender === 'F' ? 'a' : 'o'}!</button></div></div>`);
     TL.Cine.mountScene(sh);
     speakEl(sh.querySelector('.sign-quote-line'), { pid: p.id, fem: S.gender === 'F' }, 450);
   }
