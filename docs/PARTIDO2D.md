@@ -80,6 +80,18 @@ Si en unos segundos no se llega, hay un **corte de realización** (con destello,
 
 La posesión que se ve tiende a la del motor: un pequeño «gobernador» hace que cueste un poco más mantener el balón al equipo que lo tiene más de lo que dicen las estadísticas.
 
+## Lo que decides desde la banda cuenta en el campo
+
+En el partido completo los remates, los pases y las entradas se resuelven en el campo 2D (`js/live.js`), no con la fuerza de los equipos del motor por minutos. Para que tus decisiones pesen igual en los dos modos, cada equipo lleva su **ánimo** (`Match.liveK`):
+
+- Es el mismo multiplicador que usa el motor por minutos: la charla del descanso, la rueda de prensa previa, el plan del Panel, las cloacas, tus habilidades, la conjunción, el vestuario y su química, «Trinchera» y los minutos de desorden tras cambiar de sistema en pleno juego.
+- Pesa en cada pase, regate y entrada (los atributos de cada jugadora se multiplican por el ánimo de su equipo, como si estuviera lesionada pero al revés) y en el remate, que se resuelve con la misma pendiente que el motor por minutos (ataque contra defensa).
+- Va de 0,85 a 1,15. Una charla que cala suma algo menos de un 3 %; cambiar de sistema en pleno juego quita un 6 % durante 5 minutos.
+
+**La charla se ve.** Si cala («el equipo sale enchufado»), los primeros 10 minutos de la segunda parte ese equipo aprieta más arriba; si no ha gustado, espera atrás. Al sacar de centro la narración lo cuenta («Cerda sale del vestuario con otra cara: aprieta desde el primer balón»). Vale para los dos banquillos.
+
+**Desde la banda, en el resumen.** Al acabar, una tarjeta repasa lo que decidiste y lo que vino después: la charla y cómo fue la segunda parte, cada cambio con lo que hizo quien entró (gol, asistencia o una palabra para su partido), cada cambio de sistema o de mentalidad con los goles hasta el siguiente cambio y las protestas al árbitro. Lo que hizo tu ayudante se marca aparte.
+
 ## Narración
 
 - **Directo.** Bajo el campo, cada acción contada como en la radio: «¡Cambio de orientación de Bernardo! Aparece Doku en la otra banda».

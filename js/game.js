@@ -191,7 +191,8 @@
     completeRound(match) {
       const S = Game.S;
       if (S.mode === 'tour') { TL.Tour.round(S); return []; }
-      if (S.over || !S.fixtures[S.week]) return [];
+      // La promoción se juega con la liga ya acabada: los partidos de copa van antes de esa comprobación
+      if ((S.over || !S.fixtures[S.week]) && !(match && match.cup)) return [];
       if (match && match._applied) return []; // un partido solo cuenta una vez
       if (match) match._applied = true;
       const md = TL.Events ? TL.Events.matchDay(S) : null;

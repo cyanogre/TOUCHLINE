@@ -3211,3 +3211,16 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 /* Contrato: el botón de firmar no se encoge al lado de los años */
 .nego .row > select { flex: 1; min-width: 0; }
 .nego .row > .btn { flex: none; }
+/* Competiciones: puestos de promoción en la clasificación y lo que te vale en una eliminatoria */
+.zone.z-po { background: rgb(242 169 59 / 0.2); color: var(--warn); }
+.cmp-need { margin: -2px 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--text); }
+/* Partido (equipo partido): «Desde la banda» en el resumen, lo que decidiste y lo que vino después */
+.mvb-head { margin: 2px 0 6px; font-weight: 600; line-height: 1.35; }
+.mvb-none { margin: 2px 0 6px; }
+.mvb-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgb(255 255 255 / .04); }
+.mvb-row:last-child { border-bottom: 0; }
+.mvb-row > .num { min-width: 34px; padding-top: 1px; }
+.mvb-ic { flex: none; width: 18px; height: 18px; color: var(--accent2); }
+.mvb-ic svg { width: 18px; height: 18px; }
+.mvb-row b { display: block; font-weight: 600; }
+.mvb-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }

@@ -28,7 +28,7 @@
     UI.lineupWarning(S);
     const m = G.startMatch();
     if (!m) { A['play-quick'](); return; }
-    Object.assign(MV, { m, paused: false, tab: 'feed', htDone: false, finished: false, summary: false, subOut: null, skip: null, prompt: null, shown: [0, 0], log: [], plays: {}, noteMin: [-99, -99], live: null, refCall: null, refAnnoy: 0, refAnnoyMin: 0, coachY: 0 });
+    Object.assign(MV, { m, paused: false, tab: 'feed', htDone: false, finished: false, summary: false, subOut: null, skip: null, prompt: null, shown: [0, 0], log: [], plays: {}, noteMin: [-99, -99], live: null, refCall: null, refAnnoy: 0, refAnnoyMin: 0, coachY: 0, talked: false, mySubs: [] });
     MV.me = m.teams[0].isUser ? 0 : 1;
     const [h, a] = m.teams.map(t => S.clubs[t.club]);
     const L = W.userLeague(S);
@@ -598,6 +598,75 @@
     body.querySelectorAll('.lu-row').forEach(r => r.classList.toggle('onball', own != null && +r.dataset.pid === own));
   }
 
+  // ------------------------------------------------------------ Resumen: lo que decidiste desde la banda
+  /** Lo que pasó en un tramo del partido, con palabras. */
+  function tramo(gf, ga) {
+    if (!gf && !ga) return 'no se movió el marcador';
+    if (!ga) return gf === 1 ? 'marcaste uno y no encajaste' : `marcaste ${gf} y no encajaste`;
+    if (!gf) return ga === 1 ? 'encajaste uno' : `encajaste ${ga}`;
+    return `${gf} a favor y ${ga} en contra`;
+  }
+  /** La charla, los cambios, el plan y las protestas del partido, cada cosa con lo que vino después. */
+  function decisionsHtml() {
+    const m = MV.m, S = G.S, me = MV.me, t = m.teams[me];
+    const goals = m.events.filter(e => e.type === 'goal');
+    const count = f => { let gf = 0, ga = 0; for (const e of goals) if (f(e)) { if (e.team === me) gf++; else ga++; } return [gf, ga]; };
+    const notes = m.lastRatings || {};
+    const name = id => esc(S.players[id] ? S.players[id].short : '');
+    const items = [];
+    let head = '';
+    // La charla del descanso y la segunda parte
+    if (t.talk) {
+      const [gf2, ga2] = count(e => e.min >= 46);
+      const mood = t.talk.pct >= 1.5 ? 'El equipo salió enchufado' : t.talk.pct >= 0 ? 'El mensaje caló a medias' : 'A los jugadores no les gustó';
+      const who = MV.talked ? `Charla: ${esc(E.TALKS[t.talk.kind].name)}` : m.coachOff ? 'Charla de tu ayudante' : 'Sin charla: tu ayudante pidió tranquilidad';
+      items.push({ min: 45, ic: 'speech', t: who, s: `${mood}. En la segunda parte, ${tramo(gf2, ga2)}.` });
+      if (MV.talked && t.fire > 0 && gf2 > ga2) head = 'La charla del descanso se notó en la segunda parte.';
+      else if (MV.talked && t.fire < 0 && ga2 > gf2) head = 'La charla no caló y la segunda parte se torció.';
+    }
+    // Cambios: quién entró y qué hizo
+    for (const e of m.events) {
+      if (e.type !== 'sub' || e.team !== me || e.pid == null) continue;
+      const r = m.pl[e.pid] || {}, n = notes[e.pid];
+      const did = [];
+      if (r.g) did.push(r.g > 1 ? `marcó ${r.g}` : 'marcó');
+      if (r.a) did.push(r.a > 1 ? `dio ${r.a} goles` : 'dio un gol');
+      if (r.r) did.push('vio la roja');
+      const word = n == null ? '' : n >= 7.5 ? 'partidazo' : n >= 6.8 ? 'cumplió de sobra' : n >= 6 ? 'cumplió' : 'no entró en el partido';
+      const mine = MV.mySubs.includes(e.pid);
+      const txt = (did.length ? did.join(' y ') : word ? word : '') + (mine ? '' : (did.length || word ? '. ' : '') + 'Lo hizo tu ayudante');
+      items.push({ min: e.min, add: e.add, ic: 'sub', t: `Entra ${name(e.pid)} por ${name(e.pid2)}`, s: txt.charAt(0).toUpperCase() + txt.slice(1) + '.' });
+      if (!head && mine && (r.g || r.a)) head = `${name(e.pid)} salió del banquillo y ${r.g ? 'marcó' : 'dio un gol'}.`;
+    }
+    // Sistema y mentalidad: cada cambio, con lo que pasó hasta el siguiente
+    const steps = [];
+    let pf = t.start.formation, pm = t.start.mentality;
+    for (const [min, f, ment] of t.log) {
+      const last = steps[steps.length - 1];
+      const st = last && last.min === min ? last : { min, f0: pf, m0: pm };
+      if (st !== last) steps.push(st);
+      if (f) pf = f;
+      pm = ment;
+      st.f = pf; st.m = pm;
+    }
+    const real = steps.filter(x => x.f !== x.f0 || x.m !== x.m0);
+    real.forEach((x, k) => {
+      const to = k + 1 < real.length ? real[k + 1].min : 999;
+      const [gf, ga] = count(e => e.min > x.min && e.min <= to);
+      const what = [x.f !== x.f0 ? `pasas a ${x.f}` : '', x.m !== x.m0 ? `mentalidad ${UI.MENT[x.m].toLowerCase()}` : ''].filter(Boolean).join(' y ');
+      items.push({ min: x.min, ic: 'clipboard', t: what.charAt(0).toUpperCase() + what.slice(1), s: `Desde ahí${k + 1 < real.length ? ' hasta el siguiente cambio' : ''}, ${tramo(gf, ga)}.` });
+    });
+    // Protestas al árbitro
+    for (const p of m.protests || []) {
+      items.push({ min: p.min, ic: 'megaphone', t: `Reclamas ${esc(p.what)}`, s: p.card === 'red' ? 'Te mandaron a la grada.' : p.card ? 'Te costó una amarilla.' : p.right ? 'Tenías razón: el árbitro tomó nota.' : 'No tenías razón: el cuarto árbitro te pidió calma.' });
+    }
+    items.sort((a, b) => a.min - b.min || (a.add || 0) - (b.add || 0));
+    const mine = MV.talked || MV.mySubs.length || real.length || (m.protests || []).length;
+    const body = (mine ? '' : '<p class="note mvb-none">No tocaste nada desde la banda: el equipo jugó el partido tal como salió.</p>') +
+      items.map(x => `<div class="mvb-row"><span class="num faint">${mm(x)}'</span><span class="mvb-ic">${TL.ic(x.ic)}</span><div class="grow"><b>${x.t}</b><small>${x.s}</small></div></div>`).join('');
+    return `<div class="card mt mvb"><div class="group-title">Desde la banda</div>${head ? `<p class="mvb-head">${head}</p>` : ''}${body}</div>`;
+  }
+
   function scorersHtml() {
     const m = MV.m, S = G.S;
     const goals = m.events.filter(e => e.type === 'goal');
@@ -733,6 +802,7 @@
   A['mv-speed'] = b => { settings().speed = +b.dataset.v; if (MV.pitch) MV.pitch.speed = +b.dataset.v; renderFoot(); schedule(); };
   A['mv-talk'] = b => {
     const r = MV.m.teamTalk(MV.me, b.dataset.k);
+    if (r) MV.talked = true;
     const last = MV.m.events[MV.m.events.length - 1];
     if (last && last.type === 'talk') addEvent(last);
     if (r) UI.toast(r.mood.charAt(0).toUpperCase() + r.mood.slice(1));
@@ -959,6 +1029,7 @@
   A['mv-sub-in'] = b => {
     const m = MV.m;
     const ok = m.substitute(MV.me, MV.subOut, +b.dataset.id);
+    if (ok) MV.mySubs.push(+b.dataset.id);
     const last = m.events[m.events.length - 1];
     if (ok && last && last.type === 'sub') addEvent(last);
     MV.subOut = null;
@@ -995,6 +1066,7 @@
         ${mom != null ? `<p class="note" style="margin:6px 0 0">MVP: <b>${esc(S.players[mom].name)}</b> (${esc(S.clubs[m.teams[m.pl[mom].team].club].name)})</p>` : ''}
         ${inc ? `<p class="note bad" style="margin:6px 0 0">El partido deja ${inc} incidente${inc > 1 ? 's' : ''}: revisa las noticias y el buzón.</p>` : ''}</div>
       ${scorersHtml()}
+      ${decisionsHtml()}
       <div class="mt">${UI.reviewCard(S, 0)}</div>
       <div class="card mt" style="padding:8px 10px"><div class="group-title">Notas · ${esc(S.clubs[t.club].name)}</div>
         ${rows.map(([id, r]) => {
