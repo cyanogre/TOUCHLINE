@@ -3208,3 +3208,6 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
   .row.wrap:has(> select[data-change="mf"]) { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .row.wrap:has(> select[data-change="mf"]) > select:last-child:nth-child(odd) { grid-column: auto; }
 }
+/* Contrato: el botón de firmar no se encoge al lado de los años */
+.nego .row > select { flex: 1; min-width: 0; }
+.nego .row > .btn { flex: none; }
