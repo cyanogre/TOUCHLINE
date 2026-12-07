@@ -956,6 +956,21 @@
   const xiOf = S => (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user);
   const tiredStarters = S => xiOf(S).filter(p => TL.Feel.tired(p.fit) && p.inj <= 0);
   const hurtStarters = S => xiOf(S).filter(p => p.inj > 0);
+  /**
+   * Semana de dos partidos (copa entre semana y liga el domingo): entre uno y otro no se recupera nada, así que
+   * se calcula cómo llegaría al domingo cada titular si juega los dos (el desgaste medio de un partido, el de
+   * js/engine.js). Solo avisa si llegarían al menos dos por debajo del umbral de rotar. { opp, list } o null.
+   */
+  function doubleWeek(S) {
+    if (S.over || S.mode === 'tour') return null;
+    const cp = TL.Cups.pendingUser(S), fx = SE.nextFixture(S);
+    if (!cp || cp.cup.promo || !fx) return null;
+    const fat = TL.Manager && TL.Manager.B ? TL.Manager.B(S).fatigue : 1;
+    const list = xiOf(S).filter(p => E.available(p))
+      .map(p => Object.assign(Object.create(p), { after: p.fit - (p.pos === 'GK' ? 4 : 13) * (1.15 - p.st[5] / 250) * fat }))
+      .filter(p => TL.Feel.tired(p.after)).sort((a, b) => a.after - b.after);
+    return list.length >= 2 ? { opp: fx[0] === S.user ? fx[1] : fx[0], list } : null;
+  }
   const openDecisions = S => S.inbox.filter(m => m.kind === 'decision' && !m.done && m.data && m.data.opts);
   const openOffers = S => S.inbox.filter(m => m.kind === 'offer' && !m.done);
   const names = (L, f) => L.slice(0, 3).map(f).join(', ') + (L.length > 3 ? '…' : '');
@@ -967,7 +982,10 @@
     for (const x of dz) out.push({ ic: x.ic, t: esc(x.t), sub: esc(x.sub), act: x.act || 'data-act="res-why" data-k="directiva"', bad: 1 });
     const hurt = dlg ? [] : hurtStarters(S), tired = dlg ? [] : tiredStarters(S), dec = openDecisions(S);
     if (hurt.length) out.push({ ic: 'bandage', t: `${hurt.length} ${hurt.length === 1 ? 'titular' : 'titulares'} de baja`, sub: `${names(hurt, p => esc(p.short))}. Si no cambias el once, entra otro.`, act: 'data-act="tab" data-tab="tactics"' });
-    if (tired.length) out.push({ ic: 'battery', t: tired.length === 1 ? `1 titular llega ${fem ? 'cansada' : 'cansado'}` : `${tired.length} titulares llegan ${fem ? 'cansadas' : 'cansados'}`, sub: `${names(tired, p => esc(p.short) + ' ' + Math.round(p.fit) + ' %')}. Rota, o deja que lo haga tu segundo.`, act: 'data-act="tab" data-tab="tactics"' });
+    // Semana de dos partidos: copa entre semana y liga el domingo, sin descanso entre medias
+    const two = dlg ? null : doubleWeek(S);
+    if (two) out.push({ ic: 'calendar', t: `Semana de dos partidos: ${two.list.length} titulares llegarían ${fem ? 'justas' : 'justos'} al domingo`, sub: `${names(two.list, p => `${esc(p.short)} (${esc(TL.Feel.fit(S, p.after).word.toLowerCase())})`)}${two.list.length > 3 ? '' : '.'} Entre la copa y la liga no da tiempo a recuperar: rota hoy o el domingo, o deja el once a tu segundo.`, act: 'data-act="tab" data-tab="tactics"', bad: two.list.length >= 4 ? 1 : 0 });
+    else if (tired.length) out.push({ ic: 'battery', t: tired.length === 1 ? `1 titular llega ${fem ? 'cansada' : 'cansado'}` : `${tired.length} titulares llegan ${fem ? 'cansadas' : 'cansados'}`, sub: `${names(tired, p => esc(p.short) + ' ' + Math.round(p.fit) + ' %')}. Rota, o deja que lo haga tu segundo.`, act: 'data-act="tab" data-tab="tactics"' });
     if (dec.length) out.push({ ic: 'scales', t: dec.length === 1 ? 'Una decisión pendiente' : `${dec.length} decisiones pendientes`, sub: esc(dec[0].title), act: `data-act="msg-open" data-id="${dec[0].id}"` });
     const exp = expiring(S);
     if (exp.length && !(S.deleg && S.deleg.ren) && S.week >= Math.floor(S.fixtures.length / 2) - 1) out.push({ ic: 'pen', t: exp.length === 1 ? '1 contrato acaba en verano' : `${exp.length} contratos acaban en verano`, sub: `${names(exp, p => esc(p.short))}. Si no renuevas, se irán gratis.`, act: 'data-act="renewals"' });

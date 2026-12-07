@@ -332,6 +332,11 @@ Coger un club del montón y llevarlo arriba depende de tres cosas: a quién fich
 - **Objetivo de la directiva.** A quien se le pedía el ascenso en una liga con promoción, ahora se le pide entrar en la promoción.
 - **Las demás ligas** también la juegan, por fuerza, al cerrar la temporada. Las partidas guardadas con la liga ya acabada antes de este cambio cierran la temporada con las plazas de siempre.
 
+### Semana de dos partidos (`js/ui.js`, «Antes de jugar»)
+
+- **Por qué.** Entre la copa del miércoles y la liga del domingo no se recupera forma: la recuperación es semanal. Con un club de la Campions y el once fijo, la forma media del once cayó al 60 % hacia la jornada 12 y el equipo acabó 17º; el mismo club, rotando, acabó 5º y llegó a octavos. El aviso de «titulares cansados» llegaba tarde, cuando ya estaban por debajo del 75 %.
+- **Qué hace.** En la tarjeta del partido de copa, si esa semana también hay liga, «Antes de jugar» dice cuántos titulares llegarían justos al domingo si juegan los dos partidos, y quiénes (con palabras: algo cansado, cansado, fundido). Cuenta el desgaste medio de un partido. Lleva a Tácticas. Sale solo si son dos o más, y no sale si el once lo lleva tu segundo.
+
 ### Pendiente
 
 - **Fase 3:**
