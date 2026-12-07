@@ -43,10 +43,10 @@
     if (mq.addEventListener) mq.addEventListener('change', h, { once: true });
   })();
 
-  /** Escala de píxel del diálogo: ×2 en móvil y tablet (pantalla táctil o estrecha), 1:1 en el PC. Siempre entera. */
+  /** Escala de píxel del diálogo: ×3 en móvil y tablet (pantalla táctil o estrecha), 1:1 en el PC. Siempre entera. */
   function dialogScale() {
     const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-    return coarse || window.innerWidth < 600 ? 2 : 1;
+    return coarse || window.innerWidth < 600 ? 3 : 1;
   }
 
   /** Cara animada: parpadea y gira la cabeza en reposo; mueve la boca al hablar. */
