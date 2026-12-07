@@ -2119,7 +2119,7 @@
 
   // ------------------------------------------------------------ Club
   VIEWS.club = S => {
-    const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', null, S.mgr.points ? ' •' : '']];
+    const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', null, S.mgr.points ? '<i class="new-dot" aria-label="puntos por gastar"></i>' : '']];
     // Las cloacas no se anuncian: la pestaña aparece cuando llega el sobre (y nunca en el modo torneo)
     if (TL.Cloacas && S.mode !== 'tour' && has(S, 'cloacas')) clubItems.push(['cloacas', 'Cloacas', 'cloacas']);
     const t = okTab(S, clubItems, UI.clubTab || 'summary', 'summary');
