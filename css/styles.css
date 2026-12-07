@@ -2056,7 +2056,6 @@ body.shake-s { animation: shake-s .35s; }
   background:radial-gradient(circle,#fff 0,#fff 12%,rgba(255,255,255,.7) 25%,rgba(200,220,255,.25) 45%,transparent 70%);animation:prFl .38s ease-out forwards}
 .pr-fl.sm{width:4.5%}
 @keyframes prFl{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
-.pr-head::before{content:'«'}.pr-head::after{content:'»'}
 
 .hud-back{position:relative;z-index:1;background:none;border:1px solid rgba(62,240,255,.35);color:#9ff6ff;border-radius:8px;font:700 12px var(--font-c);padding:5px 10px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
 /* Rueda de prensa: minijuego */
@@ -2494,6 +2493,33 @@ body.shake-s { animation: shake-s .35s; }
 .pr-said .ps-t { flex: 1 1 0; min-width: 0; }
 .pr-said .ps-fx { flex-basis: 100%; text-align: right; margin-top: -2px; font: 700 11.5px/1.2 var(--font); color: #5b5448; }
 @media (prefers-reduced-motion: reduce) { .pr-tip.on, .pr-stage.tense + .pr-panel .pr-seg.ap i.on { animation: none; } }
+/* La portada: cada pregunta es un titular de mañana. De ellos (rojo), a medias (ámbar) o tuyo (verde) */
+.pr-bars { flex-wrap: wrap; row-gap: 6px; }
+.pr-heads { order: 3; flex: 1 1 100%; display: flex; gap: 4px; min-width: 0; }
+.pr-heads .ph { --hc: #f87171; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 4px 6px 5px; border-radius: 7px;
+  background: rgb(255 255 255 / .05); box-shadow: inset 0 -3px 0 var(--hc); transition: box-shadow .35s, background .35s; }
+.pr-heads .ph b { font: 800 9.5px/1 var(--font-c); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-heads .ph em { font: 700 11.5px/1.1 var(--font); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--hc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-heads .ph.st1 { --hc: #fbbf24; } .pr-heads .ph.st2 { --hc: #4ade80; }
+.pr-heads .ph.portada b { color: var(--gold); }
+.pr-heads .ph.cur { background: rgb(255 255 255 / .12); box-shadow: inset 0 -3px 0 var(--hc), 0 0 0 1.5px var(--accent); }
+.pr-head { --hc: #fca5a5; color: var(--hc); transition: color .35s; text-wrap: balance; }
+.pr-head.st1 { --hc: #fde68a; } .pr-head.st2 { --hc: #86efac; }
+.pr-head > i { display: inline-block; margin-right: 7px; padding: 2px 6px 3px; border-radius: 4px; vertical-align: 2px; background: var(--hc); color: #15130f;
+  font: 800 10px/1 var(--font-c); font-style: normal; text-transform: uppercase; letter-spacing: .07em; transition: background .35s; }
+.pr-lee { display: block; margin: -2px 0 6px; font: 600 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+/* Cartas de tema: llevan el porqué debajo; «Encaja» en verde cuando van con el titular */
+.pr-card.tema { --ci: #0f766e; --ct: #ccfbf1; }
+.pr-card.tema .pc-flag { background: #15803d; }
+.pr-said.rep { background: #e7e5e4; }
+/* Preguntas de postura: frases tal cual, sin cartas */
+.pr-post { display: flex; align-items: flex-start; gap: 10px; margin-top: 6px; }
+.pr-post .pp-ic { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: 18px; line-height: 1; }
+.pr-post .pp-ic svg { width: 20px; height: 20px; }
+.pr-post.played { border-color: var(--accent); opacity: 1; }
+/* En el periódico, el titular de la Portada según cómo ha quedado */
+.pp-body h3.st0 { color: #991b1b; } .pp-body h3.st2 { color: #14532d; }
+@media (prefers-reduced-motion: reduce) { .pr-heads .ph, .pr-head, .pr-head > i { transition: none; } }
 
 /* Eventos: diorama de pixel art de la escena, flotando sobre la hoja (sin papel blanco) */
 .ev-art { display: flex; justify-content: center; margin: 4px 0 10px; pointer-events: none; }
