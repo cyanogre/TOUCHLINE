@@ -662,7 +662,8 @@
     }
     items.sort((a, b) => a.min - b.min || (a.add || 0) - (b.add || 0));
     const mine = MV.talked || MV.mySubs.length || real.length || (m.protests || []).length;
-    const body = (mine ? '' : '<p class="note mvb-none">No tocaste nada desde la banda: el equipo jugó el partido tal como salió.</p>') +
+    const none = items.length ? 'No tocaste nada desde la banda: lo que ves lo decidió tu ayudante.' : 'No tocaste nada desde la banda: el equipo jugó el partido tal como salió.';
+    const body = (mine ? '' : `<p class="note mvb-none">${none}</p>`) +
       items.map(x => `<div class="mvb-row"><span class="num faint">${mm(x)}'</span><span class="mvb-ic">${TL.ic(x.ic)}</span><div class="grow"><b>${x.t}</b><small>${x.s}</small></div></div>`).join('');
     return `<div class="card mt mvb"><div class="group-title">Desde la banda</div>${head ? `<p class="mvb-head">${head}</p>` : ''}${body}</div>`;
   }
