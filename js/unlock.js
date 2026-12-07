@@ -177,16 +177,16 @@
    *  Profe lo explica ahí mismo. Devuelve una promesa que se resuelve al acabar (o en el acto si ya lo viste). */
   const FIRST = {
     prensa: [
-      { sel: '#prensa .pr-meter', text: 'La **sala de prensa** es un **pulso**: cada respuesta que guste hace **ceder a la sala** (rojo); cada una que no soporten te quita **aplomo** (verde). Si la sala cede del todo, ganas; si te quedas sin aplomo, pierdes los papeles.', emo: 'thinking' },
-      { sel: '#prensa .pr-q', text: 'Mira quién pregunta: ♥ lo que le encanta, ✕ lo que no soporta. Dos buenas seguidas hacen **racha**.', emo: 'neutral' },
-      { sel: '#prensa .pr-hand', text: 'Tu **mano sale del partido** y cada carta tiene sus usos. Toca una para ver **qué hará**; tócala otra vez para contestar.', emo: 'thinking' },
-      { sel: '#prensa .pr-chips', text: 'Aquí, lo especial: la **evasiva** no se gasta, la **muletilla** vale con cualquiera, el **comodín** contesta tu acompañante y **sin filtro** tumba a la sala, pero lo pagas fuera. Ojo con el **reloj**.', emo: 'laugh' }],
+      { sel: '#prensa .pr-meter', text: 'Aquí te juegas **la portada de mañana**. Cada pregunta es un **titular**: sale **de ellos**, **a medias** o **tuyo**. Arriba ves cómo van y las **fichas de aplomo** que te quedan.', emo: 'thinking' },
+      { sel: '#prensa .pr-q', text: 'Lee el titular que traen y mira quién pregunta: ♥ lo que le encanta, ✕ lo que no soporta. Lo que no soporta te cuesta una ficha.', emo: 'neutral' },
+      { sel: '#prensa .pr-hand', text: 'Las **cartas de tema** salen del partido y le dan la vuelta al titular si **encajan**; las de **tono** son tu manera de ser. Toca una para ver **qué hará**; tócala otra vez para contestar. Lo que juegas te va haciendo como eres.', emo: 'thinking' },
+      { sel: '#prensa .pr-chips', text: 'Si se queda a medias, puedes **rematar** por una ficha, o con la **muletilla** gratis. La **evasiva** no mueve nada, tu acompañante da su **testimonio** y **sin filtro** lo arregla a lo bruto, pero lo pagas fuera. Ojo con el **reloj**.', emo: 'laugh' }],
     eventos: [
       { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
       { sel: '.sheet .ev-opts', text: 'Elige una respuesta. Cada una tiene **consecuencias**: moral, directiva, afición o dinero. No hay respuesta perfecta.', emo: 'neutral' }],
     previa: [
       { sel: '#prensa .pr-meter', text: 'Esto es la **previa**: la prensa antes de un partido grande. Lo que digas hoy **se juega el domingo**: puede animar a los tuyos… o picar al rival.', emo: 'thinking' },
-      { text: 'Es el mismo pulso que después del partido. Tu mano sale de lo que hay en juego. Mide bien lo que prometes.', emo: 'neutral' }]
+      { text: 'Va como después del partido: cada pregunta es un titular y tus cartas salen de lo que hay en juego. Mide bien lo que prometes.', emo: 'neutral' }]
   };
   function first(S, id) {
     if (!S || !TL.Mentor || !TL.Mentor.on() || S.mode === 'tour') return Promise.resolve();
