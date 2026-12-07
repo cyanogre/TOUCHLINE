@@ -3224,3 +3224,24 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .mvb-ic svg { width: 18px; height: 18px; }
 .mvb-row b { display: block; font-weight: 600; }
 .mvb-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+
+/* Rueda de prensa: la agenda y la respuesta elegida deben poder leerse en móvil. */
+.pr-headlines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 6px; margin-top: 8px; }
+.pr-headlines > div { background: #18251e; border: 1px solid #3a5142; border-radius: 6px; min-width: 0; padding: 7px 9px; }
+.pr-headlines span { display: block; color: #b6c7b9; font: 600 11px/1.2 var(--font); }
+.pr-headlines b { display: block; color: #f0f5ee; font: 700 13px/1.25 var(--font); margin-top: 3px; overflow-wrap: anywhere; }
+.pr-responses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.pr-response { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; min-width: 0; cursor: pointer; text-align: left;
+  border: 1px solid #415447; border-radius: 7px; background: #202f25; color: #f0f5ee; font: 600 13px/1.25 var(--font); }
+.pr-response:hover:not(:disabled), .pr-response:focus-visible { border-color: #b1f235; background: #293d2d; }
+.pr-response:disabled { cursor: default; opacity: .62; }
+.pr-response.played { opacity: 1; border-color: #b1f235; }
+.pr-response-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; color: #c9ef9c; font-size: 11px; }
+.pr-response-top > span { text-align: right; }
+.pr-response small { color: #b8c8bc; font-size: 11px; }
+.pr-response-quote { overflow-wrap: anywhere; }
+.pr-remate { display: flex; gap: 5px; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .pr-responses { grid-template-columns: 1fr; }
+  .pr-headlines { grid-template-columns: 1fr; }
+}

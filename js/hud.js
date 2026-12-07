@@ -78,8 +78,14 @@
     const hint = PE.ugly(S) ? (wins ? 'Ganando, lo que tu imagen te resta apenas se nota.' : loses ? 'Perdiendo, todo lo que haces mal pesa más.' : 'Tu imagen te resta. Ganar la taparía.')
       : PE.beloved(S) && !wins ? 'El cariño te da margen: la directiva aprieta la mitad.' : '';
     const nick = PE.nickname(S);
+    const speechNames = { cunao: 'Cuñao', basto: 'Basto', machista: 'Misógino', blame: 'Señala a la plantilla', take: 'Da la cara' };
+    const recent = PE.speech(S).slice(0, 3).map(id => speechNames[id]).filter(Boolean);
+    const traits = PE.traits(S).map(id => window.TL_PRENSA_DB?.personas?.[id]?.n).filter(Boolean);
     const row = (k, x) => `<div class="hud-row"><span>${k}</span><b class="feel ${x.cls}">${esc(x.w)}</b></div>`;
     return `<p class="hud-verdict">${esc(verdict)}</p>${nick ? `<p class="hud-note">Te llaman «${esc(nick)}».</p>` : ''}
+      ${recent.length ? `<p class="hud-note">Ante el micro · ${esc(recent.join(' · '))}</p>` : ''}
+      ${traits.length ? `<p class="hud-note">Rasgos actuales · ${esc(traits.join(' · '))}</p>` : ''}
+      ${S.pressHeadline ? `<p class="hud-note">Última portada · ${esc(S.pressHeadline.t)}</p>` : ''}
       ${row('En el campo', campo)}${row('La prensa', prensa)}${row('El vestuario', vest)}${row('La afición', afi)}${row('La directiva', dir)}${row('La calle', calle)}
       ${hint ? `<p class="hud-note">${esc(hint)}</p>` : ''}`;
   }

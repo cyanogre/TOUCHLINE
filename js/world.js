@@ -500,7 +500,7 @@
   // Estado de sistemas más nuevos que se guarda tal cual (personalidad, prensa, carrera, panel…). Cualquier sistema
   // que guarde algo en S debe añadirse aquí o se pierde al recargar la partida.
   const EXTRA = ['persona', 'mule', 'cv', 'hud', 'hudLore', 'romance', 'affair', 'prensaStats', 'prensaFeed', 'prensaRival', 'prensaPre',
-    'prensaPreDone', 'prensaBag', 'pressKnown', 'pressComp', 'pressMem', 'pressStyle', 'intel', 'coef', 'holdersNext', 'dedic'];
+    'prensaPreDone', 'prensaBag', 'pressHeadline', 'pressKnown', 'pressComp', 'pressMem', 'pressStyle', 'intel', 'coef', 'holdersNext', 'dedic'];
   // Lo que serialize() guarda a su manera (arriba, con nombre propio)
   const SAVED = new Set(['v', 'db', 'gender', 'season', 'week', 'user', 'manager', 'pyr', 'mgrG', 'face', 'leagues', 'clubs', 'players', 'wageShift',
     'jobOffers', 'endDone', 'mentor', 'coaches', 'lastForm', 'reviews', 'lk', 'tlog', 'ev', 'ac', 'cups', 'lastOrder', 'titles', 'staff', 'staffMarket',

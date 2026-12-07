@@ -532,6 +532,17 @@
     if (TL.Locker) TL.Locker.remap(S, remap);
     if (TL.Train) TL.Train.remap(S, remap);
     if (TL.Events) TL.Events.remap(S, remap);
+    for (const key of ['romance', 'affair']) {
+      const arc = S[key];
+      if (!arc) continue;
+      if (remap.has(arc.pid)) arc.pid = remap.get(arc.pid);
+      else delete S[key];
+    }
+    if (S.me?.partner?.pressPid != null) {
+      const id = remap.get(S.me.partner.pressPid);
+      if (id == null) delete S.me.partner.pressPid;
+      else S.me.partner.pressPid = id;
+    }
     for (const n of S.news || []) n.pid = n.pid >= 0 && remap.has(n.pid) ? remap.get(n.pid) : -1;
     for (const m of S.inbox) if (m.data && m.data.pid != null) m.done = true;
   }

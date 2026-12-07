@@ -36,11 +36,11 @@
       { id: 'ks_neg', name: 'Tiburón de los despachos', max: 1, cost: 2, ks: true, desc: '-5% en traspasos y salarios, +8% en patrocinios y +3% de presupuesto salarial.' }
     ] },
     { id: 'pre', name: 'Medios', icon: '🎤', ic: 'mic', col: '#c38bff', ang: 180, nodes: [
-      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'En rueda de prensa tienes más tiempo para contestar y, desde el nivel 2, una carta más en la mano.' },
+      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'En rueda de prensa tienes más tiempo para contestar y, desde el nivel 2, un punto más de compostura.' },
       { id: 'pre2', name: 'Portavoz', max: 1, desc: 'Puedes mandar al jefe de prensa a la rueda de prensa y saltártela sin consecuencias.' },
       { id: 'pre3', name: 'Rotación mediática', max: 3, desc: 'Los jugadores que te acompañan a la prensa se desgastan menos y se hartan más despacio de repetir, por nivel.' },
-      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'Tus cartas de prensa se gastan menos: llegan menos vistas a cada rueda de prensa (niveles 1 y 3) y aguantan una respuesta más (nivel 2).' },
-      { id: 'pre5', name: 'Discurso renovado', max: 2, desc: 'La prensa tarda más en cansarse de tus estilos de siempre entre una rueda de prensa y otra, por nivel.' },
+      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'La sala empieza más tranquila. Nivel 2: un punto más de compostura. Nivel 3: las respuestas con datos cuestan un punto menos.' },
+      { id: 'pre5', name: 'Discurso renovado', max: 2, desc: 'Tienes una respuesta improvisada adicional por nivel en las preguntas normales.' },
       { id: 'ks_pre', name: 'Estrella mediática', max: 1, cost: 2, ks: true, desc: '+15% de efecto del marketing y +4% en patrocinios: las marcas te quieren en la foto.' }
     ] },
     { id: 'arb', name: 'Árbitros', icon: '⚖️', ic: 'scales', col: '#7fd3e6', ang: 270, nodes: [
@@ -70,7 +70,7 @@
     // Ninguna pide la anterior. Si cambias de personalidad, la que compraste se queda dormida hasta que vuelvas a serlo.
     { id: 'sel', name: 'Tu sello', icon: '🎭', ic: 'starglow', col: '#ff7ab6', free: true, nodes: [
       { id: 'se_show', name: 'Showman', max: 1, persona: ['gracioso', 'chulo', 'bocazas'], pista: 'Para quien convierte cada rueda de prensa en un monólogo.',
-        desc: 'Tus cartas de Humor y Ambiciosa aguantan una respuesta más, y tu muletilla se hace famosa el doble de rápido.' },
+        desc: 'Las respuestas ambiciosas no gastan compostura y tu muletilla se hace famosa el doble de rápido.' },
       { id: 'se_goma', name: 'Muro de goma', max: 1, persona: ['tibio', 'timido', 'pasota'], pista: 'Para quien no se moja ni bajo la lluvia.',
         desc: 'Las respuestas evasivas ya no enfadan a la sala: rebotan.' },
       { id: 'se_puno', name: 'Puño de hierro', max: 1, persona: ['despota', 'profesor'], pista: 'Para quien manda con la pizarra… o con el látigo.',

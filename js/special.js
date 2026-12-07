@@ -34,7 +34,7 @@
   /** Supertiro de un jugador (o null): rematadores buenos, y quien lleve un alma de ataque. Siempre el mismo. */
   function of(S, p) {
     if (!p || !fan(S) || p.pos === 'GK') return null;
-    if (S.romance && S.romance.done && S.romance.win && S.romance.pid === p.id) return BY.flechazo;
+    if (S.romance && S.romance.done && S.romance.win && S.romance.pid === p.id && (!S.romance.linked || S.me?.partner?.pressPid === p.id)) return BY.flechazo;
     const sho = (p.st && p.st[1]) || 0, line = lineOf(p);
     const soul = TL.Events.soulOf && TL.Events.soulOf(S, p.id);
     const good = sho >= 78 || (line === 3 && sho >= 72) || (soul && soul.def && (soul.def.line || []).includes(3));

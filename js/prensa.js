@@ -10,11 +10,9 @@
  * propia, ocasiones falladas, expulsiones, lesiones, la grada, el rayo… y lo que has hecho en el club estas
  * semanas (fichajes, ventas, técnicos, patrocinios, campañas).
  *
- * Minijuego: tres preguntas; cada respuesta es buena, regular o mala según lo que ha pasado (no se ve antes).
- * Hay que encadenar TRES buenas seguidas: si lo consigues, rueda de prensa redonda; si no, la sala se te va de las
- * manos. Las mejores respuestas dependen de tus habilidades de entrenador: sin ellas solo tienes las flojas (las
- * bloqueadas se ven, en gris, con lo que piden). «Don de gentes» perdona respuestas regulares y «Portavoz» te deja
- * mandar al jefe de prensa y saltártela sin consecuencias. */
+ * Las preguntas y sus variantes se reparten según lo que haya pasado. Cada carta muestra la frase del banco,
+ * la compostura que consume y sus efectos. La portada recoge el titular de mayor prioridad, con el posible
+ * remate del mánager. El comodín solo aparece si quien te acompaña puede aportar un testimonio concreto. */
 (function () {
   'use strict';
   const TL = window.TL;
@@ -22,7 +20,6 @@
   const esc = U.esc;
   const A = UI.actions;
   const MEDIA = ['Diario Deportivo', 'Radio Estadio', 'La Grada TV', 'El Balcón', 'Onda Fútbol', 'Mundo Gol', 'Pizarra FM', 'Al Larguero Digital'];
-  const REPORTERS = ['Marta Ibarra', 'Luis Cardoso', 'Nerea Sanz', 'Pablo Ferrán', 'Lucía Mendo', 'Óscar Rial', 'Irene Valdés', 'Hugo Ledesma', 'Carla Brun', 'Dani Oteo'];
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const NEED_STREAK = 2, N_QUESTIONS = 3;   // tres preguntas (la de sociedad o tu personalidad, si toca, entra en lugar de una); dos buenas seguidas para convencer
   const lv = (S, id) => (TL.Manager ? TL.Manager.lvl(S, id) : 0);
@@ -213,12 +210,18 @@
       for (; k < pool.length - 1; k++) { r -= ws[k]; if (r <= 0) break; }
       out.push(pool.splice(k, 1)[0].q);
     }
+    const story = pool.find(x => x.q.id.startsWith('aff'))?.q || pool.find(x => PRIVATE_Q(x.q))?.q;
+    if (story && !out.some(PRIVATE_Q)) out.splice(Math.min(1, out.length), 0, story);
     out.sort((a, b) => (RESULT.includes(b.id) ? 1 : 0) - (RESULT.includes(a.id) ? 1 : 0));
     // Tu personalidad tiene su propia historia (el mote, sus capítulos) y a veces te preguntan de sociedad
     const PE = TL.Persona;
     if (PE) {
-      const sq = PE.socQ(c.S); if (sq) out.splice(Math.min(out.length, 2 + Math.floor(Math.random() * 2)), 0, sq);
-      const pq = PE.pressQ(c.S, c); if (pq) out.splice(Math.min(1, out.length), 0, pq);
+      const pq = PE.pressQ(c.S, c);
+      if (pq) out.splice(Math.min(1 + Number(out.some(PRIVATE_Q)), out.length), 0, pq);
+      if (out.filter(PRIVATE_Q).length + Number(!!pq) < N_QUESTIONS - 1) {
+        const sq = PE.socQ(c.S);
+        if (sq) out.splice(Math.min(out.length, 2), 0, sq);
+      }
     }
     return out.slice(0, N_QUESTIONS);
   }
@@ -308,17 +311,59 @@
   // destapa que le gustas, os pillan de croquetas… y si la cosa sale bien, desbloqueas un alma especial y un supertiro
   // (en el modo fantasía) o un subidón de verdad para ese jugador. O acabas en la friendzone, que también pasa.
   const ago = (S, r) => (S.season - r.s) * 52 + (S.week - r.w);
-  // Solo entre entrenador y jugadoras o entre entrenadora y jugadores: si sois del mismo género, no hay culebrón
-  // (y si había uno a medias de una partida antigua, se apaga).
   const crossG = S => (S.mgrG || 'M') !== (S.gender || 'M');
-  const majo = S => (S.mgrG === 'F' ? 'una tía maja' : 'un tío majo');
-  const romAt = (S, stage, gap) => { const r = S.romance; return crossG(S) && r && !r.done && r.stage === stage && S.players[r.pid] && ago(S, r) >= gap; };
+  const romancePlayer = (S, pid) => {
+    const p = S.players[pid];
+    return p && p.club === S.user && p.age >= 20 ? p : null;
+  };
+  const majo = S => S.mgrG === 'F' ? 'una tía maja' : 'un tío majo';
   const rn = c => c.S.players[c.S.romance.pid].short;
-  const romStep = (d, fx) => Object.assign({ arc: S => { const r = S.romance; r.aff = (r.aff || 0) + d; r.stage++; r.w = S.week; r.s = S.season; } }, fx ? { fx } : {});
+  const romAt = (S, stage, gap) => {
+    const r = S.romance;
+    return crossG(S) && r && !r.done && r.stage === stage && romancePlayer(S, r.pid) && ago(S, r) >= gap;
+  };
+  const stamp = (S, state, stage) => Object.assign(state, { stage, w: S.week, s: S.season });
+  const romStep = (d, fx) => ({
+    arcHint: d > 0 ? 'Acerca posturas en privado' : d < 0 ? 'Deteriora la relación' : 'Mantiene la distancia',
+    arc: S => { const r = S.romance; r.aff = (r.aff || 0) + d; stamp(S, r, r.stage + 1); }, fx: fx || {}
+  });
+  function endRomance(S) {
+    const r = S.romance;
+    r.done = true; r.win = false; r.committed = false;
+    if (r.linked && S.me?.partner?.pressPid === r.pid) {
+      S.me.partner = null;
+      delete S.me.chats.partner;
+    }
+  }
+  const romStop = S => { endRomance(S); S.romance.declined = true; stamp(S, S.romance, S.romance.stage); };
+  function romanceMaybe(c) {
+    const S = c.S, pid = c.star ?? c.guest;
+    const r = S.romance;
+    if (r && (!romancePlayer(S, r.pid) || (r.linked && S.me?.partner?.pressPid !== r.pid))) endRomance(S);
+    if (r && (!r.done || r.win || ago(S, r) < 12)) return;
+    if (S.week < 2 || !crossG(S) || !romancePlayer(S, pid)) return;
+    if (c.star == null && c.lateWin == null) return;
+    if (Math.random() < 0.2) {
+      S.romance = { pid, stage: 0, w: S.week, s: S.season, aff: 0 };
+      delete S.affair;
+    }
+  }
+  function linkPartner(S, p) {
+    const m = TL.Movil && TL.Movil.me(S);
+    if (!m) return;
+    if (m.partner && m.partner.pressPid !== p.id) {
+      TL.Game.mail(S, 'La conversación que faltaba', `Cerraste tu relación con ${m.partner.name} antes de empezar con ${p.short}.`, 'med');
+    }
+    m.partner = { name: p.short, love: 75, pressPid: p.id };
+    m.chats.partner = [];
+    S.romance.linked = true;
+  }
   function romFinish(S) {
     const r = S.romance, p = S.players[r.pid], club = S.clubs[S.user];
-    r.done = true; r.win = (r.aff || 0) >= 2;
+    r.done = true; r.win = (r.aff || 0) >= 2; r.committed = r.win;
+    if (r.win) TL.Persona?.signal(S, 'flechazo');
     if (!r.win) { if (TL.News) TL.News.add(S, 'redes', `${p.short} manda a ${S.manager} a la friendzone`, `«Es como ${majo(S)} que me explica el fuera de juego», declara. Las redes, en shock.`, club.id, null, 'neg'); return; }
+    linkPartner(S, p);
     p.mor = 100;
     let extra = '';
     if (TL.Events && TL.Events.fantasy(S)) {
@@ -327,17 +372,30 @@
       const k = souls[Math.floor(Math.random() * souls.length)];
       const g = TL.Events.giveSoul(S, k);
       if (g && TL.Events.canEquip && TL.Events.canEquip(S, 'soul', g.u, p.id) !== false) { try { TL.Events.equip(S, 'soul', g.u, p.id); } catch (e) { /* va al inventario */ } }
-      extra = ` Desbloqueas un alma especial y el «Disparo del Flechazo» para ${p.short}.`;
+      extra = ` Desbloqueas el «Disparo del Flechazo» para ${p.short}.`;
     } else {
       p.st[1] = Math.min(99, p.st[1] + 4); p.st[4] = Math.min(99, (p.st[4] || 60) + 3);
       extra = ` ${p.short} juega con una motivación que no se había visto nunca.`;
     }
+    if (r.private) {
+      TL.Game.mail(S, 'Un acuerdo entre vosotros', `${p.short} y tú preferís mantener la relación en privado.${extra}`, 'good');
+      return;
+    }
     if (TL.News) TL.News.add(S, 'positivo', `Flechazo en el banquillo`, `${p.short} dedica su gol con un corazón hacia ${S.manager}. Medio país ya les ha puesto nombre de pareja.${extra}`, club.id, null, 'pos');
   }
   const ROM = [
+    { id: 'rom0', w: c => romAt(c.S, 0, 0) ? 9 : 0,
+      q: c => `Después del partido, ${rn(c)} dijo que le gustaría invitarle a un café fuera del club. ¿Qué le ha contestado?`,
+      o: () => [
+        { t: 'Que sí. Y que me lo vuelva a preguntar cuando no haya cámaras.', cat: 'pro', g: 2, ...romStep(1), sig: { ligon: 2 } },
+        { t: 'Primero quiero hablar con calma de lo que queremos los dos, en privado.', cat: 'hum', g: 2, ...romStep(0) },
+        { t: 'Agradezco la invitación. Prefiero que nuestra relación siga siendo profesional.', cat: 'pro', g: 2, arcHint: 'Cierras la ruta romántica', arc: romStop,
+          head: 'El banquillo fija un límite profesional', fx: { team: 1, board: 0.5 } }
+      ] },
     { id: 'rom1', w: c => (romAt(c.S, 1, 3) ? 9 : 0), q: c => `Después del lío con aquel titular, ¿ha hablado con ${rn(c)}?`, o: () => [
       Object.assign({ t: 'Le pedí perdón en persona. Se rio y me dijo que soy muy raro. Lo acepto.', g: 2 }, romStep(1, { team: 0.5 })),
-      Object.assign({ t: 'No hay nada que hablar. Fue un bulo y punto.', g: 1 }, romStep(0)),
+      { t: 'Lo hablamos. Me pidió dejarlo ahí y voy a respetarlo.', cat: 'pro', g: 2, arcHint: 'Cierras la ruta romántica', arc: romStop,
+        head: 'El banquillo respeta el límite de la otra persona', fx: { team: 0.5 } },
       Object.assign({ t: 'Hablamos por WhatsApp. Me dejó en visto dos días. Normal.', g: 1 }, romStep(1)),
       Object.assign({ t: 'Pregúntenle a quien escribió el titular, que parece que sabe más que yo.', g: 0 }, romStep(-1, { board: -0.5 }))] },
     { id: 'rom2', w: c => (romAt(c.S, 2, 4) ? 9 : 0), q: c => `Exclusiva: fuentes del vestuario dicen que a ${rn(c)}… le gusta usted. Dicen que dibuja corazones en la pizarra táctica.`, o: () => [
@@ -351,15 +409,18 @@
       Object.assign({ t: 'Me habéis pillado. Pero eran de jamón, y eso no lo voy a negar.', g: 1 }, romStep(2, { fans: 0.004 })),
       Object.assign({ t: 'Coincidencia. Tengo muchas croquetas en mi vida.', g: 0 }, romStep(-1))] },
     { id: 'rom4', w: c => (romAt(c.S, 4, 4) ? 9 : 0), q: c => (c.S.romance.aff >= 2 ? `${rn(c)} ha celebrado su último gol haciendo un corazón hacia el banquillo. ¿Algo que declarar?` : `${rn(c)} dice que usted es «como ${majo(c.S)} que le explica el fuera de juego». ¿Cómo lo encaja?`), o: c => (c.S.romance.aff >= 2 ? [
-      { t: 'Que me ha dedicado un gol. Y yo le dedico la temporada.', g: 2, arc: romFinish, fx: { fans: 0.005 } },
-      { t: 'Que el amor y el fútbol no se mezclan… pero hoy un poquito sí.', g: 2, arc: romFinish },
-      { t: 'Sin comentarios. Pero que no pare de marcar.', g: 1, arc: romFinish }] : [
+      { t: 'Hemos decidido estar juntos. Lo cuento porque lo hemos hablado y los dos queremos.', cat: 'pro', g: 2, arcHint: c.S.me?.partner ? 'Cierras tu relación anterior y haces oficial la nueva' : 'Hacéis oficial la relación', arc: romFinish, fx: { fans: 0.005 },
+        head: 'La pareja confirma su relación' },
+      { t: 'Hemos hablado y estamos bien. Lo que pase entre nosotros se queda en privado.', cat: 'pro', g: 2, arcHint: c.S.me?.partner ? 'Cierras tu relación anterior e iniciáis la nueva en privado' : 'Iniciáis la relación en privado',
+        arc: S => { S.romance.private = true; romFinish(S); }, head: 'La sala se queda sin detalles de la relación' },
+      { t: 'Hemos decidido dejarlo antes de que esto interfiera con el trabajo.', cat: 'hum', g: 2, arcHint: 'Cierras la ruta sin reproches', arc: romStop,
+        head: 'El banquillo da por cerrada la historia' }] : [
       { t: 'Con deportividad. El fuera de juego se lo seguiré explicando, que no lo pilla.', g: 2, arc: romFinish },
       { t: 'Friendzone confirmada. Lo superaré con una caña.', g: 1, arc: romFinish, fx: { fans: 0.003 } },
       { t: c.S.mgrG === 'F' ? 'Yo tampoco estaba interesada. Que conste.' : 'Yo tampoco estaba interesado. Que conste.', g: 0, arc: romFinish, fx: { team: -0.5 } }]) }
   ];
   QS.push(...ROM);
-  RESULT.push('rom1', 'rom2', 'rom3', 'rom4');
+  RESULT.push('rom0', 'rom1', 'rom2', 'rom3', 'rom4');
 
   // ------------------------------------------------------------ Giros de guion: el lío a escondidas
   // Muy de vez en cuando, con un flechazo en marcha, otra persona del vestuario también se fija en ti. Nunca hay
@@ -368,26 +429,41 @@
   // jugadora y para entrenadora con jugador (los textos no dan por hecho el género).
   function affairMaybe(S) {
     const r = S.romance;
-    if (!crossG(S) || S.affair || !r || r.stage < 2 || (r.done && !r.win) || Math.random() > 0.18) return;
+    if (!crossG(S) || S.affair || !r?.win || !romancePlayer(S, r.pid) || Math.random() > 0.18) return;
     const sq = W.squad(S, S.user).filter(p => p.id !== r.pid && p.age >= 20);
     if (!sq.length) return;
-    S.affair = { pid: pick(sq).id, stage: 1, risk: 0.25, w: S.week, s: S.season };
+    S.affair = { pid: pick(sq).id, stage: 0, risk: 0, w: S.week, s: S.season };
   }
-  const affAt = (S, stage, gap) => { const a = S.affair; return crossG(S) && a && !a.done && a.stage === stage && S.players[a.pid] && S.romance && S.players[S.romance.pid] && ago(S, a) >= gap; };
+  const affAt = (S, stage, gap) => { const a = S.affair; return crossG(S) && a && !a.done && a.stage === stage && romancePlayer(S, a.pid) && S.romance && romancePlayer(S, S.romance.pid) && ago(S, a) >= gap; };
   const an = c => c.S.players[c.S.affair.pid].short;
-  const affStep = (dr, fx) => Object.assign({ arc: S => { const a = S.affair; a.risk = Math.max(0, a.risk + dr); a.stage++; a.w = S.week; a.s = S.season; } }, fx ? { fx } : {});
+  const affairRisk = (S, dr) => U.clamp(S.affair.risk + dr - lv(S, 'pre1') * 0.08 - lv(S, 'dis3') * 0.05, 0.05, 0.95);
+  const affStep = (dr, fx) => ({
+    arcHint: dr < 0 ? 'Baja el riesgo de filtración' : 'Sube el riesgo de filtración',
+    arc: S => { const a = S.affair; a.risk = U.clamp(a.risk + dr, 0, 1); stamp(S, a, a.stage + 1); }, fx: fx || {}
+  });
+  function affairBreak(S) {
+    const a = S.affair, r = S.romance, q = romancePlayer(S, r.pid);
+    a.done = true; a.confessed = true; endRomance(S);
+    if (q) {
+      TL.News.fx.mor(q, -12);
+      TL.Locker?.bossAdd(S, q.id, -10);
+    }
+    TL.Persona?.signal(S, { ligon: -2, curante: 2 });
+    TL.Game.mail(S, 'Una conversación pendiente', 'Le contaste a tu pareja lo ocurrido antes de que saliera en prensa. La relación termina y el vestuario se entera por vuestra parte.', 'med');
+    return 'La relación termina antes de que se publique la exclusiva.';
+  }
   function affEnd(S, dr) {
     const a = S.affair, r = S.romance, club = S.clubs[S.user];
     const p = S.players[a.pid], q = r && S.players[r.pid];
     a.done = true;
-    const calm = lv(S, 'pre1') * 0.08 + lv(S, 'dis3') * 0.05;
-    if (Math.random() < Math.max(0.05, a.risk + dr - calm)) {
+    if (Math.random() < affairRisk(S, dr)) {
       a.exposed = true;
       if (TL.Persona) TL.Persona.signal(S, 'lio');
       const N = TL.News.fx;
       N.board(S, -3); N.fans(S, -0.006); N.teamMor(S, -2);
       if (p) { N.mor(p, -15); p.listed = true; }
-      if (q) { N.mor(q, -18); if (r) { r.done = true; r.win = false; } }
+      if (q) N.mor(q, -18);
+      if (r) endRomance(S);
       TL.News.add(S, 'polemica', `Triángulo en el vestuario del ${club.name}`, `Salen a la luz las fotos de ${S.manager} con ${p ? p.short : 'alguien de la plantilla'}. ${q ? q.short : 'El vestuario'} no se lo toma nada bien y ${p ? p.short : 'una de las partes'} pide salir del club.`, club.id, a.pid, 'neg');
       return 'Mañana estará en todas partes.';
     }
@@ -395,6 +471,23 @@
     return 'El rumor se desinfla. Nadie se lo compra.';
   }
   const AFF = [
+    { id: 'aff0', w: c => affAt(c.S, 0, 0) ? 9 : 0,
+      q: c => `${an(c)} le ha invitado a salir a solas. La prensa pregunta si su relación con ${rn(c)} sigue adelante.`,
+      o: () => [
+        { t: 'Sigue adelante. Rechacé la invitación y lo hablé con mi pareja.', cat: 'pro', g: 2, arcHint: 'Cierras el rumor; mantienes tu relación',
+          head: 'La prensa se queda sin historia', arc: S => { S.affair.done = true; S.affair.declined = true; }, fx: { team: 1 } },
+        { t: 'Mi vida privada queda fuera de esta sala.', cat: 'eva', g: 1, arcHint: 'Aceptas la cita en secreto; riesgo inicial 30 %',
+          arc: S => {
+            S.affair.risk = 0.3; S.affair.accepted = true; stamp(S, S.affair, 1);
+            if (S.me?.partner?.pressPid === S.romance.pid) S.me.partner.love = Math.max(0, S.me.partner.love - 8);
+            TL.Persona?.signal(S, 'lio');
+          } },
+        { t: 'La relación ha terminado. Si quedo con alguien, será cuando lo hayamos hablado en privado.', cat: 'hum', g: 2, arcHint: 'Terminas la relación antes de empezar otra',
+          head: 'La relación termina sin una exclusiva de infidelidad', arc: S => {
+            S.affair.done = true; endRomance(S);
+            TL.Game.mail(S, 'Hablasteis antes de la rueda', 'La relación termina antes de que ninguno de los dos empiece otra.', 'med');
+          } }
+      ] },
     { id: 'aff1', w: c => (affAt(c.S, 1, 2) ? 9 : 0), q: c => `Dicen que le han visto salir de un hotel con ${an(c)}, y no es ${rn(c)}. ¿Qué hay de cierto?`, o: () => [
       Object.assign({ t: 'Concentración del equipo. Hay hoteles y hay rumores, y yo solo conozco los primeros.', g: 2 }, affStep(-0.08)),
       Object.assign({ t: 'Era una reunión de nutrición. Muy… nutritiva.', g: 1 }, affStep(0.15, { fans: 0.002 })),
@@ -405,14 +498,20 @@
       Object.assign({ t: 'Cada uno tiene sus amistades. No hace falta irse de cañas con todo el mundo.', g: 1 }, affStep(0.04)),
       Object.assign({ t: 'Pregúntenselo directamente.', g: 0 }, affStep(0.15)),
       Object.assign({ t: 'Aquí se viene a competir. Lo de fuera se queda fuera.', g: 2, need: ['dis3', 1] }, affStep(-0.12))] },
-    { id: 'aff3', w: c => (affAt(c.S, 3, 3) ? 9 : 0), q: c => `Última hora: un paparazzi asegura tener fotos suyas con ${an(c)}. ¿Algo que decir antes de que salgan?`, o: () => [
-      { t: 'Que las publiquen. Saldré yo con cara de cansado y un café. Poco más.', g: 2, arc: S => { S._affRx = affEnd(S, -0.1); } },
-      { t: 'Que se compren una cámara mejor.', g: 1, arc: S => { S._affRx = affEnd(S, 0.05); } },
-      { t: 'Sin comentarios.', g: 1, arc: S => { S._affRx = affEnd(S, 0); } },
-      { t: 'Hablaré con mis abogados esta misma noche.', g: 0, arc: S => { S._affRx = affEnd(S, 0.15); }, fx: { board: -0.5 } }] }
+    { id: 'aff3', w: c => (affAt(c.S, 3, 3) ? 9 : 0), q: c => `Un paparazzi asegura tener fotos suyas con ${an(c)}. ¿Algo que decir antes de que salgan?`,
+      o: c => [
+        { t: 'He hablado con mi pareja antes de salir aquí. Le he contado la verdad.', cat: 'hum', g: 2, arc: affairBreak,
+          arcHint: 'Ruptura segura; evitas la filtración', head: 'El banquillo se adelanta a la exclusiva', fx: { board: -1 } },
+        ...[
+          ['Son imágenes de una salida. Pido que se respete la privacidad de todos.', 'pro', 2, -0.1],
+          ['Sin comentarios.', 'eva', 1, 0],
+          ['Hablaré con mis abogados esta misma noche.', 'pol', 0, 0.15]
+        ].map(([t, cat, g, dr]) => ({ t, cat, g, affFinal: true, arc: S => affEnd(S, dr),
+          arcHint: `Riesgo de filtración ${Math.round(affairRisk(c.S, dr) * 100)} %`, fx: cat === 'pol' ? { board: -0.5 } : {} }))
+      ] }
   ];
   QS.push(...AFF);
-  RESULT.push('aff1', 'aff2', 'aff3');
+  RESULT.push('aff0', 'aff1', 'aff2', 'aff3');
 
   // ------------------------------------------------------------ Variedad
   // Cada pregunta tiene varias formas de preguntarse y cada respuesta varias formas de decirse (banco de frases y
@@ -551,7 +650,7 @@
     const S = R.c.S, head = twist(S, a, R.c);
     R.twisted = head;
     const panel = document.querySelector('#prensa .pr-panel');
-    panel.querySelector('.pr-q').innerHTML = `<small>${esc(pick(SLY))} · ${esc(pick(TABLOIDS))} <span class="pr-n">repregunta</span></small>${taste('sensa')}`
+    panel.querySelector('.pr-q').innerHTML = `<small>${esc(pick(SLY))} · ${esc(pick(TABLOIDS))} <span class="pr-n">repregunta</span></small>`
       + `<span class="pr-head">${esc(head)}</span> <span class="pr-qt"></span>`;
     const calm = lv(S, 'pre1') >= 1 || lv(S, 'dis3') >= 1;
     const opts = [
@@ -562,7 +661,8 @@
     // Con Portavoz, la carta Humilde se convierte en llamar a su director (y el titular muere seguro)
     if (lv(S, 'pre2') >= 1) opts.push({ t: 'Mi jefe de prensa hablará con su director esta misma noche.', cat: 'hum', g: 2, kill: 1, fx: { board: 0.5 }, need: ['pre2', 1] });
     // El titular se contesta con tu mano, como el resto: la frase sale del estilo de la carta que juegues
-    R.lines = opts; R.inFollow = true;
+    R.lines = opts; R.inFollow = true; R.q = null;
+    R.issue = { id: 'twist', index: 'twist:' + R.k, label: 'Titular retorcido', attack: head, priority: 3, public: 'dir' };
     R.rep = { n: pick(SLY), m: pick(TABLOIDS), t: 'sensa', g: 0 };
     R.cur = playable(S);
     meter();
@@ -582,16 +682,146 @@
     TL.News.fx.board(S, -0.8); TL.News.fx.fans(S, -0.002);
     R.log.twistBad = R.twisted;
     const hot = R.twistHot && /físico|Espectacular/.test(R.twisted);
-    if (crossG(S) && !S.romance && R.twistPid != null && S.players[R.twistPid] && S.players[R.twistPid].club === S.user && (hot ? Math.random() < 0.3 : Math.random() < 0.04))
-      { S.romance = { pid: R.twistPid, stage: 1, w: S.week, s: S.season, aff: 0 }; if (TL.Persona) TL.Persona.signal(S, 'flechazo'); }
+    if (crossG(S) && !S.romance && R.twistPid != null && romancePlayer(S, R.twistPid) && (hot ? Math.random() < 0.3 : Math.random() < 0.04))
+      { S.romance = { pid: R.twistPid, stage: 0, w: S.week, s: S.season, aff: 0 }; if (TL.Persona) TL.Persona.signal(S, 'flechazo'); }
     return 'Mañana estará en todas partes.';
   }
 
+  // La agenda anticipa la pregunta, el posible titular y a quién le afecta.
+  const PRESS_TOPICS = {
+    win: ['Victoria', 'La prensa pone todo el mérito en el resultado', 'afi', 1],
+    draw: ['Empate', 'El equipo se conforma con un punto', 'afi', 2],
+    loss: ['Derrota', 'El planteamiento del banquillo, bajo sospecha', 'dir', 2],
+    thrash: ['Goleada en contra', 'La directiva mira al banquillo tras la goleada', 'dir', 3],
+    lateLost: ['Gol encajado al final', 'El equipo se desconecta en el tramo final', 'afi', 2],
+    penMiss: ['Penalti fallado', '{p}, bajo el foco por el penalti', 'vest', 3],
+    og: ['Gol en propia puerta', '{p}, bajo el foco por el gol en propia puerta', 'vest', 3],
+    red: ['Expulsión', 'Se cuestiona la disciplina de {p}', 'vest', 3],
+    bigMiss: ['Ocasiones falladas', 'El ataque carga con el peso del resultado', 'vest', 2],
+    subGoal: ['Gol desde el banquillo', 'El banquillo acapara el mérito del cambio', 'vest', 1],
+    noSubs: ['Cambios', 'El banquillo se quedó sin respuestas', 'dir', 2],
+    tactic: ['Pizarra', 'Se discute el cambio de sistema', 'dir', 2],
+    comeback: ['Remontada', 'Se cuestiona el arranque pese a la remontada', 'afi', 1],
+    lateWin: ['Gol decisivo', 'La victoria se atribuye al gol del final', 'afi', 1],
+    hat: ['Figura del partido', '{p} se lleva todos los focos', 'vest', 1],
+    star: ['Figura del partido', '{p} se lleva todos los focos', 'vest', 1],
+    kid: ['Cantera', 'El club ya pone el foco en {p}', 'vest', 1],
+    clean: ['Portería a cero', 'La portería a cero marca el debate', 'afi', 1],
+    protest: ['Arbitraje', 'Las protestas eclipsan al partido', 'dir', 2],
+    coachRed: ['Expulsión en el banquillo', 'El banquillo pierde los papeles', 'dir', 3],
+    refNoProtest: ['Arbitraje', 'La polémica arbitral queda sin respuesta', 'afi', 2],
+    bolt: ['Incidente grave', 'El estadio, pendiente del parte médico', 'vest', 3],
+    inj: ['Parte médico', 'Inquietud por el estado de {p}', 'vest', 3],
+    crowd: ['Grada', 'Lo ocurrido en la grada marca la agenda', 'afi', 2],
+    signing: ['Fichaje', 'Todas las miradas sobre {p}', 'vest', 2],
+    sale: ['Salida', 'La venta de {p} abre el debate', 'dir', 2],
+    staff: ['Cuerpo técnico', 'El nuevo cuerpo técnico, a examen', 'dir', 2],
+    sponsor: ['Patrocinio', 'El acuerdo comercial abre el debate', 'dir', 1],
+    sponsorR: ['Patrocinio polémico', 'La imagen del club, en entredicho por el acuerdo', 'dir', 3],
+    campaign: ['Campaña', 'La campaña del club divide opiniones', 'afi', 2],
+    next: ['Próximo partido', 'La presión sube antes de la próxima jornada', 'afi', 2],
+    board: ['Directiva', 'La directiva exige respuestas', 'dir', 3],
+    season: ['Balance', 'El proyecto, a examen', 'dir', 2],
+    fans: ['Afición', 'La grada espera una respuesta', 'afi', 2],
+    soc: ['Debate público', 'Se espera un posicionamiento del banquillo', 'afi', 2]
+  };
+  const BLAME_TOPICS = new Set(['loss', 'thrash', 'lateLost', 'penMiss', 'og', 'red', 'bigMiss']);
+  const RESULT_TOPICS = new Set(['win', 'draw', 'loss', 'thrash', 'lateLost', 'comeback', 'lateWin', 'bigMiss']);
+  const PRIVATE_Q = q => !!(q && /^(rom|aff)\d+$/.test(q.id));
+  const SERIOUS_Q = q => !!(q && (q.id === 'inj' || q.id === 'bolt'));
+  const playerFor = (q, c) => q && c.S.players[pidOf(q.id, c)];
+  function issueFor(q, c) {
+    const id = q.id;
+    const d = PRESS_TOPICS[id] || (PRIVATE_Q(q) ? (id.startsWith('rom')
+      ? ['Vida privada', 'Las cámaras apuntan a la vida privada del banquillo', 'vest', 2]
+      : ['Rumores de infidelidad', 'La prensa investiga una relación secreta', 'vest', 3])
+      : q.persona ? ['Tu imagen pública', 'El técnico, a examen por sus propias palabras', 'dir', 2]
+      : ['La previa', c.pre ? `La presión del ${c.pre.label.toLowerCase()} llega a la sala` : 'El debate del club sigue abierto', 'afi', 2]);
+    return { id, label: d[0], attack: d[1].replace('{p}', playerFor(q, c)?.short || 'La plantilla'), public: d[2], priority: d[3] };
+  }
+  function evidenceFor(q, c) {
+    const s = c.m && c.m.stats;
+    if (q && RESULT_TOPICS.has(q.id) && s && Array.isArray(s.shots) && s.shots.every(Number.isFinite)) {
+      return `El partido acabó ${c.gf}–${c.ga}, con ${s.shots[c.me]} remates nuestros y ${s.shots[1 - c.me]} del rival. Revisaremos cómo llegamos a esas cifras.`;
+    }
+    if (q?.id === 'tactic' && c.tactic) return 'El cambio de sistema está en el vídeo del partido. Revisaremos qué cambió en el campo antes de sacar conclusiones.';
+    if (q?.id === 'noSubs' && c.noSubs) return 'El acta refleja que no hice cambios. La decisión fue mía y revisaré cómo afectó al tramo final.';
+    return null;
+  }
+  function witnessFor(p, q, c) {
+    if (!p || !q || PRIVATE_Q(q) || SERIOUS_Q(q)) return null;
+    const subject = playerFor(q, c), played = c.m?.pl[p.id]?.team === c.me && c.m.pl[p.id].off > c.m.pl[p.id].on;
+    const captain = p.id === R.captain?.id;
+    const direct = {
+      penMiss: 'La decisión de tirar fue mía. Elegí el lado y fallé. Lo seguiré entrenando.',
+      og: 'Ese balón lo desvié yo intentando cortarlo. Yo sé lo que vi en esa jugada.',
+      red: 'La acción de la expulsión fue mía. Dejé al equipo con una menos.',
+      subGoal: 'Antes de entrar me pidieron llegar al área. Ahí encontré el gol.',
+      lateWin: 'En el último gol me quedé cerca del área porque todavía quedaba una ocasión.',
+      hat: 'En mis goles hubo gente arrastrando marcas. El mérito también es suyo.',
+      star: 'De lo que se habla en las repeticiones, la mitad empezó con un pase de alguien más.',
+      kid: 'Hoy me tocó dar el paso desde la cantera. En el campo me ayudaron a encontrar mi sitio.',
+      signing: 'Mi adaptación al club la estoy viviendo yo. Prefiero contar cómo me está yendo antes de que hablen por mí.'
+    };
+    if (subject?.id === p.id && direct[q.id]) return {
+      t: q.id === 'red' && c.S.gender !== 'F' ? direct.red.replace('una menos', 'uno menos') : direct[q.id],
+      head: `${p.short} explica su jugada en primera persona`, fx: { team: 1, pl: [p.id, 2] }
+    };
+    if (q.id === 'clean' && played && p.pos === 'GK') return {
+      t: 'Desde mi portería veía cómo se cerraba el área. La portería a cero empezó con las ayudas, mucho antes de la parada.',
+      head: `${p.short} explica la portería a cero`, fx: { team: 2, fans: 0.002 }
+    };
+    if (q.id === 'lateLost' && played && p.pos === 'GK' && c.m.pl[p.id].off >= 85) return {
+      t: 'En el gol del final vi llegar el balón a mi espalda. Esa jugada la tenemos que revisar con calma.',
+      head: `${p.short} explica el gol encajado al final`, fx: { team: 2, board: 0.8 }
+    };
+    if (RESULT_TOPICS.has(q.id) && played && captain) return {
+      t: c.diff < 0 ? 'He estado en el campo y he hablado en el vestuario. La derrota es responsabilidad del equipo entero.' : 'Desde el campo vi lo que costó sostener el partido. El mérito es de todo el equipo.',
+      head: 'El vestuario da su versión del partido', fx: { team: 2, board: 0.6 }
+    };
+    return null;
+  }
+  function prepareAgenda(c, qs) {
+    return qs.map((q, index) => ({ ...issueFor(q, c), index }));
+  }
+
+  function planAnswer(a) {
+    const q = R.q, S = R.c.S, cat = a.cat, issue = R.issue;
+    const fx = { ...(a.fx || {}) };
+    const plan = { ...a, fx, cost: 0, priority: issue.priority, head: issue.attack, closed: false, score: a.g == null ? 0 : a.g - 1 };
+    if (a.silence) return { ...plan, score: -2 };
+    if (cat !== 'eva' && !a.arc && !a.sf && !Object.keys(fx).length) Object.assign(fx, styleFx(cat));
+    if (cat === 'dur' && lv(S, 'se_puno')) {
+      if (fx.team < 0) fx.team /= 2;
+      if (fx.pl && fx.pl[1] < 0) fx.pl = [fx.pl[0], fx.pl[1] / 2];
+    }
+    if (q?.id === 'soc' && lv(S, 'se_causa') && fx.fans > 0) fx.fans *= 2;
+    if (a.move === 'witness' || a.move === 'blame' || a.move === 'evidence' || a.move === 'take') {
+      return { ...plan, head: a.head, cost: a.cost || 0, closed: true, score: a.g - 1 };
+    }
+    if (a.kill != null) {
+      const chance = Math.min(1, a.kill + (lv(S, 'se_encanto') ? 0.35 : 0));
+      return { ...plan, head: 'La sala pide escuchar las palabras completas', closed: chance > 0, chance, cost: a.cat === 'tec' ? 1 : 0 };
+    }
+    if (a.sf || a.nuke) {
+      return { ...plan, head: a.head || 'Las declaraciones del banquillo incendian la sala', priority: issue.priority + 1,
+        score: a.move === 'bar' ? 0 : -1 };
+    }
+    if (cat === 'eva' && !a.arc) return { ...plan, score: lv(S, 'se_goma') ? 0 : -1, cost: -1 };
+    if (cat === 'tec' && !a.arc && !SERIOUS_Q(q)) plan.cost = lv(S, 'pre4') >= 3 ? 1 : 2;
+    else if (['amb', 'dur'].includes(cat) && !a.arc) plan.cost = cat === 'amb' && lv(S, 'se_show') ? 0 : 1;
+    if (['pro', 'hum'].includes(cat) && a.g >= 1 && !a.arc) plan.score = Math.max(0, plan.score);
+    if (a.g >= 2 && cat !== 'eva') plan.closed = true;
+    if (plan.closed) plan.head = '«' + a.t + '»';
+    if (a.arc) {
+      plan.head = a.head || issue.attack;
+      if (plan.head !== issue.attack) plan.closed = true;
+    }
+    return plan;
+  }
+
   // ------------------------------------------------------------ Escena y minijuego
-  // Cada respuesta tiene un estilo (humilde, protectora, exigente, polémica, evasiva, técnica, ambiciosa, humor) que
-  // gusta a unos y molesta a otros (vestuario, directiva, afición, sala). Esa semana necesitas contentar sobre todo
-  // a uno de ellos. Cada estilo cansa la cabeza: si repites, cuesta más, y los recursos fáciles (las evasivas) se
-  // agotan enseguida. Los periodistas tienen carácter y memoria, repreguntan si les das cuerda, hay tiempo para
+  // Escena, audio y animaciones de la rueda de prensa.
   // contestar y la sala se calienta. Antes de empezar eliges quién te acompaña: según su forma de ser, te salva una
   // pregunta… o te la lía. Al día siguiente, la portada.
   // Cada estilo sube mucho (2), algo (1) o baja (−1, −2) a cada público. En la carta solo se ve lo que hace al objetivo.
@@ -605,9 +835,6 @@
     amb: { n: 'Ambiciosa', ic: '🚀', aud: { vest: 1, dir: -1, afi: 2, sala: 0 } },
     hu: { n: 'Humor', ic: '😂', aud: { vest: 1, dir: 0, afi: 1, sala: 2 } }
   };
-  // La mano: cinco estilos para toda la rueda de prensa (la Evasiva va aparte y no se gasta). Ver docs/PRENSA.md.
-  const HAND_CATS = ['hum', 'pro', 'dur', 'pol', 'tec', 'amb', 'hu'];
-  const FU_CATS = ['eva', 'pol', 'dur', 'amb', 'hu'];   // dan cuerda: a veces el mismo periodista repregunta
   const AUD = { vest: 'el vestuario', dir: 'la directiva', afi: 'la afición', sala: 'la prensa' };
   const GOAL = 5;   // lo que necesita el público objetivo para dar la rueda de prensa por buena (unas tres jugadas buenas)
   const AUD_T = { vest: 'Vestuario', dir: 'Directiva', afi: 'Afición', sala: 'Prensa' };
@@ -654,12 +881,6 @@
   ];
   const REP_T = { serio: 'serio', local: 'de la casa', sensa: 'sensacionalista', rival: 'del rival' };
   // Cada tipo de periodista: dos estilos que le encantan (2) y dos que no soporta (−1); lo demás le da igual (0)
-  const PREF = {
-    serio: { hum: 2, pro: 0, dur: 0, pol: -1, eva: 0, tec: 2, amb: 0, hu: -1 },
-    local: { hum: 0, pro: 2, dur: -1, pol: 0, eva: 0, tec: -1, amb: 2, hu: 0 },
-    sensa: { hum: -1, pro: 0, dur: 0, pol: 2, eva: -1, tec: 0, amb: 0, hu: 2 },
-    rival: { hum: 2, pro: -1, dur: 2, pol: 0, eva: 0, tec: 0, amb: -1, hu: 0 }
-  };
   const mem = S => S.pressMem || (S.pressMem = {});
   // Repreguntas según el estilo de tu respuesta
   const FOLLOW = {
@@ -704,10 +925,7 @@
     bocazas: { n: 'Bocazas', d: 'Puede soltar lo que no debe en cualquier momento. Comodín: una frase que levanta a la grada.' },
     timido: { n: 'Tímido', d: 'No ayuda. Si le preguntan a él, se bloquea.' }
   };
-  function persInfo(S, kind) {
-    if (kind === 'timido' && S.gender === 'F') return { n: 'Tímida', d: 'No ayuda. Si le preguntan a ella, se bloquea.' };
-    return PERS[kind];
-  }
+  const persInfo = (S, kind) => kind === 'timido' && S.gender === 'F' ? { n: 'Tímida' } : PERS[kind];
   function persOf(S, p) {
     const pr = TL.Social && TL.Social.profile ? (() => { try { return TL.Social.profile(S, p); } catch (e) { return null; } })() : null;
     const tx = JSON.stringify(pr || {}).toLowerCase();
@@ -768,7 +986,7 @@
   }
   /** Lo siguiente (otra pregunta, el titular, el final) llega cuando tú quieras: botón al pie de lo que se ha dicho. */
   function waitNext(fn, label) {
-    const q = document.querySelector('#prensa .pr-q');
+    const q = document.querySelector('#prensa .pr-as');
     if (!q) { fn(); return; }
     R.goNext = fn;
     q.insertAdjacentHTML('beforeend', `<button class="btn primary block pr-go" data-act="pr-go">${esc(label || 'Siguiente')} ▸</button>`);
@@ -779,8 +997,9 @@
   const timerOn = () => { try { return localStorage.getItem('touchline.prTimer') !== '0'; } catch (e) { return true; } };
 
   function open(S, m, me, onDone) {
-    affairMaybe(S);
     const c = context(S, m, me);
+    romanceMaybe(c);
+    affairMaybe(S);
     stage(S, c, questions(c), onDone, null);
   }
   /** Monta la sala: la de después del partido o la previa (pre = el porqué del partido grande). */
@@ -788,14 +1007,21 @@
     R.c = c; R.qs = qs; R.k = 0; R.log = {}; R.onDone = onDone || null; R.pre = pre ? { big: pre, own: 0, riv: 0 } : null;
     R.muleUsed = false; R.twisted = null; R.inTwist = false; R.fu = 0; R.follow = null;
     // La sala empieza más caliente si has perdido (y algo si has empatado)
-    R.uses = {}; R.temp = pre || c.diff == null ? 30 : c.diff > 0 ? 25 : c.diff === 0 ? 40 : 55; R.aud = { vest: 0, dir: 0, afi: 0, sala: 0 };
-    R.bigForce = null; R.nuked = null; R.nickUsed = false; R.ban = false; R.best = 0; R.streak = 0; R.goodN = 0; R.badN = 0; R.big = null; R.walk = false; R.joker = 1; R.jokerUsed = false; R.comp = null; R.sfUsed = false; R.sfK = null;
+    R.temp = pre || c.diff == null ? 30 : c.diff > 0 ? 25 : c.diff === 0 ? 40 : 55; R.aud = { vest: 0, dir: 0, afi: 0, sala: 0 };
+    R.bigForce = null; R.nuked = null; R.nickUsed = false; R.ban = false; R.best = 0; R.streak = 0; R.goodN = 0; R.badN = 0; R.walk = false; R.joker = 1; R.jokerUsed = false; R.comp = null; R.sfUsed = false; R.sfCards = null;
     // Lo que más necesitas esta semana: lo que peor está
     const conf = S.board.conf, fan = TL.Hud ? TL.Hud.fansOpinion(S) : 50, mood = TL.Hud ? TL.Hud.squadMood(S) : 60;
-    R.prio = conf <= fan && conf <= mood ? 'dir' : fan <= mood ? 'afi' : 'vest';
+    const weakest = conf <= fan && conf <= mood ? 'dir' : fan <= mood ? 'afi' : 'vest';
+    const urgent = qs.map(q => issueFor(q, c)).find(x => x.priority === 3);
+    R.prio = conf < 35 ? 'dir' : urgent ? urgent.public : weakest;
     for (const k in c.feed || {}) c.feed[k].asked = true;
-    // Tu mano para toda la rueda de prensa y la fila de periodistas (ves quién pregunta después)
-    R.hand = deal(S); R.reps = R.qs.map(() => reporter()); R.lines = []; R.inFollow = false;
+    // Compostura compartida y agenda completa antes de salir a la sala.
+    R.maxEnergy = 3 + (lv(S, 'pre1') >= 2 ? 1 : 0) + (lv(S, 'pre4') >= 2 ? 1 : 0);
+    R.energy = R.maxEnergy;
+    R.temp = Math.max(0, R.temp - 4 * Number(lv(S, 'pre4') >= 1));
+    R.agenda = prepareAgenda(c, qs);
+    R.headlines = {}; R.headSerial = 0; R.issue = null; R.lastHeadline = null;
+    R.reps = R.qs.map(() => reporter()); R.lines = []; R.inFollow = false;
     if (!R.qs.length) { if (onDone) onDone(); return; }
     const club = S.clubs[S.user], [c1, c2] = U.colorsOf(club);
     R.cols = [c1, c2];
@@ -838,9 +1064,15 @@
     const c = R.c, S = c.S, sq = W.squad(S, S.user).filter(p => !(p.inj > 0));
     const notes = (c.m && c.m.lastRatings) || {};
     const cand = [];
+    R.captain = sq.slice().sort((a, b) => Number(!!TL.Locker?.hasTrait(S, b.id, 'leader')) - Number(!!TL.Locker?.hasTrait(S, a.id, 'leader')) || b.age - a.age || b.ovr - a.ovr)[0];
     const add = (p, why) => { if (p && !cand.some(x => x.p.id === p.id)) cand.push({ p, why }); };
-    if (c.guest != null && !R.pre) add(S.players[c.guest], 'Mejor del partido');
-    add(sq.slice().sort((a, b) => (b.age - a.age) || (b.ovr - a.ovr))[0], 'Capitán');
+    for (const q of R.qs) {
+      const p = playerFor(q, c);
+      if (p && sq.includes(p) && witnessFor(p, q, c)) add(p, 'Testimonio directo');
+      if (q.id === 'clean' || q.id === 'lateLost') add(sq.find(p => p.pos === 'GK' && witnessFor(p, q, c)), 'Vio la jugada desde la portería');
+    }
+    add(R.captain, S.gender === 'F' ? 'Capitana' : 'Capitán');
+    if (c.guest != null && !R.pre) add(sq.find(p => p.id === c.guest), 'Figura del partido');
     add(sq.slice().sort((a, b) => b.ovr - a.ovr)[0], 'Estrella');
     add(sq.filter(p => notes[p.id] != null).sort((a, b) => notes[a.id] - notes[b.id])[0], 'Ha tenido un mal día');
     add(pick(sq), 'Le apetecía venir');
@@ -851,13 +1083,15 @@
     const panel = document.querySelector('#prensa .pr-panel');
     panel.querySelector('.pr-meter').innerHTML = '';
     panel.querySelector('.pr-q').innerHTML = `<small>${R.pre ? esc('Previa · ' + R.pre.big.label) : 'Antes de salir'}</small>¿Quién te acompaña en la sala?
-      <span class="pr-prio">Esta semana te conviene contentar a <b>${esc(AUD[R.prio])}</b>.</span>
-      <span class="pr-rules"><b>Cómo se juega</b>
-        <span>Tienes ${R.hand.length} cartas para toda la rueda de prensa y se gastan: <i>●●●</i> fresca, <i>●●</i> floja, <i>●</i> gastada.</span>
-        <span><b class="lv">♥</b> le encanta al periodista · <b class="ht">✕</b> no lo soporta · ${AUD_IC[R.prio]}▲ llena tu objetivo.</span>
-        <span>🤐 La Evasiva no se gasta, pero no gusta a nadie. Mira quién pregunta después y guarda lo que le guste.</span></span>`;
-    panel.querySelector('.pr-as').innerHTML = R.cand.map((x, k) => { const no = x.times >= lim, kn = persKnown(S, x.p.id), pers = persInfo(S, x.pers); return `<button class="btn block pr-a pr-comp ${no ? 'tired' : ''}" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>
-        <span><b>${esc(x.p.short)}</b> · ${esc(x.why)} · <i class="pr-pers ${kn ? '' : 'unk'}">${kn ? esc(pers.n) : 'carácter: ???'}</i></span><small>${esc(no ? `Se niega a volver: está ${S.gender === 'F' ? 'harta' : 'harto'} de micrófonos.` : x.times >= lim - 1 ? `Ya ha venido mucho: saldrá ${S.gender === 'F' ? 'quemada' : 'quemado'} y de mal humor.` : x.times >= 1 ? 'Repite: se desgastará más que la última vez.' : kn ? pers.d : 'Aún no sabes cómo se maneja ante los micros.')}</small></button>`; }).join('')
+      <span class="pr-prio">Hoy te conviene cuidar a <b>${esc(AUD[R.prio])}</b>.</span>
+      <span class="pr-rules"><b>Agenda</b><span>${R.agenda.map(x => esc(x.label)).join(' · ')}</span><span>Entras con ${R.energy} de compostura. Reserva el comodín para una pregunta que pueda contestar quien venga contigo.</span></span>`;
+    panel.querySelector('.pr-as').innerHTML = R.cand.map((x, k) => {
+      const no = x.times >= lim;
+      const topics = R.qs.filter(q => witnessFor(x.p, q, c)).map(q => issueFor(q, c).label);
+      const uses = topics.length ? `Puede responder sobre ${topics.join(' y ')}` : 'Sin testimonio para la agenda de hoy';
+      return `<button class="btn block pr-a pr-comp ${no ? 'tired' : ''}" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>
+        <span><b>${esc(x.p.short)}</b> · ${esc(x.why)}</span><small>${esc(no ? 'Ha agotado sus apariciones recientes.' : uses + (x.times ? ' · Repite rueda de prensa' : ''))}</small></button>`;
+    }).join('')
       + '<button class="btn block ghost pr-a" data-act="pr-comp" data-k="-1">Voy solo</button>';
   }
   A['pr-comp'] = b => {
@@ -873,9 +1107,7 @@
       R.c.guest = R.comp.p.id;
       const H = S.pressComp || (S.pressComp = {}), h = H[R.comp.p.id] || { n: 0, last: 0 };
       H[R.comp.p.id] = { n: (R.comp.times || 0) + 1, last: S.season * 60 + S.week };
-      if (R.comp.times >= 2 + lv(S, 'pre3') - 1) R.comp.grumpy = true;
-      if (R.comp.pers === 'timido') R.joker = 0;
-      else if (lv(S, 'se_familia')) R.joker = 2;   // Tu sello: Familia
+        if (lv(S, 'se_familia')) R.joker = 2;   // Tu sello: Familia
     } else R.joker = 0;
     ask();
   };
@@ -885,9 +1117,10 @@
     const el0 = document.querySelector('#prensa .pr-meter');
     if (!el0) return;
     musicMood();
-    const tp = Math.min(100, Math.round(R.temp)), goal = Math.max(0, Math.min(1, R.aud[R.prio] / GOAL));
+    const tp = Math.min(100, Math.round(R.temp));
     el0.innerHTML = `<div class="pr-bars">
-      <label class="pr-obj" title="Objetivo de la semana"><span>${AUD_IC[R.prio]} Objetivo: ${AUD_T[R.prio].toLowerCase()}</span><span class="pr-bar gl ${goal >= 1 ? 'done' : ''}"><i style="width:${Math.round(goal * 100)}%"></i></span></label>
+      <label><span>Compostura <b>${R.energy}/${R.maxEnergy}</b></span><span class="pr-bar gl"><i style="width:${Math.round(R.energy * 100 / R.maxEnergy)}%"></i></span></label>
+      <label><span>${esc(AUD_T[R.prio])} <b>${R.aud[R.prio] > 0 ? '+' : ''}${Math.round(R.aud[R.prio] * 10) / 10}</b></span></label>
       <label><span>🌡️ Sala</span><span class="pr-bar tp ${tp >= 70 ? 'hot' : ''}"><i style="width:${tp}%"></i></span></label>
       ${R.streak >= 2 ? '<span class="pr-streak" title="En racha: lo bueno cuenta más">🔥</span>' : ''}
       <button class="pr-tmr ${timerOn() ? 'on' : ''}" data-act="pr-tmr" title="Tiempo para responder" aria-label="Tiempo para responder">⏱</button></div>`;
@@ -898,8 +1131,8 @@
   function stopClock() { clearInterval(R.clock); R.clock = 0; const b = document.querySelector('#prensa .pr-clock'); if (b) b.remove(); }
   function startClock() {
     stopClock();
-    if (!timerOn()) return;
-    const total = 14000 + 2000 * lv(R.c.S, 'pre1');
+    if (!timerOn() || R.cur?.some(a => a.arc)) return;
+    const total = 24000 + 3000 * lv(R.c.S, 'pre1');
     let used = 0, last = performance.now();
     const q = document.querySelector('#prensa .pr-q');
     if (q) q.insertAdjacentHTML('beforeend', '<span class="pr-clock"><i></i></span>');
@@ -908,32 +1141,13 @@
       const now = performance.now(); if (!(TL.Mentor && TL.Mentor.active())) used += now - last; last = now;
       const k = used / total, bar = document.querySelector('#prensa .pr-clock i');
       if (bar) bar.style.width = Math.max(0, 100 - k * 100) + '%';
-      if (k >= 1) { stopClock(); if (R.cur) answer({ t: '…', cat: 'eva', g: 0, silence: true, fx: {} }); }
+      if (k >= 1) {
+        stopClock();
+        if (R.cur) answer(planAnswer({ t: '…', cat: 'eva', g: 0, silence: true, fx: {} }));
+      }
     }, 100);
   }
 
-  // ---- La mano: cinco cartas de estilo para toda la rueda de prensa. Cada una tiene fuerza (●●●) y pierde un
-  // punto al jugarla: fresca, floja (un grado peor) y gastada (dos grados peor). La Evasiva no se gasta.
-  const satOf = cat => ((R.c && R.c.S.pressStyle) || {})[cat] || 0;
-  /** Lo vista que llega una carta por usarla mucho en las últimas ruedas de prensa (0, 1 o 2 puntos menos). */
-  function staleOf(S, cat) {
-    const L = lv(S, 'pre4'), s = satOf(cat) - (L >= 1 ? 1 : 0) - (L >= 3 ? 1 : 0);
-    return s >= 5 ? 2 : s >= 3 ? 1 : 0;
-  }
-  /** Reparte la mano: al menos una carta que ayuda de verdad al objetivo de la semana. */
-  function deal(S) {
-    const n = 5 + (lv(S, 'pre1') >= 2 ? 1 : 0);
-    let cats = HAND_CATS;
-    for (let t = 0; t < 30; t++) { cats = U.shuffle(HAND_CATS.slice()).slice(0, n); if (cats.some(k => CATS[k].aud[R.prio] >= 2)) break; }
-    return HAND_CATS.filter(k => cats.includes(k)).map(cat => {   // siempre en el mismo orden: se aprende dónde está cada una
-      const pm = TL.Persona ? TL.Persona.costMod(S, cat) : 0;   // lo natural en ti aguanta más; lo que no eres, menos
-      const max = Math.max(2, 3 + (lv(S, 'pre4') >= 2 ? 1 : 0) + ((cat === 'hu' || cat === 'amb') && lv(S, 'se_show') ? 1 : 0) + (pm < 0 ? 1 : 0) - (pm > 0 ? 1 : 0));
-      return { cat, max, pips: Math.max(1, max - staleOf(S, cat)) };
-    });
-  }
-  const penOf = p => (p >= 3 ? 0 : p === 2 ? 1 : 2);
-  const multOf = p => (p >= 3 ? 1 : p === 2 ? 0.6 : 0.3);
-  const wornWord = p => (p >= 3 ? '' : p === 2 ? 'Floja' : 'Gastada');
   const NUKE_L = { pres: 'Contra el presidente', walk: 'Tirar el micro', ref: 'Contra el árbitro' };
   const NUKES = [
     { t: 'Pues ya que estamos: el presidente no tiene ni idea de fútbol. Ni de nada.', cat: 'pol', g: 0, nuke: 'pres', fx: {} },
@@ -941,59 +1155,108 @@
     { t: 'Ustedes y el árbitro van en el mismo autobús. Y yo sé quién conduce.', cat: 'pol', g: 0, nuke: 'ref', fx: {} }];
   // Los cuatro públicos, con su icono. La carta solo dice qué hace a tu objetivo de la semana.
   const AUD_IC = { vest: '👕', dir: '💼', afi: '📣', sala: '🎙️' };
-  function objMark(cat) {
-    const v = CATS[cat].aud[R.prio] || 0;
-    if (!v) return '';
-    return `<span class="pc-obj ${v > 0 ? 'up' : 'dn'}">${AUD_IC[R.prio]}${v >= 2 ? '▲▲' : v > 0 ? '▲' : '▼'}</span>`;
-  }
-  const objWord = cat => { const v = CATS[cat].aud[R.prio] || 0; return !v ? '' : `${AUD_T[R.prio]}: ${v >= 2 ? 'sube mucho' : v > 0 ? 'sube algo' : 'baja'}`; };
-  // Lo que le encanta y lo que no soporta a cada tipo de periodista (sale en la pregunta)
-  const loves = t => Object.keys(PREF[t] || PREF.serio).filter(k => PREF[t][k] >= 2);
-  const hates = t => Object.keys(PREF[t] || PREF.serio).filter(k => PREF[t][k] < 0);
-  const icons = ks => ks.map(k => `<i title="${esc(CATS[k].n)}">${CATS[k].ic}</i>`).join('');
-  function taste(t) {
-    return `<span class="pr-taste"><b class="lv">♥</b> ${icons(loves(t))} <b class="ht">✕</b> ${icons(hates(t))}</span>`;
-  }
-  const tasteOf = cat => { const v = R.rep && PREF[R.rep.t] ? PREF[R.rep.t][cat] || 0 : 0; return v >= 2 ? 'love' : v < 0 ? 'hate' : ''; };
-  const pipsHtml = (p, max) => (p === Infinity ? '<span class="pc-pips inf" aria-hidden="true">∞</span>'
-    : `<span class="pc-pips" aria-hidden="true">${'●'.repeat(p)}<s>${'●'.repeat(Math.max(0, max - p))}</s></span>`);
   function card(o) {
     const lab = o.aria || [o.name, o.sub, o.flag].filter(Boolean).join(', ');
     return `<button type="button" class="pr-card ${o.cls || ''}" data-act="${o.act}" ${o.k != null ? `data-k="${o.k}"` : ''} ${o.off ? 'disabled' : ''} aria-label="${esc(lab)}">
       <span class="pc-face">
-      ${o.flag ? `<i class="pc-flag">${esc(o.flag)}</i>` : ''}<span class="pc-ic" aria-hidden="true">${o.ic}</span><b class="pc-n">${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.obj || ''}${o.pips != null ? pipsHtml(o.pips, o.max) : ''}</span></button>`;
+      ${o.flag ? `<i class="pc-flag">${esc(o.flag)}</i>` : ''}<span class="pc-ic" aria-hidden="true">${o.ic}</span><b class="pc-n">${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`;
   }
-  /** Una carta de estilo: icono, nombre, fuerza, ♥/✕ del periodista y lo que hace a tu objetivo. */
-  function styleCard(cat, k, pips, max) {
-    const C = CATS[cat], ww = pips === Infinity ? '' : wornWord(pips), ts = tasteOf(cat);
-    const aria = [C.n, ts === 'love' ? 'le encanta' : ts === 'hate' ? 'no lo soporta' : '', ww ? ww.toLowerCase() : pips === Infinity ? 'no se gasta' : 'fresca', objWord(cat)].filter(Boolean).join(', ');
-    return card({ act: 'pr-answer', k, ic: C.ic, name: C.n, flag: ww, pips, max, obj: objMark(cat), aria, cls: `c-${cat} ${ts}${ww ? ' worn p' + pips : ''}` });
-  }
-  /** Los recursos de un solo uso (y la Evasiva, que no se gasta): fichas pequeñas debajo de la mano. */
   function chip(o) {
     return `<button type="button" class="pr-chip ${o.cls || ''}" data-act="${o.act}" ${o.k != null ? `data-k="${o.k}"` : ''} aria-label="${esc(o.aria || o.name)}"><span aria-hidden="true">${o.ic}</span><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</button>`;
   }
-  /** Lo que puedes jugar ahora: tus cartas vivas, la Evasiva, la muletilla y, con la sala ardiendo, la salida de tono. */
   function playable(S) {
-    const cur = R.hand.filter(h => h.pips > 0).map(h => ({ kind: 'card', h, cat: h.cat }));
-    cur.push({ kind: 'eva', cat: 'eva' });
-    if (!R.muleUsed && muleOf(S)) cur.push({ kind: 'mule', cat: 'hu' });
-    return cur;
+    const q = R.q, c = R.c, subject = playerFor(q, c);
+    const lines = R.lines.map(a => ({ ...a, cat: a.cat || catOf(a) }));
+    const script = lines.some(a => a.arc);
+    if (!script && !R.inTwist) {
+      if (q && !SERIOUS_Q(q) && ES()) {
+        const used = new Set(lines.map(a => a.cat));
+        const bank = (CAR().q || {})[q.id] || {};
+        const extra = ['hum', 'pro', 'dur', 'pol', 'tec', 'amb', 'hu'].filter(cat => !used.has(cat));
+        if (extra.length) {
+          const tagged = extra.filter(cat => bank[cat]?.length);
+          const pool = (!R.inFollow && R.k % 2) && tagged.length ? tagged : extra;
+          const n = Math.min(1 + lv(S, 'pre5'), pool.length);
+          for (const cat of U.shuffle(pool.slice()).slice(0, n)) {
+            lines.push({ t: (pool === tagged ? carLine(cat) : genLine(cat)) || genLine(cat), cat, g: 1, fx: styleFx(cat), pre: R.pre ? STYLE_PRE[cat] : undefined });
+          }
+        }
+      }
+      const evidence = evidenceFor(q, c);
+      if (evidence) lines.push({ t: evidence, cat: 'tec', move: 'evidence', g: 2, cost: lv(S, 'pre4') >= 3 ? 1 : 2,
+        head: 'El cuerpo técnico pone los datos del partido sobre la mesa', fx: { board: 1, fans: 0.002 } });
+      if (q && BLAME_TOPICS.has(q.id)) {
+        lines.push({ t: 'El plan estaba claro. Si quieren respuestas, hoy se las tiene que dar la plantilla.', cat: 'dur',
+          move: 'blame', g: 0, cost: 0, head: 'El banquillo responsabiliza a la plantilla', fx: { board: 2, team: -4 }, sig: { despota: 3 } });
+        lines.push({ t: 'La responsabilidad es mía. Si quieren señalar a alguien, señálenme a mí.', cat: 'hum',
+          move: 'take', g: 2, cost: -1, head: 'El banquillo asume la responsabilidad', fx: { board: -1.5, team: 3 }, sig: { padre: 2, despota: -1 } });
+        if (subject) lines.push({ t: `En esa jugada quien tomó la decisión fue ${subject.short}. Ahí perdimos el control.`, cat: 'dur',
+          move: 'blame', target: subject.id, g: 0, cost: 0, head: `El banquillo señala a ${subject.short}`, fx: { board: 2.5, team: -2, pl: [subject.id, -8] }, sig: { despota: 4 } });
+      }
+      if (!lines.some(a => a.cat === 'eva')) lines.push({ t: 'Prefiero dejar esa pregunta sin respuesta.', cat: 'eva', g: 1, fx: {} });
+    }
+    const witness = R.joker && R.comp && !script && !R.inTwist && witnessFor(R.comp.p, q, c);
+    if (witness) lines.push({ ...witness, cat: 'pro', move: 'witness', g: 2, cost: 0 });
+    return lines.map(planAnswer);
+  }
+
+  function effectsText(a) {
+    const S = R.c.S, f = a.fx || {};
+    const number = n => new Intl.NumberFormat('es', { maximumFractionDigits: 2, signDisplay: 'always' }).format(n);
+    const effects = [];
+    if (f.board) effects.push(`Directiva ${number(f.board)}`);
+    if (f.team) effects.push(`Vestuario ${number(f.team)}`);
+    if (f.pl) effects.push(`${S.players[f.pl[0]]?.short || 'Moral'} ${number(f.pl[1])}`);
+    if (f.fans) effects.push(`Afición ${number(f.fans * 100)} %`);
+    if (f.fine) effects.push(`Multa ${Math.round(f.fine[0] * 100)} %`);
+    if (a.pre?.own) effects.push(`Motivación propia ${number(a.pre.own)}`);
+    if (a.pre?.rival || f.rival) effects.push('Motiva al rival');
+    if (a.arcHint) effects.push(a.arcHint);
+    if (a.move === 'witness' && R.comp.times > 1) effects.push('Acusa el desgaste de repetir');
+    if (a.sf && SFDB()[a.sf].sp) effects.push('Riesgo para patrocinadores');
+    if (a.chance != null) effects.push(`Rebatir ${Math.round(a.chance * 100)} %`);
+    return effects.join(' · ');
+  }
+  function answerCard(a, k, action = 'pr-answer') {
+    const label = { blame: 'Echar la culpa', take: 'Dar la cara', evidence: 'Tirar de datos', witness: 'Comodín' }[a.move] || a.sfLabel || CATS[a.cat].n;
+    const cost = a.cost > 0 ? `Gasta ${a.cost}` : a.cost < 0 ? `Recupera ${-a.cost}` : 'Sin coste';
+    const fx = effectsText(a);
+    const head = a.sf ? a.head : a.closed ? (a.head === '«' + a.t + '»' ? 'Tu frase desplaza el titular' : a.head) : 'Sigue el titular del periodista';
+    const off = a.cost > R.energy;
+    return `<button type="button" class="pr-response c-${a.cat}${off ? ' unaffordable' : ''}" data-act="${action}" data-k="${k}" ${off ? 'disabled' : ''}>
+      <span class="pr-response-top"><b>${a.move === 'witness' ? esc(label + ' · ' + R.comp.p.short) : esc(label)}</b><span>${esc(cost)}${off ? ' · Te falta compostura' : ''}</span></span>
+      <span class="pr-response-quote">«${esc(a.t)}»</span><small>${esc(head)}${fx ? ' · ' + esc(fx) : ''}</small></button>`;
   }
   function renderHand() {
-    const S = R.c.S, as = document.querySelector('#prensa .pr-as');
-    if (!as) return;
-    const cards = [], chips = [];
-    R.cur.forEach((e, k) => {
-      if (e.kind === 'card') cards.push(styleCard(e.cat, k, e.h.pips, e.h.max));
-      else if (e.kind === 'eva') chips.push(chip({ act: 'pr-answer', k, ic: '🤐', name: 'Evasiva', sub: 'no se gasta', cls: `c-eva ${tasteOf('eva')}`, aria: `Evasiva, no se gasta${tasteOf('eva') === 'hate' ? ', no lo soporta' : ''}` }));
-      else if (e.kind === 'mule') chips.push(chip({ act: 'pr-answer', k, ic: '🗣️', name: 'Muletilla', sub: '1 uso', cls: `mule ${tasteOf('hu')}`, aria: 'Tu muletilla, un solo uso' }));
-    });
-    if (!S.mule && !R.muleUsed && !R.inTwist && R.k === Math.max(2, R.qs.length - 1)) chips.push(chip({ act: 'pr-mule-new', ic: '✍️', name: 'Frase propia', sub: '1 uso', cls: 'mule' }));
-    if (R.joker && R.comp) chips.push(chip({ act: 'pr-joker', ic: '🃏', name: 'Comodín', sub: R.comp.p.short, cls: 'joker', aria: `Comodín: que conteste ${R.comp.p.short}` }));
-    if (R.temp >= 70 && !R.nuked) chips.push(chip({ act: 'pr-nuke', ic: '💣', name: 'Salida de tono', sub: 'liarla', cls: 'nuke' }));
-    if (!R.sfUsed && !R.nuked && !R.inTwist && Object.keys(SFDB()).length) chips.push(chip({ act: 'pr-sf', ic: TL.ic('megaphone'), name: 'Sin filtro', sub: '1 uso', cls: 'nuke sf', aria: 'Sin filtro: decir lo que nadie diría. Un uso' }));
-    as.innerHTML = hand(cards.join('')) + `<div class="pr-chips">${chips.join('')}</div>`;
+    const as = document.querySelector('#prensa .pr-as');
+    if (!as || !R.cur) return;
+    const q = R.q, chips = [];
+    if (R.temp >= 70 && !R.nuked && !R.cur.some(a => a.arc)) chips.push(chip({ act: 'pr-nuke', ic: TL.ic('megaphone'), name: 'Salida de tono', sub: 'Riesgo alto', cls: 'nuke' }));
+    if (!R.sfUsed && !R.nuked && !R.inTwist && !R.inFollow && !SERIOUS_Q(q) && !PRIVATE_Q(q) && !R.cur.some(a => a.arc)) {
+      chips.push(chip({ act: 'pr-sf', ic: TL.ic('megaphone'), name: 'Sin filtro', sub: 'Cuñao, basto y polémicas', cls: 'nuke sf' }));
+    }
+    as.innerHTML = `<div class="pr-responses">${R.cur.map((a, k) => answerCard(a, k)).join('')}</div><div class="pr-chips">${chips.join('')}</div>`;
+  }
+  const mainHeadline = () => Object.values(R.headlines).sort((a, b) => b.priority - a.priority || b.serial - a.serial)[0];
+  function writeHeadline(a, score) {
+    const issue = R.issue;
+    const t = a.head || issue.attack;
+    const risky = a.sf || a.nuke || a.move === 'rough' || a.move === 'bar';
+    const priority = a.priority ?? issue.priority;
+    const candidate = { t, rep: R.rep, score, closed: a.closed && !risky, priority, serial: ++R.headSerial };
+    R.headlines[issue.index] = candidate;
+    return candidate;
+  }
+  function headlineStrip() {
+    const pending = R.agenda.slice(R.k);
+    const main = mainHeadline();
+    return `<div class="pr-headlines"><div><span>Titular en juego</span><b>${esc(R.issue.attack)}</b></div>
+      ${main ? `<div><span>Portada provisional</span><b>${esc(main.t)}</b></div>` : ''}
+      ${pending.length ? `<div><span>Después</span><b>${pending.map(x => esc(x.label)).join(' · ')}</b></div>` : ''}</div>`;
+  }
+  function refreshHeadlines() {
+    const old = document.querySelector('#prensa .pr-headlines');
+    if (old) old.outerHTML = headlineStrip();
   }
   /** La mano en abanico. */
   function hand(html) {
@@ -1046,82 +1309,57 @@
       R.k++;
     }
     opts.forEach(o => { o.cat = catOf(o); });
-    R.rep = rep; R.q = q || null; R.lines = opts;
+    R.rep = rep; R.q = q || null; R.lines = opts; R.sfCards = null;
+    R.issue = R.agenda[R.k - 1];
     R.cur = playable(S);
     meter();
-    // Quién viene después: para decidir si gastas ya tu mejor carta o la guardas
-    const nx = R.k < R.qs.length ? R.reps[R.k] : null;
-    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ' <i class="pr-grudge">🎯 viene a por ti</i>' : ''} <span class="pr-n">${esc(tag)}</span></small>${taste(rep.t)}${(q && (q.id.startsWith('rom') || q.id.startsWith('aff'))) ? '<img class="pr-gif" src="assets/almas/gif/flechazo.gif" alt="">' : ''}<span class="pr-qt"></span>`
-      + (nx ? `<span class="pr-next">Después: ${esc(REP_T[nx.t])} <b class="lv">♥</b>${icons(loves(nx.t))}</span>` : '');
+    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i> <span class="pr-n">${esc(tag)}</span></small>`
+      + '<span class="pr-qt"></span>' + headlineStrip();
     hands();
     renderHand();
     flash();
     const say = () => typeIn(panel.querySelector('.pr-qt'), qtxt, repVoice(rep), () => { if (R.cur) startClock(); });
-    // La primera rueda de prensa (y la primera previa), el Profe te la explica antes de la primera pregunta
-    // El tímido: a veces le preguntan a él y se bloquea. El bocazas: a veces se arranca solo.
-    const spont = () => { if (R.comp && !tag.startsWith('rep')) {
-      const P = R.comp.pers, p = R.comp.p;
-      if (P === 'timido' && Math.random() < 0.18) R.timers.push(setTimeout(() => companionLine(`${p.short}: «Eh… yo… mejor que conteste el míster.»`, { temp: 8 }), 900));
-      if (P === 'bocazas' && Math.random() < 0.18) R.timers.push(setTimeout(() => companionLine(`${p.short}, sin que nadie le pregunte: «¡Y que lo sepa todo el mundo: aquí venimos a ganarlo todo!»`, { temp: 12, aud: { afi: 1, dir: -1 } }), 1200));
-      if (R.comp.grumpy && Math.random() < 0.3) R.timers.push(setTimeout(() => companionLine(`${p.short}, mirando el reloj: «¿Cuánto queda? Llevo tres ruedas de prensa seguidas…»`, { temp: 10, aud: { vest: -1 } }), 1000));
-      if ((p.mor == null ? 70 : p.mor) < 35 && Math.random() < 0.1) R.timers.push(setTimeout(() => companionLine(`${p.short} resopla en el micro: «Ya veremos si sigo aquí en enero…»`, { temp: 14, aud: { vest: -1, dir: -1 } }), 1500));
-    } };
-    if (R.k === 1 && !R.inFollow && TL.Unlock && TL.Unlock.first) TL.Unlock.first(S, R.pre ? 'previa' : 'prensa').then(() => { say(); spont(); }); else { say(); spont(); }
-  }
-  function companionLine(text, fx, done) {
-    const lp = R.comp && R.c && /bloque|conteste el míster|sin que nadie le pregunte/.test(text) ? learnPers(R.c.S, R.comp) : null;
-    if (lp) R.timers.push(setTimeout(() => { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-learn">💡 ${esc(lp)}</em>`); }, 600));
-    if (!document.getElementById('prensa')) return;
-    const q = document.querySelector('#prensa .pr-q');
-    let line = null;
-    if (q) { q.insertAdjacentHTML('beforeend', '<p class="pr-said comp"><span class="ps-ic" aria-hidden="true">🗣️</span><span class="ps-t"></span></p>'); line = q.lastElementChild; typeIn(line.querySelector('.ps-t'), text, plVoice(R.comp && R.comp.p), () => { if (done) done(line); }); }
-    else if (done) done(null);
-    const g = document.querySelector('#prensa .pr-r'); if (g) { g.classList.remove('talk'); void g.offsetWidth; g.classList.add('talk'); }
-    if (fx.temp) R.temp += fx.temp;
-    for (const k in fx.aud || {}) R.aud[k] += fx.aud[k];
-    if (fx.temp > 0) { burst(5); react(RX.bad, 2); } else react(RX.good, 2);
-    meter();
+    if (R.k === 1 && !R.inFollow && TL.Unlock && TL.Unlock.first) TL.Unlock.first(S, R.pre ? 'previa' : 'prensa').then(say); else say();
   }
   /** Juega la mano: tapa todo lo demás y deja a la vista la carta elegida. */
   function spend() {
-    document.querySelectorAll('#prensa .pr-card, #prensa .pr-chip').forEach(x => { x.disabled = true; });
+    document.querySelectorAll('#prensa .pr-response, #prensa .pr-card, #prensa .pr-chip').forEach(x => { x.disabled = true; });
     const hd = document.querySelector('#prensa .pr-hand'); if (hd) hd.classList.add('spent');
     const ch = document.querySelector('#prensa .pr-chips'); if (ch) ch.classList.add('spent');
     const nx = document.querySelector('#prensa .pr-next'); if (nx) nx.remove();
   }
-  A['pr-joker'] = () => {
-    if (!R.cur || !R.joker || !R.comp) return;
-    R.joker--; R.jokerUsed = true; stopClock();
-    const P = R.comp.pers, p = R.comp.p, rep = R.rep;
-    if (TL.Persona) TL.Persona.signal(R.c.S, { comodin: 1, ['comodin_' + P]: 1 });
-    const lpj = learnPers(R.c.S, R.comp);
-    if (lpj) R.timers.push(setTimeout(() => { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-learn">💡 ${esc(lpj)}</em>`); }, 700));
-    const L = {
-      lider: [`${p.short}: «Esto lo arreglamos dentro y lo demostramos el domingo. Todos a una.»`, { temp: -15, aud: { vest: 1.5, dir: 0.5 } }, 2],
-      profesional: [`${p.short}: «Hemos hablado mucho de esto. Sabemos qué corregir y lo vamos a corregir.»`, { temp: -8, aud: { dir: 1, sala: 0.5 } }, 1],
-      bromista: [`${p.short}: «Yo solo sé que el míster ha prometido pizza si ganamos. Pregunten por la pizza.»`, { temp: -20, aud: { sala: 1, afi: 0.5 } }, rep.t === 'serio' ? -1 : 2],
-      bocazas: [`${p.short}: «¡El domingo les pasamos por encima! ¡Apunten!»`, { temp: 6, aud: { afi: 1.5, dir: -0.5 } }, rep.t === 'sensa' ? 2 : 0]
-    }[P];
-    if (!L) return;
-    R.cur = null;
-    spend();
-    reaction(L[2], { t: L[0] });
-    companionLine(L[0], L[1], line => {
-      if (line) { line.querySelector('.ps-ic').textContent = '🃏'; line.insertAdjacentHTML('beforeend', `<b class="ps-how ${HOW(L[2])[1]}">${HOW(L[2])[0]}</b>`); }
-      waitNext(ask, R.k < R.qs.length ? 'Siguiente pregunta' : 'Terminar');
-    });
-  };
-  A['pr-mule-new'] = () => {
-    if (!R.cur) return;
-    stopClock();
-    const opts = MULES.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-    document.querySelector('#prensa .pr-as').innerHTML = '<p class="muted small" style="margin:0 0 6px">Elige con cuidado: si cala, te acompañará siempre.</p>'
-      + opts.map(m => `<button class="btn block pr-a mule" data-act="pr-mule-pick" data-id="${m.id}">«${esc(m.t)}»</button>`).join('');
+  function offerMule() {
+    if (!R.lastHeadline?.closed || R.muleUsed || R.inTwist || SERIOUS_Q(R.q) || PRIVATE_Q(R.q)) return;
+    const as = document.querySelector('#prensa .pr-as');
+    as?.insertAdjacentHTML('beforeend', `<div class="pr-remate">${chip({ act: 'pr-remate', ic: TL.ic('megaphone'), name: 'Rematar con tu muletilla',
+      sub: muleOf(R.c.S)?.t || 'Escoge tu frase', cls: 'mule' })}</div>`);
+  }
+  function playMule() {
+    const S = R.c.S, m = muleOf(S);
+    if (R.muleUsed || !m || !R.lastHeadline?.closed) return;
+    R.muleUsed = true;
+    const u = useMule(S, R.c);
+    R.lastHeadline.priority += 1.25;
+    R.lastHeadline.quote = m.t;
+    TL.Persona?.signal(S, 'muletilla');
+    const fx = R.c.diff > 0 ? 0.003 : R.c.diff <= -3 ? -0.003 : 0.001;
+    apply(S, { fans: fx }, R.log);
+    R.aud.afi += fx * 200;
+    document.querySelector('.pr-remate')?.remove();
+    document.querySelector('#prensa .pr-q')?.insertAdjacentHTML('beforeend', `<em class="pr-react">${esc('«' + m.t + '» · ' + u.react)}</em>`);
+    refreshHeadlines(); meter();
+  }
+  A['pr-remate'] = () => {
+    if (R.muleUsed || !R.lastHeadline?.closed) return;
+    if (muleOf(R.c.S)) { playMule(); return; }
+    const opts = U.shuffle(MULES.slice()).slice(0, 3);
+    const row = document.querySelector('#prensa .pr-remate');
+    if (row) row.innerHTML = opts.map(m => `<button class="btn block ghost" data-act="pr-mule-pick" data-id="${m.id}">«${esc(m.t)}»</button>`).join('');
   };
   A['pr-mule-pick'] = b => {
-    const S = R.c.S;
-    S.mule = { id: b.dataset.id, fame: 0, uses: 0 };
-    answer({ t: '«' + muleOf(S).t + '»', cat: 'hu', g: 1, mule: true, fx: {} });
+    if (R.muleUsed || !R.lastHeadline?.closed || !MULES.some(m => m.id === b.dataset.id)) return;
+    R.c.S.mule = { id: b.dataset.id, fame: 0, uses: 0 };
+    playMule();
   };
   // La salida de tono: con la sala ardiendo, una ficha abre tres maneras de liarla (y que te echen)
   A['pr-nuke'] = () => {
@@ -1136,8 +1374,6 @@
   // te lo perdonan bastante más. Alimenta tu personalidad: copas, machirulo, bocazas…
   const SFDB = () => (window.TL_PRENSA_DB || {}).sinfiltro || {};
   const F_REP = new Set(['Marta Ibarra', 'Nerea Sanz', 'Lucía Mendo', 'Irene Valdés', 'Sonia Morbo', 'Vero Trending', 'Carla Brun']);
-  const SF_GOOD = ['Media sala se ríe; la otra media apunta. Con lo que está ganando, nadie se atreve a más.', 'Murmullos. Pero el equipo gana, y eso tapa mucho.'];
-  const SF_BAD = ['Silencio helado. Con estos resultados, esto no se lo perdona nadie.', 'Alguien del club se lleva las manos a la cabeza al fondo de la sala.'];
   function sfLine(k) {
     const D = SFDB()[k], S = R.c.S, toHer = R.rep && F_REP.has(R.rep.n);
     const L = k === 'machista' ? (S.gender === 'F' ? D.f.concat(toHer ? D.a : []) : toHer ? D.a : D.m) : D.t;
@@ -1145,20 +1381,29 @@
     return t.replace(/\{rival\}/g, R.c.opp ? R.c.opp.name : 'rival');
   }
   A['pr-sf'] = () => {
-    if (!R.cur) return;
-    const as = document.querySelector('#prensa .pr-as'), D = SFDB();
-    R.sfK = U.shuffle(Object.keys(D)).slice(0, 3);
-    as.innerHTML = hand(R.sfK.map((k, i) => card({ act: 'pr-sf-go', k: i, ic: TL.ic(D[k].ic), name: 'Sin filtro', sub: D[k].l, cls: 'nuke sf' })).join(''))
-      + `<div class="pr-chips">${chip({ act: 'pr-nuke-back', ic: TL.ic('undo'), name: 'Mejor no', cls: 'back' })}</div>`;
+    if (!R.cur || R.sfUsed || R.inTwist || R.cur.some(a => a.arc)) return;
+    const as = document.querySelector('#prensa .pr-as'), D = SFDB(), S = R.c.S;
+    const keys = ['machista', 'cunao', 'basto'];
+    if (REF_Q.has(R.q?.id)) keys.push('arbitro');
+    if (R.q?.id === 'board') keys.push('palco');
+    if (R.pre || R.q?.id === 'next') keys.push('rival');
+    if (R.q?.id === 'win') keys.push('copas');
+    if (!R.sfCards) R.sfCards = keys.filter(k => D[k]).map(k => {
+      const fx = { ...D[k].fx };
+      if (fx.board < 0 && TL.Persona) fx.board = TL.Persona.weigh(S, fx.board);
+      return planAnswer({ t: sfLine(k), cat: D[k].cat, g: 0, sf: k, sfLabel: D[k].l, fx, sig: D[k].sig,
+        move: k === 'cunao' ? 'bar' : k === 'basto' ? 'rough' : undefined,
+        head: D[k].n[0].replace('{yo}', S.manager).replace('{rival}', R.c.opp.name),
+        pre: D[k].pre ? { own: 1, rival: D[k].pre.rival } : undefined });
+    });
+    as.innerHTML = `<div class="pr-responses">${R.sfCards.map((a, k) => answerCard(a, k, 'pr-sf-go')).join('')}</div>
+      <div class="pr-chips">${chip({ act: 'pr-nuke-back', ic: TL.ic('undo'), name: 'Volver a las respuestas', cls: 'back' })}</div>`;
   };
   A['pr-sf-go'] = b => {
-    const k = R.sfK && R.sfK[+b.dataset.k], D = k && SFDB()[k];
-    if (!D || !R.cur) return;
+    const a = R.sfCards?.[+b.dataset.k];
+    if (!R.cur || !a || R.sfUsed) return;
     b.classList.add('played');
-    const S = R.c.S, f = TL.Persona ? TL.Persona.form(S) : 'mid', fx = Object.assign({}, D.fx);
-    if (fx.board < 0 && TL.Persona) fx.board = TL.Persona.weigh(S, fx.board);   // ganando te lo perdonan; perdiendo, no
-    answer({ t: sfLine(k), cat: D.cat, g: 0, sf: k, fx, sig: D.sig, pre: D.pre ? { own: 1, rival: D.pre.rival } : undefined,
-      react: f === 'good' ? pick(SF_GOOD) : f === 'bad' ? pick(SF_BAD) : null });
+    answer(a);
   };
   /** Lo que pasa fuera de la sala tras un «Sin filtro»: la noticia, la temperatura y, a veces, un patrocinador que se va. */
   function sinFiltro(S, k) {
@@ -1176,15 +1421,12 @@
   }
   A['pr-nuke-go'] = b => { const n = NUKES[+b.dataset.k]; if (!n || !R.cur) return; b.classList.add('played'); answer({ ...n }); };
   A['pr-answer'] = b => {
-    const e = R.cur && R.cur[+b.dataset.k];
-    if (!e) return;
+    const a = R.cur && R.cur[+b.dataset.k];
+    if (!a || a.cost > R.energy) return;
     b.classList.add('played');
-    answer(lineFor(e));
+    answer(a);
   };
   // Si la pregunta no trae una respuesta preparada del estilo que juegas, improvisas una (data/game/prensa/estilos.js)
-  const TWIST_KILL = { hum: 0.35, eva: 0.05, pro: 0.2, dur: 0.2, amb: 0.2, tec: 0.45, pol: 0.25, hu: 0.1 };
-  // Las frases improvisadas tienen que casar con la pregunta: las del partido (y el resultado) solo cuando te preguntan
-  // por el partido, y las del árbitro solo cuando la pregunta va de eso o de una derrota. Las demás valen para todo.
   const MATCH_Q = new Set(['win', 'draw', 'loss', 'thrash', 'lateLost', 'lateWin', 'comeback', 'bigMiss', 'clean', 'tactic', 'noSubs', 'subGoal', 'protest', 'coachRed', 'refNoProtest', 'red']);
   const REF_Q = new Set(['protest', 'coachRed', 'refNoProtest', 'red', 'loss', 'thrash', 'lateLost', 'draw']);
   function genLine(cat) {
@@ -1216,19 +1458,6 @@
     if (qid === 'inj' || qid === 'bolt') return cat === 'pro' || cat === 'hum' ? { team: 0.5 } : {};   // en lo serio no se gana ni se pierde
     return fx;
   }
-  /** La frase de la carta: la respuesta preparada de ese estilo si la pregunta la trae; si no, una improvisada. */
-  function lineFor(e) {
-    const S = R.c.S;
-    if (e.kind === 'mule') return { t: '«' + muleOf(S).t + '»', cat: 'hu', g: 1, mule: true, fx: {} };
-    const L = (R.lines || []).filter(o => o.cat === e.cat);
-    let a;
-    const cl = L.length ? null : carLine(e.cat);
-    if (L.length) { const sk = L.filter(o => o.need); a = { ...(sk.length ? pick(sk) : pick(L)) }; }
-    else if (cl) a = { t: cl, g: 1, fx: styleFx(e.cat), pre: R.pre ? STYLE_PRE[e.cat] : undefined };
-    else a = { t: genLine(e.cat), g: 1, fx: {}, gen: true, kill: R.inTwist ? TWIST_KILL[e.cat] : undefined };
-    a.cat = e.cat; a.entry = e;
-    return a;
-  }
   /** Lo que acabas de decir, a la vista: debajo de la pregunta (además del bocadillo de la sala). */
   const HOW = s => (s >= 2 ? ['¡Redonda!', 'top'] : s === 1 ? ['Bien', 'ok'] : s === 0 ? ['Regular', 'meh'] : s === -1 ? ['Mal', 'bad'] : ['Desastre', 'bad']);
   function said(a, score, done) {
@@ -1239,25 +1468,50 @@
     const nx = q.querySelector('.pr-next'); if (nx) nx.remove();
     q.insertAdjacentHTML('beforeend', `<p class="pr-said"><span class="ps-ic" aria-hidden="true">${a.nuke ? '💣' : a.sf ? TL.ic('megaphone') : a.silence ? '🤐' : kn ? C.ic : '🎤'}</span><span class="ps-t"></span></p>`);
     const p = q.lastElementChild;
-    typeIn(p.querySelector('.ps-t'), `«${t}»`, 'me', () => {
+    typeIn(p.querySelector('.ps-t'), `«${t}»`, a.move === 'witness' ? plVoice(R.comp.p) : 'me', () => {
       if (how) p.insertAdjacentHTML('beforeend', `<b class="ps-how ${how[1]}">${how[0]}${R.streak >= NEED_STREAK && score >= 1 ? ' · 🔥 racha' : ''}</b>`);
       if (done) done();
     });
   }
   /** Cómo le sienta a la sala: sube o baja la temperatura y queda en la memoria del periodista. */
-  function reaction(score, a) {
+  function reaction(score) {
     const S = R.c.S, rep = R.rep;
-    R.temp += score >= 2 ? -8 : score === 1 ? -3 : score === 0 ? 5 : score === -1 ? 12 : 20;
+    R.temp += score >= 2 ? -8 : score === 1 ? -5 : score === 0 ? 2 : score === -1 ? 10 : 18;
     R.temp = Math.max(0, R.temp);
     if (rep && rep.n) { const M = mem(S); M[rep.n] = U.clamp((M[rep.n] || 0) + (score < 0 ? 1 : score >= 2 ? -1 : 0), -2, 3); }
     if (score >= 1) { R.goodN++; R.streak++; R.best = Math.max(R.best, R.streak); } else { R.badN += score < 0 ? 1 : 0; R.streak = 0; }
-    if (!R.big || Math.abs(score) >= Math.abs(R.big.score)) R.big = { score, t: a.t, rep };
+
   }
   function answer(a) {
     const S = R.c.S, rep = R.rep;
+    if (a.cost > R.energy) return;
     R.cur = null; stopClock();
-    if (R.inTwist) { R.inTwist = false; R.inTwistDone = true; a.react = settleTwist(S, a); }
-    if (a.arc) { a.arc(S); if (S._affRx) { a.react = S._affRx; delete S._affRx; } }
+    R.energy = U.clamp(R.energy - (a.cost || 0), 0, R.maxEnergy);
+    if (R.inTwist) {
+      R.inTwist = false; R.inTwistDone = true;
+      a.react = settleTwist(S, a);
+      a.closed = !!R.log.twistOk;
+      if (!a.closed) a.head = R.issue.attack;
+    }
+    if (a.arc) {
+      const result = a.arc(S);
+      if (typeof result === 'string') a.react = result;
+      if (S._affRx) { a.react = S._affRx; delete S._affRx; }
+      if (a.affFinal) {
+        a.closed = !S.affair.exposed;
+        a.head = S.affair.exposed ? 'Salen a la luz las pruebas de la relación secreta' : 'El rumor se queda sin pruebas';
+      }
+    }
+    if (a.move === 'witness') {
+      R.joker--; R.jokerUsed = true;
+      TL.Persona?.signal(S, { comodin: 1, ['comodin_' + R.comp.pers]: 1 });
+      learnPers(S, R.comp);
+    }
+    if (a.move === 'blame' && a.target != null) {
+      const target = S.players[a.target];
+      TL.Locker?.bossAdd(S, a.target, -8);
+      if (target) TL.Social?.remember(S, target, 'prensa', -3, 5, 'Te señaló en la rueda de prensa');
+    }
     if (a.nuke) {
       R.nuked = a.nuke; R.bigForce = { score: -3, t: a.t, rep: R.rep }; const N = TL.News.fx, club = S.clubs[S.user];
       if (a.nuke === 'pres') { N.board(S, -22); N.fans(S, 0.008); TL.News.add(S, 'polemica', `Bomba: ${S.manager} carga contra su presidente`, `«No tiene ni idea de fútbol. Ni de nada.» El técnico de ${club.name} incendia la sala de prensa.`, club.id, null, 'neg'); }
@@ -1266,42 +1520,35 @@
       R.temp = 100; R.walk = true;
     }
     if (a.sf) sinFiltro(S, a.sf);
-    if (a.mule) { R.muleUsed = true; const u = useMule(S, R.c); a.g = u.g; a.react = u.react; }
-    const cat = a.cat || 'eva', C = CATS[cat];
-    const soc = R.q && R.q.id === 'soc';
-    if (!a.silence) learnStyle(S, cat);   // las cartas ya enseñan el estilo: solo queda apuntado (para Garrido)
-    let fx = a.fx || {};
-    // Tu sello: Puño de hierro (exigir duele la mitad) · La causa (la sociedad suma el doble de afición)
-    if (cat === 'dur' && lv(S, 'se_puno')) { fx = Object.assign({}, fx); if (fx.team < 0) fx.team /= 2; if (fx.pl && fx.pl[1] < 0) fx.pl = [fx.pl[0], fx.pl[1] / 2]; }
-    if (soc && lv(S, 'se_causa') && fx.fans > 0) fx = Object.assign({}, fx, { fans: fx.fans * 2 });
+    const cat = a.cat || 'eva';
+    if (!a.silence) learnStyle(S, cat);
+    const fx = a.fx || {};
     apply(S, fx, R.log);
     if (R.pre && a.pre) { R.pre.own += a.pre.own || 0; R.pre.riv += a.pre.rival || 0; }
-    // Lo que dices va dejando rastro en tu personalidad (oculta)
     const PE = TL.Persona;
     if (PE) {
-      if (a.silence) PE.signal(S, 'silencio', a.blank ? 0.3 : 1);   // quedarse sin fuerzas no es timidez; callarse a propósito, sí
-      else { PE.signal(S, 'estilo:' + cat); if (a.nuke) PE.signal(S, 'nuke:' + a.nuke); if (a.sig) PE.signal(S, a.sig); if (a.mule) PE.signal(S, 'muletilla'); }
-      if (R.inTwistDone) { PE.signal(S, cat === 'pol' ? 'twist_echa' : cat === 'tec' ? 'twist_desmonta' : 'estilo:' + cat, 0.5); R.inTwistDone = false; }
+      if (a.silence) PE.signal(S, 'silencio');
+      else {
+        if (a.move !== 'witness') PE.signal(S, 'estilo:' + cat);
+        if (a.nuke) PE.signal(S, 'nuke:' + a.nuke);
+        if (a.sig) PE.signal(S, a.sig);
+        if (['cunao', 'basto', 'machista'].includes(a.sf)) PE.speech(S, a.sf);
+        else if (['blame', 'take'].includes(a.move)) PE.speech(S, a.move);
+      }
+      if (R.inTwistDone) { PE.signal(S, a.closed ? 'twist_desmonta' : 'twist_echa'); R.inTwistDone = false; }
     }
-    // Cómo sale: lo que le gusta al periodista (♥ 2 · nada 0 · ✕ −1), lo gastada que está la carta y si viene a por ti
-    const e = a.entry || {}, pips = e.kind === 'card' ? e.h.pips : 3;
-    const pen = penOf(pips), mult = a.silence ? 0 : multOf(pips), grudge = rep && rep.g >= 2 ? 1 : 0;
-    if (!a.silence) R.uses[cat] = (R.uses[cat] || 0) + 1;
-    if (e.kind === 'card') e.h.pips--;
-    const combo = R.streak >= 2 ? 1.5 : 1;
-    const goma = cat === 'eva' && !a.silence && lv(S, 'se_goma');   // Tu sello: Muro de goma
-    for (const k in C.aud) R.aud[k] += (goma && C.aud[k] < 0 ? 0 : C.aud[k]) * mult * (C.aud[k] > 0 ? combo : 1);
-    if ((cat === 'pol' || cat === 'dur') && !a.silence && lv(S, 'se_sincomplejos')) R.aud.afi += 0.8;   // Tu sello: Sin complejos
-    let score = (PREF[rep ? rep.t : 'serio'][cat] || 0) - pen - grudge;
-    if (a.mule) score = (PREF[rep ? rep.t : 'serio'].hu || 0) + ((a.g == null ? 1 : a.g) - 1) - grudge;
-    if (a.sf) score = ((((SFDB()[a.sf] || {}).pref || {})[rep ? rep.t : 'serio']) || 0) - grudge;
-    if (pen >= 2 && !a.silence) a.react = a.react || pick(['«¡Siempre dice lo mismo!», se oye al fondo.', 'La sala bosteza: esa ya se la sabían.', 'Alguien hace como que ronca. Ese discurso está muy visto.']);
-    if (a.silence) score = -2;
-    if (goma) score = Math.max(0, score);
-    if (soc && lv(S, 'se_causa')) score = Math.max(1, score);
-    reaction(score, a);
+    let score = a.score ?? (a.g == null ? -1 : a.g - 1);
+    if (a.move === 'witness' && R.comp.times > 1) score = Math.max(0, score - 1);
+    if (a.nuke) score = -3;
+    R.aud.dir += fx.board || 0;
+    R.aud.vest += (fx.team || 0) + (fx.pl ? fx.pl[1] / 3 : 0);
+    R.aud.afi += (fx.fans || 0) * 200;
+    R.aud.sala += score;
+    reaction(score);
+    R.lastHeadline = writeHeadline(a, score);
+    refreshHeadlines();
     // En escena
-    const me = document.querySelector('#prensa .pr-c');
+    const me = document.querySelector(a.move === 'witness' ? '#prensa .pr-r' : '#prensa .pr-c');
     if (me) { me.classList.remove('talk', 'happy', 'sad'); void me.offsetWidth; me.classList.add('talk', score >= 1 ? 'happy' : score < 0 ? 'sad' : 'talk'); }
     lightPulse(0.5, 0.25, 0.5, 0.35, 1400, [255, 236, 200]);
     const gg = document.querySelector('#prensa .pr-r');
@@ -1317,19 +1564,19 @@
     if (stage) { stage.classList.remove('murmur'); if (score < 0) { void stage.offsetWidth; stage.classList.add('murmur'); } }
     meter();
     spend();
-    const pc = document.querySelector('#prensa .pr-card.played');
-    if (pc && e.kind === 'card') { const pp = pc.querySelector('.pc-pips'); if (pp) pp.outerHTML = pipsHtml(e.h.pips, e.h.max).replace('pc-pips', 'pc-pips lost'); }
     if (TL.SFX && TL.SFX.click) TL.SFX.click();
     said(a, score, () => {
       if (a.react) { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-react">${esc(a.react)}</em>`); }
       // La sala se desborda: te levantas y te vas (o te echan)
       if (R.temp >= 100) { R.walk = true; waitNext(end, 'Salir de la sala'); return; }
-      // Titular retorcido (los sensacionalistas, sobre todo)
-      const twistP = rep && rep.t === 'sensa' ? 0.2 : 0.05;
-      if (!R.twisted && !a.react && !a.silence && !a.cat2 && Math.random() < twistP && R.k < R.qs.length) { R.inTwist = true; waitNext(() => showTwist(a), 'Siguiente'); return; }
-      // Repregunta: si les das cuerda, o si vienen a por ti
-      const fuP = (FU_CATS.includes(cat) ? 0.3 : 0.1) + (rep && rep.g >= 2 ? 0.2 : 0);
-      if (R.fu < 1 && !R.inFollow && !a.silence && !a.nuke && Math.random() < fuP) R.follow = { cat, rep };
+      offerMule();
+      // Una respuesta polémica deja abierta una repregunta del sensacionalista; las historias propias siguen su guion.
+      const canFollow = !a.arc && !a.react && !a.silence && !R.inFollow && R.k < R.qs.length;
+      if (canFollow && !R.twisted && cat === 'pol' && rep?.t === 'sensa' && !a.sf) {
+        waitNext(() => { R.inTwist = true; showTwist(a); }, 'Responder al titular retorcido');
+        return;
+      }
+      if (canFollow && R.fu < 1 && cat === 'eva' && R.temp >= 60) R.follow = { cat, rep };
       waitNext(ask, R.follow ? 'Siguiente' : R.k < R.qs.length ? 'Siguiente pregunta' : 'Terminar la rueda de prensa');
     });
   }
@@ -1353,12 +1600,14 @@
     const ps = S.prensaStats || (S.prensaStats = { n: 0, wins: 0, bestStreak: 0, twists: 0, twistOk: 0, rep: 50, skipped: 0 });
     ps.n++; ps.bestStreak = Math.max(ps.bestStreak, R.best);
     if (R.twisted) { ps.twists++; if (R.log.twistOk) ps.twistOk++; }
-    // Efectos de los públicos
-    const A0 = R.aud, cl = v => U.clamp(v, -6, 8);
-    { const b0 = S.board.conf; N.board(S, cl(A0.dir) * 0.5); if (TL.Presion) TL.Presion.log(S, S.board.conf - b0, 'Rueda de prensa'); }
-    N.teamMor(S, cl(A0.vest) * 0.4); N.fans(S, cl(A0.afi) * 0.0012);
-    R.log.board = (R.log.board || 0) + cl(A0.dir) * 0.5; R.log.team = (R.log.team || 0) + cl(A0.vest) * 0.4; R.log.fans = (R.log.fans || 0) + cl(A0.afi) * 0.0012;
-    ps.rep = U.clamp(ps.rep + cl(A0.sala) * 1.5 - (R.walk ? 10 : 0), 0, 100);
+    const A0 = R.aud, head = mainHeadline();
+    ps.rep = U.clamp(ps.rep + U.clamp(A0.sala, -6, 8) * 1.5 - (R.walk ? 10 : 0), 0, 100);
+    if (R.log.board && TL.Presion) TL.Presion.log(S, R.log.board, 'Rueda de prensa');
+    if (head) {
+      S.pressHeadline = { t: head.t, quote: head.quote, s: S.season, w: S.week };
+      TL.News.add(S, 'club', head.t, head.quote ? `La frase de portada fue «${head.quote}».` : `Portada de la rueda de prensa de ${club.name}.`,
+        club.id, null, head.closed ? 'pos' : 'neu');
+    }
     if (R.walk) {
       N.board(S, R.nuked ? 0 : -5);
       if (R.badN >= 3) N.board(S, -3);
@@ -1366,25 +1615,24 @@
       TL.News.add(S, 'polemica', `${S.manager} abandona la rueda de prensa`, `El técnico de ${club.name} se levanta a mitad de las preguntas. La sala, en llamas.`, club.id, null, 'neg');
       return { win: false, title: 'Te has levantado y te has ido', text: 'La sala estaba al rojo vivo. Mañana se hablará más de tu salida que del partido.' };
     }
-    const ok = A0[R.prio] >= GOAL && R.temp < 70;
+    const ok = !!head?.closed && A0[R.prio] > 0 && R.temp < 70;
     if (ok) {
       ps.wins++;
-      TL.News.add(S, 'club', `${S.manager}, sobresaliente ante los micrófonos`, `El técnico de ${club.name} firmó una rueda de prensa impecable ${R.pre ? 'en la previa del partido' : 'tras el partido'}.`, club.id, null, 'pos');
-      return { win: true, title: 'Rueda de prensa redonda', text: `Has contentado a ${AUD[R.prio]}, que era lo que tocaba esta semana.` };
+      return { win: true, title: 'Controlaste la portada', text: `Tu versión llegó a portada y saliste con el apoyo de ${AUD[R.prio]}.` };
     }
     if (R.temp >= 70 && fireCheck(S)) return { win: false, fired: true, title: 'Destituido', text: `${club.name} no aguanta más: la directiva te echa esta misma noche.` };
     if (R.temp >= 70) TL.News.add(S, 'polemica', `Rueda de prensa tensa de ${S.manager}`, `Las respuestas del técnico de ${club.name} no gustaron ni en la sala ni en el club.`, club.id, null, 'neg');
-    return { win: false, title: R.temp >= 70 ? 'Se te ha ido de las manos' : 'No has convencido', text: A0[R.prio] < GOAL ? `Esta semana necesitabas a ${AUD[R.prio]} y no te ha comprado el discurso.` : 'La sala ha acabado demasiado caliente.' };
+    return { win: false, title: R.temp >= 70 ? 'Se te ha ido de las manos' : head?.closed ? 'Cambiaste el titular' : 'El periodista se queda con la portada',
+      text: R.temp >= 70 ? 'La sala ha acabado demasiado caliente.' : A0[R.prio] <= 0 ? `Esta semana necesitabas a ${AUD[R.prio]}.` : 'La historia principal sigue siendo la del periodista.' };
   }
   function portada(S, v) {
-    const big = R.bigForce || R.big || { t: '…', rep: { m: 'Diario Deportivo' }, score: 0 };
-    const media = big.rep && big.rep.m ? big.rep.m : 'Diario Deportivo';
-    const raw = big.t.replace(/^[^«]*«|»$/g, '').replace(/^«|»$/g, ''); const quote = raw.length > 95 ? raw.slice(0, 92) + '…' : raw;
+    const big = R.bigForce || mainHeadline() || { t: R.issue.attack, rep: R.rep };
+    const media = big.rep?.m || 'Diario Deportivo';
     const d = TL.Events ? TL.Events.dateOf(S, TL.Events.st(S).d + 1) : new Date();
     const line = k => `${AUD_T[k]}: ${R.aud[k] > 0.4 ? 'a favor' : R.aud[k] < -0.4 ? 'en contra' : 'indiferente'}`;
     return `<div class="pr-paper ${v.win ? 'win' : 'lose'}"><div class="pp-mast">${esc(media)}</div>
       <div class="pp-date">${esc(d.toLocaleDateString(TL.I18N ? TL.I18N.locale() : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</div>
-      <div class="pp-body"><i class="pp-photo" style="--c:${R.cols[0]}"></i><div><h3>«${esc(quote)}»</h3><p>${esc(S.manager)}, ${big.score >= 1 ? 'convincente' : big.score < 0 ? 'en el ojo del huracán' : 'sin mojarse demasiado'} ${R.pre ? 'en la previa' : 'tras el partido'}.</p></div></div>
+      <div class="pp-body"><i class="pp-photo" style="--c:${R.cols[0]}"></i><div><h3>${esc(big.t)}</h3><p>${big.quote ? esc('«' + big.quote + '»') : esc(S.manager) + (R.pre ? ' en la previa del partido.' : ' tras el partido.')}</p></div></div>
       <div class="pp-cols">${['vest', 'dir', 'afi', 'sala'].map(k => `<span class="${R.aud[k] > 0.4 ? 'up' : R.aud[k] < -0.4 ? 'dn' : ''}">${esc(line(k))}</span>`).join('')}</div></div>`;
   }
   function end() {
@@ -1393,11 +1641,6 @@
     const panel = document.querySelector('#prensa .pr-panel');
     const v = verdict2(S);
     const fame = muleSteps(S);
-    // La prensa se acuerda de tus estilos de siempre (se olvida poco a poco, antes con Discurso renovado)
-    const PS = S.pressStyle || (S.pressStyle = {});
-    for (const k in PS) PS[k] = Math.max(0, Math.min(PS[k], 8) * (0.5 - 0.1 * lv(S, 'pre5')));
-    for (const k in R.uses) PS[k] = (PS[k] || 0) + R.uses[k];
-    // El que te acompaña sale desgastado: cuanto más larga y caliente la sala, más (y si le hiciste contestar, más aún)
     if (R.comp && S.players[R.comp.p.id]) {
       const p = S.players[R.comp.p.id];
       const n = R.goodN + R.badN + R.fu + 3;
@@ -1412,12 +1655,13 @@
     if (lp) fame.push('💡 ' + lp);
     if (R.pre && !S.fired) fame.push(...preSettle(S, v));
     meter();
-    const stars = R.walk ? 0 : (R.aud[R.prio] >= GOAL ? 1 : 0) + (R.temp < 40 ? 1 : 0) + (R.best >= NEED_STREAK ? 1 : 0);
-    const starTip = ['Objetivo de la semana', 'Sala tranquila', 'Racha de dos buenas'];
+    const marks = [!!mainHeadline()?.closed, R.aud[R.prio] > 0, R.temp < 70];
+    const stars = R.walk ? 0 : marks.filter(Boolean).length;
+    const starTip = ['Titular bajo control', 'Apoyo del público objetivo', 'Sala sin desbordarse'];
     if (stars === 3 && S.prensaStats) S.prensaStats.rep = Math.min(100, (S.prensaStats.rep || 50) + 3);
     panel.querySelector('.pr-q').innerHTML = `<small>Fin de la rueda de prensa</small><span class="pr-stars" aria-label="${stars} de 3 estrellas">${[0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}">★</i>`).join('')}</span>
       <span class="pr-v ${v.win ? 'win' : 'lose'}">${esc(v.title)}</span> ${esc(v.text)}
-      <span class="pr-star-why">${starTip.map((t, k) => `${[R.aud[R.prio] >= GOAL, R.temp < 40, R.best >= NEED_STREAK][k] && !R.walk ? '★' : '☆'} ${t}`).join(' · ')}</span>`;
+      <span class="pr-star-why">${starTip.map((t, k) => `${marks[k] && !R.walk ? '★' : '☆'} ${t}`).join(' · ')}</span>`;
     panel.querySelector('.pr-as').innerHTML = portada(S, v) + `<ul class="pr-sum">${fame.map(x => `<li class="pr-fame">${esc(x)}</li>`).join('')}${summary(S, R.log).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <button class="btn primary block" data-act="pr-close">${v.fired ? 'Recoger tus cosas' : 'Salir de la sala'}</button>`;
     burst(v.win ? 4 : 8);
@@ -1782,5 +2026,5 @@
 
   TL.Prensa = { MULES, STEPS, open, preview, bigMatch, offered, skip, canDelegate, _catOf: catOf, _options: options, _verdict: verdict, _questions: questions, _context: context,
     styleKnown, learnStyle, persKnown, CATS,
-    _preContext: preContext, _preQuestions: preQuestions, _R: R, _lineFor: lineFor, _QS: QS, _meter: () => meter(), _qText: qText, _bagPick: bagPick };
+    _preContext: preContext, _preQuestions: preQuestions, _R: R, _QS: QS, _meter: () => meter(), _qText: qText, _bagPick: bagPick };
 })();

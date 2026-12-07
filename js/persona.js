@@ -61,6 +61,12 @@
     if (d && list.includes(d) && (s.rev[d] || 0) >= mr) return true;
     return traits(S).some(t => t !== d && list.includes(t) && (s.rev[t] || 0) >= mr);
   }
+  /** Modales recientes ante el micro; decaen junto con tus rasgos. */
+  function speech(S, key) {
+    const s = st(S), scores = s.speech || (s.speech = {});
+    if (key) scores[key] = (scores[key] || 0) + 3;
+    return Object.entries(scores).filter(([, n]) => n >= 2.5).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  }
   /** Tu personalidad pública (la principal, si ya tiene mote), o null. */
   function known(S) { const d = dominant(S); return d && (st(S).rev[d] || 0) >= 2 ? d : null; }
 
@@ -149,6 +155,10 @@
     if (!s.born && G) { s.born = true; bio(S, fill(S, pick(G.biografia.inicio))); }
     for (const id in s.pts) s.pts[id] *= DECAY;
     s.sf *= 0.85;
+    for (const id in s.speech || {}) {
+      s.speech[id] *= 0.84;
+      if (s.speech[id] < 0.25) delete s.speech[id];
+    }
     if (gf != null && ga != null) { s.form.push(gf > ga ? 3 : gf === ga ? 1 : 0); if (s.form.length > 5) s.form.shift(); }
     if (gf != null && ga != null && gf - ga >= 3) signal(S, 'gran_victoria');
     // Querido, pero sin ganar: así nace el Entrañable
@@ -263,5 +273,5 @@
   function chapter(S, season, title) { const s = st(S); s.bio.push({ s: season, w: 0, t: title, cap: true }); if (s.bio.length > 40) s.bio.shift(); }
   function milestone(S, key) { const G = DB().garrido; if (G && G.biografia[key]) bio(S, fill(S, pick(G.biografia[key]), st(S).dom)); }
 
-  TL.Persona = { st, signal, ranking, dominant, traits, is, known, weekly, pressQ, socQ, costMod, nickname, bioList, milestone, moteOf, chapter, column, fill, form, weigh, beloved, ugly, street, costly };
+  TL.Persona = { st, signal, speech, ranking, dominant, traits, is, known, weekly, pressQ, socQ, costMod, nickname, bioList, milestone, moteOf, chapter, column, fill, form, weigh, beloved, ugly, street, costly };
 })();
