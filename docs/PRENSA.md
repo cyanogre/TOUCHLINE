@@ -1,121 +1,93 @@
-# Rueda de prensa: equilibrio del minijuego de cartas
+# Rueda de prensa: el pulso
 
-## Lo que fallaba (medido)
+## Por qué se rehízo
 
-Simulación de 20.000 ruedas de prensa con el sistema anterior (`scratchpad`, réplica de `js/prensa.js`):
+La versión de antes se parecía a un minijuego de cartas, pero las cartas no tenían un sentido claro:
 
-| Forma de jugar | Éxito | 3 estrellas | Se queda en blanco |
-|---|---|---|---|
-| Al azar | 48 % | 17 % | 38 % |
-| Siempre la carta con ♥ | 78 % | 72 % | 23 % |
-| ♥ y además mirando el objetivo | 87 % | 79 % | 22 % |
+- **La mano salía al azar.** No sabías por qué tenías unas cartas y no otras.
+- **Las especiales no tenían papel.** La muletilla, el comodín o la frase propia hacían cosas distintas según factores que no se veían.
+- **Había castigos ocultos.** Lo gastada que estaba una carta restaba calidad sin avisar.
+- **La temperatura de la sala era un número** que subía y bajaba sin que se entendiera qué la movía.
 
-- **No había decisión.** Bastaba con tocar la carta marcada con ♥: tres de cada cuatro ruedas acababan con tres estrellas.
-- **La mano la decidía la pregunta, no tú.** Cada pregunta traía de dos a tres estilos al azar. La Técnica, que es lo que más gusta al periodista serio, solo salía en el 6 % de las preguntas; la Polémica, en el 20 %.
-- **La «cabeza» castigaba sin avisar.** Como no sabías qué cartas vendrían, no podías ahorrar. Una de cada cuatro ruedas te quedabas en blanco aunque jugaras bien.
-- **Había factores ocultos.** La calidad de cada respuesta (`g`) y los gustos de ±1 de cada periodista contaban, pero no se veían.
-- **El objetivo era trivial.** Se cumplía en el 65 % de las ruedas jugando al azar.
+## Las reglas
 
-## Sistema nuevo: una mano para toda la rueda de prensa
-
-1. **Cinco cartas de estilo** para toda la rueda: Humilde, Protectora, Exigente, Polémica, Técnica, Ambiciosa o Humor.
-   - Se reparten al entrar.
-   - Al menos una ayuda de verdad al objetivo de la semana.
-   - No se roba más.
-2. **Las cartas se gastan.** Cada carta tiene tres puntos de fuerza y pierde uno al jugarla.
-   - Con ●●● está **fresca**: rinde entera.
-   - Con ●● está **floja**: un grado peor y menos efecto en los públicos.
-   - Con ● está **gastada**: dos grados peor y casi sin efecto.
-   - Cuando llega a cero, se va de la mano.
-3. **🤐 Evasiva siempre está** y no se gasta, pero nunca pasa de «Regular» y al sensacionalista le sienta mal. Es la salida cuando no te queda nada bueno.
-4. **Cómo sale una respuesta.** Solo cuentan cosas que se ven en la carta:
+1. **Es un pulso entre dos barras.**
+   - **La sala** (rojo): lo que aprieta. Cada respuesta que guste la hace ceder. Si llega a cero, la sala se rinde y ganas.
+   - **Tu aplomo** (verde): cada respuesta que no soporten te quita aplomo. Si llega a cero, pierdes los papeles y te levantas.
+   - Si se acaban las preguntas sin que nadie gane, sales **airoso** (la sala cedió al menos la mitad) o **la sala gana el pulso**.
+2. **Cómo sale una respuesta.** Solo cuentan cosas que se ven:
    - si al periodista le encanta (♥), le da igual o no lo soporta (✕);
-   - lo gastada que está;
-   - si «viene a por ti», que lo empeora todo un grado.
+   - si «viene a por ti» (le dejaste mal otra vez), un grado peor.
 
-   | Carta | Fresca | Floja | Gastada |
-   |---|---|---|---|
-   | ♥ | ¡Redonda! | Bien | Regular |
-   | Sin marca | Regular | Mal | Desastre |
-   | ✕ | Mal | Desastre | Desastre |
-5. **Cada tipo de periodista tiene dos estilos que le encantan y dos que no soporta**, y cada estilo encanta a alguien:
+   | Respuesta | Qué hace |
+   |---|---|
+   | Le encanta | La sala cede dos |
+   | Le vale | La sala cede uno |
+   | Le da igual | Nada |
+   | No lo soporta | Pierdes un punto de aplomo |
+   | Le sienta fatal | Pierdes dos |
+   | Racha (vienes de una buena y esta también gusta) | La sala cede uno más |
+   | Te quedas sin contestar (se acaba el reloj) | Pierdes un punto de aplomo |
 
-   | Periodista | Le encanta | No soporta |
-   |---|---|---|
-   | Serio | Técnica, Humilde | Polémica, Humor |
-   | De la casa | Protectora, Ambiciosa | Exigente, Técnica |
-   | Sensacionalista | Polémica, Humor | Humilde, Evasiva |
-   | Del rival | Humilde, Exigente | Ambiciosa, Protectora |
-6. **Ves quién pregunta después.** Esa es la gestión: ¿gastas ya tu ♥ o la guardas para el siguiente?
-7. **Objetivo de la semana (directiva, afición o vestuario).**
-   - Cada carta lo sube mucho (▲▲), algo (▲) o lo baja (▼).
-   - Hacen falta unas tres jugadas buenas para llenar la barra, así que a veces toca jugar para el objetivo y no para el periodista.
-8. **Repreguntas.** Polémica, Exigente, Evasiva, Ambiciosa y Humor dan cuerda: a veces el mismo periodista repregunta, y eso te gasta más la mano.
-9. **La sala** empieza más caliente tras una derrota (y algo tras un empate). A la tercera mala te echas a perder.
-10. **Memoria entre semanas.** Si abusas de un estilo una semana tras otra, llega «flojo» a la siguiente rueda de prensa. Hay que rotar.
-11. **Cartas de un solo uso, que no se gastan:**
-    - el comodín del acompañante;
-    - tu muletilla;
-    - la frase propia;
-    - la salida de tono, que solo aparece con la sala ardiendo.
-12. **Estrellas:**
-    - objetivo cumplido;
-    - sala tranquila al final;
-    - racha de dos buenas seguidas.
+3. **La mano sale del partido, y cada carta dice por qué la tienes.**
+   - Siempre: Humilde y Técnica.
+   - Tras ganar: Ambiciosa y Humor. Tras perder: Exigente y Protectora. Tras empatar: Protectora y Exigente.
+   - Con polémica arbitral (roja, error del árbitro, protestas): Polémica.
+   - En la previa: Ambiciosa y Protectora, y Polémica si hay pique (revancha, rival directo o de arriba).
+   - Tu sello: Showman da Humor; Puño de hierro da Exigente.
+   - Una carta que va con tu forma de ser (personalidad).
+4. **Cada carta tiene sus usos** (dos, por lo general). Lo que va contigo aguanta uno más; lo que no eres, uno menos. Si una carta la usas mucho semana tras semana, llega **muy vista**: con un uso menos. No hay castigos ocultos.
+5. **Dos toques.** El primero levanta la carta y explica qué hará con este periodista, por qué la tienes y a quién contenta fuera de la sala. El segundo contesta.
+6. **Las especiales tienen un papel cada una:**
 
-## Números del sistema nuevo (6.000 ruedas por forma de jugar)
+   | Especial | Para qué sirve |
+   |---|---|
+   | Evasiva | Salir del paso. Nunca se gasta, pero no hace ceder a la sala y al sensacionalista no le vale |
+   | Muletilla | Vale con cualquier periodista: la sala cede dos (uno tras una derrota). Tras una paliza, te quita aplomo y acaba en meme. Si la repites en la rueda de prensa siguiente, ya se la saben y no hace nada. Si cala, se hace famosa |
+   | Frase propia | Aún no tienes muletilla: la eliges y, desde hoy, es la tuya |
+   | Comodín | Contesta tu acompañante. Sale según su carácter y quién pregunta: el líder vale con casi todos y te devuelve aplomo; el profesional, con los serios y los del rival; el bromista, con los de la casa y los sensacionalistas; el bocazas, con los sensacionalistas y los de la casa. Si aún no sabes su carácter, es una apuesta |
+   | Sin filtro | Tumba a la sala (cede tres) con cualquier periodista. Lo pagas fuera: directiva, multas o un patrocinador |
+   | Salida de tono | Solo con el aplomo al límite. Revientas y se acaba la rueda de prensa, con consecuencias graves |
 
-Ojo: estos números se sacaron cuando la rueda tenía cuatro o cinco preguntas. Ahora tiene tres.
+7. **Ves quién pregunta después.** Esa es la gestión: ¿gastas ya la carta que encanta o la guardas para el siguiente?
+8. **Objetivo de la semana** (directiva, afición o vestuario, lo que peor esté). Cada carta lo sube mucho, algo o lo baja. Va aparte del pulso.
+9. **Estrellas:** ganas el pulso, cumples el objetivo de la semana y no pierdes aplomo.
 
-| Forma de jugar | Éxito | 3 estrellas | Te levantas y te vas |
-|---|---|---|---|
-| Al azar | 11 % | 2 % | 9 % |
-| Siempre la carta con ♥ | 48 % | 47 % | 0 % |
-| Planificando dos preguntas por delante | 91 % | 67 % | 0 % |
-
-Seguir los corazones ya no basta: hay que mirar el objetivo y guardar cartas. Quien planifica casi siempre gana.
-
-Valores elegidos:
+## Valores
 
 | Valor | Cantidad |
 |---|---|
-| Preguntas | 4 (más la de sociedad o personalidad, si toca) |
-| Mano | 5 cartas |
-| Fuerza por carta | 3 puntos |
-| Objetivo | 5 |
-| Repregunta tras un estilo que da cuerda | 40 % |
-| Sala al empezar | 25 (victoria), 40 (empate), 55 (derrota) |
-| Sala tranquila | por debajo de 40 |
+| Preguntas | 3 (más una repregunta como mucho) |
+| La sala al empezar | 4 tras ganar, 5 tras empatar, 6 tras perder, 5 en la previa |
+| Aplomo | 3 (4 con Don de gentes) |
+| Usos por carta | 2 |
+| Objetivo | 3 |
+
+## Números (20.000 ruedas por forma de jugar)
+
+| Forma de jugar | Gana el pulso | Pierde los papeles | Sale airoso |
+|---|---|---|---|
+| Al azar | 22 % | 8 % | 30 % |
+| Leyendo lo que dice cada carta | 93 % | 0 % | 5 % |
+
+Tras una derrota, leyendo las cartas se gana el 87 %. Si juegas a ciegas, pierdes; si lees, ganas casi siempre. El reto está en elegir bien y guardar cartas, no en adivinar.
 
 ## Habilidades del mánager (rama Medios)
 
-| Habilidad | Antes | Ahora |
-|---|---|---|
-| Don de gentes | Más cabeza y más tiempo | Más tiempo y, desde el nivel 2, una carta más en la mano |
-| Mente fría | Repetir el mismo estilo agota menos | Las cartas llegan menos vistas a la rueda de prensa (niveles 1 y 3) y aguantan un uso más (nivel 2) |
-| Discurso renovado | — | Sin cambios: la prensa olvida antes tus estilos de siempre |
-| Tu sello: Showman | — | Humor y Ambiciosa con un punto más de fuerza |
+| Habilidad | Efecto |
+|---|---|
+| Don de gentes | Un punto más de aplomo y más tiempo; desde el nivel 2, una carta más en la mano |
+| Mente fría | Las cartas llegan menos vistas (niveles 1 y 3) y aguantan un uso más (nivel 2) |
+| Discurso renovado | La prensa olvida antes tus estilos de siempre |
+| Tu sello: Showman | Humor en la mano, y Humor y Ambiciosa con un uso más |
+| Tu sello: Puño de hierro | Exigente en la mano y duele la mitad |
 
-## Pantalla: solo lo justo
+## Pantalla
 
-- **Arriba:**
-  - objetivo de la semana (icono y barra);
-  - sala (barra);
-  - pregunta n de m;
-  - 🔥 si vas en racha.
-
-  Se quitan la cabeza y los otros tres públicos, que se ven al final, en la portada.
-- **Pregunta:**
-  - quién pregunta, con lo que le encanta y lo que no soporta;
-  - la pregunta;
-  - en pequeño, quién viene después.
-- **Carta:**
-  - icono y nombre del estilo;
-  - puntos de fuerza;
-  - sello ♥ o ✕;
-  - flecha del objetivo.
-
-  Se quitan los cuatro iconos de públicos, los subtítulos y las cartas bloqueadas.
+- **Arriba:** la sala y tu aplomo, en segmentos y con una palabra («aprieta», «cediendo»; «entero», «al límite»); el objetivo de la semana; el icono de racha.
+- **Pregunta:** quién pregunta, lo que le encanta y lo que no soporta; en pequeño, quién viene después.
+- **Carta:** icono, nombre, usos, ♥ o ✕ según quién pregunta y la flecha del objetivo.
+- **Después de contestar:** cómo ha salido y qué ha hecho al pulso, en palabras («la sala cede», «pierdes aplomo», «ni fu ni fa»).
 
 ## Ritmo y voces
 
@@ -168,7 +140,7 @@ Valores elegidos:
 
 ## Sin filtro
 
-Una ficha naranja, debajo de la mano, para decir lo que nadie diría. Sale más a menudo que la salida de tono: no hace falta que la sala arda.
+Una ficha naranja, debajo de la mano, para decir lo que nadie diría. Sale más a menudo que la salida de tono: no hace falta estar al límite.
 
 - **Un uso por rueda de prensa.** Al tocarla salen tres cartas con temas al azar:
 
@@ -180,8 +152,8 @@ Una ficha naranja, debajo de la mano, para decir lo que nadie diría. Sale más 
   | Contra el árbitro | Que les dan el silbato en una tómbola | Afición sube, directiva −1,5 y posible multa |
   | Contra el palco | Que el presidente ficha lo que está de oferta | Directiva −5, afición sube |
 
-- **Quién la quiere:** a los sensacionalistas les encanta. A los serios no; a los de la casa, según el tema (contra el rival les gusta); a los del rival, según el tema.
-- **Fuera de la sala:** sube la temperatura, sale la noticia al día siguiente y queda en tu personalidad (copas → Juerguista; paternalista → Machirulo; el resto → Bocazas, Polemista o Chulo).
+- **En la sala:** con cualquier periodista, la sala se queda muda y cede tres.
+- **Fuera de la sala:** sale la noticia al día siguiente y queda en tu personalidad (copas → Juerguista; paternalista → Machirulo; el resto → Bocazas, Polemista o Chulo).
 - **Los resultados mandan:** si vas ganando, lo que le resta a la directiva se queda en una cuarta parte y el riesgo de patrocinador baja a la mitad. Si vas perdiendo, todo pesa más. La sala lo dice al momento.
 
 Ver también `docs/PERSONALIDAD.md`.
