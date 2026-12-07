@@ -392,7 +392,7 @@
     if (has(/^(hola|buenas|ey|hey|que pasa)/)) out.push(`Buenas, ${S.manager}. Aquí TOUCHLINE//OS, versión cuñado. Pregunta lo que quieras del club.`);
     else if (has(/quien eres|que eres|como funcionas/)) out.push('Soy el sistema del club. Funciono con un router de 2009 y la nevera del utillero. Sé todo lo que pasa aquí dentro.');
     else if (has(/chiste|broma|gracia/)) out.push(['¿Qué le dice un árbitro a otro? Nada: no se ven ni entre ellos.', 'Mi algoritmo predice que el VAR va a tardar. Acierto siempre.', 'El presidente me ha pedido que le calcule el sueldo ideal del míster. Me ha salido negativo.'][Math.floor(Math.random() * 3)]);
-    else if (has(/ayuda|help|comando|que (puedes|sabes)|^\s*$/)) out.push('Pregúntame por: lesionados, cansados, moral, contratos, rival, fichajes, dinero, la directiva, goleadores, jóvenes, la tabla o el futuro. También vale con la voz.');
+    else if (has(/ayuda|help|comando|que (puedes|sabes)|^\s*$/)) out.push(`Pregúntame por: ${gx(S, 'lesionados, cansados', 'lesionadas, cansadas')}, moral, contratos, rival, fichajes, dinero, la directiva, ${gx(S, 'goleadores', 'goleadoras')}, jóvenes, la tabla o el futuro. También vale con la voz.`);
     else if (has(/lesion|enfermer|rot[oa]s?\b|bajas?\b|tocad/)) {
       const inj = sq.filter(p => p.inj > 0).sort((a, b) => b.inj - a.inj);
       out.push(inj.length ? `En la enfermería: ${list(inj, p => `${p.short} (${p.inj === 1 ? 'vuelve la semana que viene' : `${p.inj} semanas`})`)}.` : gx(S, 'Nadie lesionado. Toca madera, que la IA no tiene.', 'Nadie lesionada. Toca madera, que la IA no tiene.'));
@@ -403,7 +403,7 @@
       const t = sq.filter(p => !(p.inj > 0) && p.fit < 78).sort((a, b) => a.fit - b.fit);
       out.push(t.length ? `${gx(S, 'Van justos', 'Van justas')} de piernas: ${list(t, p => `${p.short} (${p.fit < 65 ? gx(S, 'fundido', 'fundida') : gx(S, 'cansado', 'cansada')})`)}. Si juegan, rinden menos y se rompen más.` : gx(S, 'Todos frescos. Puedes apretar.', 'Todas frescas. Puedes apretar.'));
       if (t.length) acts.push(go('tactics', 'Rotar en Tácticas'));
-    } else if (has(/moral|triste|enfad|morros|animo|contento|feliz|vestuario/)) {
+    } else if (has(/moral|triste|enfad|morros|animo|content[oa]|feliz|vestuario/)) {
       const bad = sq.filter(p => mor(p) < 45).sort((a, b) => mor(a) - mor(b)), good = sq.filter(p => mor(p) >= 80);
       out.push(bad.length ? `De morros: ${list(bad, p => p.short)}. Minutos, una charla o una barbacoa.` : 'Nadie de morros. El vestuario está tranquilo.');
       if (good.length) out.push(`${gx(S, 'Encantados', 'Encantadas')} de la vida: ${list(good, p => p.short, 4)}.`);
@@ -462,7 +462,7 @@
       else {
         const T = TL.Tecnicas, who = c => TL.World.squad(S, c).map(p => [p, T.of(S, p)]).filter(x => x[1]).sort((a, b) => b[0].ovr - a[0].ovr);
         const mineT = who(S.user), nx = TL.Intel && TL.Intel.next(S), oppT = nx ? who(nx.opp) : [];
-        out.push(mineT.length ? `Supertécnicas en tu plantilla: ${list(mineT, x => `${x[0].short} (${x[1].name})`, 4)}.` : 'Nadie en tu plantilla tiene supertécnica. Hacen falta jugadores muy buenos en lo suyo o almas de leyenda.');
+        out.push(mineT.length ? `Supertécnicas en tu plantilla: ${list(mineT, x => `${x[0].short} (${x[1].name})`, 4)}.` : `Nadie en tu plantilla tiene supertécnica. Hacen falta ${gx(S, 'jugadores muy buenos', 'jugadoras muy buenas')} en lo suyo o almas de leyenda.`);
         if (nx) out.push(oppT.length ? `${S.clubs[nx.opp].name} tiene: ${list(oppT, x => `${x[0].short} (${x[1].name})`, 3)}.` : `${S.clubs[nx.opp].name} no tiene supertécnicas. Partido de los de antes.`);
         out.push('Cada una sale pocas veces y cansa mucho. En el partido, con el botón Supertécnicas, eliges quién la saca.');
         acts.push(go('squad', 'Ir a las almas'));

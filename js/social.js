@@ -263,7 +263,7 @@
   }
 
   /** Tras cada jornada: nacen momentos de lo que ha pasado. Uno de cada tipo, como mucho. */
-  function spawn(S, mine, played) {
+  function spawn(S, mine, played, injured = new Set()) {
     const L = st(S);
     // Los que caducan
     for (const m of L.mom.slice()) if (m.s !== S.season || m.exp < S.week) expire(S, m);
@@ -285,7 +285,7 @@
       if (worst && (!best || worst.p.id !== best.p.id) && Math.random() < 0.7) cands.push([4, 'slump', worst.p.id, { r: worst.r, red: reds.has(worst.p.id) }]);
       // Banquillo: de los 14 mejores, 3 jornadas seguidas sin jugar
       for (const p of sq) {
-        if (played.has(p.id) || p.inj > 0 || p.sus > 0 || !rank.slice(0, 14).includes(p.id) || LK().onLoan(S, p.id)) { L.unused[p.id] = 0; continue; }
+        if (played.has(p.id) || injured.has(p.id) || p.inj > 0 || p.sus > 0 || !rank.slice(0, 14).includes(p.id) || LK().onLoan(S, p.id)) { L.unused[p.id] = 0; continue; }
         L.unused[p.id] = (L.unused[p.id] || 0) + 1;
       }
       const benched = sq.filter(p => (L.unused[p.id] || 0) >= 3 && !busy.has(p.id) && !S.inbox.some(m => m.kind === 'decision' && !m.done && m.data && m.data.pid === p.id))

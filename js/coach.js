@@ -287,7 +287,7 @@
 
   /** Frases del Profe para el repaso, en lenguaje llano. */
   function lines(S, r) {
-    const opp = S.clubs[r.opp];
+    const opp = S.clubs[r.opp], fem = S.gender === 'F';
     const out = [];
     const [g, a] = r.score;
     const [xg, xa] = r.xg.map(v => v.toFixed(1).replace('.', ','));
@@ -301,22 +301,22 @@
     }
     // Choque de sistemas
     const e = r.edge;
-    if (e.fwd[0] > 0) out.push({ k: 'edge', t: `Tus dos puntas iban **uno contra uno** con sus centrales: ahí tenías ventaja.` });
-    else if (e.fwd[0] < 0) out.push({ k: 'edge', t: `Tu delantero estaba **solo contra tres centrales**: muy difícil recibir.` });
-    if (e.fwd[1] > 0) out.push({ k: 'edge', t: `Sus dos delanteros emparejaban con tus dos centrales: sufrías **atrás**.` });
-    if (e.width[0] >= 0.8) out.push({ k: 'edge', t: `Les hacías daño por **las bandas**: tenías más gente abierta que ellos para defenderla.` });
-    else if (e.width[1] >= 0.8) out.push({ k: 'edge', t: `Te atacaban por **las bandas**: tenías pocos jugadores para cerrarlas.` });
+    if (e.fwd[0] > 0) out.push({ k: 'edge', t: `Tus dos puntas iban **${fem ? 'una contra una' : 'uno contra uno'}** con sus centrales: ahí tenías ventaja.` });
+    else if (e.fwd[0] < 0) out.push({ k: 'edge', t: `${fem ? 'Tu delantera estaba **sola' : 'Tu delantero estaba **solo'} contra tres centrales**: muy difícil recibir.` });
+    if (e.fwd[1] > 0) out.push({ k: 'edge', t: `Sus dos ${fem ? 'delanteras' : 'delanteros'} emparejaban con tus dos centrales: sufrías **atrás**.` });
+    if (e.width[0] >= 0.8) out.push({ k: 'edge', t: `Les hacías daño por **las bandas**: tenías más gente abierta que ${fem ? 'ellas' : 'ellos'} para defenderla.` });
+    else if (e.width[1] >= 0.8) out.push({ k: 'edge', t: `Te atacaban por **las bandas**: tenías ${fem ? 'pocas jugadoras' : 'pocos jugadores'} para cerrarlas.` });
     if (e.centre >= 1) out.push({ k: 'edge', t: r.poss >= 52 ? `Ganabas el **centro del campo** en número: por eso tuviste el balón (${r.poss}%).` : `Tenías más gente en el **centro del campo**, pero no supiste aprovecharlo: solo un ${r.poss}% de posesión.` });
-    else if (e.centre <= -1) out.push({ k: 'edge', t: r.poss <= 48 ? `Te ganaban el **centro del campo** en número: por eso tuviste poco el balón (${r.poss}%).` : `Ellos tenían más gente en el **centro del campo**, pero aguantaste bien: ${r.poss}% de posesión.` });
+    else if (e.centre <= -1) out.push({ k: 'edge', t: r.poss <= 48 ? `Te ganaban el **centro del campo** en número: por eso tuviste poco el balón (${r.poss}%).` : `${fem ? 'Ellas' : 'Ellos'} tenían más gente en el **centro del campo**, pero aguantaste bien: ${r.poss}% de posesión.` });
     // Cómo llegaron
-    if (r.them.day >= 1.02) out.push({ k: 'day', t: `Vinieron **muy bien preparados**: se notaba el trabajo de la semana.` });
-    else if (r.them.day <= 0.985) out.push({ k: 'day', t: `Los vi **flojos**, como si no hubieran preparado bien el partido.` });
-    if (r.me.day >= 1.015) out.push({ k: 'day', t: `Los chavales tuvieron **un día inspirado**.` });
-    else if (r.me.day <= 0.985) out.push({ k: 'day', t: `A los nuestros se les vio **grises**; hay días así.` });
+    if (r.them.day >= 1.02) out.push({ k: 'day', t: `Vinieron **muy bien ${fem ? 'preparadas' : 'preparados'}**: se notaba el trabajo de la semana.` });
+    else if (r.them.day <= 0.985) out.push({ k: 'day', t: `${fem ? 'Las vi **flojas**' : 'Los vi **flojos**'}, como si no hubieran preparado bien el partido.` });
+    if (r.me.day >= 1.015) out.push({ k: 'day', t: `${fem ? 'Las chavalas' : 'Los chavales'} tuvieron **un día inspirado**.` });
+    else if (r.me.day <= 0.985) out.push({ k: 'day', t: `${fem ? 'A las nuestras' : 'A los nuestros'} se les vio **grises**; hay días así.` });
     // Suerte: goles contra ocasiones
     if (res !== 'V' && xgN > xaN + 0.6) out.push({ k: 'luck', t: `Generamos más (**${xg} goles esperados** contra ${xa}). Hoy la suerte no estuvo de nuestro lado: el fútbol es así.` });
-    else if (res === 'V' && xaN > xgN + 0.6) out.push({ k: 'luck', t: `Ganamos, pero ellos generaron más (${xa} contra ${xg} goles esperados). **Hubo suerte**: no te confíes.` });
-    else out.push({ k: 'luck', t: `Goles esperados: **${xg}** para nosotros y **${xa}** para ellos. El resultado fue ${Math.abs((g - a) - (xgN - xaN)) < 1 ? 'justo' : 'algo engañoso'}.` });
+    else if (res === 'V' && xaN > xgN + 0.6) out.push({ k: 'luck', t: `Ganamos, pero ${fem ? 'ellas' : 'ellos'} generaron más (${xa} contra ${xg} goles esperados). **Hubo suerte**: no te confíes.` });
+    else out.push({ k: 'luck', t: `Goles esperados: **${xg}** para ${fem ? 'nosotras' : 'nosotros'} y **${xa}** para ${fem ? 'ellas' : 'ellos'}. El resultado fue ${Math.abs((g - a) - (xgN - xaN)) < 1 ? 'justo' : 'algo engañoso'}.` });
     // Con lo que sabemos ahora
     const top = r.best[0];
     if (top && top[2] > r.actual + 0.12) {

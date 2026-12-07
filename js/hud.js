@@ -119,14 +119,16 @@
   // ------------------------------------------------------------ IA copiloto: lo útil, dicho con guasa
   function copilot(S) {
     const sq = W.squad(S, S.user), out = [];
+    const fem = S.gender === 'F';
+    const players = fem ? 'jugadoras' : 'jugadores';
     const sad = sq.filter(p => (p.mor == null ? 70 : p.mor) < 40);
     const inj = sq.filter(p => p.inj > 0);
     const tired = sq.filter(p => p.fit < 70 && !(p.inj > 0));
     const conf = S.board.conf, cash = S.clubs[S.user].cash;
-    if (conf < 35) out.push(['🔥', `La directiva está más mosca que un portero en una tanda. Gana el próximo o ve actualizando el LinkedIn.`, 'league', 'Ver liga']);
-    if (sad.length) out.push(['😤', `${sad.length > 1 ? `${sad.length} jugadores están` : '1 jugador está'} de morros (${sad.slice(0, 3).map(p => p.short).join(', ')}). Recomendación de la IA: charla, minutos o barbacoa. La IA prefiere barbacoa.`, 'squad', 'Vestuario']);
+    if (conf < 35) out.push(['🔥', `La directiva está más mosca que ${fem ? 'una portera' : 'un portero'} en una tanda. Gana el próximo o ve actualizando el LinkedIn.`, 'league', 'Ver liga']);
+    if (sad.length) out.push(['😤', `${sad.length > 1 ? `${sad.length} ${players} están` : (fem ? '1 jugadora está' : '1 jugador está')} de morros (${sad.slice(0, 3).map(p => p.short).join(', ')}). Recomendación de la IA: charla, minutos o barbacoa. La IA prefiere barbacoa.`, 'squad', 'Vestuario']);
     if (inj.length) out.push(['🩹', `${inj.length} en la enfermería. La IA ha calculado que con un fisio mejor volverían antes. La IA también cobra comisión.`, 'club', 'Personal']);
-    if (tired.length >= 3) out.push(['🥵', `${tired.length} jugadores con las piernas de gelatina. Rota antes de que se rompan.`, 'tactics', 'Tácticas']);
+    if (tired.length >= 3) out.push(['🥵', `${tired.length} ${players} con las piernas de gelatina. Rota antes de que se rompan.`, 'tactics', 'Tácticas']);
     if (cash < 0) out.push(['💸', 'Números rojos. La IA sugiere vender a alguien o empezar un OnlyFans del club. Lo primero es más legal.', 'market', 'Mercado']);
     const nx = TL.Intel ? TL.Intel.next(S) : null;
     if (nx) { const o = S.clubs[nx.opp]; out.push(['🎯', `Próximo rival: ${o.name}. Mira su informe aquí abajo: la IA ya ha escaneado a sus once.`, 'tactics', 'Preparar']); }

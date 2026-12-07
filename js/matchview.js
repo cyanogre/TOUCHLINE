@@ -470,7 +470,7 @@
         title = `Descanso · ${m.score[0]}-${m.score[1]}`;
         if (!t.talk && m.coachOff) m.teamTalk(MV.me, 'calm');   // desde la grada no hay charla: la da tu ayudante
         if (t.talk) {
-          body = `${m.coachOff ? 'Estás en la grada: la charla la ha dado tu ayudante. ' : ''}Charla: ${E.TALKS[t.talk.kind].name}. ${t.talk.pct >= 1.5 ? 'El equipo sale enchufado.' : t.talk.pct >= 0 ? 'El mensaje cala a medias.' : 'A los jugadores no les ha gustado.'}`;
+          body = `${m.coachOff ? 'Estás en la grada: la charla la ha dado tu ayudante. ' : ''}Charla: ${E.TALKS[t.talk.kind].name}. ${t.talk.pct >= 1.5 ? 'El equipo sale enchufado.' : t.talk.pct >= 0 ? 'El mensaje cala a medias.' : (G.S.gender === 'F' ? 'A las jugadoras no les ha gustado.' : 'A los jugadores no les ha gustado.')}`;
           acts = btn('mv-resume', '▶ 2ª parte', '', true) + btn('mv-subs', 'Cambios') + btn('mv-tactic', 'Táctica');
         } else {
           body = diff > 0 ? 'Vas ganando. ¿Qué les dices en el vestuario?' : diff < 0 ? 'Vas perdiendo. Es momento de reaccionar.' : 'Empate al descanso. ¿Cómo motivas al equipo?';
@@ -618,7 +618,7 @@
     // La charla del descanso y la segunda parte
     if (t.talk) {
       const [gf2, ga2] = count(e => e.min >= 46);
-      const mood = t.talk.pct >= 1.5 ? 'El equipo salió enchufado' : t.talk.pct >= 0 ? 'El mensaje caló a medias' : 'A los jugadores no les gustó';
+      const mood = t.talk.pct >= 1.5 ? 'El equipo salió enchufado' : t.talk.pct >= 0 ? 'El mensaje caló a medias' : (G.S.gender === 'F' ? 'A las jugadoras no les gustó' : 'A los jugadores no les gustó');
       const who = MV.talked ? `Charla: ${esc(E.TALKS[t.talk.kind].name)}` : m.coachOff ? 'Charla de tu ayudante' : 'Sin charla: tu ayudante pidió tranquilidad';
       items.push({ min: 45, ic: 'speech', t: who, s: `${mood}. En la segunda parte, ${tramo(gf2, ga2)}.` });
       if (MV.talked && t.fire > 0 && gf2 > ga2) head = 'La charla del descanso se notó en la segunda parte.';
@@ -1001,23 +1001,24 @@
     const m = MV.m, S = G.S, t = m.teams[MV.me];
     const done = () => { if (!MV.subWasPaused) resume(); else renderFoot(); };
     const left = t.maxSubs - t.subs, ht = m.atHalfTime(), wins = m.subWindows(MV.me), open = (t.wins || []).includes(m.min);
+    const fem = S.gender === 'F';
     let html = UI.sheetHead(`Cambios (${left} restantes)`);
     // Como en el fútbol real: 5 cambios en 3 paradas como mucho (los del descanso no cuentan); el que sale ya no vuelve
     const rule = ht ? 'Descanso: estos cambios no gastan ninguna de tus 3 paradas.'
       : open ? `Esta parada ya está abierta: puedes hacer más cambios ahora sin gastar otra (${wins}/${E.MAX_WINDOWS} paradas usadas).`
-        : `Paradas para cambios: ${wins}/${E.MAX_WINDOWS} usadas. Haz varios cambios a la vez para no gastarlas. El que sale ya no puede volver.`;
+        : `Paradas para cambios: ${wins}/${E.MAX_WINDOWS} usadas. Haz varios cambios a la vez para no gastarlas. Quien sale ya no puede volver.`;
     if (m.coachOff) html += '<div class="empty">Estás en la grada: los cambios los hace tu ayudante.</div>';
     else if (!left) html += '<div class="empty">Ya has hecho todos los cambios.</div>';
     else if (!m.canSubNow(MV.me)) html += `<div class="empty">Ya has usado tus ${E.MAX_WINDOWS} paradas para cambios.${m.min < 45 ? ' Podrás hacer los que te quedan en el descanso.' : ''}</div>`;
     else if (MV.subOut == null) {
       html += `<p class="note sub-rule">${rule}</p>`;
-      html += '<p class="note">¿Quién sale? Los lesionados y los más cansados, primero.</p>' + t.onPitch.slice().sort((a, b) => (b.hurt ? 1 : 0) - (a.hurt ? 1 : 0) || m.energy(a.pid) - m.energy(b.pid)).map(o => {
+      html += `<p class="note">¿Quién sale? ${fem ? 'Las lesionadas y las más cansadas' : 'Los lesionados y los más cansados'}, primero.</p>` + t.onPitch.slice().sort((a, b) => (b.hurt ? 1 : 0) - (a.hurt ? 1 : 0) || m.energy(a.pid) - m.energy(b.pid)).map(o => {
         const p = S.players[o.pid], r = m.pl[o.pid];
-        return UI.playerRow(S, p, { act: 'mv-sub-out', right: enBar(m.energy(o.pid), true), sub: `${F.POS_ES[o.slot]} · energía ${Math.round(m.energy(o.pid))} %${o.hurt ? ' · 🚑 lesionado' : ''}${r && r.y ? ' · 🟨 amonestado' : ''}` });
+        return UI.playerRow(S, p, { act: 'mv-sub-out', right: enBar(m.energy(o.pid), true), sub: `${F.POS_ES[o.slot]} · energía ${Math.round(m.energy(o.pid))} %${o.hurt ? ` · 🚑 ${fem ? 'lesionada' : 'lesionado'}` : ''}${r && r.y ? ` · 🟨 ${fem ? 'amonestada' : 'amonestado'}` : ''}` });
       }).join('');
     } else {
       const o = t.onPitch.find(x => x.pid === MV.subOut);
-      html += `<p class="note">Sale ${esc(S.players[MV.subOut].short)} (${F.POS_ES[o.slot]})${o.hurt ? ' · 🚑 lesionado' : ''}. ¿Quién entra? <button class="btn sm ghost" data-act="mv-sub-other">Que salga otro</button></p>` +
+      html += `<p class="note">Sale ${esc(S.players[MV.subOut].short)} (${F.POS_ES[o.slot]})${o.hurt ? ` · 🚑 ${fem ? 'lesionada' : 'lesionado'}` : ''}. ¿Quién entra? <button class="btn sm ghost" data-act="mv-sub-other">Que salga ${fem ? 'otra' : 'otro'}</button></p>` +
         (t.bench.length ? t.bench.map(id => S.players[id]).sort((a, b) => E.eff(b, o.slot) - E.eff(a, o.slot)).map(p =>
           UI.playerRow(S, p, { act: 'mv-sub-in', right: enBar(p.fit, true), sub: `${TL.Feel.posFit(S, E.fit(p, o.slot)).word} · energía ${Math.round(p.fit)} %` })).join('')
           : '<div class="empty">No quedan suplentes.</div>');

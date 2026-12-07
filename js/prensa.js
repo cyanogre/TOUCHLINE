@@ -628,7 +628,7 @@
   function learnPers(S, comp) {
     if (!comp || knownSt(S).pl[comp.p.id]) return null;
     knownSt(S).pl[comp.p.id] = comp.pers;
-    return `Ahora sabes que ${comp.p.short} es ${PERS[comp.pers].n.toLowerCase()} ante la prensa.`;
+    return `Ahora sabes que ${comp.p.short} es ${persInfo(S, comp.pers).n.toLowerCase()} ante la prensa.`;
   }
   function catOf(o) {
     if (o.cat) return o.cat;
@@ -673,7 +673,7 @@
       { t: 'Le acuso de tener un mal día. Como todos alguna vez.', cat: 'hu', g: 1 }]],
     dur: ['¿Está diciendo que alguno no tiene nivel para este equipo?', [
       { t: 'Digo que aquí se exige. El que no lo entienda, lo entenderá.', cat: 'dur', g: 1, fx: { team: -1 } },
-      { t: 'No. Digo que todos podemos dar más, empezando por mí.', cat: 'hum', g: 2, fx: { team: 0.5 } },
+      { t: 'No. Digo que todos podemos dar más, empezando por mí.', tF: 'No. Digo que el equipo puede dar más, empezando por mí.', cat: 'hum', g: 2, fx: { team: 0.5 } },
       { t: 'Lo que pasa en el vestuario se queda en el vestuario.', cat: 'eva', g: 1 }]],
     amb: ['¿Y si no lo consigue? ¿Se iría?', [
       { t: 'Si no lo consigo, que me lo digan. Pero lo vamos a conseguir.', cat: 'amb', g: 1, fx: { fans: 0.003 } },
@@ -681,7 +681,7 @@
       { t: 'Eso es una pregunta para mayo. Estamos en otro mes.', cat: 'hu', g: 1 }]],
     pro: ['¿Aunque haya fallado? ¿No es demasiado blando con los suyos?', [
       { t: 'Blando no. Justo. Al que se equivoca, se le corrige dentro.', cat: 'tec', g: 2, fx: { board: 0.3 } },
-      { t: 'Con los míos, siempre. Que se metan conmigo, no con ellos.', cat: 'pro', g: 1, fx: { team: 0.8, board: -0.3 } },
+      { t: 'Con los míos, siempre. Que se metan conmigo, no con ellos.', tF: 'Con las mías, siempre. Que se metan conmigo, no con ellas.', cat: 'pro', g: 1, fx: { team: 0.8, board: -0.3 } },
       { t: 'Si quiere un sargento, hay películas muy buenas.', cat: 'hu', g: 1 }]],
     hum: ['¿No le preocupa parecer débil ante el vestuario?', [
       { t: 'Reconocer errores es de fuertes. Débil es esconderse.', cat: 'hum', g: 2, fx: { team: 0.4 } },
@@ -689,7 +689,7 @@
       { t: 'Prefiero no seguir por ahí.', cat: 'eva', g: 0 }]],
     tec: ['Eso suena a excusa de pizarra. ¿Y la actitud?', [
       { t: 'La actitud ha sido buena. El problema estaba donde le digo.', cat: 'tec', g: 2 },
-      { t: 'Ahí tiene razón: hubo jugadores que no estuvieron.', cat: 'dur', g: 1, fx: { team: -1 } },
+      { t: 'Ahí tiene razón: hubo jugadores que no estuvieron.', tF: 'Ahí tiene razón: hubo jugadoras que no estuvieron.', cat: 'dur', g: 1, fx: { team: -1 } },
       { t: 'La actitud se entrena. Y la vamos a entrenar.', cat: 'hum', g: 2, fx: { board: 0.3 } }]],
     hu: ['¿Le parece momento para bromas?', [
       { t: 'Tiene razón. Perdonen. Hoy no tocaba.', cat: 'hum', g: 2, fx: { board: 0.3 } },
@@ -704,6 +704,10 @@
     bocazas: { n: 'Bocazas', d: 'Puede soltar lo que no debe en cualquier momento. Comodín: una frase que levanta a la grada.' },
     timido: { n: 'Tímido', d: 'No ayuda. Si le preguntan a él, se bloquea.' }
   };
+  function persInfo(S, kind) {
+    if (kind === 'timido' && S.gender === 'F') return { n: 'Tímida', d: 'No ayuda. Si le preguntan a ella, se bloquea.' };
+    return PERS[kind];
+  }
   function persOf(S, p) {
     const pr = TL.Social && TL.Social.profile ? (() => { try { return TL.Social.profile(S, p); } catch (e) { return null; } })() : null;
     const tx = JSON.stringify(pr || {}).toLowerCase();
@@ -852,8 +856,8 @@
         <span>Tienes ${R.hand.length} cartas para toda la rueda de prensa y se gastan: <i>●●●</i> fresca, <i>●●</i> floja, <i>●</i> gastada.</span>
         <span><b class="lv">♥</b> le encanta al periodista · <b class="ht">✕</b> no lo soporta · ${AUD_IC[R.prio]}▲ llena tu objetivo.</span>
         <span>🤐 La Evasiva no se gasta, pero no gusta a nadie. Mira quién pregunta después y guarda lo que le guste.</span></span>`;
-    panel.querySelector('.pr-as').innerHTML = R.cand.map((x, k) => { const no = x.times >= lim, kn = persKnown(S, x.p.id); return `<button class="btn block pr-a pr-comp ${no ? 'tired' : ''}" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>
-        <span><b>${esc(x.p.short)}</b> · ${esc(x.why)} · <i class="pr-pers ${kn ? '' : 'unk'}">${kn ? esc(PERS[x.pers].n) : 'carácter: ???'}</i></span><small>${esc(no ? 'Se niega a volver: está harto de micrófonos.' : x.times >= lim - 1 ? 'Ya ha venido mucho: saldrá quemado y de mal humor.' : x.times >= 1 ? 'Repite: se desgastará más que la última vez.' : kn ? PERS[x.pers].d : 'Aún no sabes cómo se maneja ante los micros.')}</small></button>`; }).join('')
+    panel.querySelector('.pr-as').innerHTML = R.cand.map((x, k) => { const no = x.times >= lim, kn = persKnown(S, x.p.id), pers = persInfo(S, x.pers); return `<button class="btn block pr-a pr-comp ${no ? 'tired' : ''}" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>
+        <span><b>${esc(x.p.short)}</b> · ${esc(x.why)} · <i class="pr-pers ${kn ? '' : 'unk'}">${kn ? esc(pers.n) : 'carácter: ???'}</i></span><small>${esc(no ? `Se niega a volver: está ${S.gender === 'F' ? 'harta' : 'harto'} de micrófonos.` : x.times >= lim - 1 ? `Ya ha venido mucho: saldrá ${S.gender === 'F' ? 'quemada' : 'quemado'} y de mal humor.` : x.times >= 1 ? 'Repite: se desgastará más que la última vez.' : kn ? pers.d : 'Aún no sabes cómo se maneja ante los micros.')}</small></button>`; }).join('')
       + '<button class="btn block ghost pr-a" data-act="pr-comp" data-k="-1">Voy solo</button>';
   }
   A['pr-comp'] = b => {
@@ -1025,7 +1029,7 @@
     R.inFollow = false;
     if (R.follow) {
       rep = R.follow.rep; const F = FOLLOW[R.follow.cat];
-      qtxt = F[0]; opts = F[1].map(o => ({ ...o })); tag = 'repregunta';
+      qtxt = F[0]; opts = F[1].map(o => ({ ...o, t: (S.gender === 'F' && o.tF) || o.t })); tag = 'repregunta';
       R.follow = null; R.fu++; R.inFollow = true;
       const h = pick(Array.from(document.querySelectorAll('#prensa .pr-crowd i')));
       if (h) { h.classList.add('mic'); R.timers.push(setTimeout(() => h.classList.remove('mic'), 2400)); }

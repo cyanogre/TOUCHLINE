@@ -1,5 +1,13 @@
 /* TOUCHLINE — traducciones: vestuario vivo (carácter, momentos, agenda, recuerdos y confianza). [castellano, English, Français, Deutsch, Italiano] */
 TL_I18N_ADD([
+  ['En pausa', 'Paused', 'En pause', 'Pausiert', 'In pausa'],
+  ['EN PAUSA', 'PAUSED', 'EN PAUSE', 'PAUSIERT', 'IN PAUSA'],
+  ['un partido', 'one match', 'un match', 'ein Spiel', 'una partita'],
+  ['una jornada', 'one matchday', 'une journée', 'einem Spieltag', 'una giornata'],
+  ['{} partidos', '{} matches', '{} matchs', '{} Spiele', '{} partite'],
+  ['{} jornadas', '{} matchdays', '{} journées', '{} Spieltagen', '{} giornate'],
+  ['Promesa en pausa por lesión. Al volver, deberá jugar {} en {}.', 'Promise paused due to injury. On returning, the player must play {} in {}.', 'Promesse en pause pour blessure. À son retour, il faudra jouer {} en {}.', 'Versprechen wegen einer Verletzung pausiert. Nach der Rückkehr gilt: {} in {}.', 'Promessa sospesa per infortunio. Al rientro dovrà giocare {} in {}.'],
+
   // ---- Carácter
   ['Competitivo', 'Competitive', 'Compétiteur', 'Ehrgeizig im Wettkampf', 'Competitivo'],
   ['Competitiva', 'Competitive', 'Compétitrice', 'Ehrgeizig im Wettkampf', 'Competitiva'],

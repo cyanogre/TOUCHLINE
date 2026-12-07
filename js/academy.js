@@ -115,7 +115,7 @@
     for (const p of up) p.res = false;
     W().dirty(S);
     const many = up.length > 1;
-    const why = sq.length < MIN_FIRST ? `Te quedaban menos de ${MIN_FIRST} jugadores.` : gx(S, 'No te quedaba ningún portero.', 'No te quedaba ninguna portera.');
+    const why = sq.length < MIN_FIRST ? `Te quedaban menos de ${MIN_FIRST} ${gx(S, 'jugadores', 'jugadoras')}.` : gx(S, 'No te quedaba ningún portero.', 'No te quedaba ninguna portera.');
     TL.Game.mail(S, 'Suben del filial por falta de efectivos', `${up.map(p => p.short).join(', ')} ${many ? 'suben' : 'sube'} del filial al primer equipo. ${why} ` +
       gx(S, 'Si fichas, puedes volver a bajar a los menores de 23.', 'Si fichas, puedes volver a bajar a las menores de 23.'), 'club');
     return up;
@@ -126,7 +126,7 @@
     if (!p || p.res || p.club !== S.user) return { ok: false, msg: 'No está en el primer equipo.' };
     if (p.age > DEMOTE_MAX_AGE) return { ok: false, msg: `Solo pueden bajar al filial los menores de ${DEMOTE_MAX_AGE + 1} años.` };
     if (reserve(S).length >= MAX_RES) return { ok: false, msg: `El filial está lleno (${MAX_RES}).` };
-    if (W().squad(S, S.user).length <= MIN_FIRST) return { ok: false, msg: 'Te quedarías sin jugadores en el primer equipo.' };
+    if (W().squad(S, S.user).length <= MIN_FIRST) return { ok: false, msg: gx(S, 'Te quedarías sin jugadores en el primer equipo.', 'Te quedarías sin jugadoras en el primer equipo.') };
     p.res = true;
     S.tactics.slots = (S.tactics.slots || []).map(id => (id === p.id ? -1 : id));
     W().dirty(S);
@@ -274,7 +274,7 @@
     (S.ac.hist = S.ac.hist || []).push({ s: S.season, name: lgName(lg), pos, n });
     const best = Object.entries(lg.st).filter(([id]) => S.players[id]).sort((a, b) => b[1][1] - a[1][1])[0];
     TL.Game.mail(S, `El filial acaba ${pos}º en la ${lgName(lg)}`, `El filial termina ${pos}º de ${n} y ${what}.${best && best[1][1] ? ` Máximo goleador: ${S.players[best[0]].short} (${best[1][1]}).` : ''}`, pos <= 3 ? 'good' : 'club');
-    if (TL.News && pos === 1) TL.News.add(S, 'club', `El filial del ${S.clubs[S.user].name} gana su liga`, 'Los canteranos terminan primeros en la liga de filiales. En la ciudad deportiva ya se habla de la próxima generación.', S.user, null, 'pos');
+    if (TL.News && pos === 1) TL.News.add(S, 'club', `El filial del ${S.clubs[S.user].name} gana su liga`, `${gx(S, 'Los canteranos terminan primeros', 'Las canteranas terminan primeras')} en la liga de filiales. En la ciudad deportiva ya se habla de la próxima generación.`, S.user, null, 'pos');
     return { pos, n, what, name: lgName(lg) };
   }
 

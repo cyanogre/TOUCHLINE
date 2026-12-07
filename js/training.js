@@ -24,12 +24,12 @@
   const W = () => TL.World;
 
   const INT = [
-    { n: 'Suave', d: 'Llegan más frescos a los partidos y apenas hay lesiones, pero mejoran menos.', rec: 1.08, grow: 0.75, inj: 0.35, coh: 0, late: 0 },
+    { n: 'Suave', d: 'Llegan más frescos a los partidos y apenas hay lesiones, pero mejoran menos.', dF: 'Llegan más frescas a los partidos y apenas hay lesiones, pero mejoran menos.', rec: 1.08, grow: 0.75, inj: 0.35, coh: 0, late: 0 },
     { n: 'Normal', d: 'Lo de siempre: ni se machacan ni se relajan.', rec: 1, grow: 1, inj: 1, coh: 0, late: 0.45 },
-    { n: 'Fuerte', d: 'Mejoran más, también los veteranos, y el equipo se conjunta antes. Llegan más cansados a los partidos y hay más lesiones.', rec: 0.9, grow: 1.3, inj: 2.6, coh: 0.6, late: 1 }
+    { n: 'Fuerte', d: 'Mejoran más, también los veteranos, y el equipo se conjunta antes. Llegan más cansados a los partidos y hay más lesiones.', dF: 'Mejoran más, también las veteranas, y el equipo se conjunta antes. Llegan más cansadas a los partidos y hay más lesiones.', rec: 0.9, grow: 1.3, inj: 2.6, coh: 0.6, late: 1 }
   ];
   const FOC = {
-    juego: { n: 'Juego', d: 'Técnica y remate: los jugadores mejoran algo más.', grow: 1.12, rec: 1, coh: 0 },
+    juego: { n: 'Juego', d: 'Técnica y remate: los jugadores mejoran algo más.', dF: 'Técnica y remate: las jugadoras mejoran algo más.', grow: 1.12, rec: 1, coh: 0 },
     tactica: { n: 'Táctica', d: 'Movimientos y sistema: el equipo se conjunta antes.', grow: 1, rec: 1, coh: 1 },
     fisico: { n: 'Físico', d: 'Resistencia: recuperan mejor de un partido a otro.', grow: 1, rec: 1.06, coh: 0 }
   };
@@ -146,9 +146,10 @@
     const T = st(S), esc = U.esc, nw = newcomers(S);
     const seg = (k, list, cur) => `<div class="seg" role="radiogroup">${list.map(([v, n]) => `<button role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-act="tr-set" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
     const pct = Math.round(T.coh);
+    const description = option => esc((S.gender === 'F' && option.dF) || option.d);
     return `<div class="card tr-card"><h2 style="margin-bottom:10px">Entrenamiento</h2>
-      <div class="tr-lbl">Intensidad</div>${seg('i', INT.map((x, i) => [i, x.n]), T.i)}<p class="note">${esc(INT[T.i].d)}</p>
-      <div class="tr-lbl">Lo que se trabaja</div>${seg('f', Object.keys(FOC).map(k => [k, FOC[k].n]), T.f)}<p class="note">${esc(FOC[T.f].d)}</p>
+      <div class="tr-lbl">Intensidad</div>${seg('i', INT.map((x, i) => [i, x.n]), T.i)}<p class="note">${description(INT[T.i])}</p>
+      <div class="tr-lbl">Lo que se trabaja</div>${seg('f', Object.keys(FOC).map(k => [k, FOC[k].n]), T.f)}<p class="note">${description(FOC[T.f])}</p>
       <div class="tr-coh"><div class="row between"><span>Conjunción</span><b>${cohWord(T.coh)}</b></div>
         <div class="bar ${cohTone(T.coh)}" role="img" aria-label="Conjunción: ${cohWord(T.coh)}"><i style="width:${pct}%"></i></div>
         <p class="note">Un once que repite y con el mismo sistema se entiende de memoria y rinde más. Muchos cambios o muchos fichajes a la vez la bajan.${nw.length ? ` Aún se están adaptando: ${nw.slice(0, 4).map(p => esc(p.short)).join(', ')}${nw.length > 4 ? '…' : ''}.` : ''}</p></div></div>`;

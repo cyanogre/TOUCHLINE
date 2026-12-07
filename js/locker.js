@@ -652,17 +652,18 @@
     return pr;
   }
   /** Cómo va la promesa con este jugador (o null): left, partidos que aún le debes; rounds, jornadas que quedan
-   *  (la próxima incluida); tight, si ya no puede faltar a ninguna. */
+   *  (la próxima incluida); paused, si hay lesión; tight, si ya no puede faltar a ninguna. */
   function promiseOf(S, pid) {
     const pr = S.lk && (S.lk.promises || []).find(x => x.pid === pid);
     const p = pr && S.players[pid];
     if (!p || p.club !== S.user) return null;
     const done = Math.max(0, appsOf(S, pid) - pr.apps0), left = Math.max(1, pr.need - done), rounds = Math.max(1, pr.until - S.week);
-    return { p, done, left, rounds, tight: left >= rounds };
+    const paused = p.inj > 0;
+    return { p, done, left, rounds, paused, tight: !paused && left >= rounds };
   }
   /** Todas las promesas vivas, las más urgentes primero. */
   function promises(S) {
-    return ((S.lk && S.lk.promises) || []).map(x => promiseOf(S, x.pid)).filter(Boolean).sort((a, b) => (b.tight - a.tight) || (a.rounds - a.left) - (b.rounds - b.left));
+    return ((S.lk && S.lk.promises) || []).map(x => promiseOf(S, x.pid)).filter(Boolean).sort((a, b) => (a.paused - b.paused) || (b.tight - a.tight) || (a.rounds - a.left) - (b.rounds - b.left));
   }
   const NUM = ['ningún', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
   /** En palabras: «Tiene que jugar un partido más en las tres próximas jornadas». */
@@ -670,6 +671,11 @@
     const o = promiseOf(S, pid);
     if (!o) return '';
     const n = NUM[o.left] || o.left, r = NUM[o.rounds] || o.rounds;
+    if (o.paused) {
+      const games = o.left === 1 ? 'un partido' : o.left + ' partidos';
+      const window = o.rounds === 1 ? 'una jornada' : o.rounds + ' jornadas';
+      return `Promesa en pausa por lesión. Al volver, deberá jugar ${games} en ${window}.`;
+    }
     if (o.left >= o.rounds) return o.rounds === 1 ? 'Tiene que jugar la próxima jornada, o habrás roto tu promesa.' : `Tiene que jugar todas las jornadas que quedan (${o.rounds === 2 ? 'las dos próximas' : 'las ' + r + ' próximas'}).`;
     return `Tiene que jugar ${o.left === 1 ? 'un partido más' : n + ' partidos más'} en ${o.rounds === 1 ? 'la próxima jornada' : 'las ' + r + ' próximas jornadas'}.`;
   }
@@ -754,7 +760,7 @@
   }
 
   /** Tras cada jornada: minutos, promesas, química, padrinos, egos y joyas. */
-  function afterRound(S, results) {
+  function afterRound(S, results, injured = new Set()) {
     const L = state(S);
     const mine = results.find(r => r.h === S.user || r.a === S.user);
     loanWeek(S, results);
@@ -770,11 +776,14 @@
       }
     }
     const sq = W().squad(S, S.user);
-    if (!mine) return;
+    if (!mine) {
+      for (const pr of L.promises) if (injured.has(pr.pid)) pr.until++;
+      return;
+    }
     const xi = sq.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 11).map(p => p.id);
     for (const p of sq) {
       // Relación con el míster: los buenos que no juegan se enfadan contigo
-      if (!played.has(p.id) && xi.includes(p.id) && p.inj <= 0 && p.sus <= 0) { bossAdd(S, p.id, -2); if (hasTrait(S, p.id, 'ego')) p.mor = Math.max(0, (p.mor || 70) - 4); }
+      if (!played.has(p.id) && xi.includes(p.id) && !injured.has(p.id) && p.inj <= 0 && p.sus <= 0) { bossAdd(S, p.id, -2); if (hasTrait(S, p.id, 'ego')) p.mor = Math.max(0, (p.mor || 70) - 4); }
       if (played.has(p.id)) bossAdd(S, p.id, 0.5);
       // El vínculo con el míster ya cuenta en la moral (vestuario vivo); el padrino arropa
       const m = L.mentor[p.id];
@@ -787,12 +796,15 @@
     for (const pr of L.promises.slice()) {
       const p = S.players[pr.pid];
       if (!p || p.club !== S.user) { L.promises = L.promises.filter(x => x !== pr); continue; }
-      if (appsOf(S, p.id) - pr.apps0 >= pr.need) {
+      const done = appsOf(S, p.id) - pr.apps0;
+      if (done >= pr.need) {
         L.promises = L.promises.filter(x => x !== pr);
         bossAdd(S, p.id, 15);
         if (TL.Social) TL.Social.remember(S, p, 'promesa', 6, 8, 'Cumpliste tu promesa de minutos'); else p.mor = Math.min(100, (p.mor || 70) + 6);
         TL.Game.mail(S, `Promesa cumplida con ${p.short}`, `Le prometiste minutos y los ha tenido. ${p.name} confía más en ti.`, 'good');
-      } else if (pr.need - (appsOf(S, p.id) - pr.apps0) > pr.until - (S.week + 1)) {   // ya no llega: no quedan jornadas (afterRound va antes de S.week++)
+      } else if ((injured.has(p.id) || p.inj > 0) && !played.has(p.id)) {
+        pr.until++;   // Tampoco cuenta la última jornada de baja, aunque se recupere al terminarla.
+      } else if (pr.need - done > pr.until - (S.week + 1)) {   // ya no llega (afterRound va antes de S.week++)
         L.promises = L.promises.filter(x => x !== pr);
         bossAdd(S, p.id, -25);
         if (TL.Social) TL.Social.remember(S, p, 'promesa', -12, 12, 'Rompiste tu promesa de minutos'); else p.mor = Math.max(0, (p.mor || 70) - 15);
@@ -800,8 +812,8 @@
       }
     }
     ignored(S);
-    if (TL.Social) { TL.Social.tick(S, mine, played); TL.Social.spawn(S, mine, played); }
-    office(S, sq, played);
+    if (TL.Social) { TL.Social.tick(S, mine, played); TL.Social.spawn(S, mine, played, injured); }
+    office(S, sq, played, injured);
   }
 
   /** Las reuniones del despacho que dejas sin contestar 3 semanas: el jugador se siente ignorado. */
@@ -816,14 +828,14 @@
       bossAdd(S, p.id, -10);
       if (TL.Social) {
         TL.Social.remember(S, p, 'ignorado', -8, 8, 'Pidió hablar contigo y no le atendiste');
-        for (const q of W().squad(S, S.user)) if (q.id !== p.id && rel(S, p.id, q.id) >= 40) TL.Social.remember(S, q, 'amigo', -2, 4, `Ignoraste a su amigo ${p.short}`);
+        for (const q of W().squad(S, S.user)) if (q.id !== p.id && rel(S, p.id, q.id) >= 40) TL.Social.remember(S, q, 'amigo', -2, 4, `Ignoraste a su ${gx(S, 'amigo', 'amiga')} ${p.short}`);
       } else p.mor = Math.max(0, (p.mor == null ? 70 : p.mor) - 10);
       TL.Game.mail(S, `${p.short} se siente ${gx(S, 'ignorado', 'ignorada')}`, `Pidió hablar contigo y no lo has hecho. ${p.name} está ${gx(S, 'dolido y sus amigos', 'dolida y sus amigas')} del vestuario lo han notado: baja su moral y vuestra relación.`, 'med');
     }
   }
 
   /** Una reunión de despacho a la semana, como mucho. */
-  function office(S, sq, played) {
+  function office(S, sq, played, injured) {
     const L = state(S);
     if (L.lastOffice != null && S.week - L.lastOffice < 2) return;
     const pending = new Set(S.inbox.filter(m => m.kind === 'decision' && !m.done && m.data && m.data.pid != null).map(m => m.data.pid));
@@ -831,13 +843,13 @@
     const open = TL.Market.windowOpen(S);
     const cands = [];
     for (const p of sq) {
-      if (pending.has(p.id) || onLoan(S, p.id) || p.inj > 0) continue;
+      if (pending.has(p.id) || onLoan(S, p.id) || injured.has(p.id) || p.inj > 0) continue;
       const r = rank.indexOf(p.id);
       const apps = appsOf(S, p.id), weeks = Math.max(1, S.week);
       const share = apps / weeks;
       if (hasTrait(S, p.id, 'ego') && played.has(p.id) && Math.random() < 0.18) cands.push(['ego', p, 3]);
       if (p.age <= 22 && share < 0.3 && S.week >= 4 && r >= 14) cands.push(['loan', p, 2]);
-      else if (r < 16 && share < 0.4 && S.week >= 5 && (p.mor || 70) < 66) cands.push(['minutes', p, 2 + (r < 11 ? 1 : 0)]);
+      else if (r < 16 && !promiseOf(S, p.id) && share < 0.4 && S.week >= 5 && (p.mor || 70) < 66) cands.push(['minutes', p, 2 + (r < 11 ? 1 : 0)]);
       const st = S.stats[p.id];
       if (st && st[0] >= 8 && st[3] / st[0] >= 6.9 && p.contract <= S.season + 2 && (L.asked || {})[p.id] !== S.season) cands.push(['raise', p, 1.5]);
     }
@@ -872,7 +884,7 @@
     if (!actReady(S, 'bbq') && !actReady(S, 'dayoff')) return;
     L.lastAsk = S.week;
     const cap = W().squad(S, S.user).filter(p => hasTrait(S, p.id, 'leader')).sort((a, b) => b.ovr - a.ovr)[0] || W().squad(S, S.user).sort((a, b) => b.age - a.age)[0];
-    TL.Game.mail(S, `Los capitanes proponen algo antes del ${S.clubs[opp].name}`, `${cap ? cap.short : gx(S, 'El capitán', 'La capitana')} viene de parte del grupo: "Míster, se viene un partido gordo. ¿Hacemos algo para unirnos?"`, 'decision',
+    TL.Game.mail(S, `${gx(S, 'Los capitanes', 'Las capitanas')} proponen algo antes del ${S.clubs[opp].name}`, `${cap ? cap.short : gx(S, 'El capitán', 'La capitana')} viene de parte del grupo: "Míster, se viene un partido gordo. ¿Hacemos algo para unirnos?"`, 'decision',
       { ev: 'lk_act', pid: cap ? cap.id : null, opts: [['bbq', `Barbacoa (${U.money(actCost(S, 'bbq'))})`], ['dayoff', 'Día libre'], ['retreat', `Concentración (${U.money(actCost(S, 'retreat'))})`], ['no', 'A entrenar']] });
   }
 
