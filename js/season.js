@@ -452,6 +452,8 @@
 
     // Clubes de la IA: cubren huecos con agentes libres o, si no, jugadores generados
     W.maintainSquads(S, S.clubs.filter(c => c.id !== S.user).map(c => c.id));
+    // Tu club: si el verano te deja sin plantilla para competir, la secretaría técnica tapa los huecos
+    sum.filled = minSquad(S, userPlayers);
 
     // Los agentes libres que nadie ficha acaban dejando el fútbol profesional
     const free = S.players.filter(p => p.club === -1).sort((a, b) => b.ovr - a.ovr);
@@ -472,6 +474,49 @@
     }
     sum.wageBudget = TL.Commerce.refreshBudget(S);
     return sum;
+  }
+
+  /**
+   * Plantilla mínima para competir: con menos de 20 en el primer equipo (o sin el mínimo de una línea: 2 porteros,
+   * 6 defensas, 6 medios y 3 delanteros), llegan agentes libres baratos con contrato de un año; si no hay ninguno
+   * que sirva, chavales de la zona. Los que se acaban de ir (gone) no vuelven por la puerta de atrás.
+   * Se cuenta en un correo. Devuelve los nombres.
+   */
+  const MIN_SQUAD = 20, MIN_LINE = [2, 6, 6, 3];
+  function minSquad(S, gone) {
+    const c = S.clubs[S.user], sq = W.squad(S, S.user);
+    const count = [0, 0, 0, 0];
+    for (const p of sq) count[F.LINE[p.pos]]++;
+    const need = [];
+    for (let l = 0; l < 4; l++) for (let i = count[l]; i < MIN_LINE[l]; i++) need.push(l);
+    while (sq.length + need.length < MIN_SQUAD) need.push(U.weighted([1, 2, 3], l => [3, 3, 2][l - 1]));
+    if (!need.length) return [];
+    const wealth = S.leagues[c.league].wealth;
+    const avg = sq.length ? U.sum(sq, p => p.ovr) / sq.length : c.rep - 5;
+    const free = S.players.filter(p => p.club === -1 && !(gone && gone.has(p.id)) && p.age <= 31 && p.ovr >= avg - 9 && p.ovr <= avg + 1).sort((a, b) => b.ovr - a.ovr);
+    const nats = sq.length ? sq.map(p => p.nat) : [0];
+    const signed = [], kids = [];
+    for (const line of need) {
+      let p = free.find(f => f.club === -1 && F.LINE[f.pos] === line);
+      if (p) signed.push(p);
+      else {
+        const pos = line === 0 ? 'GK' : U.pick(W.LINE_POS[line]);
+        p = W.makePlayer(S, { club: S.user, nat: U.pick(nats.slice(0, 12)), pos, age: U.int(18, 20), ovr: avg - 7 + U.int(-3, 2) });
+        kids.push(p);
+      }
+      p.club = S.user; p.contract = S.season + 2; p.listed = false; p.res = false; p.fit = 100;
+      p.wage = F.roundMoney(F.wageFor(p.ovr, p.age, wealth, S.econ.wage) * 0.75);
+      p.mor = U.int(64, 76);
+    }
+    W.dirty(S);
+    const names = list => list.map(p => `${p.short} (${F.POS_ES[p.pos] || p.pos})`).join(', ');
+    TL.Game.mail(S, 'Refuerzos para completar la plantilla',
+      `Con las bajas del verano te quedabas con ${sq.length} ${S.gender === 'F' ? 'jugadoras' : 'jugadores'} en el primer equipo, pocos para una temporada entera. ` +
+      'La secretaría técnica ha tapado los huecos con contratos baratos de un año. ' +
+      (signed.length ? `Agentes libres: ${names(signed)}. ` : '') +
+      (kids.length ? `${S.gender === 'F' ? 'Chavalas' : 'Chavales'} de la zona: ${names(kids)}. ` : '') +
+      'Si fichas o renuevas a tiempo, no hará falta.', 'club');
+    return signed.concat(kids).map(p => p.name);
   }
 
   function develop(S, p) {
