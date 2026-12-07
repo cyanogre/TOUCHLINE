@@ -3217,6 +3217,7 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .zone.z-po { background: rgb(242 169 59 / 0.2); color: var(--warn); }
 .cmp-need { margin: -2px 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--text); text-wrap: balance; }
 /* Partido (equipo partido): «Desde la banda» en el resumen, lo que decidiste y lo que vino después */
+.mvb > .group-title { padding: 0 0 8px; }   /* el título, alineado con el texto y sin el hueco doble de arriba (la tarjeta ya tiene su relleno) */
 .mvb-head { margin: 2px 0 6px; font-weight: 600; line-height: 1.35; }
 .mvb-none { margin: 2px 0 6px; }
 .mvb-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgb(255 255 255 / .04); }
