@@ -23,10 +23,20 @@
   const { U } = TL;
   const W = () => TL.World;
 
+  // gain / risk: lo que ganas y lo que arriesgas con cada intensidad, en palabras (sale en la tarjeta de Tácticas)
   const INT = [
-    { n: 'Suave', d: 'Llegan más frescos a los partidos y apenas hay lesiones, pero mejoran menos.', rec: 1.08, grow: 0.75, inj: 0.35, coh: 0, late: 0 },
-    { n: 'Normal', d: 'Lo de siempre: ni se machacan ni se relajan.', rec: 1, grow: 1, inj: 1, coh: 0, late: 0.45 },
-    { n: 'Fuerte', d: 'Mejoran más, también los veteranos, y el equipo se conjunta antes. Llegan más cansados a los partidos y hay más lesiones.', rec: 0.9, grow: 1.3, inj: 2.6, coh: 0.6, late: 1 }
+    { n: 'Suave',
+      gain: 'Llegan más frescos a cada partido y casi nadie se lesiona entrenando. Va bien con partidos seguidos o muchos tocados.',
+      risk: 'Los jóvenes crecen más despacio, los hechos no sacan nada por encima de su techo y el equipo no se conjunta antes.',
+      rec: 1.08, grow: 0.75, inj: 0.35, coh: 0, late: 0 },
+    { n: 'Normal',
+      gain: 'Los jóvenes crecen a su ritmo y los hechos que juegan bien pueden sacar algo más de su techo.',
+      risk: 'Poca cosa: la forma se recupera como siempre y alguna lesión suelta, corta, en los entrenamientos.',
+      rec: 1, grow: 1, inj: 1, coh: 0, late: 0.45 },
+    { n: 'Fuerte',
+      gain: 'Los jóvenes mejoran bastante más, los hechos sacan más por encima de su techo y el equipo se conjunta antes. Se nota sobre todo la temporada que viene.',
+      risk: 'Llegan algo más cansados a cada partido y hay muchas más lesiones en los entrenamientos, que además duran más: hasta un mes.',
+      rec: 0.9, grow: 1.3, inj: 2.6, coh: 0.6, late: 1 }
   ];
   const FOC = {
     juego: { n: 'Juego', d: 'Técnica y remate: los jugadores mejoran algo más.', grow: 1.12, rec: 1, coh: 0 },
@@ -147,7 +157,8 @@
     const seg = (k, list, cur) => `<div class="seg" role="radiogroup">${list.map(([v, n]) => `<button role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-act="tr-set" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
     const pct = Math.round(T.coh);
     return `<div class="card tr-card"><h2 style="margin-bottom:10px">Entrenamiento</h2>
-      <div class="tr-lbl">Intensidad</div>${seg('i', INT.map((x, i) => [i, x.n]), T.i)}<p class="note">${esc(INT[T.i].d)}</p>
+      <div class="tr-lbl">Intensidad</div>${seg('i', INT.map((x, i) => [i, x.n]), T.i)}
+      <p class="note"><b>Ganas:</b> ${esc(INT[T.i].gain)}</p><p class="note"><b>Arriesgas:</b> ${esc(INT[T.i].risk)}</p>
       <div class="tr-lbl">Lo que se trabaja</div>${seg('f', Object.keys(FOC).map(k => [k, FOC[k].n]), T.f)}<p class="note">${esc(FOC[T.f].d)}</p>
       <div class="tr-coh"><div class="row between"><span>Conjunción</span><b>${cohWord(T.coh)}</b></div>
         <div class="bar ${cohTone(T.coh)}" role="img" aria-label="Conjunción: ${cohWord(T.coh)}"><i style="width:${pct}%"></i></div>
