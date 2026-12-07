@@ -3215,7 +3215,7 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .nego .row > .btn { flex: none; }
 /* Competiciones: puestos de promoción en la clasificación y lo que te vale en una eliminatoria */
 .zone.z-po { background: rgb(242 169 59 / 0.2); color: var(--warn); }
-.cmp-need { margin: -2px 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.cmp-need { margin: -2px 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--text); text-wrap: balance; }
 /* Partido (equipo partido): «Desde la banda» en el resumen, lo que decidiste y lo que vino después */
 .mvb-head { margin: 2px 0 6px; font-weight: 600; line-height: 1.35; }
 .mvb-none { margin: 2px 0 6px; }
