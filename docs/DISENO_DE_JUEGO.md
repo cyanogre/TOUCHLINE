@@ -176,7 +176,8 @@ Por la fase 1, puntos 1 a 4: el botón que avisa, la fila de avisos, la barra de
 ### Se puede perder, y lo que te resta se ve (`js/presion.js`)
 
 - **Ultimátum:** con la confianza de la directiva por debajo de 30, te da 4 partidos para sumar unos puntos (según los rivales que vienen). Si llegas, +12. Si no, te echan a mitad de temporada, con el motivo en la pantalla de destitución.
-- **Objetivo:** desde la jornada 6, ir dos puestos o más por detrás del objetivo resta cada semana.
+- **Cada partido:** la directiva compara los puntos con los que esperaba de ese partido (según la reputación de los dos clubes y el campo). Sacar lo esperado no mueve nada; ganar al grande suma mucho; perder con el pequeño resta mucho.
+- **Objetivo:** desde un tercio de la liga (nunca antes de la jornada 6), ir tres puestos o más por detrás del objetivo resta cada semana, más cuanto más lejos.
 - **Números rojos:** cada semana en negativo resta. A las 4 semanas seguidas, la liga te quita 3 puntos (se ven en la clasificación) y la plantilla cobra tarde.
 - **Motín y pañolada:** con el vestuario roto o la afición en contra 3 semanas seguidas, la directiva lo nota.
 - **Se ve:**
@@ -351,6 +352,22 @@ Al prometer minutos (en el despacho, en una charla o en un evento), la promesa s
 
 - **Por qué.** Entre la copa del miércoles y la liga del domingo no se recupera forma: la recuperación es semanal. Con un club de la Campions y el once fijo, la forma media del once cayó al 60 % hacia la jornada 12 y el equipo acabó 17º; el mismo club, rotando, acabó 5º y llegó a octavos. El aviso de «titulares cansados» llegaba tarde, cuando ya estaban por debajo del 75 %.
 - **Qué hace.** En la tarjeta del partido de copa, si esa semana también hay liga, «Antes de jugar» dice cuántos titulares llegarían justos al domingo si juegan los dos partidos, y quiénes (con palabras: algo cansado, cansado, fundido). Cuenta el desgaste medio de un partido. Lleva a Tácticas. Sale solo si son dos o más, y no sale si el once lo lleva tu segundo.
+
+### La directiva juzga contra lo esperado y la plantilla no se queda corta (`js/season.js`, `js/presion.js`)
+
+- **Por qué** (QA jugando en pasivo, con el once delegado):
+  - Con un club de mitad de tabla, la confianza bajaba aunque cumpliera. Perder restaba 2,5 y ganar sumaba 2: un club que gana tantos como pierde perdía unos 7 puntos de confianza por temporada. Además, ir dos puestos por detrás del objetivo restaba cada semana desde la jornada 6, cuando la tabla aún baila.
+  - Sebilra FC, de mitad de tabla en la Liga Española (objetivo 12º, acabó 13º), iba con 26 de confianza al final de la primera temporada, y le echaron en las dos siguientes por ultimátum.
+  - La plantilla pasaba de 25 a 16 en tres temporadas. Los contratos vencen sin renovar y el filial solo sube jugadores cuando quedan menos de 16.
+- **Qué hace:**
+  - Cada partido se mide contra los puntos esperados. La fórmula está calibrada con temporadas simuladas: 1,37 puntos de media contra un rival del mismo nivel, 1,45 en casa y 1,30 fuera, y unas décimas más o menos por cada punto de reputación de diferencia. Sirve igual para el masculino y el femenino.
+  - El castigo semanal por ir lejos del objetivo empieza a un tercio de la liga y pide tres puestos de distancia.
+  - **Plantilla mínima:** si el verano te deja con menos de 20 en el primer equipo, o sin 2 porteros, 6 defensas, 6 medios y 3 delanteros, llegan agentes libres baratos con contrato de un año (al 75 % del sueldo normal). Si no hay ninguno que sirva, vienen chavales de la zona. Los que se acaban de ir no vuelven. Un correo lo cuenta.
+- **Prueba** (3 temporadas en pasivo, mismas semillas antes y después):
+  - Sebilra FC: antes, destituido en la 2ª y la 3ª temporada. Ahora sigue las tres (confianza 38, 60 y 69).
+  - Un club flojo de la Liga Española 2 sigue pudiendo perder: acaba 21º con la confianza en 17.
+  - La plantilla ya no baja de 20.
+- **Lo que queda:** en el femenino, lo que más hunde a la directiva son los números rojos (−1,5 por semana) y las sanciones de la liga por impagos (−3 puntos y −6 de confianza cada 4 semanas). La caja de los clubes femeninos aguanta pocas semanas de déficit (unas 5 en la Liga Española Femenina 2). Es cosa de la economía (`js/commerce.js`, `js/world.js`).
 
 ### Pendiente
 
