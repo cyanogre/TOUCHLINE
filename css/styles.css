@@ -2357,8 +2357,12 @@ body.shake-s { animation: shake-s .35s; }
 .bb-two li.dn b{color:#ff8fa3}.bb-two li.up b{color:#b8f53d}
 @media (prefers-reduced-motion:reduce){.ht-x .ht-a{animation:none}.mv-b i{transition:none}.ht-mic.rec{animation:none}}
 .fil-strip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
-.fil-strip>div{display:flex;flex-direction:column}.fil-strip small{font-size:11px;opacity:.65}.fil-strip b{font-size:14px}
-.fil-res{font:800 18px var(--font-c)}.fil-res.w{color:#4ade80}.fil-res.l{color:#f87171}.fil-res.d{color:#fde68a}
+.fil-strip>div:not(.hud-form){display:flex;flex-direction:column}.fil-strip small{font-size:11px;opacity:.65}.fil-strip b{font-size:14px}
+.fil-res{font:800 18px var(--font-c)}.fil-res.w{color:var(--accent2)}.fil-res.l{color:var(--danger)}.fil-res.d{color:var(--muted)}
+/* Racha del filial: en fila y con las mismas fichas V/E/D que el primer equipo (no las del panel) */
+.fil-strip>.hud-form{margin:0 0 0 auto;align-self:center}
+.fil-strip .hud-form i{font:800 11px/1 var(--font);border-radius:5px;color:#fff}
+.fil-strip .hud-form i.V{background:var(--accent2);color:#032}.fil-strip .hud-form i.E{background:#5b6b63}.fil-strip .hud-form i.D{background:var(--danger);color:#300}
 .fil-t tr.me td{background:rgba(184,245,61,.12);font-weight:700}.fil-t tr.up td:first-child{box-shadow:inset 3px 0 #4ade80}.fil-t tr.dn td:first-child{box-shadow:inset 3px 0 #f87171}
 .fil-t tr.gap td{text-align:center;opacity:.5;padding:0}
 
