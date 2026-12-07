@@ -529,9 +529,16 @@
       const c = TL.Coach.clash(t.formation, this.teams[1 - i].formation);
       st.attack += c.attack + extra.att + extra.mid * 0.3; st.mid += c.mid + extra.mid; st.defense += extra.def + extra.mid * 0.3;
       // Química del vestuario: amigos que juegan juntos rinden más
-      if (t.isUser && LK && this.S.lk) { const ch = LK.chem(this.S, t.onPitch.map(o => o.pid)); st.attack += ch; st.defense += ch; this.chem = ch; }
+      let ch = 0;
+      if (t.isUser && LK && this.S.lk) { ch = LK.chem(this.S, t.onPitch.map(o => o.pid)); st.attack += ch; st.defense += ch; this.chem = ch; }
+      // Ánimo del equipo (charla, prensa, plan, conjunción, vestuario, sello, sistema recién cambiado…): en el
+      // partido completo del campo 2D pesa igual que aquí (liveK)
+      st.k = U.clamp(mult * tm * (1 + ch / 80), 0.85, 1.15);
       return st;
     }
+
+    /** Ánimo del equipo i en el partido completo (campo 2D): el mismo multiplicador que usa el motor por minutos. */
+    liveK(i) { const s = this.strengths()[i]; return (s && s.k) || 1; }
 
     strengths() {
       if (!this._str) this._str = [this._strength(0), this._strength(1)];
@@ -619,6 +626,15 @@
       this.stats.possSum[0] += poss; this.stats.possSum[1] += 1 - poss;
 
       if (!this.extra) for (const ev of this.plan) if (ev.min === m && !(this.live && ev.type === 'phantom')) this._planned(ev);
+      // Arranca la segunda parte: se ve lo que ha calado la charla de cada vestuario
+      if (m === 46 && !this.extra && this.detail && !this.fireSaid) {
+        this.fireSaid = true;
+        for (const i of [0, 1]) {
+          const t = this.teams[i], nm = U.esc(this.S.clubs[t.club].name);
+          if (t.fire > 0) this._ev('talk', i, null, null, U.pick([`${nm} sale del vestuario con otra cara: aprieta desde el primer balón.`, `${nm} vuelve enchufado del descanso y va a por la pelota en campo rival.`]), { fire: 1 });
+          else if (t.fire < 0) this._ev('talk', i, null, null, U.pick([`${nm} vuelve del vestuario sin chispa: le cuesta arrancar.`, `A ${nm} no le ha sentado bien el descanso: espera atrás, sin morder.`]), { fire: -1 });
+        }
+      }
 
       for (const i of [0, 1]) {
         const t = this.teams[i];
@@ -993,6 +1009,8 @@
       }
       const sp = tq ? tq.sp : null;
       let p = ctx.xg * (L.CONV || 1.9) * Math.pow(skill / 70, 0.9) * Math.pow(72 / Math.max(30, gkv), 0.8) * (tfx(sPid).conv || 1) * (gk ? tfx(gk.id).save || 1 : 1) * this._soulShot(i, shooter, gk);
+      // El ánimo de cada equipo (la charla, la prensa, el plan…) pesa como en el motor por minutos: ataque contra defensa
+      p *= Math.exp(XG_K * 70 * (this.liveK(i) - this.liveK(1 - i)));
       if (tq) p *= tq.k;
       p = U.clamp(p, 0.01, sp ? 0.8 : 0.9);
       this.stats.shots[i]++;
@@ -1605,6 +1623,8 @@
       pct += U.rand(-0.5, 0.5);
       t.boost = 1 + pct / 100;
       t.talk = { kind, pct };
+      // Se nota al salir: unos minutos apretando más (o sin chispa) al empezar la segunda parte
+      t.fire = pct >= 1.5 ? 1 : pct < 0 ? -1 : 0;
       this._str = null;
       const mood = pct >= 1.5 ? 'el equipo sale enchufado' : pct >= 0 ? 'el mensaje cala a medias' : 'a los jugadores no les ha gustado';
       this._ev('talk', i, null, null, this.detail ? say('talk', { t: `${TALKS[kind].name} — ${mood}` }) : '');

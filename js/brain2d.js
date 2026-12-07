@@ -86,7 +86,15 @@
     say(k, d) { const P = this.P; if (P._exprSay && !P.instant) { try { P._exprSay(k, d); } catch (e) { /* nada */ } } if (P.instant || !P.onCall) return; try { P.onCall(Object.assign({ k }, d || {})); } catch (e) { /* la radio no puede romper el partido */ } }
     st(a) {
       const p = this.P.P(a.pid), st = (p && p.st) || [60, 60, 60, 60, 60, 60];
-      return a.hurt ? st.map(v => v * 0.8) : st;     // lesionado que sigue en el campo: rinde menos en todo
+      // Lesionado que sigue en el campo: rinde menos en todo. Y el ánimo del equipo (la charla, la prensa, el plan,
+      // un sistema recién cambiado…) pesa en cada pase, regate y entrada, como en el motor por minutos
+      const m = this.P.m, k = (a.hurt ? 0.8 : 1) * (m && m.liveK ? m.liveK(a.team) : 1);
+      if (k === 1) return st;
+      const c = a._stC;
+      if (c && c.k === k && c.src === st) return c.v;
+      const v = st.map(x => x * k);
+      a._stC = { k, src: st, v };
+      return v;
     }
     vmax(a) { return 6.2 * (a.pace || 1) * (0.6 + 0.4 * this.P.energy(a)) * (a.hurt ? 0.65 : 1); }
     /** Segundos que tarda en llegar a (x, y): reacción + arrancada (aceleración limitada) + carrera. */
@@ -175,7 +183,9 @@
       if (t - this.won[att] < 5.5 && this.wonD[att] < 64 && bd < 82 && this._unbalanced(def)) pa = 'counter';
       let pd = 'block';
       const T = this.teamInfo(def), tm = P.m.teams[def];
-      const pressK = T.press + (tm.mentality - 1) * 0.25 + (tm.desperate ? 0.35 : 0);
+      // Tras una charla que cala, los primeros minutos de la segunda parte se aprieta más (y menos si no ha gustado)
+      const fire = tm.fire && P.m.min >= 46 && P.m.min < 56 ? tm.fire * 0.3 : 0;
+      const pressK = T.press + (tm.mentality - 1) * 0.25 + (tm.desperate ? 0.35 : 0) + fire;
       if (t - this.lost[def] < 4.2) pd = 'counterpress';
       else if (this._unbalanced(def, 4) && P.depth(def, P.ball.x) < 62) pd = 'recover';
       else if (bd < 30 && pressK > 0.55) pd = 'press';
