@@ -594,7 +594,7 @@
       { text: '¡Cuatro seguidas! La gente ya canta tu nombre.', emo: 'proud', voice: 'racha' },
       { text: 'Ahora viene lo difícil: que los chavales no se lo crean. Rota a los cansados.', emo: 'thinking' }] },
     { id: 'firstDecision', once: true, when: S => S.inbox.some(m => m.kind === 'decision' && !m.done), lines: [
-      { text: 'Te ha llegado tu primer **marrón** al buzón. Bienvenido al fútbol de verdad.', emo: 'thinking' },
+      { text: 'Te ha llegado tu primer **marrón** al buzón. Esto ya es fútbol de verdad.', emo: 'thinking' },
       { text: 'No hay respuesta perfecta: proteger al jugador, al vestuario o a la directiva. Elige y sé coherente.', emo: 'neutral' }] },
     { id: 'firstOffer', once: true, when: S => S.inbox.some(m => m.kind === 'offer' && !m.done), lines: [
       { text: 'Hay clubes preguntando por tus jugadores. Las ofertas **caducan en una semana**, así que no las dejes enfriar.', emo: 'thinking' }] },

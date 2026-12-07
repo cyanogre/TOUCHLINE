@@ -87,7 +87,7 @@
     const star = sq.slice().sort((a, b) => b.ovr - a.ovr)[0];
     const out = [
       { id: 'pres', name: 'Presidente', icon: '🎩', sub: 'Confianza: ' + (S.board.conf >= 60 ? 'alta' : S.board.conf >= 35 ? 'regular' : 'por los suelos') },
-      cap && { id: 'cap', name: cap.short + ' (capitán)', icon: '©️', pid: cap.id, sub: 'El que manda en el vestuario' },
+      cap && { id: 'cap', name: cap.short + ' (capitán)', icon: TL.ic('captain'), pid: cap.id, sub: 'El que manda en el vestuario' },
       star && star !== cap && { id: 'star', name: star.short, icon: '⭐', pid: star.id, sub: 'Tu estrella' },
       { id: 'profe', name: 'El Profe', icon: '🧓', sub: 'Siempre tiene un consejo' }
     ];

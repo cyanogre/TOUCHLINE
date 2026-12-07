@@ -5,6 +5,7 @@ TL_I18N_ADD([
   ['Datos vacíos', 'Empty data', 'Données vides', 'Leere Daten', 'Dati vuoti'],
   ['No se pudo cargar', 'Could not load', 'Chargement impossible', 'Laden fehlgeschlagen', 'Impossibile caricare'],
   ['Bienvenido a {}', 'Welcome to {}', 'Bienvenue à {}', 'Willkommen bei {}', 'Benvenuto al {}'],
+  ['Bienvenida a {}', 'Welcome to {}', 'Bienvenue à {}', 'Willkommen bei {}', 'Benvenuta al {}'],
   ['La directiva te da la bienvenida, {}. Objetivo para la temporada: {}.', 'The board welcomes you, {}. Target for the season: {}.', 'La direction vous souhaite la bienvenue, {}. Objectif de la saison : {}.', 'Der Vorstand heißt dich willkommen, {}. Saisonziel: {}.', 'La dirigenza ti dà il benvenuto, {}. Obiettivo stagionale: {}.'],
   ['Saldo disponible: {}. Presupuesto salarial: {}/sem', 'Available balance: {}. Wage budget: {}/wk', 'Solde disponible : {}. Budget salarial : {}/sem.', 'Verfügbarer Kontostand: {}. Gehaltsbudget: {}/Wo.', 'Saldo disponibile: {}. Budget stipendi: {}/sett.'],
   ['(gasto actual {}/sem). El mercado de verano está abierto hasta la jornada 3.', '(current spend {}/wk). The summer window is open until matchday 3.', '(dépense actuelle {}/sem.). Le mercato d’été est ouvert jusqu’à la 3e journée.', '(aktuelle Ausgaben {}/Wo.). Das Sommer-Transferfenster ist bis zum 3. Spieltag offen.', '(spesa attuale {}/sett.). Il mercato estivo è aperto fino alla 3ª giornata.'],

@@ -177,7 +177,7 @@
    *  Profe lo explica ahí mismo. Devuelve una promesa que se resuelve al acabar (o en el acto si ya lo viste). */
   const FIRST = {
     prensa: [
-      { sel: '#prensa .pr-meter', text: 'Bienvenido a la **sala de prensa**. Arriba, el **objetivo** de la semana (a quién tienes que contentar) y la **temperatura** de la sala: si se calienta del todo, acabas mal.', emo: 'thinking' },
+      { sel: '#prensa .pr-meter', text: 'Esta es la **sala de prensa**. Arriba, el **objetivo** de la semana (a quién tienes que contentar) y la **temperatura** de la sala: si se calienta del todo, acabas mal.', emo: 'thinking' },
       { sel: '#prensa .pr-q', text: 'Aquí sale quién pregunta y sus **gustos**: ♥ lo que le encanta y ✕ lo que no soporta. Míralo antes de contestar.', emo: 'neutral' },
       { sel: '#prensa .pr-hand', text: 'Contestas con **cartas de estilo**. Cada una tiene fuerza (●●●) y **se gasta** al usarla: no quemes la mejor en la primera pregunta.', emo: 'thinking' },
       { sel: '#prensa .pr-chips', text: 'La **evasiva** no se gasta, pero a la sala no le gusta nada. Y con el **comodín**, contesta tu acompañante… según cómo sea, te salva o te la lía.', emo: 'laugh' },

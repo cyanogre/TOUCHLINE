@@ -25,7 +25,7 @@
       { sel: '.setup-gate', tab: 'home', text: S => `Y antes del primer partido, deja el club **listo**: patrocinadores, tus primeras habilidades${TL.Events && TL.Events.fantasy(S) ? ', tu alma' : ''} y el once. Te lo he apuntado aquí: empieza por el primero y te acompaño. ¡A trabajar, míster!`, emo: 'proud' }
     ],
     match: [
-      { sel: '#pitch', text: 'Bienvenido al **césped**. Cada círculo es un jugador con su dorsal; los tuyos llevan borde blanco. El balón va donde va la jugada.' },
+      { sel: '#pitch', text: 'Esto es el **césped**. Cada círculo es un jugador con su dorsal; los tuyos llevan borde blanco. El balón va donde va la jugada.' },
       { sel: '#mv-call', text: 'Esto es la **radio**: te cuento el partido jugada a jugada mientras lo ves en el campo.' },
       { sel: '.narr-btn', text: '¿Prefieres ir más rápido? Toca aquí y pasas a la **retransmisión de jugadas clave**: solo la radio, y el campo aparece cuando pasa algo gordo (un gol, un penalti, una roja…). Y vuelves al partido entero cuando quieras.' },
       { sel: '.speeds', text: 'La **velocidad**, de x1 a x16. Yo veo los partidos tranquilo, pero tú haz lo que quieras.' },
