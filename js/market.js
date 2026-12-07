@@ -9,6 +9,8 @@
   /** Historial de traspasos de la temporada: [jornada, pid, de, a, importe, tipo]. */
   function logMove(S, p, from, to, fee, kind) {
     p.sale = null;
+    // Recién llegado: se apunta desde cuándo se puede traspasar (una cesión de ida y vuelta no lo borra)
+    if (kind !== 'loan') { if (to === S.user) p.arr = sellableFrom(S); else if (from === S.user) delete p.arr; }
     // Derechos de formación: si un jugador formado en tu cantera se traspasa entre otros clubes, te llega un 5 %
     if (fee > 0 && kind !== 'loan' && p.cantera != null && p.cantera === S.user && from !== S.user && to !== S.user && from >= 0 && S.clubs[S.user]) {
       const share = Math.round(fee * 0.05);
@@ -24,6 +26,37 @@
     const n = S.fixtures ? S.fixtures.length : 38;
     const mid = Math.floor(n / 2);
     return S.week <= 3 || (S.week >= mid && S.week <= mid + 2);
+  }
+
+  // ------------------------------------------------------------ Recién llegados
+  /*
+   * Quien llega a tu club no se puede traspasar en el mismo mercado: se vende a partir de la ventana
+   * siguiente que quede a HOLD jornadas o más (llega en verano: invierno; llega en invierno o a final de
+   * temporada: el verano siguiente). Sin esto, fichar barato y revender en el acto daba dinero sin fin.
+   * Las semanas se cuentan como en js/training.js: temporada × 60 + jornada.
+   */
+  const HOLD = 6;
+  const absWeek = (s, w) => s * 60 + w;
+  function sellableFrom(S) {
+    const n = S.fixtures ? S.fixtures.length : 38, mid = Math.floor(n / 2);
+    const now = S.over || S.week >= n ? absWeek(S.season + 1, 0) : absWeek(S.season, S.week);
+    const starts = [absWeek(S.season, mid), absWeek(S.season + 1, 0), absWeek(S.season + 1, mid), absWeek(S.season + 2, 0)];
+    return starts.find(t => t - now >= HOLD);
+  }
+  /** ¿Acaba de llegar y aún no se puede traspasar? */
+  function justArrived(S, p) { return p.club === S.user && p.arr != null && absWeek(S.season, S.week) < p.arr; }
+  /** «el mercado de invierno» / «el mercado de verano»: cuándo se podrá vender (si ya es tuyo, o si fichara ahora). */
+  const winName = t => (t % 60 === 0 ? 'el mercado de verano' : 'el mercado de invierno');
+  function sellableWhen(S, p) { return winName(p && p.arr != null ? p.arr : sellableFrom(S)); }
+  function arrivedMsg(S, p) { return `${p.short} acaba de llegar: no se puede traspasar hasta ${sellableWhen(S, p)}.`; }
+
+  /**
+   * Prima de fichaje de un agente libre: no hay traspaso, pero el jugador y su agente se quedan una
+   * parte de lo que te ahorras. Los veteranos tienen menos pretendientes y piden menos.
+   */
+  function signingBonus(S, p) {
+    if (p.club !== -1) return 0;
+    return F.roundMoney(W.value(S, p) * (p.age >= 31 ? 0.3 : 0.5) * TL.Manager.B(S).neg);
   }
 
   function yearsLeft(S, p) { return p.contract - (S.season + 1); }
@@ -92,21 +125,23 @@
   function sign(S, p, fee, wage, years) {
     const w = willing(S, p, S.user);
     if (!w.ok) return { ok: false, msg: w.reason };
-    const err = canAfford(S, fee, wage);
+    const bonus = signingBonus(S, p);
+    const err = canAfford(S, fee + bonus, wage);
     if (err) return { ok: false, msg: err };
     if (p.club >= 0 && !windowOpen(S)) return { ok: false, msg: 'El mercado está cerrado.' };
     const fromName = p.club >= 0 ? S.clubs[p.club].name : 'agente libre';
     logMove(S, p, p.club, S.user, fee);
     if (p.club >= 0) S.clubs[p.club].cash += fee;
-    S.clubs[S.user].cash -= fee;
-    S.fin.buys += fee;
+    S.clubs[S.user].cash -= fee + bonus;
+    S.fin.buys += fee + bonus;
     p.club = S.user; p.wage = wage; p.contract = S.season + years; p.listed = false;
     const soul = TL.Events?.recruitSoul(S, p);
     delete S.neg[p.id];
     W.dirty(S);
     TL.Commerce.refreshBudget(S);
     TL.Game.mail(S, 'Fichaje cerrado', `${p.name} (${fromName}) firma hasta ${p.contract}` +
-      (fee ? ` por ${U.money(fee)}` : '') + ` con un salario de ${U.money(wage)}/sem.` +
+      (fee ? ` por ${U.money(fee)}` : '') + (bonus ? ` con una prima de fichaje de ${U.money(bonus)}` : '') + ` y un salario de ${U.money(wage)}/sem.` +
+      ` No se podrá traspasar hasta ${sellableWhen(S, p)}.` +
       (soul ? '\n' + soul.def.name + ' pasa a tu inventario y se queda equipada.' : ''), 'market');
     TL.News.add(S, 'fichajes', `${S.clubs[S.user].name} ficha a ${p.name}`,
       `Llega desde ${fromName}${fee ? ' por ' + U.money(fee) : ' con la carta de libertad'}. Firma hasta ${p.contract}.`, S.user, p.id, 'pos');
@@ -152,6 +187,7 @@
   function quickSell(S, p) {
     if (!windowOpen(S)) return { ok: false, msg: 'El mercado está cerrado.' };
     if (TL.Locker.onLoan(S, p.id)) return { ok: false, msg: 'Está cedido: no puedes venderlo.' };
+    if (justArrived(S, p)) return { ok: false, msg: arrivedMsg(S, p) };
     if (W.squad(S, S.user).length <= 16) return { ok: false, msg: 'No puedes quedarte con menos de 16 jugadores.' };
     const fee = F.roundMoney(W.value(S, p) * 0.7);
     const buyers = buyersFor(S, p, fee);
@@ -230,7 +266,7 @@
     let offers = 0;
     for (const p of U.shuffle(mine.slice())) {
       if (offers >= 3) break;
-      if (pending.has(p.id) || TL.Locker.onLoan(S, p.id)) continue;
+      if (pending.has(p.id) || TL.Locker.onLoan(S, p.id) || justArrived(S, p)) continue;
       const userRep = S.clubs[S.user].rep;
       const prob = p.listed ? (lastWeek ? 1 : 0.55) : p.ovr >= userRep + 1 ? 0.05 : 0.012;
       if (!U.chance(prob)) continue;
@@ -256,6 +292,7 @@
     const { pid, club, amount } = msg.data;
     const p = S.players[pid];
     if (p.club !== S.user) return { ok: false, msg: 'El jugador ya no está en tu club.' };
+    if (justArrived(S, p)) return { ok: false, msg: arrivedMsg(S, p) };
     // Una oferta recibida con el mercado abierto se puede aceptar hasta que caduca
     if (msg.data.exp < S.week) return { ok: false, msg: 'La oferta ha caducado.' };
     if (W.squad(S, S.user).length <= 16) return { ok: false, msg: 'No puedes quedarte con menos de 16 jugadores.' };
@@ -494,7 +531,7 @@
   }
 
   TL.Market = {
-    MAX_SQUAD, windowOpen, logMove, yearsLeft, askingPrice, wageDemand, willing, maxYears, offer, canAfford, sign,
+    MAX_SQUAD, windowOpen, logMove, justArrived, sellableWhen, arrivedMsg, signingBonus, yearsLeft, askingPrice, wageDemand, willing, maxYears, offer, canAfford, sign,
     quickSell, releaseCost, release, renewDemand, renewOptions, renewEnd, renew, weekly, acceptOffer, search, SALE, onSale, clearSales, aiListings
   };
 })();

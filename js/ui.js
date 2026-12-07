@@ -2030,7 +2030,7 @@
     const shown = res.slice(0, UI.market.limit);
     const rows = shown.map(p => {
       const club = p.club >= 0 ? S.clubs[p.club] : null;
-      const sub = `${club ? crest(club, 'sm') + ' ' + esc(club.name) : 'Libre'} · ${p.age} años · ${U.money(W.value(S, p))}`;
+      const sub = `${club ? crest(club, 'sm') + ' ' + esc(club.name) : 'Libre'} · ${p.age} años · ${club ? U.money(W.value(S, p)) : 'prima ' + U.money(M.signingBonus(S, p))}`;
       const cols = `<span class="w-s">${p.age}</span><span class="w-s">${p.pot > p.ovr ? '↑' : ''}</span><span>${U.money(W.value(S, p))}</span>`;
       return playerRow(S, p, { sub, cols });
     }).join('');
@@ -2525,11 +2525,12 @@
     } else if (AC && AC.on(S) && AC.canDemote(S, p)) {
       fil = `<button class="btn sm block mt" data-act="ac-down" data-id="${p.id}">⬇️ Bajar al filial</button>`;
     }
-    return fil + `<div class="btn-grid mt">
+    const fresh = M.justArrived(S, p);
+    return fil + (fresh ? `<p class="note mt">Acaba de llegar: no se puede traspasar hasta ${M.sellableWhen(S, p)}.</p>` : '') + `<div class="btn-grid mt">
       <button class="btn sm" data-act="renew" data-id="${p.id}">Renovar</button>
       ${open ? `<button class="btn sm" data-act="loan-out" data-id="${p.id}">Ceder</button>` : ''}
-      <button class="btn sm" data-act="list" data-id="${p.id}">${p.listed ? 'Quitar de venta' : 'Poner en venta'}</button>
-      ${open ? `<button class="btn sm" data-act="quick-sell" data-id="${p.id}">Venta rápida · ${U.money(F.roundMoney(W.value(S, p) * 0.7))}</button>` : ''}
+      ${fresh && !p.listed ? '' : `<button class="btn sm" data-act="list" data-id="${p.id}">${p.listed ? 'Quitar de venta' : 'Poner en venta'}</button>`}
+      ${open && !fresh ? `<button class="btn sm" data-act="quick-sell" data-id="${p.id}">Venta rápida · ${U.money(F.roundMoney(W.value(S, p) * 0.7))}</button>` : ''}
       <button class="btn sm danger" data-act="release" data-id="${p.id}">Rescindir</button></div>${renew}`;
   }
 
@@ -2571,12 +2572,15 @@
         ${n.msg ? `<p class="note ${n.ok ? 'ok' : 'bad'}">${esc(n.msg)}</p>` : ''}</div>${loanBox(S, p)}`;
     }
     const wage = M.wageDemand(S, p, S.user);
-    const err = M.canAfford(S, n.fee, wage);
+    const bonus = M.signingBonus(S, p), pay = (n.fee || 0) + bonus;
+    const err = M.canAfford(S, pay, wage);
     // Cómo quedan las cuentas con su sueldo: si pasas a perder dinero cada semana, se dice antes de firmar
-    const endNow = TL.Commerce.seasonEnd(S), endWith = TL.Commerce.seasonEnd(S, wage, n.fee || 0);
+    const endNow = TL.Commerce.seasonEnd(S), endWith = TL.Commerce.seasonEnd(S, wage, pay);
+    const what = n.fee ? 'el traspaso y ' : bonus ? 'la prima y ' : '';
     return `<div class="nego"><b>${free ? 'Fichar agente libre' : 'Contrato'}</b>
-      <p class="note">${n.fee ? `Traspaso acordado: ${U.money(n.fee)}. ` : ''}${esc(p.short)} pide ${U.money(wage)}/sem.</p>
-      <p class="note ${endWith < 0 ? 'warn-note' : ''}">${endWith < 0 ? `Con ${n.fee ? 'el traspaso y ' : ''}su sueldo, acabarías la temporada en números rojos (${U.money(endWith)}).` : `Con ${n.fee ? 'el traspaso y ' : ''}su sueldo, acabarías la temporada con unos ${U.money(endWith)} en caja (ahora, unos ${U.money(endNow)}).`}</p>
+      <p class="note">${n.fee ? `Traspaso acordado: ${U.money(n.fee)}. ` : ''}${bonus ? `Sin traspaso, pero pide una prima de fichaje de ${U.money(bonus)}: lo que no cobra ningún club se lo quiere llevar él. ` : ''}${esc(p.short)} pide ${U.money(wage)}/sem.</p>
+      <p class="note ${endWith < 0 ? 'warn-note' : ''}">${endWith < 0 ? `Con ${what}su sueldo, acabarías la temporada en números rojos (${U.money(endWith)}).` : `Con ${what}su sueldo, acabarías la temporada con unos ${U.money(endWith)} en caja (ahora, unos ${U.money(endNow)}).`}</p>
+      <p class="note">Si firma, no se podrá traspasar hasta ${M.sellableWhen(S)}.</p>
       <div class="row"><select data-change="nego-years" aria-label="Años">${Array.from({ length: M.maxYears(p) }, (_, i) => i + 1).map(y =>
         `<option value="${y}" ${n.years === y ? 'selected' : ''}>${y} año${y > 1 ? 's' : ''} (hasta ${S.season + y})</option>`).join('')}</select>
       <button class="btn primary" data-act="sign" data-id="${p.id}" ${err ? 'disabled' : ''}>Firmar</button></div>
@@ -2691,6 +2695,7 @@
   };
   A.list = el => {
     const p = G.S.players[+el.dataset.id];
+    if (!p.listed && M.justArrived(G.S, p)) { toast(M.arrivedMsg(G.S, p), true); return; }
     p.listed = !p.listed;
     G.save();
     toast(p.listed ? `${p.short} está en la lista de transferibles` : `${p.short} ya no está en venta`);
