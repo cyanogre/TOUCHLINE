@@ -3,7 +3,8 @@
  * - Registro (S.pz.led): cada cambio en la confianza de la directiva queda apuntado con su porqué
  *   (resultado, objetivo, números rojos, motín, decisiones, prensa…). Directiva lo enseña al tocarla,
  *   y el resultado de cada jornada dice en una línea lo que has ganado o perdido.
- * - Objetivo: desde la jornada 6, ir dos o más puestos por detrás de lo que pide la directiva resta cada semana.
+ * - Objetivo: desde un tercio de la liga (nunca antes de la jornada 6), ir tres o más puestos por detrás de lo que
+ *   pide la directiva resta cada semana (más cuanto más lejos).
  * - Ultimátum: con la confianza por debajo de 30, la directiva te da 4 partidos para sumar unos puntos
  *   (según los rivales que vienen). Si llegas, respira. Si no, te echan. Así se pierde.
  * - Números rojos: con la caja en negativo, la directiva se impacienta cada semana. A las 4 semanas
@@ -117,7 +118,9 @@
     // Objetivo: ir muy por detrás resta cada semana
     // (si la afición y el vestuario te quieren, la directiva aprieta la mitad: el cariño compra tiempo)
     const loved = TL.Persona && TL.Persona.beloved(S);
-    if (S.week >= 6 && pos - target >= 2) B(-Math.min(2, 0.35 * (pos - target)) * TL.Manager.B(S).boardLoss * (loved ? 0.5 : 1), `Vas ${pos}º y el objetivo es ${target}º${loved ? ' (la afición te arropa)' : ''}`);
+    // Al principio la tabla aún baila: cuenta desde un tercio de la liga y con tres puestos o más de distancia
+    const gap = pos - target;
+    if (S.week >= Math.max(6, Math.ceil(n / 3)) && gap >= 3) B(-Math.min(1.5, 0.3 * (gap - 2)) * TL.Manager.B(S).boardLoss * (loved ? 0.5 : 1), `Vas ${pos}º y el objetivo es ${target}º${loved ? ' (la afición te arropa)' : ''}`);
     // Números rojos
     const c = S.clubs[S.user];
     if (c.cash < 0) {
