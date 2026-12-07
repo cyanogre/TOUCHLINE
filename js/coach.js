@@ -296,8 +296,10 @@
     const st = STYLES[r.them.style] || STYLES[1];
     out.push({ k: 'sys', t: `${opp.name} salió con **${r.them.f}** y mentalidad **${MENT[r.them.m]}**. Su entrenador, ${r.them.coach}, tiene fama de técnico **${st.name}**.` +
       (r.them.scouted ? ' Había estudiado tu último partido.' : '') });
+    // Sus cambios, diciendo que fueron suyos
+    const them = opp.short || opp.name;   // se escapa al pintarlo (UI: bold)
     for (const [min, f, m, why] of r.them.log || []) {
-      out.push({ k: 'chg', t: f ? `Al ${min}' cambió a **${f}**${why ? ' ' + why : ''}.` : `Al ${min}' pasó a mentalidad **${MENT[m]}**.` });
+      out.push({ k: 'chg', t: f ? `Al ${min}', ${them} cambió a **${f}**${why ? ' ' + why : ''}.` : `Al ${min}', ${them} pasó a mentalidad **${MENT[m]}**.` });
     }
     // Y los tuyos: con qué empezaste y con qué acabaste
     const mine = myChanges(r.me);
