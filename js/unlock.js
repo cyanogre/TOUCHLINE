@@ -179,8 +179,8 @@
     prensa: [
       { sel: '#prensa .pr-meter', text: 'Aquí te juegas **la portada de mañana**. Cada pregunta es un **titular**: sale **de ellos**, **a medias** o **tuyo**. Arriba ves cómo van y las **fichas de aplomo** que te quedan.', emo: 'thinking' },
       { sel: '#prensa .pr-q', text: 'Lee el titular que traen y mira quién pregunta: ♥ lo que le encanta, ✕ lo que no soporta. Lo que no soporta te cuesta una ficha.', emo: 'neutral' },
-      { sel: '#prensa .pr-hand', text: 'Las **cartas de tema** salen del partido y le dan la vuelta al titular si **encajan**; las de **tono** son tu manera de ser. Toca una para ver **qué hará**; tócala otra vez para contestar. Lo que juegas te va haciendo como eres.', emo: 'thinking' },
-      { sel: '#prensa .pr-chips', text: 'Si se queda a medias, puedes **rematar** por una ficha, o con la **muletilla** gratis. La **evasiva** no mueve nada, tu acompañante da su **testimonio** y **sin filtro** lo arregla a lo bruto, pero lo pagas fuera. Ojo con el **reloj**.', emo: 'laugh' }],
+      { sel: '#prensa .pr-hand', text: 'Las de **tono** son tu manera de ser: si le gustan al periodista, dejan el titular **a medias**. Para hacerlo **tuyo** hace falta algo que imprimir: una **carta de tema** que encaje, el **testimonio** o la **muletilla**. Toca una carta para ver **qué hará**; tócala otra vez para contestar.', emo: 'thinking' },
+      { sel: '#prensa .pr-chips', text: 'Si se queda a medias, puedes **rematar** por una ficha, o con la **muletilla** gratis. La **evasiva** no mueve nada y **sin filtro** lo arregla a lo bruto, pero lo pagas fuera. Lo que juegas te va haciendo como eres. Ojo con el **reloj**.', emo: 'laugh' }],
     eventos: [
       { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
       { sel: '.sheet .ev-opts', text: 'Elige una respuesta. Cada una tiene **consecuencias**: moral, directiva, afición o dinero. No hay respuesta perfecta.', emo: 'neutral' }],

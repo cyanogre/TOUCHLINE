@@ -882,8 +882,8 @@
     const tones = Object.keys(byWhy).map(w => `${list(byWhy[w])} (${w.toLowerCase()})`);
     panel.querySelector('.pr-q').innerHTML = `<small>${R.pre ? esc('Previa · ' + R.pre.big.label) : 'Antes de salir'}</small>¿Quién te acompaña en la sala?
       <span class="pr-rules"><b>Te juegas la portada</b>
-        <span>Cada pregunta trae el titular que ya tienen pensado. Con tu respuesta lo mueves: <b>de ellos</b>, <b>a medias</b> o <b>tuyo</b>. Con dos titulares tuyos, te has ganado a la sala.</span>
-        <span>Una carta de tono sola lo deja a medias. Para que sea tuyo: una carta de tema que encaje, el testimonio de quien lo vivió o rematar con otra carta, que te cuesta una ficha de aplomo. Sin fichas, pierdes los papeles.</span>
+        <span>Cada pregunta trae el titular que ya tienen pensado. Con tu respuesta lo mueves: <b>de ellos</b>, <b>a medias</b> o <b>tuyo</b>. Con la Portada tuya y otro titular más, te has ganado a la sala.</span>
+        <span>El tono, si le gusta al periodista, lo deja <b>a medias</b>. Para que sea <b>tuyo</b> hace falta algo que imprimir: una carta de tema que encaje, el testimonio de quien lo vivió o la muletilla. Rematar con carta te cuesta una ficha de aplomo. Sin fichas, pierdes los papeles.</span>
         <span><b>Tu mano sale del partido:</b> ${esc(temas.concat(tones).join(' · '))}. Cada carta se juega una vez.</span></span>`;
     panel.querySelector('.pr-as').innerHTML = R.cand.map((x, k) => { const no = x.times >= lim, kn = persKnown(S, x.p.id), pers = persInfo(S, x.pers); return `<button class="btn block pr-a pr-comp ${no ? 'tired' : ''}" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>
         <span><b>${esc(x.p.short)}</b> · ${esc(x.why)} · <i class="pr-pers ${kn ? '' : 'unk'}">${kn ? esc(pers.n) : 'carácter por descubrir'}</i></span><small>${esc(no ? `Se niega a volver: está ${S.gender === 'F' ? 'harta' : 'harto'} de micrófonos.` : x.times >= lim - 1 ? `Ya ha venido mucho: saldrá ${S.gender === 'F' ? 'quemada' : 'quemado'} y de mal humor.` : x.times >= 1 ? 'Repite: se desgastará más que la última vez.' : kn ? pers.d : 'Aún no sabes cómo se maneja ante los micros: su testimonio será una apuesta.')}</small></button>`; }).join('')
@@ -1134,22 +1134,30 @@
   function effectOf(e) {
     const t = R.rep ? R.rep.t : 'serio', g = grudgeOf(), h = head(), cost = R.remate && e.kind !== 'mule' && e.kind !== 'mulenew' && e.kind !== 'leave' ? 1 : 0;
     const out = (steps, apl, v, x) => Object.assign({ steps, apl: apl + cost, hate: apl > 0, v, cost }, x || {});
+    // El tono (y lo que no viene a cuento) solo lleva hasta «a medias»: para que sea tuyo hace falta algo que imprimir
+    const st0 = h ? h.st : 0, upTo1 = n => { const capped = n > 0 && st0 >= 1; return [capped ? 0 : Math.min(n, 1 - st0), capped]; };
     if (e.kind === 'card' || e.kind === 'eva') {
       const v = (PREF[t][e.cat] || 0) - g;
       if (e.kind === 'eva') return out(0, v <= -1 ? 1 : 0, v, { eva: true });
       if (v <= -1) return out(0, v <= -2 ? 2 : 1, v, { anti: e.h.anti });
-      return out(Math.max(0, (v >= 2 ? 1 : 0) - (e.h.stale ? 1 : 0)), e.h.anti ? 1 : 0, v, { hate: false, anti: e.h.anti, stale: e.h.stale, antiCost: e.h.anti });
+      const [n, capped] = upTo1(Math.max(0, (v >= 2 ? 1 : 0) - (e.h.stale ? 1 : 0)));
+      return out(n, e.h.anti ? 1 : 0, v, { hate: false, anti: e.h.anti, stale: e.h.stale, antiCost: e.h.anti, capped, tone: true });
     }
     if (e.kind === 'tema') {
       const T = TEMAS[e.key], v = (T.t[t] || 0) - g, fit = !!h && T.fit.includes(h.tema);
       if (v <= -1) return out(0, 1, v, { fit });
-      return out(fit ? (v >= 1 ? 2 : 1) : (v >= 2 ? 1 : 0), 0, v, { fit });
+      if (fit) return out(1, 0, v, { fit, sust: true });   // lo que encaja da titular: un paso, también hasta «tuyo»
+      const [n, capped] = upTo1(v >= 2 ? 1 : 0);
+      return out(n, 0, v, { fit, capped });
     }
     if (e.kind === 'joker') {
       const tm = testimony(h), base = R.comp.pers === 'timido' ? TIMIDO : JOKER[R.comp.pers] || {}, v = (base[t] || 0) - g;
       if (v <= -1) return out(0, 1, v, { prota: tm.prota, link: tm.link });
-      const s = tm.prota ? 2 : tm.link ? (v >= 1 ? 2 : 1) : (v >= 1 ? 1 : 0);
-      return out(s, 0, v, { prota: tm.prota, link: tm.link });
+      // Quien lo vivió da titular (el protagonista, aunque al periodista le dé igual; un testigo, si le gusta). Si no jugó, como un tono.
+      if (tm.prota) return out(1, 0, v, { prota: true, link: true, sust: true });
+      if (tm.link) return out(v >= 1 ? 1 : 0, 0, v, { link: true, sust: v >= 1 });
+      const [n, capped] = upTo1(v >= 2 ? 1 : 0);
+      return out(n, 0, v, { capped });
     }
     if (e.kind === 'mule' || e.kind === 'mulenew') {
       const q = e.kind === 'mulenew' ? 2 : muleQ(R.c.S, R.c);
@@ -1167,7 +1175,9 @@
     else if (r.hate) out.push(`A ${who} no le gusta nada: pierdes ${r.apl - r.cost >= 2 ? 'dos fichas' : 'una ficha'} de aplomo y el titular no se mueve.`);
     else {
       out.push(`A ${who} ${r.mule ? 'le hará gracia' : tasteW(r.v)}${r.fit === true ? ' y encaja con este titular' : r.fit === false ? ', pero no encaja con este titular' : ''}.`);
-      out.push(r.steps <= 0 ? (r.stale ? 'Muy vista: la sala ya se la sabe y no mueve el titular.' : 'No mueve el titular.') : to >= 2 ? 'El titular será tuyo.' : 'Lo dejas a medias.');
+      out.push(r.capped ? 'Pero con eso solo no lo hace tuyo: hace falta algo que imprimir (una carta de tema que encaje, el testimonio de quien lo vivió o la muletilla).'
+        : r.steps <= 0 ? (r.stale ? 'Muy vista: la sala ya se la sabe y no mueve el titular.' : 'No mueve el titular.') : to >= 2 ? 'El titular será tuyo.'
+        : r.tone || (!r.sust && !r.mule) ? 'Lo dejas a medias. Para hacerlo tuyo, remata con algo que imprimir: una carta de tema que encaje, el testimonio o la muletilla.' : 'Lo dejas a medias.');
       if (r.stale && r.steps > 0) out.push('Está muy vista: mueve un paso menos.');
     }
     if (r.antiCost) out.push('No va contigo: decirlo te cuesta una ficha de aplomo.');
@@ -1244,7 +1254,7 @@
     R.sel = null;
     const cards = [], chips = [];
     R.cur.forEach((e, k) => { if (e.kind === 'card' || e.kind === 'tema') cards.push(handCard(e, k)); else chips.push(specialChip(e, k)); });
-    const hint = R.remate ? (R.apl > 1 ? 'Rematar con otra carta te cuesta una ficha de aplomo; la muletilla, nada. O déjalo así.' : 'Te queda una ficha: no puedes rematar con cartas. La muletilla sí, gratis.')
+    const hint = R.remate ? (R.apl > 1 ? 'Para hacerlo tuyo hace falta algo que imprimir: una carta de tema que encaje, el testimonio o la muletilla (gratis). Rematar con carta cuesta una ficha. O déjalo así.' : 'Te queda una ficha: no puedes rematar con cartas. La muletilla sí, gratis.')
       : 'Toca una carta para ver qué hará; tócala otra vez para contestar.';
     as.innerHTML = `<div class="pr-tip"><p class="pr-tip-hint">${esc(hint)}</p></div>` + (cards.length ? hand(cards.join('')) : '') + `<div class="pr-chips">${chips.join('')}</div>`;
   }
@@ -1672,8 +1682,10 @@
     const h = head();
     if (R.twistAnswered) { R.twistAnswered = false; return closeHead(true); }
     const canRemate = h && !h.postura && !a.postura && !a.sf && !a.silence && !a.leave && h.st < 2 && h.plays < 2 && !(a.cat === 'eva' && !a.tema);
-    const anyCard = R.hand.some(c => c.pips > 0) || (R.joker && R.comp && testimony(h).ok);
-    if (canRemate && ((R.apl > 1 && anyCard) || (!R.muleUsed))) { R.timers.push(setTimeout(() => startRemate(a), 450)); return; }
+    // ¿Hay algo en la mano que lo mueva? Si no, ni insiste: se cierra
+    let useful = false;
+    if (canRemate) { R.remate = true; useful = playable(R.c.S).some(e => e.kind !== 'leave' && effectOf(e).steps >= 1); R.remate = false; }
+    if (canRemate && useful) { R.timers.push(setTimeout(() => startRemate(a), 450)); return; }
     closeHead();
   }
   /** El periodista insiste: puedes rematar el titular con otra carta (una ficha), con la muletilla (gratis) o dejarlo. */
@@ -1748,12 +1760,13 @@
         : { win: false, title: 'Has perdido los papeles', text: 'Te has quedado sin fichas de aplomo y te has levantado a mitad de las preguntas. Mañana se hablará más de tu salida que del partido.' };
     }
     const ptT = pt.st >= 2 ? 'La Portada es tuya.' : pt.st === 1 ? 'La Portada sale a medias.' : 'La Portada es suya.';
-    if (tuyos >= need) {
+    // Te ganas a la sala con la Portada tuya y otro titular más; sales airoso si arañas algo sin perder la Portada (o con dos tuyos)
+    if (pt.st >= 2 && tuyos >= need) {
       ps.wins++;
       TL.News.add(S, 'club', `${S.manager}, sobresaliente ante los micrófonos`, `El técnico de ${club.name} se metió a la sala en el bolsillo ${R.pre ? 'en la previa del partido' : 'tras el partido'}.`, club.id, null, 'pos');
-      return { win: true, title: 'Te has ganado a la sala', text: `${tuyos === n ? 'Todos los titulares de mañana son tuyos.' : 'La mayoría de los titulares de mañana son tuyos.'} ${ptT}` };
+      return { win: true, title: 'Te has ganado a la sala', text: tuyos === n ? 'Todos los titulares de mañana son tuyos.' : 'La Portada es tuya y no es lo único que te llevas.' };
     }
-    if (tuyos >= 1 || pt.st >= 1) return { win: false, mid: true, title: 'Sales airoso', text: `Algo has arañado, pero no todo. ${ptT}` };
+    if ((tuyos >= 1 && pt.st >= 1) || tuyos >= 2) return { win: false, mid: true, title: 'Sales airoso', text: `Algo has arañado, pero no todo. ${ptT}` };
     if (R.apl <= 1 && fireCheck(S)) return { win: false, fired: true, title: 'Destituido', text: `${club.name} no aguanta más: la directiva te echa esta misma noche.` };
     if (R.apl <= 1) TL.News.add(S, 'polemica', `Rueda de prensa tensa de ${S.manager}`, `Las respuestas del técnico de ${club.name} no gustaron ni en la sala ni en el club.`, club.id, null, 'neg');
     return { win: false, title: 'La sala gana', text: `Mañana escriben lo que traían pensado. ${ptT}` };
@@ -1796,10 +1809,9 @@
     if (lp) fame.push(lp);
     if (R.pre && !S.fired) fame.push(...preSettle(S, v));
     meter();
-    const pt = R.heads.find(h => h.portada) || R.heads[0];
-    const starOk = R.walk ? [false, false, false] : [!!v.win, pt.st >= 2, !R.dirty];
+    const starOk = R.walk ? [false, false, false] : [!!v.win, R.heads.every(h => h.st >= 1), !R.dirty];
     const stars = starOk.filter(Boolean).length;
-    const starTip = ['Te ganas a la sala', 'La Portada es tuya', 'Sin juego sucio'];
+    const starTip = ['Te ganas a la sala', 'Ningún titular de ellos', 'Sin juego sucio'];
     if (stars === 3 && S.prensaStats) S.prensaStats.rep = Math.min(100, (S.prensaStats.rep || 50) + 3);
     panel.querySelector('.pr-q').innerHTML = `<small>Fin de la rueda de prensa</small><span class="pr-stars" aria-label="${stars} de 3 estrellas">${[0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}">★</i>`).join('')}</span>
       <span class="pr-v ${v.win ? 'win' : v.mid ? 'mid' : 'lose'}">${esc(v.title)}</span> ${esc(v.text)}
