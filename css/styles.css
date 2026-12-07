@@ -179,6 +179,7 @@ p, .note { text-wrap: pretty; }
 .card h2 { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .card-head .link { color: var(--accent); font-weight: 600; font-size: 13px; }
+.card-head > .muted { font-size: 13px; text-align: right; }   /* el dato al lado del título, al tamaño del enlace: no compite con él */
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .kpi { background: var(--bg2); border-radius: 11px; padding: 10px 12px; min-width: 0; }
 .kpi .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -295,7 +296,9 @@ p, .note { text-wrap: pretty; }
 /* ---------------------------------------------------------------- Buzón */
 .msg { display: flex; gap: 11px; padding: 11px 4px; border-bottom: 1px solid rgb(255 255 255 / 0.04); }
 .msg:last-child { border-bottom: 0; }
-.msg .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--bg2); font-size: 17px; }
+/* La caja del icono es hija directa: «.msg .ic» a secas también agrandaba los iconos SVG del título (clase .ic de js/icons.js) */
+.msg > .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgb(255 255 255 / 0.05); font-size: 17px; }
+.msg > .ic > .ic, .news > .ic > .ic { width: 20px; height: 20px; margin: 0; vertical-align: 0; }
 .msg .t { font-weight: 700; font-size: 14.5px; }
 .msg .b { font-size: 13.5px; color: var(--muted); margin-top: 2px; white-space: pre-line; }
 .msg .d { font-size: 11.5px; color: var(--faint); margin-top: 3px; }
@@ -523,9 +526,9 @@ p, .note { text-wrap: pretty; }
 .news:last-child { border-bottom: 0; }
 .news[data-act] { cursor: pointer; }
 .news[data-act]:hover { background: rgb(255 255 255 / 0.02); }
-.news .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--bg2); font-size: 17px; }
-.news.tone-neg .ic { background: rgb(255 93 93 / 0.12); }
-.news.tone-pos .ic { background: rgb(47 209 124 / 0.12); }
+.news > .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgb(255 255 255 / 0.05); font-size: 17px; }
+.news.tone-neg > .ic { background: rgb(255 93 93 / 0.12); }
+.news.tone-pos > .ic { background: rgb(47 209 124 / 0.12); }
 .news .nt { display: flex; gap: 6px; align-items: center; }
 .news .ncat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
 .news .t { font-weight: 700; font-size: 14.5px; margin-top: 1px; }
@@ -2355,8 +2358,12 @@ body.shake-s { animation: shake-s .35s; }
 .bb-two li.dn b{color:#ff8fa3}.bb-two li.up b{color:#b8f53d}
 @media (prefers-reduced-motion:reduce){.ht-x .ht-a{animation:none}.mv-b i{transition:none}.ht-mic.rec{animation:none}}
 .fil-strip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
-.fil-strip>div{display:flex;flex-direction:column}.fil-strip small{font-size:11px;opacity:.65}.fil-strip b{font-size:14px}
-.fil-res{font:800 18px var(--font-c)}.fil-res.w{color:#4ade80}.fil-res.l{color:#f87171}.fil-res.d{color:#fde68a}
+.fil-strip>div:not(.hud-form){display:flex;flex-direction:column}.fil-strip small{font-size:11px;opacity:.65}.fil-strip b{font-size:14px}
+.fil-res{font:800 18px var(--font-c)}.fil-res.w{color:var(--accent2)}.fil-res.l{color:var(--danger)}.fil-res.d{color:var(--muted)}
+/* Racha del filial: en fila y con las mismas fichas V/E/D que el primer equipo (no las del panel) */
+.fil-strip>.hud-form{margin:0 0 0 auto;align-self:center}
+.fil-strip .hud-form i{font:800 11px/1 var(--font);border-radius:5px;color:#fff}
+.fil-strip .hud-form i.V{background:var(--accent2);color:#032}.fil-strip .hud-form i.E{background:#5b6b63}.fil-strip .hud-form i.D{background:var(--danger);color:#300}
 .fil-t tr.me td{background:rgba(184,245,61,.12);font-weight:700}.fil-t tr.up td:first-child{box-shadow:inset 3px 0 #4ade80}.fil-t tr.dn td:first-child{box-shadow:inset 3px 0 #f87171}
 .fil-t tr.gap td{text-align:center;opacity:.5;padding:0}
 
@@ -3193,3 +3200,11 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .prom-row small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .prom-st { flex: none; font-size: 12.5px; white-space: nowrap; }
 .prom-card .note { margin: 6px 0 0; }
+/* ---------- arte-ui: filtros del mercado en columnas iguales ---------- */
+/* Antes cada fila se partía distinto (flex con anchos sueltos): ahora, rejilla de dos en el móvil y una sola fila en el ordenador */
+.row.wrap:has(> select[data-change="mf"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row.wrap:has(> select[data-change="mf"]) > select:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 760px) {
+  .row.wrap:has(> select[data-change="mf"]) { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .row.wrap:has(> select[data-change="mf"]) > select:last-child:nth-child(odd) { grid-column: auto; }
+}

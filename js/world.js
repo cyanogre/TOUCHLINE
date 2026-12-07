@@ -521,13 +521,14 @@
     for (const p of S.players) {
       const flags = (p.listed ? 1 : 0) | (p.res ? 2 : 0) | (p.cantera != null && p.cantera === S.user ? 4 : 0);   // 4: formado en tu cantera
       const mor = p.mor == null ? -1 : Math.round(p.mor);
+      const arr = p.arr || 0;   // recién llegado: desde cuándo se puede traspasar (js/market.js)
       if (!p.gen) {
-        pb.push([p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor]);
+        pb.push([p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor, arr]);
         // Atributos que ya no son los de la base movidos a la par (el entrenamiento y el crecimiento los mueven uno a uno)
         if (p._b) { const d = p.ovr - p._b[0], st = p.st.join(','); if (p._b[1].map(v => U.clamp(v + d, 15, 99)).join(',') !== st) pst.push([p.id, st]); }
       }
       else pg.push([p.name, p.short, p.club, p.nat, p.pos, p.alt.join(' '), p.age, p.ovr, p.pot, p.foot, p.sm, p.wf,
-        p.st.join(','), p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor]);
+        p.st.join(','), p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor, arr]);
     }
     return {
       v: S.v, db: S.db || 'legacy', gender: S.gender, season: S.season, week: S.week, user: S.user, manager: S.manager, pyr: S.pyr || 0,
@@ -562,6 +563,7 @@
       [p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus] = r;
       p.listed = !!(r[9] & 1); p.res = !!(r[9] & 2); if (r[9] & 4) p.cantera = save.user;
       if (r[10] != null && r[10] >= 0) p.mor = r[10];
+      if (r[11]) p.arr = r[11];
       if (d) p.st = p.st.map(v => U.clamp(v + d, 15, 99));
     });
     for (const r of save.pg) {
@@ -570,7 +572,7 @@
         alt: r[5] ? r[5].split(' ') : [], age: r[6], ovr: r[7], pot: r[8], foot: r[9], sm: r[10], wf: r[11],
         st: r[12].split(',').map(Number), contract: r[13], wage: r[14], fit: r[15], inj: r[16], sus: r[17],
         listed: !!(r[18] & 1), res: !!(r[18] & 2), gen: true, base: -1, mor: r[19] != null && r[19] >= 0 ? r[19] : undefined,
-        cantera: r[18] & 4 ? save.user : undefined
+        cantera: r[18] & 4 ? save.user : undefined, arr: r[20] || undefined
       });
     }
     for (const [id, st] of save.pst || []) if (S.players[id]) S.players[id].st = st.split(',').map(Number);
