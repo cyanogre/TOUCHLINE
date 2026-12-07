@@ -1231,7 +1231,7 @@
     const r = effectOf(e), ts = r.hate ? 'hate' : r.steps >= 1 ? 'love' : '';
     if (e.kind === 'tema') {
       const T = TEMAS[e.key], sub = e.h.pid != null && R.c.S.players[e.h.pid] ? R.c.S.players[e.h.pid].short : '';
-      return card({ act: 'pr-pick', k, ic: TL.ic(T.ic), name: T.n, sub, flag: r.fit ? 'Encaja' : '', cls: `tema ${ts}${r.fit ? ' fit' : ''}`,
+      return card({ act: 'pr-pick', k, ic: TL.ic(T.ic), name: T.n, sub, flag: r.fit ? 'Encaja' : '', cls: `tema ${ts}${r.fit ? ' encaja' : ''}`,
         aria: [T.n, sub, tasteW(r.v), r.fit ? 'encaja con el titular' : ''].filter(Boolean).join(', ') });
     }
     const C = CATS[e.cat], fl = e.h.stale ? 'Muy vista' : e.h.anti ? 'No va contigo' : '';
