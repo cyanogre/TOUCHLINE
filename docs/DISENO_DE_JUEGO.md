@@ -272,6 +272,7 @@ Coger un club del montón y llevarlo arriba depende de tres cosas: a quién fich
     - **Suave:** llegan más frescos a los partidos y apenas hay lesiones, pero mejoran menos. Es para sacar resultados ya.
     - **Normal:** lo de siempre.
     - **Fuerte:** mejoran más, también los veteranos, y el equipo se conjunta antes. A cambio, llegan más cansados y hay más lesiones en los entrenamientos. Es invertir en el futuro.
+    - La tarjeta lo dice en dos líneas, sin números: **Ganas** (lo que da) y **Arriesgas** (forma y lesiones).
   - **Lo que se trabaja:**
     - **Juego:** mejoran algo más.
     - **Táctica:** el equipo se conjunta antes.

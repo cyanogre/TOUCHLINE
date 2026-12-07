@@ -751,7 +751,12 @@
     // Resumen cada 4 jornadas
     if (S.week % 4 === 3 && L.month.length) {
       const up = {}, down = new Set();
-      for (const [id, b, a] of L.month) { if (b === -1) down.add(id); else up[id] = up[id] ? [up[id][0], a] : [b, a]; }
+      // El filial crece igual en segundo plano, pero sus chavales no se nombran hasta que se desbloquea (js/unlock.js)
+      const hideRes = TL.Unlock && !TL.Unlock.has(S, 'filial');
+      for (const [id, b, a] of L.month) {
+        if (hideRes && S.players[id] && S.players[id].res) continue;
+        if (b === -1) down.add(id); else up[id] = up[id] ? [up[id][0], a] : [b, a];
+      }
       const lines = Object.entries(up).map(([id, [b, a]]) => `${S.players[id] ? S.players[id].short : '?'} ${b}→${a}`);
       const st = [...down].map(id => S.players[id] && S.players[id].short).filter(Boolean);
       if (lines.length || st.length) TL.Game.mail(S, '📈 Progresión del mes', (lines.length ? `Mejoran: ${lines.join(', ')}.` : '') + (st.length ? ` Se están estancando por falta de minutos y moral: ${st.join(', ')}.` : ''), lines.length ? 'good' : 'med');

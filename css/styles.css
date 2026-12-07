@@ -116,7 +116,7 @@ p, .note { text-wrap: pretty; }
   flex: none; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
   background: var(--surface); border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
 }
-.chip.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.chip.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; --ic-tint: currentColor; }   /* el icono de color (la estrella de la Campions) se tiñe de tinta: sobre lima no se veía */
 
 .seg { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .seg button {
@@ -863,7 +863,7 @@ details summary { list-style: revert; }
 @media (max-width: 560px) { .rv-stats { grid-template-columns: 1fr 1fr 1fr; } .rv-stats .wide { grid-column: 1 / -1; } }
 .rv-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
 .rv-list li { display: flex; gap: 9px; font-size: 14px; line-height: 1.42; }
-.rv-list .ic { flex: none; width: 22px; text-align: center; }
+.rv-list li > .ic { flex: none; width: 22px; text-align: center; }   /* solo la caja: los iconos SVG del texto también llevan .ic */
 .rv-list b, .review .rv-intro b { color: #e9ffb8; }
 .rv-hind { border-top: 1px solid var(--line); padding-top: 10px; }
 .rv-row { display: grid; grid-template-columns: 70px 50px 1fr 38px; gap: 8px; align-items: center; padding: 3px 0; font-size: 13.5px; }
@@ -971,7 +971,8 @@ details summary { list-style: revert; }
 .next-match.cup { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cup) 45%, transparent), var(--shadow); background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--cup) 22%, transparent), transparent 60%), var(--surface); }
 .cup-badge { color: var(--cup); font-weight: 800; letter-spacing: 0.04em; }
 .cup-round { text-align: center; font-family: var(--font-c); font-weight: 700; font-size: 15px; color: var(--text); margin: 4px 0 2px; }
-.cup-card { box-shadow: inset 3px 0 0 var(--cup); }
+/* La copa se reconoce por su color en todo el borde y un velo arriba (antes, una franja suelta a la izquierda) */
+.cup-card { border-color: color-mix(in srgb, var(--cup) 42%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--cup) 9%, var(--surface)), var(--surface) 140px); }
 .cup-champ { display: flex; align-items: center; gap: 8px; font-size: 16px; padding: 8px 10px; border-radius: 10px; background: rgb(242 201 76 / 0.12); border: 1px solid rgb(242 201 76 / 0.4); }
 .cup-rounds { display: grid; gap: 4px; margin-top: 8px; }
 .cup-round-box.cur .group-title { color: var(--cup); }
@@ -2234,7 +2235,7 @@ body.shake-s { animation: shake-s .35s; }
 .hud-chip{flex:none;font:700 11px var(--font-c);letter-spacing:.04em;padding:4px 9px;border-radius:999px;background:rgba(62,240,255,.06);border:1px solid rgba(62,240,255,.25);color:#9ff6ff}
 .hud-chip.on{background:#3ef0ff;color:#03070c}
 .hud-rum{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(62,240,255,.15);opacity:0;animation:hudIn .4s var(--d) forwards}
-.hud-rum .ic{font-size:16px}.hud-rum small{display:block;font:10px var(--mono);opacity:.65}.hud-rum b{font-size:13px;font-weight:600;line-height:1.25;display:block}
+.hud-rum>.ic{font-size:16px}.hud-rum small{display:block;font:10px var(--mono);opacity:.65}.hud-rum b{font-size:13px;font-weight:600;line-height:1.25;display:block}
 .hud-rum em{font:700 9px var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.06em;padding:2px 5px;border-radius:5px}
 .hud-rum em.ok{color:#86efac;border:1px solid rgba(134,239,172,.4)}.hud-rum em.mid{color:#fde68a;border:1px solid rgba(253,230,138,.4)}.hud-rum em.bad{color:#fca5a5;border:1px solid rgba(252,165,165,.4)}
 .hud-row b.neg{color:#fca5a5}
@@ -2380,6 +2381,7 @@ body.shake-s { animation: shake-s .35s; }
 .prensa .pr-stage { width: min(100%, 980px, calc((100dvh - 330px) * 1376 / 768)); }
 .prensa .pr-panel { flex: 1 0 auto; min-height: 0; }
 .prensa .pr-as { margin-top: auto; }
+.prensa .pr-as:has(> .pr-comp) { margin-top: 0; }   /* al elegir acompañante, las opciones van debajo de las reglas (sin hueco en medio en el móvil) */
 .pr-hand { display: flex; justify-content: center; align-items: flex-end; padding: 18px 4px 6px; min-height: calc(var(--w, 86px) * 1.4 + 24px); }
 /* Naipe: cara clara con marco del color del estilo, icono en las esquinas y en grande en el centro */
 .pr-card { --ci: #475569; --ct: #eef1f4; position: relative; flex: none; width: var(--w, 86px); aspect-ratio: 5 / 7; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
@@ -2466,6 +2468,32 @@ body.shake-s { animation: shake-s .35s; }
 .pr-rules > b { display: block; color: var(--accent); margin-bottom: 2px; }
 .pr-rules > span { display: block; margin-top: 3px; }
 .pr-rules i { font-style: normal; color: var(--accent); letter-spacing: 1px; }
+/* El pulso: lo que aprieta la sala (rojo) frente a tu aplomo (verde), en segmentos que se apagan uno a uno */
+.pr-seg { display: flex; gap: 3px; }
+.pr-seg i { flex: 1; height: 7px; border-radius: 2px; background: rgb(255 255 255 / .1); transition: background .35s, opacity .35s; }
+.pr-seg.sl i.on { background: linear-gradient(180deg, #fb923c, #dc2626); }
+.pr-seg.ap i.on { background: linear-gradient(180deg, #4ade80, #16a34a); }
+.pr-stage.tense + .pr-panel .pr-seg.ap i.on { background: #f59e0b; animation: hudBlink 1s infinite; }
+.pr-bars label em { font-style: normal; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.pr-v.mid { color: #facc15; }
+/* Antes de contestar: la carta elegida se levanta y se explica en palabras */
+.pr-tip { margin: 0 0 8px; padding: 9px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font: 500 13.5px/1.42 var(--font); color: var(--text); }
+.pr-tip:empty { display: none; }
+.pr-tip.on { border-color: var(--accent); animation: prSaid .25s ease both; }
+.pr-tip-hint { margin: 0; color: var(--muted); font-size: 12.5px; text-align: center; text-wrap: balance; }
+.pr-tip-h { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font: 800 14px/1.2 var(--font-c); text-transform: uppercase; letter-spacing: .04em; }
+.pr-tip-ic { display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: 18px; line-height: 1; flex: none; }
+.pr-tip-ic svg { width: 20px; height: 20px; }
+.pr-tip p { margin: 3px 0 0; text-wrap: pretty; }
+.pr-tip-go { margin-top: 9px; }
+.pr-card.sel { transform: translateY(calc(var(--y, 0px) - 20px)) rotate(0deg) scale(1.07); z-index: 25 !important; }
+.pr-card.sel .pc-face { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18), inset 0 0 0 4px #fbf8f1, inset 0 0 0 5.5px var(--ci), 0 0 0 3px var(--accent); }
+.pr-chip.sel { transform: translateY(-3px); outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Lo que ha hecho cada respuesta al pulso, en palabras, debajo de cómo ha salido */
+.pr-said { flex-wrap: wrap; }
+.pr-said .ps-t { flex: 1 1 0; min-width: 0; }
+.pr-said .ps-fx { flex-basis: 100%; text-align: right; margin-top: -2px; font: 700 11.5px/1.2 var(--font); color: #5b5448; }
+@media (prefers-reduced-motion: reduce) { .pr-tip.on, .pr-stage.tense + .pr-panel .pr-seg.ap i.on { animation: none; } }
 
 /* Eventos: diorama de pixel art de la escena, flotando sobre la hoja (sin papel blanco) */
 .ev-art { display: flex; justify-content: center; margin: 4px 0 10px; pointer-events: none; }
@@ -3213,8 +3241,9 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .nego .row > .btn { flex: none; }
 /* Competiciones: puestos de promoción en la clasificación y lo que te vale en una eliminatoria */
 .zone.z-po { background: rgb(242 169 59 / 0.2); color: var(--warn); }
-.cmp-need { margin: -2px 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.cmp-need { margin: -2px 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--text); text-wrap: balance; }
 /* Partido (equipo partido): «Desde la banda» en el resumen, lo que decidiste y lo que vino después */
+.mvb > .group-title { padding: 0 0 8px; }   /* el título, alineado con el texto y sin el hueco doble de arriba (la tarjeta ya tiene su relleno) */
 .mvb-head { margin: 2px 0 6px; font-weight: 600; line-height: 1.35; }
 .mvb-none { margin: 2px 0 6px; }
 .mvb-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgb(255 255 255 / .04); }

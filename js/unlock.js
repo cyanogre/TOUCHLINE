@@ -177,17 +177,16 @@
    *  Profe lo explica ahí mismo. Devuelve una promesa que se resuelve al acabar (o en el acto si ya lo viste). */
   const FIRST = {
     prensa: [
-      { sel: '#prensa .pr-meter', text: 'Esta es la **sala de prensa**. Arriba, el **objetivo** de la semana (a quién tienes que contentar) y la **temperatura** de la sala: si se calienta del todo, acabas mal.', emo: 'thinking' },
-      { sel: '#prensa .pr-q', text: 'Aquí sale quién pregunta y sus **gustos**: ♥ lo que le encanta y ✕ lo que no soporta. Míralo antes de contestar.', emo: 'neutral' },
-      { sel: '#prensa .pr-hand', text: 'Contestas con **cartas de estilo**. Cada una tiene fuerza (●●●) y **se gasta** al usarla: no quemes la mejor en la primera pregunta.', emo: 'thinking' },
-      { sel: '#prensa .pr-chips', text: 'La **evasiva** no se gasta, pero a la sala no le gusta nada. Y con el **comodín**, contesta tu acompañante… según cómo sea, te salva o te la lía.', emo: 'laugh' },
-      { text: 'Cuando acabe de preguntar, corre el **reloj**: si no contestas a tiempo, te quedas callado. ¡Suerte, míster!', emo: 'happy' }],
+      { sel: '#prensa .pr-meter', text: 'La **sala de prensa** es un **pulso**: cada respuesta que guste hace **ceder a la sala** (rojo); cada una que no soporten te quita **aplomo** (verde). Si la sala cede del todo, ganas; si te quedas sin aplomo, pierdes los papeles.', emo: 'thinking' },
+      { sel: '#prensa .pr-q', text: 'Mira quién pregunta: ♥ lo que le encanta, ✕ lo que no soporta. Dos buenas seguidas hacen **racha**.', emo: 'neutral' },
+      { sel: '#prensa .pr-hand', text: 'Tu **mano sale del partido** y cada carta tiene sus usos. Toca una para ver **qué hará**; tócala otra vez para contestar.', emo: 'thinking' },
+      { sel: '#prensa .pr-chips', text: 'Aquí, lo especial: la **evasiva** no se gasta, la **muletilla** vale con cualquiera, el **comodín** contesta tu acompañante y **sin filtro** tumba a la sala, pero lo pagas fuera. Ojo con el **reloj**.', emo: 'laugh' }],
     eventos: [
       { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
       { sel: '.sheet .ev-opts', text: 'Elige una respuesta. Cada una tiene **consecuencias**: moral, directiva, afición o dinero. No hay respuesta perfecta.', emo: 'neutral' }],
     previa: [
       { sel: '#prensa .pr-meter', text: 'Esto es la **previa**: la prensa antes de un partido grande. Lo que digas hoy **se juega el domingo**: puede animar a los tuyos… o picar al rival.', emo: 'thinking' },
-      { text: 'Funciona como la de después del partido: cartas, gustos de cada periodista y el reloj. Mide bien lo que prometes.', emo: 'neutral' }]
+      { text: 'Es el mismo pulso que después del partido. Tu mano sale de lo que hay en juego. Mide bien lo que prometes.', emo: 'neutral' }]
   };
   function first(S, id) {
     if (!S || !TL.Mentor || !TL.Mentor.on() || S.mode === 'tour') return Promise.resolve();
