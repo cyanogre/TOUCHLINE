@@ -26,7 +26,7 @@
     glove: '<path d="M7 13.5V7.6a1.5 1.5 0 0 1 3 0v3.6M10 10.6V5.4a1.5 1.5 0 0 1 3 0v5.2M13 10.6V6.6a1.5 1.5 0 0 1 3 0v5.2M16 11.4V9.1a1.5 1.5 0 0 1 3 0v5.4a6.5 6.5 0 0 1-6.5 6.5h-1a6 6 0 0 1-4.7-2.3l-2.6-3.3a1.6 1.6 0 0 1 2.5-2.1l.3.4"/>',
     whoosh: '<path d="M3 8.5h10a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h6"/>',
     // Silbato: cuerpo redondo con boquilla y la cadenita
-    whistle: '<circle cx="9" cy="14.5" r="5"/><path d="M12.6 11h7.9v3.4h-6.3M3.5 6.5l3.2 3.6"/><circle cx="9" cy="14.5" r="1.4"/>',
+    whistle: '<path d="M9.5 8.5H20a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-5.6A5.5 5.5 0 1 1 9.5 8.5z"/><circle cx="9.5" cy="14" r="1.6"/><path d="M14.5 8.5v-2M5.6 10.2L3 7.6"/>',
     'card-y': `<rect x="6.5" y="3" width="11" height="18" rx="2" transform="rotate(8 12 12)" fill="${YEL}" stroke="none"/><path d="M9.3 5.4l5.2.7" stroke="#fff" stroke-opacity=".55" transform="rotate(8 12 12)"/>`,
     'card-r': `<rect x="6.5" y="3" width="11" height="18" rx="2" transform="rotate(8 12 12)" fill="${RED}" stroke="none"/><path d="M9.3 5.4l5.2.7" stroke="#fff" stroke-opacity=".45" transform="rotate(8 12 12)"/>`,
     med: `<rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="${RED}" stroke="none"/><path d="M12 7.8v8.4M7.8 12h8.4" stroke="#fff" stroke-width="2.6"/>`,
@@ -45,7 +45,7 @@
     scales: '<path d="M12 3.5V20M7.5 20.5h9M4.5 7h15M12 3.5v0"/><path d="M4.5 7L2 13a2.5 2.5 0 0 0 5 0zM19.5 7L17 13a2.5 2.5 0 0 0 5 0z"/>',
     clash: '<path d="M2.5 12h6M5.5 9l3 3-3 3M21.5 12h-6M18.5 9l-3 3 3 3"/><path d="M12 4.5v2.5M12 17v2.5M9.2 6.2l1 1.7M14.8 6.2l-1 1.7M9.2 17.8l1-1.7M14.8 17.8l-1-1.7"/>',
     speech: '<path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9.5l-5 3.8V17H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z"/><path d="M7 9.5h10M7 13h6"/>',
-    clipboard: '<rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 4.5v-1a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M8.3 9l2.4 2.4M10.7 9l-2.4 2.4"/><circle cx="15.5" cy="16.6" r="1.6"/><path d="M10 13.6c.2 2 1.6 3.2 3.6 3.2" stroke-dasharray="1.4 1.8"/>',
+    clipboard: '<rect x="4.5" y="4.5" width="15" height="17" rx="2"/><path d="M9 4.5V3.4a.9.9 0 0 1 .9-.9h4.2a.9.9 0 0 1 .9.9v1.1"/><path d="M7.9 8.6l2.6 2.6M10.5 8.6l-2.6 2.6"/><circle cx="15.3" cy="16.4" r="1.8"/><path d="M9.4 13.4c.4 2 1.6 3 3.6 3.1"/>',
     flag: `<path d="M6 21V3.5"/><path d="M6 4h11.5l-3 3.6 3 3.6H6z" fill="${RED}" stroke="${RED}"/>`,
     fire: `<path d="M12 21.5c-4 0-7-2.8-7-6.6 0-3.4 2.3-5.4 3.8-7.6.4 1.6 1.2 2.6 2.4 3.2C11 7 12.3 4.3 14.6 2.5c.3 3 1.8 4.8 3 6.6 1 1.4 1.4 3 1.4 4.9 0 4.4-3 7.5-7 7.5z" fill="${ORANGE}" stroke="none"/><path d="M12 21.5c-1.9 0-3.3-1.4-3.3-3.3 0-2 1.6-3 2.4-4.6.8 1.4 3.9 2.6 3.9 5 0 1.7-1.2 2.9-3 2.9z" fill="${YEL}" stroke="none"/>`,
     assist: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8.6 16.8l3.4-9.6 3.4 9.6M9.8 13.4h4.4"/>',
@@ -99,7 +99,8 @@
     syringe: '<path d="M18 2.5l3.5 3.5M19.7 4.3L16.2 7.8M17.5 9.2L9.2 17.5l-2.7-2.7 8.3-8.3zM6.5 14.8L3 18.3M8.5 16.5L5 20M10.2 10.2l1.4 1.4M12.6 7.8l1.4 1.4"/>',
     phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
     cocktail: '<path d="M4 4h16l-8 9zM12 13v7M8 20.5h8M15.5 4l2.3-2"/>',
-    stadium: '<ellipse cx="12" cy="9" rx="9" ry="3.5"/><path d="M3 9v6.5c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V9M7.5 12.2v4.5M12 12.5V19M16.5 12.2v4.5"/>',
+    // Estadio: grada en óvalo con el césped dentro y dos torres de focos
+    stadium: `<ellipse cx="12" cy="11" rx="9.5" ry="4.2"/><ellipse cx="12" cy="11.3" rx="5.6" ry="2.1" fill="${GREEN}" fill-opacity=".55" stroke="${GREEN}" stroke-width="1.2"/><path d="M2.5 11v4.6c0 2.4 4.3 4.3 9.5 4.3s9.5-1.9 9.5-4.3V11M5.5 7.9V3.2M18.5 7.9V3.2"/><path d="M4 3.4l3-1M17 2.4l3 1" stroke-width="2.2"/>`,
     swords: '<path d="M4 4l11.5 11.5M20 4L8.5 15.5M13 17.5l4.5-4.5M6.5 13l4.5 4.5M16.4 16.4l3.1 3.1M7.6 16.4l-3.1 3.1"/>',
     battery: `<rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3"/><rect x="5" y="9.5" width="9.5" height="5" rx="1" fill="${GREEN}" stroke="none"/>`,
     dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><g fill="currentColor" stroke="none"><circle cx="8.3" cy="8.3" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="15.7" cy="15.7" r="1.35"/><circle cx="15.7" cy="8.3" r="1.35"/><circle cx="8.3" cy="15.7" r="1.35"/></g>',
@@ -120,7 +121,7 @@
     'f-blush': FC(`${EH}<path d="M8.5 14.2a4 4 0 0 0 7 0"/><path d="M5.8 13h1.8M16.4 13h1.8" stroke="${PINK}" stroke-width="2.2"/>`),
     'f-monkey': FC('<path d="M8.5 14.8a4 4 0 0 0 7 0"/>') + '<path d="M4.6 12.4c.3-2.8 1.8-4.3 4-4.3s3.2 1.2 3.4 2.9M19.4 12.4c-.3-2.8-1.8-4.3-4-4.3s-3.2 1.2-3.4 2.9" fill="currentColor" fill-opacity=".35"/>',
     'f-joy': FC(`${EH}<path d="M7.6 13.4a4.4 4.4 0 0 0 8.8 0z" fill="currentColor"/>`) + `<path d="M4.4 11.6c-.8 1.4-1.4 2.4-1.4 3.1a1.3 1.3 0 0 0 2.6 0c0-.7-.5-1.7-1.2-3.1zM19.6 11.6c.8 1.4 1.4 2.4 1.4 3.1a1.3 1.3 0 0 1-2.6 0c0-.7.5-1.7 1.2-3.1z" fill="${BLUE}" stroke="${BLUE}" stroke-width=".8"/>`,
-    'f-rofl': `<g transform="rotate(-24 12 12)">${FC(`${EH}<path d="M7.6 13.4a4.4 4.4 0 0 0 8.8 0z" fill="currentColor"/>`)}<path d="M19.6 11.6c.8 1.4 1.4 2.4 1.4 3.1a1.3 1.3 0 0 1-2.6 0c0-.7.5-1.7 1.2-3.1z" fill="${BLUE}" stroke="${BLUE}" stroke-width=".8"/></g>`,
+    'f-rofl': `<g transform="translate(12 12) rotate(-24) scale(.92) translate(-12 -12)">${FC(`${EH}<path d="M7.6 13.4a4.4 4.4 0 0 0 8.8 0z" fill="currentColor"/>`)}<path d="M19.6 11.6c.8 1.4 1.4 2.4 1.4 3.1a1.3 1.3 0 0 1-2.6 0c0-.7.5-1.7 1.2-3.1z" fill="${BLUE}" stroke="${BLUE}" stroke-width=".8"/></g>`,
     'f-huff': FC(`${E2}<path d="M7.3 7.4l3 1.3M16.7 7.4l-3 1.3M9 16.2h6"/>`) + '<path d="M2.6 19.6c1.1-.8 2.3-.4 3 .6M21.4 19.6c-1.1-.8-2.3-.4-3 .6" stroke-width="1.6"/>',
     'f-shush': FC(`${E2}<path d="M9.3 15.6h5.4"/>`) + '<path d="M12 11.8v8.4" stroke-width="2.6"/>',
     'f-think': FC('<circle cx="9" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M7.3 7.6l2.8-.8M13.8 7.8h2.6M10.4 15.4h4.4"/>') + '<path d="M5.8 21c1.6-2.3 3.6-3 6-2.6l1.8.5" stroke-width="2"/>',
@@ -130,15 +131,16 @@
     'f-zip': FC(`${E2}<path d="M7.4 15.2h9.2"/><path d="M9 14v2.4M11 14v2.4M13 14v2.4M15 14v2.4" stroke-width="1.2"/>`),
     // ---- Personas y manos
     person: '<circle cx="12" cy="4.6" r="2.4"/><path d="M8.8 21v-6.5H7.6V10a2 2 0 0 1 2-2h4.8a2 2 0 0 1 2 2v4.5h-1.2V21M12 14.5V21"/>',
-    elder: '<path d="M7.6 9.2a4.4 4.4 0 0 1 8.8 0"/><circle cx="12" cy="10" r="4.2"/><path d="M8.9 10h2.2M12.9 10h2.2M11.1 10h1.8" stroke-width="1.4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+    // El Profe: gafas redondas y bigote
+    elder: '<circle cx="12" cy="9.2" r="5.4"/><circle cx="9.8" cy="8.8" r="1.6" stroke-width="1.3"/><circle cx="14.2" cy="8.8" r="1.6" stroke-width="1.3"/><path d="M9.4 12.3c.9-.8 1.9-.8 2.6-.2.7-.6 1.7-.6 2.6.2-.9.6-1.8.7-2.6.3-.8.4-1.7.3-2.6-.3z" fill="currentColor" stroke-width="1.1"/><path d="M4 21.5c.5-3.6 3.8-5.8 8-5.8s7.5 2.2 8 5.8"/>',
     people: '<circle cx="9" cy="8" r="3.3"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><path d="M15.4 4.9a3.3 3.3 0 0 1 0 6.2M17.6 14.2a6.2 6.2 0 0 1 3.6 5.8"/>',
     couple: `<circle cx="7.5" cy="9" r="2.8"/><circle cx="16.5" cy="9" r="2.8"/><path d="M2.5 20a5 5 0 0 1 10 0M11.5 20a5 5 0 0 1 10 0"/><path d="M12 6.6s-2.2-1.3-2.2-2.8a1.2 1.2 0 0 1 2.2-.7 1.2 1.2 0 0 1 2.2.7c0 1.5-2.2 2.8-2.2 2.8z" fill="${PINK}" stroke="${PINK}" stroke-width="1"/>`,
-    meditate: '<circle cx="12" cy="4.8" r="2.3"/><path d="M12 8v6M12 10.5l-4.5 2.5M12 10.5l4.5 2.5M4 18.5c2.5-1.5 5.5-2 8-2s5.5.5 8 2M7 20.5h10"/>',
+    meditate: '<circle cx="12" cy="4.5" r="2.2"/><path d="M12 8.3v5.4M12 9.2c-1.7 0-3 1-3.8 2.7l-1.5 3.2M12 9.2c1.7 0 3 1 3.8 2.7l1.5 3.2"/><path d="M3.8 17.6c2.4-1.4 5-2.1 8.2-2.1s5.8.7 8.2 2.1c-2.4 1.6-5 2.4-8.2 2.4s-5.8-.8-8.2-2.4z"/>',
     ear: '<path d="M7 9.5a5.5 5.5 0 1 1 11 0c0 3-2 4.2-3 5.4-1.1 1.4-1 2.8-2.3 4.1a3 3 0 0 1-4.7-1"/><path d="M10 10a2.6 2.6 0 0 1 5.2 0c0 1.4-1 2-1.6 2.7"/>',
-    leg: '<path d="M9 2.5l1.2 8.5L8.5 18H5a1.5 1.5 0 0 0 0 3h6l3-8-1-10.5"/>',
+    leg: '<path d="M6.5 2.5L8 11l-1.8 6.5v2.5h12.3a1.6 1.6 0 0 0 .4-3.1L11 15.2l.8-4.7-.3-8"/><path d="M6.2 17.5h4.6"/>',
     hand: '<path d="M8 12.5V5.6a1.4 1.4 0 0 1 2.8 0V11M10.8 10.8V4a1.4 1.4 0 0 1 2.8 0v6.8M13.6 10.8V5a1.4 1.4 0 0 1 2.8 0v7M16.4 12V8.4a1.4 1.4 0 0 1 2.8 0v5.4a7 7 0 0 1-7 7h-.7a6 6 0 0 1-4.8-2.4l-2.9-3.9a1.5 1.5 0 0 1 2.3-1.9L8 14.2"/>',
     'hands-up': `<path d="M3.5 12V7.2a1.2 1.2 0 0 1 2.4 0V11M5.9 10.6V5.6a1.2 1.2 0 0 1 2.4 0v5.4M8.3 11V7a1.2 1.2 0 0 1 2.4 0v7.2a5.4 5.4 0 0 1-5.4 5.4h0A4.4 4.4 0 0 1 1.5 17v-2.2a1.2 1.2 0 0 1 2.4 0"/><path d="M20.5 12V7.2a1.2 1.2 0 0 0-2.4 0V11M18.1 10.6V5.6a1.2 1.2 0 0 0-2.4 0v5.4M15.7 11V7a1.2 1.2 0 0 0-2.4 0v7.2a5.4 5.4 0 0 0 5.4 5.4h0a4.4 4.4 0 0 0 3.8-2.6v-2.2a1.2 1.2 0 0 0-2.4 0"/><path d="M12 2v2.4M9.6 3l.8 1.6M14.4 3l-.8 1.6" stroke="${GOLD}"/>`,
-    pray: '<path d="M12 4.5L9.2 11v5.5L6 20.5h6V4.5zM12 4.5l2.8 6.5v5.5l3.2 4H12"/><path d="M9.2 11L6.5 13v3.5M14.8 11l2.7 2v3.5"/>',
+    pray: '<path d="M12 3c-1.5 0-2.5 1.2-2.7 2.8l-.9 6.4L6 15.6M12 3c1.5 0 2.5 1.2 2.7 2.8l.9 6.4 2.4 3.4M12 3v11.6M12 14.6l-2 5M12 14.6l2 5"/><path d="M6 15.6l4 4-2.4 2.4-4-4zM18 15.6l-4 4 2.4 2.4 4-4z"/>',
     clap: `<path d="M7.5 19.5l-3-3.2a1.4 1.4 0 0 1 2-2l1.6 1.6M6.9 13.5L4.4 11a1.4 1.4 0 0 1 2-2l4.3 4.3M8.5 10.3L6.6 8.4a1.4 1.4 0 0 1 2-2L13 10.8V8.9a1.5 1.5 0 0 1 3 0v4.5a6.5 6.5 0 0 1-11 4.7"/><path d="M15 3.2l.6 1.8M18.4 4.6l-1 1.6M19.8 8l-1.8.4" stroke="${GOLD}"/>`,
     pen: '<path d="M15 3.5l5.5 5.5-9.5 9.5-6.8 2.2 2.2-6.8z"/><path d="M12.5 6l5.5 5.5M4.2 20.7l5-5"/><circle cx="10.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/>',
     pencil: `<path d="M4 20l1-4.6L16 4.4a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.6 19z"/><path d="M13.6 6.8l3.6 3.6"/><path d="M4 20l4.6-1-3.6-3.6z" fill="${GOLD}" stroke="${GOLD}" stroke-width="1"/>`,
@@ -166,11 +168,12 @@
     masks: `<path d="M3 5c3 1 6 1 9 0v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M5.2 8.4h1.6M8.2 8.4h1.6M5.6 11.4a2.4 2.4 0 0 0 3.8 0"/><path d="M12 9.5c3 1 6 1 9 0V15a4.5 4.5 0 0 1-9 0" fill="${GOLD}" fill-opacity=".25"/><path d="M14.2 12.9h1.6M17.2 12.9h1.6M14.6 17a2.4 2.4 0 0 1 3.8 0"/>`,
     undo: '<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H15a5 5 0 0 1 0 10h-3"/>',
     shirt: '<path d="M8.5 3.5L3 6.5l2 4.5 2.5-1.2V20.5h9V9.8L19 11l2-4.5-5.5-3a3.5 3.5 0 0 1-7 0z"/>',
-    chair: '<path d="M7 3.5v9.5h10V3.5M7 13l-1 7.5M17 13l1 7.5M7.5 17h9M7 7.5h10"/>',
+    // Banquillo (el código de silla se usa para «Minutos y rol»): respaldo de listones, asiento y patas
+    chair: '<path d="M4 4.5h16M4 8.5h16M6.2 3.5v9M17.8 3.5v9M5.2 15.5v5M18.8 15.5v5"/><rect x="2.5" y="12.5" width="19" height="3" rx="1"/>',
     beach: `<path d="M12 4.5L6 20.5"/><path d="M3 10.5a10 10 0 0 1 18-2z" fill="${ORANGE}" fill-opacity=".35"/><path d="M2.5 20.5h19" stroke="${GOLD}"/>`,
-    fog: '<path d="M4 8.5h13M3 12h18M6 15.5h14M4 19h10"/>',
+    fog: '<path d="M6 11.5a4.6 4.6 0 0 1 8.7-2 3.4 3.4 0 0 1 4.3 2"/><path d="M3 15h18M5 18.5h14M8 22h8"/>',
     ribbon: `<path d="M12 12.6C9.6 10 8.4 8 8.4 6.3a3.6 3.6 0 0 1 7.2 0c0 1.7-1.2 3.7-3.6 6.3zM12 12.6L6.6 20.5M12 12.6l5.4 7.9" stroke="${GOLD}" stroke-width="2.2"/>`,
-    cap: '<path d="M4 14.5a8 8 0 0 1 16 0z"/><path d="M4 14.5h16c1 0 2 .8 2 1.6s-1 1.4-2 1.4H11"/><path d="M12 6.5v1.2"/>',
+    cap: '<path d="M3 15.5c0-4.8 3.4-8 8-8 4.3 0 7.4 2.9 7.6 7.2v.8z"/><path d="M14.6 15.5c3 0 5.6.3 7.4 1-1 1.4-3.8 2.1-7.4 2M11.4 7.5c1.6 1.8 2.4 4.4 2.4 8M11 7.5V6.4"/>',
     violin: `<path d="M14.5 9.5a3.2 3.2 0 0 0-4.6-.3 3 3 0 0 1-2.8 1.2 3.4 3.4 0 0 0-2.6 5.8l2.8 2.8a3.4 3.4 0 0 0 5.8-2.6 3 3 0 0 1 1.2-2.8 3.2 3.2 0 0 0 .2-4.1z" fill="${ORANGE}" fill-opacity=".35"/><path d="M13.8 10.2l7-7M19.3 2.5l2.2 2.2M8.6 13.2l2.2 2.2"/>`,
     eraser: '<path d="M3.5 15l8.5-8.5a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L12 19.5H8z"/><path d="M8.5 10l5.5 5.5M8 19.5h12"/>',
     bucket: `<path d="M4 8h16l-2 12.5H6z"/><path d="M4 8a8 4 0 0 1 16 0"/><path d="M6.5 11.5h11" stroke="${BLUE}" stroke-width="2.4"/>`,
@@ -180,9 +183,9 @@
     sunglasses: '<path d="M2.5 9h19"/><path d="M3.5 9h7l-.6 4a3 3 0 0 1-3 2.5h-.4a3 3 0 0 1-3-2.6zM13.5 9h7l-.4 3.9a3 3 0 0 1-3 2.6h-.4a3 3 0 0 1-3-2.5z" fill="currentColor"/>',
     bags: `<path d="M3.5 8.5h11l-1 12h-9z"/><path d="M6.5 8.5V7a2.5 2.5 0 0 1 5 0v1.5"/><path d="M13 11.5h7.5l-1 9h-6" fill="${PINK}" fill-opacity=".3"/><path d="M15 11.5V10a1.8 1.8 0 0 1 3.6 0v1.5"/>`,
     toast: `<path d="M5.5 3.5h5l-.6 5.8a2 2 0 0 1-3.8 0zM8 10.5v8M5.5 20.5h5"/><path d="M13.5 3.5h5l-.6 5.8a2 2 0 0 1-3.8 0zM16 10.5v8M13.5 20.5h5"/><path d="M6.2 6.2h3.6M14.2 6.2h3.6" stroke="${GOLD}" stroke-width="2.4"/>`,
-    tophat: '<path d="M7 4.5h10v12H7z"/><path d="M3.5 16.5h17c0 1.7-1.6 3-3.5 3H7c-1.9 0-3.5-1.3-3.5-3zM7 13h10"/>',
+    tophat: '<path d="M7.8 3.2h8.4l-.6 12H8.4z"/><path d="M8.3 12.6h7.4l-.1 2.6H8.4z" fill="currentColor"/><path d="M3 15.6c1.6 1.9 4.8 2.9 9 2.9s7.4-1 9-2.9M3 15.6c.4 2.8 4 4.6 9 4.6s8.6-1.8 9-4.6"/>',
     dinner: '<circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 3.5v6a1.6 1.6 0 0 0 3.2 0v-6M5.1 3.5v17M20.5 3.5c-1.5 1-2 3-2 5.5v3h2v8.5"/>',
-    beers: `<path d="M3.5 7.5h8v12a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM11.5 10h1.5a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-1.5" fill="${GOLD}" fill-opacity=".3"/><path d="M3.5 7.5c0-1.6 1.3-3 3-3 .8-1 2.6-1 3.4 0 1 0 1.6 1.4 1.6 3"/><path d="M16 5.5h5.5v9a1.5 1.5 0 0 1-1.5 1.5h-2.5A1.5 1.5 0 0 1 16 14.5z" fill="${GOLD}" fill-opacity=".3"/>`,
+    beers: `<g transform="rotate(-10 8 14)"><path d="M5.5 8h7v11.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5z" fill="${GOLD}" fill-opacity=".3"/><path d="M5.5 10.5H4a1.5 1.5 0 0 0-1.5 1.5v3A1.5 1.5 0 0 0 4 16.5h1.5M5.5 8c0-1.2.9-2 2-2 .5-.8 2.2-.8 2.8 0 1.2 0 2.2.8 2.2 2"/></g><g transform="rotate(10 16 14)"><path d="M11.5 8h7v11.5a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5z" fill="${GOLD}" fill-opacity=".3"/><path d="M18.5 10.5H20a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-1.5M11.5 8c0-1.2.9-2 2-2 .5-.8 2.2-.8 2.8 0 1.2 0 2.2.8 2.2 2"/></g>`,
     gamepad: '<path d="M7 7.5h10a5 5 0 0 1 4.9 6l-.8 3.8a2.4 2.4 0 0 1-4.2 1L15 16H9l-1.9 2.3a2.4 2.4 0 0 1-4.2-1l-.8-3.8A5 5 0 0 1 7 7.5z"/><path d="M7.5 10.5v3.5M5.8 12.2h3.4"/><circle cx="15.5" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13" r=".9" fill="currentColor" stroke="none"/>',
     pawn: '<circle cx="12" cy="6" r="3"/><path d="M9.5 10h5M10.5 10c0 3-1 5.5-2.5 7.5h8c-1.5-2-2.5-4.5-2.5-7.5M6.5 20.5h11v-3h-11z"/>',
     sunrise: `<path d="M6.5 16a5.5 5.5 0 0 1 11 0" fill="${ORANGE}" fill-opacity=".35" stroke="${ORANGE}"/><path d="M12 4.5v3M4.2 8.2l2 2M19.8 8.2l-2 2M1.5 16h3M19.5 16h3" stroke="${ORANGE}"/><path d="M2.5 19.5h19M6 22h12"/>`,
@@ -190,7 +193,7 @@
     candle: `<rect x="8.5" y="10" width="7" height="11" rx="1.2"/><path d="M12 10V8"/><path d="M12 2.5c1.6 1.9 2.2 3 2.2 3.8a2.2 2.2 0 0 1-4.4 0c0-.8.6-1.9 2.2-3.8z" fill="${ORANGE}" stroke="${ORANGE}" stroke-width="1"/>`,
     pin: `<path d="M12 21.5s-6.5-6.4-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11.5-6.5 11.5z" fill="${RED}" stroke="${RED}"/><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none"/>`,
     shield: '<path d="M12 2.8l8 3.2v6c0 5-3.4 8.6-8 9.8-4.6-1.2-8-4.8-8-9.8V6z"/><path d="M12 2.8v19"/>',
-    hammer: '<path d="M14.5 3.5l6 6-2.6 2.6-6-6zM11.9 6.1l-1.6 1.6 2.4 2.4M14 11.6L4.5 21a1.8 1.8 0 0 1-2.5-2.5l9.4-9.5"/>',
+    hammer: '<g transform="rotate(45 12 12)"><path d="M6.5 5h10a1.5 1.5 0 0 1 1.5 1.5v2A1.5 1.5 0 0 1 16.5 10h-10L4.5 8.6V6.4z"/><path d="M10.7 10v10.6a1.3 1.3 0 0 0 2.6 0V10"/></g>',
     thermo: `<path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z"/><circle cx="12" cy="17" r="2" fill="${RED}" stroke="${RED}"/><path d="M12 15V8.5" stroke="${RED}" stroke-width="2"/>`,
     watch: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M8.5 6.5L9.5 2.5h5l1 4M8.5 17.5l1 4h5l1-4M12 9.5V12l1.8 1.2"/>',
     'phone-call': '<path d="M6.5 3.5l3 .5 1.4 4-2 1.6a11 11 0 0 0 5.5 5.5l1.6-2 4 1.4.5 3c0 1.2-1 2-2.2 2A16 16 0 0 1 4.5 5.7c0-1.2.8-2.2 2-2.2z"/>',
@@ -208,7 +211,7 @@
     cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.4 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
     rain: `<path d="M7 14.5h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 6.2 4.2 4.2 0 0 0 7 14.5z"/><path d="M8 17.5l-1 3M12 17.5l-1 3M16 17.5l-1 3" stroke="${BLUE}"/>`,
     storm: `<path d="M7 14.5h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 6.2 4.2 4.2 0 0 0 7 14.5z"/><path d="M12.8 13.5l-2.6 4h3l-2 4.5" stroke="${YEL}" stroke-width="2"/>`,
-    'snow-cloud': `<path d="M7 14h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 5.7 4.2 4.2 0 0 0 7 14z"/><path d="M8 17.5v.1M12 19.5v.1M16 17.5v.1M10 21.5v.1M14 21.5v.1" stroke="${BLUE}" stroke-width="2.6"/>`,
+    'snow-cloud': `<path d="M7 14.6h10.5a3.6 3.6 0 0 0 .4-7.2A5.6 5.6 0 0 0 6.6 6.3 4.2 4.2 0 0 0 7 14.6z"/><path d="M8 17.5v.1M12 19.5v.1M16 17.5v.1M10 21.5v.1M14 21.5v.1" stroke="${BLUE}" stroke-width="2.6"/>`,
     snowflake: `<g stroke="${BLUE}"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.6 4.2L12 6.4l2.4-2.2M9.6 19.8l2.4-2.2 2.4 2.2M4.4 10.4l3.2-.9-.7-3.2M19.6 13.6l-3.2.9.7 3.2M4.4 13.6l3.2.9-.7 3.2M19.6 10.4l-3.2-.9.7-3.2" stroke-width="1.5"/></g>`,
     leaves: `<path d="M3.5 9.5h9a2.5 2.5 0 1 0-2.5-2.5M3 13.5h14a3 3 0 1 1-3 3"/><path d="M15.5 4.5c3 0 5 2 5 5-3 0-5-2-5-5z" fill="${GREEN}" stroke="${GREEN}" stroke-width="1.2"/>`,
     // ---- Casa, ropa, música, varios
@@ -220,13 +223,13 @@
     spray: '<rect x="5.5" y="9.5" width="8.5" height="11.5" rx="1.6"/><path d="M7.5 9.5V7h4.5v2.5M9.8 7V4.5h3.4M5.5 13h8.5"/><circle cx="17.2" cy="4.6" r=".9" fill="currentColor" stroke="none"/><circle cx="20.2" cy="6.6" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="8.4" r=".9" fill="currentColor" stroke="none"/><circle cx="20.4" cy="2.9" r=".75" fill="currentColor" stroke="none"/><circle cx="20.8" cy="10" r=".75" fill="currentColor" stroke="none"/>',
     placard: '<rect x="3" y="3.5" width="18" height="11" rx="1.5"/><path d="M12 14.5v7M7 7.5h10M7 10.5h6"/>',
     // Bufanda de grada al aire: tela que ondea, dos rayas y flecos en los extremos
-    scarf: '<path d="M4.5 8C9 4.5 14 11.5 19.5 7V15C14 19.5 9 12.5 4.5 16Z" fill="currentColor" fill-opacity=".28"/><path d="M7.26 6.98Q8.39 6.96 9.55 7.28V15.28Q8.39 14.96 7.26 14.98ZM13.14 8.29Q14.36 8.59 15.63 8.56V16.56Q14.36 16.59 13.14 16.29Z" fill="currentColor" stroke="none"/><path d="M4.5 9.6H2M4.5 12H2M4.5 14.4H2M19.5 8.6h2.5M19.5 11h2.5M19.5 13.4h2.5" stroke-width="1.4"/>',
+    scarf: '<path d="M5 8C9.2 4.6 14 11.4 19 7.2v8C14 19.4 9.2 12.6 5 16Z" fill="currentColor" fill-opacity=".3"/><path d="M8.6 7.2q1.6.3 3 1.1v8.2q-1.4-.8-3-1.1zM14.6 9.6q1.6.3 3-.6v8q-1.4.9-3 .6z" fill="currentColor" stroke="none"/><path d="M5 10H2.5M5 13.6H2.5M19 9.2h2.5M19 12.8h2.5" stroke-width="1.7"/>',
     spider: '<circle cx="12" cy="13.5" r="4"/><circle cx="12" cy="8" r="2.2"/><path d="M8.3 11.5L4 8.5 2.5 4M8 13.5H3l-1.5 2.5M8.3 15.5L5 19.5l.5 2M15.7 11.5l4.3-3 1.5-4.5M16 13.5h5l1.5 2.5M15.7 15.5l3.3 4-.5 2"/>',
     wolf: '<path d="M5 3l3.5 5h7L19 3l1.5 8L17 16l-5 5-5-5-3.5-5z"/><path d="M9 11.5l1.8.8M15 11.5l-1.8.8M10.5 16l1.5 1.5 1.5-1.5"/>',
     'set-square': '<path d="M3.5 20.5v-17l17 17z"/><path d="M7.5 16.5V13l3.5 3.5zM3.5 8h2M3.5 12h2M3.5 16h2"/>',
     bow: '<path d="M5 3.5c8.5 2 13.5 7 15.5 15.5M5 3.5L20.5 19M3.5 20.5L18 6M15.5 4.5L18 6l1.5 2.5M3.5 20.5l1-3 2 2z"/>',
     lion: `<path d="M12 2.5l2.5 2 3-.5.5 3 2.5 2-1.5 2.8 1.5 2.8-2.5 2-.5 3-3-.5-2.5 2-2.5-2-3 .5-.5-3-2.5-2L5 11.8 3.5 9l2.5-2 .5-3 3 .5z" fill="${ORANGE}" fill-opacity=".35" stroke="${ORANGE}"/><circle cx="12" cy="12" r="4.6"/><path d="M10.4 11.2h.1M13.6 11.2h.1M11 14h2l-1 1z" stroke-width="2"/>`,
-    ant: '<circle cx="6" cy="12" r="2.4"/><ellipse cx="11" cy="12" rx="2" ry="1.7"/><ellipse cx="17.5" cy="12" rx="3.5" ry="2.8"/><path d="M4.5 10L3 7M7 10l.5-3M9.5 13.5L8 17M11 14v3.5M12.5 13.5L14 17M9.5 10.5L8 7M12.5 10.5L14 7"/>',
+    ant: '<ellipse cx="6.4" cy="13.2" rx="3.7" ry="2.9"/><ellipse cx="12" cy="12.4" rx="1.9" ry="1.5"/><circle cx="16.8" cy="11" r="2.2"/><path d="M17.8 9c.6-2 1.8-3.1 3.4-3.5M16 8.9c-.3-1.8.3-3.4 1.5-4.4M10.9 13.6L8.8 17.6l-1.6.6M12 13.9l.3 4.6M13.1 13.6l2.5 3.7 1.5.4"/>',
     giraffe: `<path d="M8 21.5V12l4-9.5h3l1 2.5-2 .5-2 7v8.5" fill="${GOLD}" fill-opacity=".3" stroke="${GOLD}"/><path d="M8 12h-2v9.5M12 2.5V1M15 2.5V1" stroke="${GOLD}"/><circle cx="10" cy="15" r=".8" fill="${ORANGE}" stroke="none"/><circle cx="11" cy="9" r=".8" fill="${ORANGE}" stroke="none"/><circle cx="9.5" cy="18.5" r=".8" fill="${ORANGE}" stroke="none"/>`,
     key: `<circle cx="7.5" cy="12" r="4" stroke="${GOLD}"/><path d="M11.5 12h10M18.5 12v3.5M21 12v2.5" stroke="${GOLD}"/>`,
     wave: `<path d="M2.5 16c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2M2.5 20c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2" stroke="${BLUE}"/><path d="M4 12.5C4.5 7 8.5 4 13 4c3 0 5.5 1.5 6.5 4-2-1-4.5-.5-5.5 1.5-1 2 .5 3.5 1.5 3" stroke="${BLUE}"/>`,
@@ -247,23 +250,27 @@
     jamon: '<path d="M3 21h18M5.5 21V7.5M3.8 7.5h3.4"/><path d="M6.2 9l2.6 2.6"/><path d="M8.8 11.6c3.6-1.2 9 1.6 11 4.8 1.1 1.9-.1 3.4-2.4 3.1-4.6-.5-8.7-3.8-8.6-7.9z"/><path d="M10.8 13c1 2.4 3.4 4.4 6.4 5.2"/>',
     huella: '<path d="M5 8.2A8 8 0 0 1 19.6 9.5M4 12.5a9 9 0 0 1 .3-1.6M20 12.8v.7"/><path d="M7.6 19.8A9.4 9.4 0 0 1 6.8 16v-3a5.2 5.2 0 0 1 10.4 0v2.2M17 18.6c-.2.7-.5 1.4-.8 2"/><path d="M12 13v3c0 1.9.5 3.6 1.4 5M9.6 20.6a12 12 0 0 1-.4-3.6V13a2.8 2.8 0 0 1 5.6 0v2.6"/>',
     yate: '<path d="M2.5 15.5h19l-2.6 4.2a1.5 1.5 0 0 1-1.3.8H6.4a1.5 1.5 0 0 1-1.3-.8z"/><path d="M6 15.5V12h9.5l3 3.5"/><path d="M8.5 12V9h5l2 3"/><path d="M9.5 13.8h1.6M13 13.8h1.6"/><path d="M11 9V4.5"/>',
+    // Brazalete de capitán (sustituye al «©» de emoji que salía en el móvil)
+    captain: `<path d="M7 2.5v4.7M17 2.5v4.7M7 18.3v3.2M17 18.3v3.2"/><path d="M4.5 7.3c4.9 1.5 10.1 1.5 15 0v10.4c-4.9 1.5-10.1 1.5-15 0z" fill="${GOLD}" fill-opacity=".3" stroke="${GOLD}"/><path d="M14.4 10.5a2.9 2.9 0 1 0 0 4" stroke="${GOLD}" stroke-width="2.2"/>`,
     'arrow-up': `<path d="M12 20V5M6 11l6-6 6 6" stroke="${GREEN}" stroke-width="2.4"/>`,
     'arrow-down': `<path d="M12 4v15M6 13l6 6 6-6" stroke="${RED}" stroke-width="2.4"/>`
   };
 
-  // Emoji → icono (sin el selector de variación U+FE0F)
+  // Emoji → icono (sin el selector de variación U+FE0F). Excepción: los signos que también son letra normal (©)
+  // solo se cambian cuando llevan el selector de emoji, que es cuando el sistema los pinta como emoji.
   const EMOJI = {
     '⚽': 'ball', '🧤': 'glove', '💨': 'whoosh', '🟨': 'card-y', '🟥': 'card-r', '🚑': 'med', '🏥': 'med', '🔁': 'sub', '⏸': 'pause', '▶': 'play',
     '🏁': 'finish', '📣': 'megaphone', '📢': 'megaphone', '🎙': 'mic', '⚠': 'warn', '🎯': 'target', '❌': 'x', '✅': 'check', '📺': 'tv',
     '🚫': 'ban', '⚖': 'scales', '🤼': 'clash', '🗣': 'speech', '📋': 'clipboard', '🚩': 'flag', '🔥': 'fire', '🅰': 'assist', '⏭': 'skip',
     '⚙': 'gear', '⇲': 'resize', '🌍': 'globe', '🌎': 'globe', '🏆': 'trophy', '⭐': 'star', '🌟': 'starglow', '✨': 'sparkle', '🔶': 'diamond',
     '👑': 'crown', '🎖': 'medal', '👁': 'eye', '👀': 'eye', '🌀': 'swirl', '🐯': 'claw', '🍖': 'grill', '🛌': 'bed', '🏨': 'hotel',
-    '📈': 'chart', '🚪': 'door', '🧠': 'bulb', '💪': 'dumbbell', '🌱': 'sprout', '💼': 'briefcase', '🤝': 'heart', '⚡': 'bolt',
+    '📈': 'chart', '🚪': 'door', '🧠': 'bulb', '💪': 'dumbbell', '🌱': 'sprout', '💼': 'briefcase', '🤝': 'pacto', '⚡': 'bolt',
     '😄': 'face-5', '🙂': 'face-4', '😐': 'face-3', '😕': 'face-2', '😠': 'face-1', '😡': 'face-1', '🧩': 'puzzle', '💰': 'coins',
     '🚀': 'rocket', '🩹': 'bandage', '🩺': 'stetho', '🏃': 'stopwatch', '🔭': 'binoculars', '🏛': 'bank', '📩': 'mail', '✉': 'mail',
     '📤': 'upload', '📥': 'download', '📰': 'news', '🎓': 'grad', '🚨': 'siren', '💉': 'syringe', '📱': 'phone', '🍸': 'cocktail',
     '🏟': 'stadium', '⚔': 'swords', '🔋': 'battery', '🎲': 'dice', '🔍': 'search', '💾': 'save', '🧭': 'compass', '🎵': 'music', '🔊': 'sound',
-    '😏': 'f-smirk', '😅': 'f-sweat', '😎': 'f-cool', '😳': 'f-flushed', '🫡': 'f-salute', '😬': 'f-grimace', '😘': 'f-kiss', '🙄': 'f-roll', '😊': 'f-blush', '🙈': 'f-monkey', '😂': 'f-joy', '🤣': 'f-rofl', '😤': 'f-huff', '🤫': 'f-shush', '🤔': 'f-think', '😱': 'f-scream', '🫢': 'f-oops', '🥵': 'f-hot', '🤐': 'f-zip', '🧍': 'person', '🧓': 'elder', '👥': 'people', '💑': 'couple', '🧘': 'meditate', '👂': 'ear', '🦵': 'leg', '✋': 'hand', '🙌': 'hands-up', '🙏': 'pray', '👏': 'clap', '🖋': 'pen', '✍': 'pen', '✏': 'pencil', '📝': 'memo', '🎒': 'backpack', '📷': 'camera', '📸': 'camera-flash', '📻': 'radio', '🃏': 'joker', '🖼': 'frame', '💔': 'heart-broken', '🎥': 'movie', '❔': 'question', '❓': 'question', '💸': 'money-fly', '💥': 'boom', '📅': 'calendar', '☕': 'coffee', '📊': 'bars', '💣': 'bomb', '⛶': 'expand', '🔷': 'diamond-b', '💧': 'drop', '🌋': 'volcano', '🎭': 'masks', '↩': 'undo', '👕': 'shirt', '🪑': 'chair', '🏖': 'beach', '🌫': 'fog', '🎗': 'ribbon', '🧢': 'cap', '🎻': 'violin', '🧽': 'eraser', '🪣': 'bucket', '🧱': 'bricks', '🌶': 'chili', '🎉': 'party', '🕶': 'sunglasses', '🛍': 'bags', '🥂': 'toast', '🎩': 'tophat', '🍽': 'dinner', '🍻': 'beers', '🎮': 'gamepad', '♟': 'pawn', '🌅': 'sunrise', '🕯': 'candle', '📍': 'pin', '🛡': 'shield', '🔨': 'hammer', '🌡': 'thermo', '⌚': 'watch', '📞': 'phone-call', '🧯': 'extinguisher', '🛒': 'cart', '🏪': 'shop', '🏬': 'store', '💶': 'euro', '⛺': 'tent', '🏷': 'tag', '🔒': 'lock', '🔓': 'unlock', '☀': 'sun', '☁': 'cloud', '🌧': 'rain', '⛈': 'storm', '🌩': 'storm', '🌨': 'snow-cloud', '❄': 'snowflake', '🍃': 'leaves', '🏠': 'house', '👟': 'sneaker', '🥾': 'boot', '📯': 'horn', '🪧': 'placard', '🧣': 'scarf', '🕷': 'spider', '🐺': 'wolf', '📐': 'set-square', '🏹': 'bow', '🦁': 'lion', '🐜': 'ant', '🦒': 'giraffe', '🗝': 'key', '🌊': 'wave', '🪵': 'log', '🚆': 'train', '🪡': 'needle', '🐝': 'bee', '🛸': 'ufo', '🎺': 'trumpet', '💦': 'sweat', '🔮': 'crystal', '🍲': 'pot', '🧂': 'salt', '⬆': 'arrow-up', '⬇': 'arrow-down', '🎤': 'mic', '❤': 'heart', '✔': 'check', '💡': 'bulb', '⏱': 'stopwatch', '🏅': 'medal', '🥇': 'medal', '🏋': 'dumbbell', '🏦': 'bank', '💬': 'speech', '♛': 'crown', '💫': 'swirl'
+    '😏': 'f-smirk', '😅': 'f-sweat', '😎': 'f-cool', '😳': 'f-flushed', '🫡': 'f-salute', '😬': 'f-grimace', '😘': 'f-kiss', '🙄': 'f-roll', '😊': 'f-blush', '🙈': 'f-monkey', '😂': 'f-joy', '🤣': 'f-rofl', '😤': 'f-huff', '🤫': 'f-shush', '🤔': 'f-think', '😱': 'f-scream', '🫢': 'f-oops', '🥵': 'f-hot', '🤐': 'f-zip', '🧍': 'person', '🧓': 'elder', '👥': 'people', '💑': 'couple', '🧘': 'meditate', '👂': 'ear', '🦵': 'leg', '✋': 'hand', '🙌': 'hands-up', '🙏': 'pray', '👏': 'clap', '🖋': 'pen', '✍': 'pen', '✏': 'pencil', '📝': 'memo', '🎒': 'backpack', '📷': 'camera', '📸': 'camera-flash', '📻': 'radio', '🃏': 'joker', '🖼': 'frame', '💔': 'heart-broken', '🎥': 'movie', '❔': 'question', '❓': 'question', '💸': 'money-fly', '💥': 'boom', '📅': 'calendar', '☕': 'coffee', '📊': 'bars', '💣': 'bomb', '⛶': 'expand', '🔷': 'diamond-b', '💧': 'drop', '🌋': 'volcano', '🎭': 'masks', '↩': 'undo', '👕': 'shirt', '🪑': 'chair', '🏖': 'beach', '🌫': 'fog', '🎗': 'ribbon', '🧢': 'cap', '🎻': 'violin', '🧽': 'eraser', '🪣': 'bucket', '🧱': 'bricks', '🌶': 'chili', '🎉': 'party', '🕶': 'sunglasses', '🛍': 'bags', '🥂': 'toast', '🎩': 'tophat', '🍽': 'dinner', '🍻': 'beers', '🎮': 'gamepad', '♟': 'pawn', '🌅': 'sunrise', '🕯': 'candle', '📍': 'pin', '🛡': 'shield', '🔨': 'hammer', '🌡': 'thermo', '⌚': 'watch', '📞': 'phone-call', '🧯': 'extinguisher', '🛒': 'cart', '🏪': 'shop', '🏬': 'store', '💶': 'euro', '⛺': 'tent', '🏷': 'tag', '🔒': 'lock', '🔓': 'unlock', '☀': 'sun', '☁': 'cloud', '🌧': 'rain', '⛈': 'storm', '🌩': 'storm', '🌨': 'snow-cloud', '❄': 'snowflake', '🍃': 'leaves', '🏠': 'house', '👟': 'sneaker', '🥾': 'boot', '📯': 'whistle', '🪧': 'placard', '🧣': 'scarf', '🕷': 'spider', '🐺': 'wolf', '📐': 'set-square', '🏹': 'bow', '🦁': 'lion', '🐜': 'ant', '🦒': 'giraffe', '🗝': 'key', '🌊': 'wave', '🪵': 'log', '🚆': 'train', '🪡': 'needle', '🐝': 'bee', '🛸': 'ufo', '🎺': 'trumpet', '💦': 'sweat', '🔮': 'crystal', '🍲': 'pot', '🧂': 'salt', '⬆': 'arrow-up', '⬇': 'arrow-down', '🎤': 'mic', '❤': 'heart', '✔': 'check', '💡': 'bulb', '⏱': 'stopwatch', '🏅': 'medal', '🥇': 'medal', '🏋': 'dumbbell', '🏦': 'bank', '💬': 'speech', '♛': 'crown', '💫': 'swirl',
+    '\u00a9\ufe0f': 'captain'
   };
   const keys = Object.keys(EMOJI).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const RE = new RegExp(`(?:${keys.join('|')})\\uFE0F?`, 'gu');
@@ -309,7 +316,7 @@
     s.appendChild(u);
     return s;
   }
-  const name = m => EMOJI[m.replace(/️/g, '')];
+  const name = m => EMOJI[m] || EMOJI[m.replace(/️/g, '')];
   /** Cambia los emojis de un texto HTML por iconos. */
   const swap = html => String(html).replace(RE, m => (name(m) ? ic(name(m)) : m));
 
