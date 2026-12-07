@@ -501,9 +501,10 @@
     if (p.home === S.user && !S.mode && TL.Commerce && TL.Commerce.cupGate) TL.Commerce.cupGate(S, p.cup, p.away);   // taquilla en casa
     const hg = res.h === t.h ? res.hg : res.ag, ag = res.h === t.h ? res.ag : res.hg;
     t.s[p.group ? 0 : p.leg] = [hg, ag];
-    if (!S.mode && TL.Sponsors && ((t.h === S.user && hg > ag) || (t.a === S.user && ag > hg))) TL.Sponsors.cupWin(S);   // primas de copa de las marcas
+    if (!S.mode && !p.cup.promo && TL.Sponsors && ((t.h === S.user && hg > ag) || (t.a === S.user && ag > hg))) TL.Sponsors.cupWin(S);   // primas de copa de las marcas
     if (p.group && p.cup.rounds[p.md.r].league && !S.mode) leagueWinBonus(S, p.cup, t);
     if (res.review) TL.Coach.store(S, Object.assign(res.review, { comp: p.cup.short }));
+    if (p.cup.promo) return promoUser(S, p, res);
     return playMatchday(S, p.cup, p.md);
   }
   function leagueWinBonus(S, cup, t) {
@@ -513,6 +514,7 @@
   }
 
   function playMatchday(S, cup, md) {
+    if (cup.promo) return promoStep(S, cup, md);
     const r = cup.rounds[md.r];
     if (r.group || r.league) {
       for (const t of r.ties) if (t.md === md.leg && !t.s.length) simTie(S, t, 0);
@@ -763,6 +765,7 @@
   /** Fin de temporada: se cierran las copas, se apuntan los campeones y el resultado del usuario. */
   function seasonEnd(S, sum) {
     for (const cup of S.cups || []) {
+      if (cup.promo) continue;   // la promoción ya se ha cerrado con los ascensos
       let guard = 40;
       while (cup.champ == null && guard-- > 0) {
         const md = cup.mds.find(m => !m.done && m.r === cup.cur);
@@ -798,8 +801,154 @@
     }
   }
 
-  function myCup(S) { return (S.cups || []).find(c => c.id !== 'esc' && c.clubs.includes(S.user)) || null; }
+  function myCup(S) { return (S.cups || []).find(c => c.id !== 'esc' && !c.promo && c.clubs.includes(S.user)) || null; }
   function qualify() { return []; }
 
-  TL.Cups = { groupTable, leagueTable, DEFS, COMPS, build, newSeason, pendingUser, completeUser, playMatchday, catchUp, seasonEnd, aggregate, tieOf, myCup, qualify, topLeagues };
+  // ------------------------------------------------------------ Promoción de ascenso (las reglas, en js/season.js)
+  /*
+   * Al acabar la liga, la promoción de tu liga se juega como una copa más (id 'promo', con promo: true), a ida y vuelta.
+   * La vuelta es en casa del mejor clasificado (t.a) y, si empatan en el global, pasa él: t.tb marca ese desempate.
+   * Las de otras ligas no se ven: se juegan por fuerza en el cierre de la temporada (promoCup con quiet).
+   */
+  const promoCups = S => (S.cups || []).filter(c => c.promo && c.s === S.season);
+  const nm = (S, id) => S.clubs[id].name;
+  /** La promoción de una pareja de ligas [arriba, abajo, k]: orders(liga) da el orden final de cada liga. */
+  function promoCup(S, pr, orders, fmt, quiet) {
+    const [up, down, k] = pr, L = W().userLeague(S);
+    const oUp = orders(up), oDown = orders(down);
+    const cup = { id: 'promo', promo: true, quiet: !!quiet, pair: [up, down, k], fmt, short: 'Promoción', tier: 2, color: '#f2a93b',
+      icon: TL.ic ? TL.ic('swords') : '', cur: 0, champ: null, s: S.season, rank: {}, orders: null };
+    if (fmt === 'cuatro') {
+      const q = oDown.slice(k - 1, k + 3);   // del k al k+3
+      q.forEach((id, i) => { cup.rank[id] = k + i; });
+      cup.name = 'Promoción de ascenso';
+      cup.clubs = q.slice();
+      cup.rounds = [{ name: 'Semifinales', legs: 2, ties: [{ h: q[3], a: q[0], s: [] }, { h: q[2], a: q[1], s: [] }] }, { name: 'Final', legs: 2, ties: [] }];
+    } else {
+      const top = oUp[oUp.length - k - 1], low = oDown[k];
+      cup.rank[top] = oUp.length - k; cup.rank[low] = k + 1;
+      cup.name = up === L.id ? 'Promoción de permanencia' : 'Promoción de ascenso';
+      cup.clubs = [top, low];
+      cup.rounds = [{ name: 'Eliminatoria', legs: 2, ties: [{ h: low, a: top, s: [] }] }];
+      // La otra liga, tal como acaba: el cierre de la temporada usa este mismo orden
+      if (!quiet) cup.orders = up === L.id ? { [down]: oDown } : { [up]: oUp };
+    }
+    cup.mds = [];
+    cup.rounds.forEach((r, ri) => { for (let leg = 0; leg < r.legs; leg++) cup.mds.push({ r: ri, leg, week: S.week, done: false }); });
+    return cup;
+  }
+  /** Lo que se dice de quien pasa: mejor clasificado (a cuatro) o de la categoría de arriba (entre categorías). */
+  const tbWhy = cup => (cup.fmt === 'cat' ? 'el de la categoría de arriba' : 'el mejor clasificado en la liga');
+  /** Se acaba la liga: las promociones que se ven desde tu liga. Si no juegas ninguna, se resuelven ya. */
+  function promoStart(S, pairs, orders) {
+    const list = pairs.map(pr => promoCup(S, pr, orders, TL.Season.promoFormat(S, pr)));
+    if (!list.length) return;
+    S.cups = (S.cups || []).concat(list);
+    const mine = list.find(c => c.clubs.includes(S.user));
+    if (!mine) { list.forEach(c => promoFinish(S, c)); return; }
+    const t = mine.rounds[0].ties.find(x => x.h === S.user || x.a === S.user), opp = t.h === S.user ? t.a : t.h;
+    const [up, down] = mine.pair, upN = S.leagues[up].name, downN = S.leagues[down].name, pos = mine.rank[S.user];
+    const rule = `Ida y vuelta; la vuelta, en casa ${t.a === S.user ? 'nuestra' : `del ${nm(S, opp)}`}. Si empatáis en el global, pasa ${tbWhy(mine)}: ${t.a === S.user ? 'nosotros' : `el ${nm(S, opp)}`}.`;
+    if (mine.fmt === 'cuatro') TL.Game.mail(S, '¡Jugamos la promoción de ascenso!', `Terminamos ${pos}º: jugamos la promoción por la última plaza para subir a la ${upN}. Semifinal contra el ${nm(S, opp)}, ${mine.rank[opp]}º. ${rule}`, 'good');
+    else if (S.clubs[S.user].league === down) TL.Game.mail(S, '¡Jugamos la promoción de ascenso!', `Terminamos ${pos}º: eliminatoria contra el ${nm(S, opp)}, ${mine.rank[opp]}º de la ${upN}. Quien gane juega en la ${upN} la próxima temporada. ${rule}`, 'good');
+    else TL.Game.mail(S, 'Nos toca la promoción de permanencia', `Terminamos ${pos}º: eliminatoria contra el ${nm(S, opp)}, ${mine.rank[opp]}º de la ${downN}. Quien gane juega en la ${upN} la próxima temporada. ${rule}`, 'board');
+  }
+  /** Una ida o una vuelta de la promoción (las demás eliminatorias de la ronda, por fuerza). */
+  function promoStep(S, cup, md) {
+    const r = cup.rounds[md.r];
+    for (const t of r.ties) if (t.s.length <= md.leg) simTie(S, t, md.leg);
+    md.done = true;
+    if (md.leg === r.legs - 1) promoRound(S, cup, md.r);
+    return { cup, md, round: r.name };
+  }
+  function promoRound(S, cup, ri) {
+    const r = cup.rounds[ri], last = ri + 1 >= cup.rounds.length;
+    const winners = r.ties.map(t => { const [a, b] = aggregate(t); t.w = a > b ? t.h : t.a; t.tb = a === b; return t.w; });
+    if (!last) {
+      cup.cur = ri + 1;
+      const [x, y] = winners;
+      cup.rounds[ri + 1].ties = [cup.rank[x] <= cup.rank[y] ? { h: y, a: x, s: [] } : { h: x, a: y, s: [] }];
+    } else { cup.cur = cup.rounds.length; cup.champ = winners[0]; }
+    const mine = r.ties.find(t => t.h === S.user || t.a === S.user);
+    if (mine && !cup.quiet) promoUserTie(S, cup, r, mine, last);
+    if (last && !cup.quiet) promoNews(S, cup);
+  }
+  function promoUserTie(S, cup, r, t, last) {
+    const won = t.w === S.user, opp = t.h === S.user ? t.a : t.h, [a, b] = aggregate(t);
+    const score = `${t.h === S.user ? `${a}-${b}` : `${b}-${a}`} en el global${t.tb ? `; con el empate pasa ${tbWhy(cup)}` : ''}`;
+    const [up, down] = cup.pair, upN = S.leagues[up].name, downN = S.leagues[down].name, above = S.clubs[S.user].league === up;
+    if (won && !last) {
+      const f = cup.rounds[cup.cur].ties[0], o2 = f.h === S.user ? f.a : f.h;
+      TL.Game.mail(S, 'Promoción: ¡a la final!', `Eliminatoria ante el ${nm(S, opp)}: ${score}. En la final, contra el ${nm(S, o2)}. La vuelta, en casa ${f.a === S.user ? 'nuestra' : `del ${nm(S, o2)}`}.`, 'good');
+    } else if (won) {
+      if (above) TL.Game.mail(S, '¡Salvados en la promoción!', `Eliminatoria ante el ${nm(S, opp)}: ${score}. Seguimos en la ${upN}.`, 'good');
+      else TL.Game.mail(S, '¡Ascenso! Ganamos la promoción', `${r.name} ante el ${nm(S, opp)}: ${score}. La próxima temporada jugamos en la ${upN}.`, 'good');
+    } else if (above) TL.Game.mail(S, 'Descenso en la promoción', `Eliminatoria ante el ${nm(S, opp)}: ${score}. La próxima temporada, en la ${downN}.`, 'med');
+    else TL.Game.mail(S, 'Promoción: se acabó', `Caemos ante el ${nm(S, opp)}: ${score}. Otra temporada en la ${downN}.`, 'med');
+  }
+  function promoNews(S, cup) {
+    const [up] = cup.pair, w = cup.champ, upN = S.leagues[up].name;
+    const tone = id => (id === S.user ? 'pos' : 'neu');
+    if (cup.fmt === 'cuatro') TL.News.add(S, 'liga', `${nm(S, w)} gana la promoción y sube a la ${upN}`, `Ronda a ronda, a ida y vuelta: el ${nm(S, w)} se lleva la última plaza de ascenso.`, w, null, tone(w));
+    else if (S.clubs[w].league === up) TL.News.add(S, 'liga', `${nm(S, w)} se salva en la promoción`, `El ${nm(S, w)} aguanta en la ${upN} tras la eliminatoria de promoción.`, w, null, tone(w));
+    else {
+      const lost = cup.clubs.find(id => id !== w);
+      TL.News.add(S, 'liga', `${nm(S, w)} asciende en la promoción`, `El ${nm(S, w)} gana la eliminatoria y jugará en la ${upN}; el ${nm(S, lost)} baja de categoría.`, w, null, lost === S.user ? 'bad' : tone(w));
+    }
+  }
+  /** Juega lo que quede de una promoción. */
+  function promoFinish(S, cup) {
+    for (let g = 0; cup.champ == null && g < 8; g++) {
+      const md = cup.mds.find(m => !m.done && m.r === cup.cur);
+      if (!md) break;
+      promoStep(S, cup, md);
+    }
+  }
+  /** Tu partido de promoción: las demás de tu liga van al mismo paso, se descansa una semana y, si ya no juegas, se acaban. */
+  function promoUser(S, p, res) {
+    const step = p.cup.mds.indexOf(p.md);
+    const out = playMatchday(S, p.cup, p.md);
+    for (const c of promoCups(S)) if (c !== p.cup) c.mds.forEach((m, i) => { if (!m.done && i <= step && m.r === c.cur) promoStep(S, c, m); });
+    promoRest(S, new Set(Object.keys(res.slots || {}).map(Number)));
+    if (!pendingUser(S)) promoCups(S).forEach(c => promoFinish(S, c));
+    return out;
+  }
+  /** Una semana entre partido y partido: se recupera la forma física y corren las bajas (como en la liga). */
+  function promoRest(S, played) {
+    const ids = new Set([S.user]);
+    for (const c of promoCups(S)) c.clubs.forEach(id => ids.add(id));
+    const fb = TL.Manager.B(S), trRec = TL.Train ? TL.Train.recMult(S) : 1;
+    for (const id of ids) for (const pl of W().squad(S, id)) {
+      if (pl.inj > 0) pl.inj--;
+      if (pl.fit < 100) {
+        const rec = 6 + pl.st[5] / 20 + (played.has(pl.id) ? 0 : 6);
+        pl.fit = Math.min(100, pl.fit + Math.round(pl.club === S.user ? rec * (2 - fb.fatigue) * trRec : rec));
+      }
+    }
+  }
+  /** Para el resumen de la temporada: cómo te fue en la promoción (o null si no la jugaste). */
+  function promoSummary(S) {
+    const cup = promoCups(S).find(c => c.clubs.includes(S.user));
+    if (!cup) return null;
+    const above = S.clubs[S.user].league === cup.pair[0];
+    if (cup.champ === S.user) return { name: cup.name, txt: above ? 'Salvados' : 'Ascenso', ok: true };
+    const r = cup.rounds.filter(x => x.ties.some(t => t.h === S.user || t.a === S.user)).pop();
+    return { name: cup.name, txt: above ? 'Descenso' : r && r.name === 'Final' ? 'Cae en la final' : r && r.name === 'Semifinales' ? 'Cae en semifinales' : 'Eliminados', ok: false };
+  }
+  /** Antes de la vuelta (o de la ida): qué te vale. Para las eliminatorias a ida y vuelta de tu club. */
+  function tieNeed(S, cp) {
+    const t = cp.tie;
+    if (!t || cp.group || cp.legs < 2) return '';
+    const better = t.a === S.user;   // la vuelta, en tu casa
+    if (cp.leg === 0) return cp.cup.promo ? `La vuelta, en casa ${better ? 'nuestra' : `del ${nm(S, t.h === S.user ? t.a : t.h)}`}. Si el global acaba empatado, pasa ${better ? 'tu equipo' : 'el rival'}.` : '';
+    const [a, b] = t.s[0] || [0, 0], d = t.h === S.user ? a - b : b - a;
+    const ties = cp.cup.promo ? better : null;   // en la promoción el empate global lo gana el mejor clasificado; en las copas, penaltis
+    const m = ties == null ? 1 - d : ties ? -d : 1 - d;   // diferencia de goles que necesitas en la vuelta
+    const W2 = ['', 'un gol', 'dos goles', 'tres goles', 'cuatro goles'], g = v => W2[v] || `${v} goles`;
+    const txt = m <= -1 ? `Te vale hasta perder por ${g(-m)}.` : m === 0 ? 'Te vale el empate.' : m === 1 ? 'Tienes que ganar.' : `Tienes que ganar por ${g(m)}.`;
+    return ties == null ? `${txt} Si el global acaba empatado, penaltis.` : txt;
+  }
+
+  TL.Cups = { groupTable, leagueTable, DEFS, COMPS, build, newSeason, pendingUser, completeUser, playMatchday, catchUp, seasonEnd, aggregate, tieOf, myCup, qualify, topLeagues,
+    promoStart, promoCup, promoFinish, promoSummary, tieNeed };
 })();

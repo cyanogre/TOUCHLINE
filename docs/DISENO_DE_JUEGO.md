@@ -334,6 +334,23 @@ Al prometer minutos (en el despacho, en una charla o en un evento), la promesa s
 - **Prometer dos veces al mismo jugador** amplía la promesa, no la duplica.
 - **Al cambiar de temporada**, lo que faltaba pasa a la siguiente.
 
+### La promoción: el final de temporada se juega (`js/season.js`, `js/cups.js`)
+
+- **Por qué.** En la Liga Española 2 suben los tres primeros: quien acababa 4º, 5º o 6º cerraba la temporada sin nada. Ahora, al acabar la liga, hay promoción, a ida y vuelta, que se juega en directo como un partido de copa.
+- **Dos formatos, según cuántos cambian de división (k):**
+  - **A cuatro** (k de 3 o más: Inglesa 2, 3 y 4, Española 2, 3 y 4, Italiana 2, 3 y 4, Francesa 3 y 4, Turca 2, Alemana 4…): suben directos los k-1 primeros; del k al k+3 juegan semifinales (k contra k+3, k+1 contra k+2) y final por la última plaza.
+  - **Entre categorías** (k de 1 o 2: Alemana con la 2 y la 2 con la 3, Francesa con la 2, Inglesa 4 con la 5, Portuguesa, Neerlandesa, Belga, Escocesa y las femeninas): el (n-k)º de arriba contra el (k+1)º de abajo. Para el de arriba es la **promoción de permanencia**.
+- **La vuelta, en casa del mejor clasificado** (entre categorías, el de arriba). Si empatan en el global, pasa ese mismo: sin prórroga ni penaltis. Así, antes de la vuelta, la tarjeta del partido dice con palabras qué te vale («Te vale el empate», «Tienes que ganar por dos goles»). En las copas a ida y vuelta sale lo mismo, con los penaltis si el global acaba empatado.
+- **Entre partido y partido pasa una semana:** se recupera la forma y corren las bajas, como en la liga.
+- **Dónde se ve.** En la clasificación, los puestos de promoción en naranja (P). Debajo de la tabla y en Liga, Copas, el cuadro. Correo al empezar, al pasar de ronda y al acabar; noticia con quien sube. En el resumen de la temporada, cómo te fue.
+- **Objetivo de la directiva.** A quien se le pedía el ascenso en una liga con promoción, ahora se le pide entrar en la promoción.
+- **Las demás ligas** también la juegan, por fuerza, al cerrar la temporada. Las partidas guardadas con la liga ya acabada antes de este cambio cierran la temporada con las plazas de siempre.
+
+### Semana de dos partidos (`js/ui.js`, «Antes de jugar»)
+
+- **Por qué.** Entre la copa del miércoles y la liga del domingo no se recupera forma: la recuperación es semanal. Con un club de la Campions y el once fijo, la forma media del once cayó al 60 % hacia la jornada 12 y el equipo acabó 17º; el mismo club, rotando, acabó 5º y llegó a octavos. El aviso de «titulares cansados» llegaba tarde, cuando ya estaban por debajo del 75 %.
+- **Qué hace.** En la tarjeta del partido de copa, si esa semana también hay liga, «Antes de jugar» dice cuántos titulares llegarían justos al domingo si juegan los dos partidos, y quiénes (con palabras: algo cansado, cansado, fundido). Cuenta el desgaste medio de un partido. Lleva a Tácticas. Sale solo si son dos o más, y no sale si el once lo lleva tu segundo.
+
 ### Pendiente
 
 - **Fase 3:**
