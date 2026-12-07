@@ -29,6 +29,19 @@ Por eso la caja baja durante la liga y la temporada cuadra igual. Antes, el «Ba
 
 Es lo que puedes gastar **sin acabar la temporada en rojo**: el saldo, menos lo reservado para la ampliación salarial, menos lo que la temporada aún se va a comer si las semanas salen negativas. La previsión no cuenta copas ni Europa (no están aseguradas): es prudente.
 
+En **Mercado → Buscar** (y Libres):
+
+- Por defecto solo salen **los que vendrían a tu club**, así que la lista ya no empieza por estrellas que nunca firmarían. El último desplegable deja verlos todos; entonces, quien no vendría lo pone en su fila.
+- **«Lo que puedo pagar»** enseña este mismo presupuesto (el del cartel de arriba) y compara con él lo que te costaría de entrada cada uno: el traspaso que pide su club (con la rebaja si está en venta) o la prima si es libre. Antes comparaba el valor con el saldo, y salían jugadores por los que luego pedían más.
+
+## Fichar para revender: ya no es dinero gratis (`js/market.js`)
+
+Antes se podía fichar a un agente libre (o una ganga de «En venta») y revenderlo en el acto con la venta rápida: en una sola jornada, un club de la Liga Española 2 con 2,5 M sacaba unos 17 M. Ahora:
+
+- **Recién llegado.** Quien ficha por tu club no se puede traspasar en el mismo mercado: ni venta rápida, ni lista de transferibles, ni ofertas de otros clubes. Se puede vender desde la siguiente ventana que quede a 6 jornadas o más (si llega en verano o entre medias, en invierno; si llega en invierno o a final de temporada, el verano siguiente). Su ficha lo dice («Acaba de llegar: no se puede traspasar hasta el mercado de invierno»), y también la nota del contrato antes de firmar y el correo del fichaje. Cederle sí se puede. Las cesiones de ida y vuelta no borran la marca.
+- **Prima de fichaje de los libres.** Un agente libre no cuesta traspaso, pero pide una prima por firmar: la mitad de su valor (un 30 % si tiene 31 años o más, porque tiene menos pretendientes). La habilidad de negociación la rebaja. Se ve en la lista de Libres («prima 450K»), en la nota del contrato y en el correo, y cuenta en «Fichajes» de la contabilidad. Sigue saliendo mucho más barato que un traspaso.
+- **Lo que queda:** comprar barato en verano y vender en invierno sigue siendo posible, pero ahora pide caja, hueco en la plantilla y en los sueldos, y medio año de espera. En una prueba, un club con 7 M que solo se dedicaba a eso sacaba unos 4 M en media temporada, casi siempre con jóvenes libres cuyo valor está en el potencial.
+
 ## La contabilidad de cada jornada
 
 Al acabar cada jornada se compara la contabilidad del club (`S.fin`) con la de la jornada anterior. Lo que no está en ninguna partida sale como «Otras cosas». Lo del final de temporada (premios) y del verano (carnés, fichajes) se suma a la primera jornada de la temporada siguiente.
