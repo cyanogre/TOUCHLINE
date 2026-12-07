@@ -21,8 +21,10 @@ Ahora te juegas **los titulares de mañana**. Lo que pasó en el partido te da l
    La Portada cuenta una vez y media.
 3. **Fichas de aplomo:** empiezas con 3 (4 con Don de gentes y una más si vas solo, sin acompañante). Lo que el periodista no soporta cuesta una ficha (dos si le sienta fatal). Si te quedas sin fichas, **pierdes los papeles** y te levantas.
 4. **Dos tipos de cartas:**
-   - **De tono** (tu manera de ser): Humilde, Técnica, Exigente, Protectora, Ambiciosa, Humor, Polémica. Si al periodista le encanta, el titular sube **un paso**; si no, no se mueve. Solas no hacen tuyo un titular.
-   - **De tema** (lo que pasó): solo salen si pasó algo y cada una dice por qué la tienes. Si **encaja** con el titular, lo suben **dos pasos** (uno si al periodista le da igual).
+   - **De tono** (tu manera de ser): Humilde, Técnica, Exigente, Protectora, Ambiciosa, Humor, Polémica. Si al periodista le encanta, el titular pasa de «de ellos» a **a medias**. Nunca más: el tono solo no da titular.
+   - **De tema** (lo que pasó): solo salen si pasó algo y cada una dice por qué la tienes. Si **encaja** con el titular, lo sube **un paso, también de «a medias» a «tuyo»**, salvo que el periodista no la soporte. Si no encaja pero le encanta, hace lo que una de tono.
+
+   **Para que un titular sea tuyo hace falta algo que imprimir:** una carta de tema que encaje, el testimonio de quien lo vivió, la muletilla o sin filtro. Ninguna jugada sube dos pasos de golpe (salvo sin filtro), así que cada titular tuyo pide dos buenas jugadas.
 
    | Carta de tema | Cuándo sale | Encaja con |
    |---|---|---|
@@ -39,25 +41,25 @@ Ahora te juegas **los titulares de mañana**. Lo que pasó en el partido te da l
 
    Las **sucias** ganan titulares, pero alguien lo paga (la moral del señalado, una multa, un rival que sale a morder) y quitan la estrella de juego limpio.
 5. **La mano:** cuatro cartas (cinco con Don de gentes nivel 2): hasta dos de tema y el resto de tono. Cada carta vale una vez. Tu **estilo natural** llega con dos copias y nunca cansa; lo que **no va contigo** se puede jugar, pero cuesta una ficha. Si usas mucho un estilo semana tras semana, llega **muy visto** y mueve un paso menos.
-6. **Rematar:** si el titular se queda a medias, puedes insistir con otra carta. Cuesta una ficha (con la última no se puede) y como mucho son dos jugadas por titular. La **muletilla** remata gratis una vez por rueda de prensa. O lo **dejas así** y pasas a la siguiente.
+6. **Rematar:** si el titular se queda a medias, puedes insistir con otra carta. Cuesta una ficha (con la última no se puede) y como mucho son dos jugadas por titular. La **muletilla** remata gratis una vez por rueda de prensa. O lo **dejas así** y pasas a la siguiente. Si no tienes nada que lo mueva, el periodista ni insiste y pasa a la siguiente pregunta.
 7. **Las especiales:**
 
    | Especial | Para qué sirve |
    |---|---|
    | Evasiva | Salir del paso. Gratis, pero nunca mueve el titular; al sensacionalista no le vale (una ficha) |
-   | Testimonio | Habla quien te acompaña. Si es el protagonista del titular, lo sube dos pasos; si jugó, dos o uno según quién pregunte; si no, uno como mucho. El líder te devuelve una ficha. El tímido solo habla de lo suyo |
-   | Muletilla o frase propia | Remate gratis, una vez por rueda de prensa. Si la repites mucho, ya se la saben |
+   | Testimonio | Habla quien te acompaña. Si es el protagonista del titular, lo sube un paso (aunque al periodista le dé igual); si jugó, un paso si al periodista le gusta; si no jugó, como una carta de tono. El líder te devuelve una ficha. El tímido solo habla de lo suyo |
+   | Muletilla o frase propia | Remate gratis, una vez por rueda de prensa: sube un paso. Si la soltaste en la rueda de prensa anterior, ya se la saben y no hace nada: guardarla para la semana difícil es parte del juego |
    | Sin filtro | El titular es tuyo a lo bruto. Cuesta dos fichas, solo con más de dos, y sale su propia noticia en la portada. Lo pagas fuera |
    | Salida de tono | Solo con el aplomo al límite (una ficha o ninguna). Revientas y se acaba la rueda de prensa |
 
 8. **El sensacionalista retuerce lo que dices** (una vez de cada cinco; los demás, una de cada veinte), solo si el titular ya estaba a medias o mejor. El titular baja un paso y contestas con una carta, sin coste de remate. Si lo vuelves a subir, no cuela; si no, mañana sale retorcido. Con tu sello Encanto, a veces se desinfla igual.
 9. **Preguntas de postura** (sociedad, tu mote, tu carácter, tu vida privada): no hay cartas. Eliges lo que dices tal cual y el titular sale según lo que digas. Es donde decides quién eres.
 10. **Final:**
-    - **Te has ganado a la sala:** dos titulares tuyos (o todos, si hay menos).
-    - **Sales airoso:** al menos uno tuyo, o la Portada a medias.
-    - **La sala gana:** ninguno.
+    - **Te has ganado a la sala:** la Portada es tuya y otro titular más.
+    - **Sales airoso:** un titular tuyo con la Portada al menos a medias, o dos tuyos.
+    - **La sala gana:** lo demás.
     - **Has perdido los papeles:** sin fichas, o con la salida de tono.
-11. **Estrellas:** ganas, la Portada es tuya y juegas limpio (sin cartas sucias, sin filtro ni salida de tono).
+11. **Estrellas:** ganas, ningún titular sale «de ellos» y juegas limpio (sin cartas sucias, sin filtro ni salida de tono).
 
 ## Tu personalidad se hace jugando
 
@@ -80,15 +82,19 @@ Lo que va contigo sale más barato y lo que no, más caro, pero nada está prohi
 | Mano | 4 cartas (5 con Don de gentes nivel 2), hasta 2 de tema |
 | Jugadas por titular | 2 como mucho (el remate cuesta una ficha) |
 
-## Números (simulación de 20.000 ruedas por forma de jugar)
+## Números
 
-| Forma de jugar | Gana |
-|---|---|
-| Al azar | 3 % |
-| Lo que más sube en cada momento | 67 % |
-| Planeando la mano y quién viene después | 75 % |
+Antes de este ajuste, quien jugaba mirando los corazones se ganaba la sala en el 83 % de las ruedas de prensa y nunca perdía: bastaba una carta de tema que encajara y le encantara al periodista para llevarse un titular de golpe, y la muletilla y el testimonio remataban casi siempre.
 
-Jugar a ciegas casi nunca sale bien. Leer las cartas ayuda mucho, y guardar la carta de tema para el titular que encaja da algo más.
+Ahora (16 ruedas de prensa jugadas en el navegador por cada caso, eligiendo siempre lo que más sube):
+
+| Caso | Gana | Sale airoso | La sala gana |
+|---|---|---|---|
+| Primera rueda de prensa (con frase propia) | 12 | 4 | 0 |
+| Con la muletilla lista | 9 | 7 | 0 |
+| Con la muletilla descansando | 2 | 11 | 3 |
+
+En el simulador (30.000 ruedas), al azar se gana el 2 % y se pierden los papeles el 20 %. Jugando con cuidado, el 44 % de los titulares acaban siendo tuyos (antes, el 73 %).
 
 ## Habilidades del mánager (rama Medios)
 
