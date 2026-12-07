@@ -80,6 +80,7 @@
       const S = W.create(data, clubId, manager);
       S.mgrG = (extra && extra.g) || 'M';
       S.face = (extra && extra.face) || null;
+      if (TL.Balls) TL.Balls.reset(S);   // lo ganado en otra partida no se hereda
       W.dirty(S);
       TL.Season.makeFixtures(S);
       TL.Season.setObjective(S);

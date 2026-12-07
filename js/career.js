@@ -65,7 +65,7 @@
 
   /** Cambia el club del usuario (mantiene nivel, habilidades e historial del mánager). */
   function accept(S, clubId) {
-    const old = S.clubs[S.user], c = S.clubs[clubId];
+    const oldId = S.user, old = S.clubs[S.user], c = S.clubs[clubId];
     const mid = !S.over;
     const st = cvOpen(S, clubId);
     S.user = clubId;
@@ -75,9 +75,13 @@
     S.tactics = { formation: b.formation, slots: E.autoLineup(sq, b.formation, false), mentality: 1, autoSubs: true };
     S.com = null; S.wageShift = 0; S.neg = {};
     if (TL.Train) TL.Train.newClub(S);   // la plantilla se conoce entre ella, pero no a ti ni a tu sistema
-    // Las tiendas son del club, no del mánager: se quedan en el que dejas (y el nuevo empieza sin ninguna)
+    // Las tiendas son del club, no del mánager: se quedan en el que dejas (guardadas por si vuelves) y en el nuevo
+    // encuentras las que abriste allí, si ya entrenaste ahí antes
     const shops = S.tiendas && S.tiendas.list ? S.tiendas.list.length : 0;
-    S.tiendas = null;
+    const kept = S.tiendasClub || (S.tiendasClub = {});
+    if (shops) kept[oldId] = S.tiendas;
+    S.tiendas = kept[clubId] || null; delete kept[clubId];
+    const back = S.tiendas && S.tiendas.list ? S.tiendas.list.length : 0;
     S.finSnap = null; S.finWeek = null;   // la caja es otra: se empieza a contar de cero
     TL.Commerce.init(S);
     S.board = { conf: 60 };
@@ -91,7 +95,8 @@
     TL.Game.mail(S, `Nuevo reto: ${c.name}`,
       `${S.manager} firma como entrenador de ${c.name}${mid ? ' con la temporada en marcha' : ''}. ` +
       (mid ? `Objetivo: ${S.board.text}.` : 'La directiva te comunicará el objetivo al empezar la temporada.') +
-      (shops ? ` ${shops === 1 ? 'La tienda que abriste se queda' : 'Las tiendas que abriste se quedan'} en ${old.name}: aquí empiezas de cero.` : ''), 'board');
+      (shops ? ` ${shops === 1 ? 'La tienda que abriste se queda' : 'Las tiendas que abriste se quedan'} en ${old.name}${back ? '.' : ': aquí empiezas de cero.'}` : '') +
+      (back ? ` ${back === 1 ? 'La tienda que abriste aquí sigue abierta' : `Las ${back} tiendas que abriste aquí siguen abiertas`}.` : ''), 'board');
     if (st.back) S.board.conf = st.firedBefore ? 55 : 65;
     if (st.firedBefore && TL.Persona) TL.Persona.milestone(S, 'vuelta');
     if (st.firedBefore) TL.News.add(S, 'club', `La vuelta de ${S.manager}`, `${c.name} llama al técnico que despidió. Él coge el teléfono. Esto huele a guion de Netflix.`, clubId, null, 'pos');
