@@ -296,8 +296,17 @@
     const st = STYLES[r.them.style] || STYLES[1];
     out.push({ k: 'sys', t: `${opp.name} salió con **${r.them.f}** y mentalidad **${MENT[r.them.m]}**. Su entrenador, ${r.them.coach}, tiene fama de técnico **${st.name}**.` +
       (r.them.scouted ? ' Había estudiado tu último partido.' : '') });
+    // Sus cambios, diciendo que fueron suyos
+    const them = opp.short || opp.name;   // se escapa al pintarlo (UI: bold)
     for (const [min, f, m, why] of r.them.log || []) {
-      out.push({ k: 'chg', t: f ? `Al ${min}' cambió a **${f}**${why ? ' ' + why : ''}.` : `Al ${min}' pasó a mentalidad **${MENT[m]}**.` });
+      out.push({ k: 'chg', t: f ? `Al ${min}', ${them} cambió a **${f}**${why ? ' ' + why : ''}.` : `Al ${min}', ${them} pasó a mentalidad **${MENT[m]}**.` });
+    }
+    // Y los tuyos: con qué empezaste y con qué acabaste
+    const mine = myChanges(r.me);
+    if (mine.length) {
+      const parts = mine.map((c, k) => `al ${c.min}' ${k ? '' : 'pasaste '}a ${[c.f ? `**${c.f}**` : '', c.m != null ? `**${MENT[c.m]}**` : ''].filter(Boolean).join(' y ')}`);
+      const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' y ' + parts[parts.length - 1] : parts[0];
+      out.push({ k: 'chg', t: `Empezaste con **${r.me.f}** ${MENT[r.me.m]}; ${list}.` });
     }
     // Choque de sistemas
     const e = r.edge;
@@ -324,11 +333,28 @@
         ? `Ahora que sabemos que jugaron con ${r.them.f}, tu **${top[0]}** estaba bien, pero con mentalidad **${MENT[top[1]]}** nos habría ido mejor. Ojo: su entrenador también habría reaccionado.`
         : `Ahora que sabemos que jugaron con ${r.them.f}, lo que mejor nos habría ido es **${top[0]}** con mentalidad **${MENT[top[1]]}**. Ojo: su entrenador también habría reaccionado.` });
     } else {
+      // El repaso mide el plan con el que saliste; si lo cambiaste, se dice
+      const plan = mine.length ? 'Tu planteamiento inicial' : 'Tu planteamiento';
       out.push({ k: 'hind', t: res === 'D'
-        ? `Tu planteamiento (**${r.me.f}**, ${MENT[r.me.m]}) era de los mejores contra lo que hicieron. La derrota vino por otras cosas: no cambies por cambiar.`
-        : `Tu planteamiento (**${r.me.f}**, ${MENT[r.me.m]}) era de los mejores contra lo que hicieron. Bien leído.` });
+        ? `${plan} (**${r.me.f}**, ${MENT[r.me.m]}) era de los mejores contra lo que hicieron. La derrota vino por otras cosas: no cambies por cambiar.`
+        : `${plan} (**${r.me.f}**, ${MENT[r.me.m]}) era de los mejores contra lo que hicieron. ${mine.length ? 'Bien leído de salida.' : 'Bien leído.'}` });
     }
     return out;
+  }
+
+  /** Tus cambios de sistema o de mentalidad en el partido (los de un mismo minuto, juntos; los que no cambian nada, fuera). */
+  function myChanges(me) {
+    const out = [];
+    let f0 = me.f, m0 = me.m;
+    for (const [min, f, m] of me.log || []) {
+      const last = out[out.length - 1];
+      const c = last && last.min === min ? last : { min, pf: f0, pm: m0 };
+      if (c !== last) out.push(c);
+      if (f) f0 = f;
+      m0 = m;
+      c.nf = f0; c.nm = m0;
+    }
+    return out.filter(c => c.nf !== c.pf || c.nm !== c.pm).map(c => ({ min: c.min, f: c.nf !== c.pf ? c.nf : null, m: c.nm !== c.pm ? c.nm : null }));
   }
 
   TL.Coach = { STYLES, init, of, styleOf, make, serialize, restore, clash, shape, lineup, mentality, dayFactor, react, weekly, review, store, lines, MENT };
