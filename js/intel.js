@@ -67,9 +67,9 @@
     for (const L of lines.slice(1)) if (L.fit < 80) say.push(`Su ${L.name.toLowerCase()} llega ${L.word}.`);
     const outD = out.filter(o => o.line === 1).length, outA = out.filter(o => o.line === 3).length;
     if (outD >= 2) say.push(`Le faltan ${outD} defensas habituales.`);
-    if (outA >= 1) say.push(outA > 1 ? `Sin ${outA} de sus delanteros.` : 'Le falta un delantero habitual.');
+    if (outA >= 1) say.push(outA > 1 ? `Sin ${outA} de sus ${S.gender === 'F' ? 'delanteras' : 'delanteros'}.` : (S.gender === 'F' ? 'Le falta una delantera habitual.' : 'Le falta un delantero habitual.'));
     say.push(`Su entrenador juega ${style.name === 'equilibrado' ? 'equilibrado' : 'al estilo ' + style.name}.`);
-    if (key0) say.push(`Peligro: ${key0.short}${key0.fit < 78 ? ', aunque llega justo de fuerzas' : ''}.`);
+    if (key0) say.push(`Peligro: ${key0.short}${key0.fit < 78 ? `, aunque llega ${S.gender === 'F' ? 'justa' : 'justo'} de fuerzas` : ''}.`);
     return { ...nm, club: S.clubs[nm.opp], formation: R.formation, exact: R.exact, ment: R.ment, lines, out, key: key0 ? { id: key0.id, short: key0.short, fit: key0.fit } : null,
       style: style.id, styleName: style.name, form: formOf(S, nm.opp), pos, say };
   }
@@ -87,7 +87,7 @@
     const add = (id, t, why, chk) => { if (recs.length < 3 && !recs.some(x => x.id === id)) recs.push({ id, t, why, chk }); };
     const wantsAtt = L[1].fit < 80 || r.out.filter(o => o.line === 1).length >= 2 || r.style === 'defensivo';
     const wantsCalm = r.style === 'contra' || r.style === 'ofensivo';
-    if (wantsAtt && !(wantsCalm && L[1].fit >= 76)) add('ataca', 'Sal a por ellos con mentalidad ofensiva', L[1].fit < 80 ? `Su defensa llega ${L[1].word}.` : r.style === 'defensivo' ? 'Se van a encerrar atrás.' : 'Su defensa está en cuadro.', { ment: [2] });
+    if (wantsAtt && !(wantsCalm && L[1].fit >= 76)) add('ataca', (S.gender === 'F' ? 'Sal a por ellas con mentalidad ofensiva' : 'Sal a por ellos con mentalidad ofensiva'), L[1].fit < 80 ? `Su defensa llega ${L[1].word}.` : r.style === 'defensivo' ? 'Se van a encerrar atrás.' : 'Su defensa está en cuadro.', { ment: [2] });
     else if (wantsCalm) add('calma', 'No te vuelques: mentalidad defensiva', r.style === 'contra' ? 'Viven del contragolpe: si te abres, te matan.' : 'Atacan con mucha gente.', { ment: [0] });
     if (L[3].fit < 80 && !recs.some(x => x.id === 'calma')) add('adelanta', 'Adelanta líneas: no te metas atrás', `Su ataque llega ${L[3].word}.`, { ment: [1, 2] });
     if (r.style === 'posesion') add('presiona', 'Presiona arriba con un dibujo ofensivo', 'Les gusta tener el balón: que no respiren.', { form: ATT });
@@ -95,7 +95,7 @@
     if (L[2].fit < 80) add('medio', 'Gana el centro del campo con un dibujo de cinco medios o 4-2-3-1', `Su medio llega ${L[2].word}.`, { form: ['4-5-1', '3-5-2', '4-2-3-1', '5-3-2'] });
     // Tu once: si hay titulares muy cansados, rota
     const mine = (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user);
-    if (mine.some(p => p.fit < 74)) add('rota', 'Rota: que nadie salga muy cansado', 'Tienes titulares con las piernas justas.', { fit: 74 });
+    if (mine.some(p => p.fit < 74)) add('rota', (S.gender === 'F' ? 'Rota: que nadie salga muy cansada' : 'Rota: que nadie salga muy cansado'), 'Tienes titulares con las piernas justas.', { fit: 74 });
     // El cruce de dibujos: contra su formación, la que mejor te encaja (TL.Coach.clash)
     if (recs.length < 3 && r.formation) {
       const opts = Object.keys(TL.Engine.FORMATIONS || {});
@@ -182,7 +182,7 @@
     if (fx.random) {
       const roll = Math.random();
       if (roll < 0.35) { rec.own = 1.03; msg = 'La vidente saca el Sol y la Rueda de la Fortuna. El vestuario se lo cree a pies juntillas: saldrán como motos.'; }
-      else if (roll < 0.7) { rec.rival = 0.985; msg = 'Las cartas dicen que al {rival} le espera «un día gris». Casualmente, a su portero le duele una muela.'.replace('{rival}', r.club.name); }
+      else if (roll < 0.7) { rec.rival = 0.985; msg = `Las cartas dicen que al ${r.club.name} le espera «un día gris». Casualmente, a su ${S.gender === 'F' ? 'portera' : 'portero'} le duele una muela.`; }
       else if (roll < 0.9) { msg = 'La vidente dice que «el balón es redondo». 40 € por eso. Pero oye, razón no le falta.'; }
       else { rec.own = 0.985; msg = 'Sale La Torre. La vidente se pone blanca. En el vestuario ya no se habla de otra cosa (y no para bien).'; }
     }

@@ -122,7 +122,7 @@
     if (LK && S.lk) {
       // Minutos prometidos: siempre a la vista, para poder cumplir
       const pm = LK.promiseOf && p.club === S.user ? LK.promiseOf(S, p.id) : null;
-      if (pm) t.push(`<span class="tag prom${pm.tight ? ' tight' : ''}" title="Le prometiste minutos. ${esc(LK.promiseTxt(S, p.id))}">${TL.ic('stopwatch')}${pm.tight ? 'TIENE QUE JUGAR' : 'MINUTOS'}</span>`);
+      if (pm) t.push(`<span class="tag prom${pm.tight ? ' tight' : ''}" title="Le prometiste minutos. ${esc(LK.promiseTxt(S, p.id))}">${TL.ic('stopwatch')}${pm.paused ? 'EN PAUSA' : pm.tight ? 'TIENE QUE JUGAR' : 'MINUTOS'}</span>`);
       const l = LK.loanOf(S, p.id);
       if (l) t.push(`<span class="tag loan">${S.gender === 'F' ? (l.to === S.user ? 'CEDIDA' : 'CEDIDA FUERA') : (l.to === S.user ? 'CEDIDO' : 'CEDIDO FUERA')}</span>`);
       const g = S.lk.gems[p.id];
@@ -794,7 +794,7 @@
   }
   const effTxt = e => `<span>${esc(e[0])}</span> ${e[1]}`;
   const effChips = eff => effList(eff).map(e => `<span class="ev-chip ${e[2] ? 'up' : 'down'}">${effTxt(e)}</span>`).join('');
-  const LINES = ['Porteros', 'Defensas', 'Medios', 'Delanteros'];
+  const lineLabels = S => fem(S) ? ['Porteras', 'Defensas', 'Medios', 'Delanteras'] : ['Porteros', 'Defensas', 'Medios', 'Delanteros'];
   function gearDef(kind, k) { const D = TL.Events.DB(); return kind === 'soul' ? D.souls[k] : D.items[k]; }
   function soulEffectHtml(d) {
     const surge = d.surge;
@@ -802,8 +802,8 @@
       <span class="gear-surge"><span>${(TL.Events.SOUL_TRIGGERS[surge.when] || { label: 'A veces' }).label}</span>
         ${effChips(surge.eff)}</span>` : ''}`;
   }
-  function soulLines(d) {
-    return d.line.map(l => LINES[l]).join(' · ');
+  function soulLines(S, d) {
+    return d.line.map(l => lineLabels(S)[l]).join(' · ');
   }
   function rewardHtml(S, rw) {
     const d = gearDef(rw.kind, rw.k);
@@ -811,7 +811,7 @@
     const p = rw.pid != null ? S.players[rw.pid] : null;
     return `<div class="rw-card ${rw.kind}" style="--c1:${d.c || '#ffd23f'};--c2:${d.c2 || '#ff9f1a'}"><div class="rw-ic">${gearIcon(rw.kind, rw.k, d)}</div>
       <div class="grow"><small><span>${rw.kind === 'soul' ? 'Nueva alma' : 'Nuevo objeto'}</span>${p ? `<span> · equipada a ${esc(p.short)}</span>` : ''}</small><b>${esc(d.name)}</b><p>${esc(d.desc)}</p>
-      ${soulEffectHtml(d)}${d.line && rw.kind === 'soul' ? `<p class="note" style="margin:4px 0 0"><span>Rinde entera en:</span> ${d.line.map(l => `<span>${LINES[l]}</span>`).join(', ')}</p>` : ''}
+      ${soulEffectHtml(d)}${d.line && rw.kind === 'soul' ? `<p class="note" style="margin:4px 0 0"><span>Rinde entera en:</span> ${d.line.map(l => `<span>${lineLabels(S)[l]}</span>`).join(', ')}</p>` : ''}
       ${p ? '' : `<button class="btn sm primary mt" data-act="gear" data-kind="${rw.kind}" data-u="${rw.u}">Equipar</button>`}</div></div>`;
   }
 
@@ -833,7 +833,7 @@
       return `<button class="gear-it ${kind} ${p ? 'on' : ''}" data-act="gear" data-kind="${kind}" data-u="${x.u}" style="--c1:${d.c || '#ffd23f'}">
         <span class="gi-ic">${gearIcon(kind, x.k, d)}</span><span class="grow"><b>${esc(d.name)}</b>
         <small>${p ? `<span>Lo lleva</span> ${esc(p.short)}` : 'Sin equipar'}</small>
-        ${kind === 'soul' ? `${TL.Tecnicas ? TL.Tecnicas.lvBadge(x) : ''}<small>${soulLines(d)}</small>${soulEffectHtml(d)}` : ''}</span>${icon('next')}</button>`;
+        ${kind === 'soul' ? `${TL.Tecnicas ? TL.Tecnicas.lvBadge(x) : ''}<small>${soulLines(S, d)}</small>${soulEffectHtml(d)}` : ''}</span>${icon('next')}</button>`;
     };
     const stats = fan ? `<div class="kpis">
       <div class="kpi"><div class="k">Almas distintas</div><div class="v">${new Set(souls.map(x => x.k)).size}</div></div>
@@ -848,7 +848,7 @@
         </select>
         <select data-change="gear-filter" data-k="line" aria-label="Línea ideal">
           <option value="">Todas las líneas</option>
-          ${LINES.map((label, line) => `<option value="${line}" ${filters.line === String(line) ? 'selected' : ''}>${label}</option>`).join('')}
+          ${lineLabels(S).map((label, line) => `<option value="${line}" ${filters.line === String(line) ? 'selected' : ''}>${label}</option>`).join('')}
         </select>
       </div>
       <div class="gear-grid">${shown.map(x => row('soul', x)).join('')}</div>
@@ -874,7 +874,7 @@
       .sort((a, b) => (kind === 'soul' ? EV.affinity(d, b) - EV.affinity(d, a) : 0) || b.ovr - a.ovr);
     const has = p => (kind === 'soul' ? EV.soulOf(S, p.id) : EV.itemOf(S, p.id));
     sheet(sheetHead(d.icon + ' ' + esc(d.name)) + `<div class="rw-card ${kind} flat" style="--c1:${d.c || '#ffd23f'};--c2:${d.c2 || '#ff9f1a'}"><div class="rw-ic">${gearIcon(kind, x.k, d)}</div><div class="grow"><p>${esc(d.desc)}</p>${soulEffectHtml(d)}
-      ${kind === 'soul' && d.line ? `<p class="note" style="margin:6px 0 0"><span>Rinde entera en:</span> ${d.line.map(l => `<span>${LINES[l]}</span>`).join(', ')} <span>(en otra línea, a medias)</span></p>` : ''}${d.gk === true ? '<p class="note" style="margin:6px 0 0">Solo para porteros.</p>' : ''}</div></div>
+      ${kind === 'soul' && d.line ? `<p class="note" style="margin:6px 0 0"><span>Rinde entera en:</span> ${d.line.map(l => `<span>${lineLabels(S)[l]}</span>`).join(', ')} <span>(en otra línea, a medias)</span></p>` : ''}${d.gk === true ? `<p class="note" style="margin:6px 0 0">${fem(S) ? 'Solo para porteras.' : 'Solo para porteros.'}</p>` : ''}</div></div>
       ${cur && kind === 'soul' && EV.affinity(d, cur) < 1 ? '<p class="note">En su posición actual rinde a medias.</p>' : ''}
       ${cur ? `<div class="row between mt"><span><span>Lo lleva</span> <b>${esc(cur.name)}</b></span><button class="btn sm" data-act="gear-off" data-kind="${kind}" data-u="${u}">Quitar</button></div>` : ''}
       <div class="group-title">${cur ? 'Pasárselo a otro' : '¿A quién se lo pones?'}</div>
@@ -898,7 +898,7 @@
     const so = EV?.soulOf(S, p.id);
     const personal = so && so.u == null ? `<div class="gear-it soul on" style="--c1:${so.def.c}">
       <span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><div class="grow"><b>${esc(so.def.name)}</b><small>${esc(so.def.desc)}</small>
-        ${soulEffectHtml(so.def)}${TL.Locker.onLoan(S, p.id) ? '<small>El alma viaja con el jugador durante la cesión.</small>' :
+        ${soulEffectHtml(so.def)}${TL.Locker.onLoan(S, p.id) ? `<small>El alma viaja con ${fem(S) ? 'la jugadora' : 'el jugador'} durante la cesión.</small>` :
           p.club !== S.user ? '<small>Se incorpora a tu inventario si cierras el fichaje.</small>' : ''}
       </div></div>` : '';
     if (!EV || !S.ev || p.club !== S.user) return personal ? `<div class="group-title">Alma</div><div class="gear-sec">${personal}${spBox}</div>` : '';
@@ -988,7 +988,7 @@
     const dz = TL.Presion ? TL.Presion.dangers(S) : [];
     for (const x of dz) out.push({ ic: x.ic, t: esc(x.t), sub: esc(x.sub), act: x.act || 'data-act="res-why" data-k="directiva"', bad: 1 });
     const hurt = dlg ? [] : hurtStarters(S), tired = dlg ? [] : tiredStarters(S), dec = openDecisions(S);
-    if (hurt.length) out.push({ ic: 'bandage', t: `${hurt.length} ${hurt.length === 1 ? 'titular' : 'titulares'} de baja`, sub: `${names(hurt, p => esc(p.short))}. Si no cambias el once, entra otro.`, act: 'data-act="tab" data-tab="tactics"' });
+    if (hurt.length) out.push({ ic: 'bandage', t: `${hurt.length} ${hurt.length === 1 ? 'titular' : 'titulares'} de baja`, sub: `${names(hurt, p => esc(p.short))}. Si no cambias el once, entra ${fem ? 'otra' : 'otro'}.`, act: 'data-act="tab" data-tab="tactics"' });
     // Semana de dos partidos: copa entre semana y liga el domingo, sin descanso entre medias
     const two = dlg ? null : doubleWeek(S);
     if (two) out.push({ ic: 'calendar', t: `Semana de dos partidos: ${two.list.length} titulares llegarían ${fem ? 'justas' : 'justos'} al domingo`, sub: `${names(two.list, p => `${esc(p.short)} (${esc(TL.Feel.fit(S, p.after).word.toLowerCase())})`)}${two.list.length > 3 ? '' : '.'} Entre la copa y la liga no da tiempo a recuperar: rota hoy o el domingo, o deja el once a tu segundo.`, act: 'data-act="tab" data-tab="tactics"', bad: two.list.length >= 4 ? 1 : 0 });
@@ -1052,7 +1052,7 @@
     let body = '', go = '';
     if (k === 'equipo') {
       const t = teamWord(S), ti = tiredStarters(S).length, hu = hurtStarters(S).length;
-      body = row('Últimos partidos', t.ms.length ? formHtml(t.ms.map(m => resultLetter(S, m))) : 'Aún ninguno') + row('Titulares cansados', ti || 'Ninguno') + row('Titulares de baja', hu || 'Ninguno')
+      body = row('Últimos partidos', t.ms.length ? formHtml(t.ms.map(m => resultLetter(S, m))) : 'Aún ninguno') + row(fem(S) ? 'Titulares cansadas' : 'Titulares cansados', ti || (fem(S) ? 'Ninguna' : 'Ninguno')) + row('Titulares de baja', hu || (fem(S) ? 'Ninguna' : 'Ninguno'))
         + '<p class="why-p">Sube ganando. El cansancio se acumula: si no rotas, llegan peor y se lesionan más.</p>';
       go = (TL.Deleg ? TL.Deleg.one(S, 'xi') : '') + `<button class="btn primary block mt" data-act="res-go" data-tab="tactics">Ir a Tácticas</button>`;
     } else if (k === 'vestuario') {
@@ -1586,7 +1586,7 @@
     };
     let list = '';
     if (key === 'pos') {
-      const names = ['Porteros', 'Defensas', 'Centrocampistas', 'Delanteros'];
+      const names = fem(S) ? ['Porteras', 'Defensas', 'Centrocampistas', 'Delanteras'] : ['Porteros', 'Defensas', 'Centrocampistas', 'Delanteros'];
       for (let l = 0; l < 4; l++) {
         const g = sorted.filter(p => F.LINE[p.pos] === l);
         if (g.length) list += `<div class="group-title">${names[l]} · ${g.length}</div>` + g.map(row).join('');
@@ -1594,7 +1594,7 @@
     } else list = sorted.map(row).join('');
     if (resTab) {
       const bill = U.sum(sq, p => p.wage), cap = sq.filter(p => AC.atCap(p)).length;
-      return pageTitle('Plantilla', `Filial · ${sq.length}/${AC.MAX_RES} jugadores`) + seg + (TL.Deleg ? TL.Deleg.one(S, 'can') : '') +
+      return pageTitle('Plantilla', `Filial · ${sq.length}/${AC.MAX_RES} ${fem(S) ? 'jugadoras' : 'jugadores'}`) + seg + (TL.Deleg ? TL.Deleg.one(S, 'can') : '') +
         `<section class="card res-intro"><p>${S.gender === 'F' ? 'Las canteranas nuevas llegan aquí cada verano.' : 'Los canteranos nuevos llegan aquí cada verano.'} El filial juega su propia liga cada semana: crece quien juega (y más si juega bien y en una categoría exigente); quien no juega, se estanca. Aun así, el filial se les queda pequeño a partir de cierto punto. ${S.gender === 'F' ? 'Para que lleguen a su techo, súbelas al primer equipo o cédelas.' : 'Para que lleguen a su techo, súbelos al primer equipo o cédelos.'} A los ${AC.PROMOTE_AGE} años suben obligatoriamente.</p>
           <p class="note">Cobran ${U.money(AC.RES_WAGE)}/sem hasta que les renuevas. ${S.gender === 'F' ? `Desde la ficha de cada jugadora puedes subirla o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarla.` : `Desde la ficha de cada jugador puedes subirle o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarle.`}</p></section>
         ${filialLeague(S)}
@@ -1608,7 +1608,7 @@
             <span class="w-s">Edad</span><span class="w-pot">Potencial</span><span>Salario</span><span class="w-s">Fin</span></div>
           <div class="plist">${list || `<div class="empty">El filial está vacío. Llegarán ${S.gender === 'F' ? 'canteranas' : 'canteranos'} en verano.</div>`}</div></div>`;
     }
-    return pageTitle('Plantilla', `${sq.length}/${S.mode === 'tour' ? sq.length : M.MAX_SQUAD} jugadores`) + seg + (S.mode === 'tour' ? '' : (has(S, 'vestuario') ? lockerCard(S) : '') + devCard(S)) +
+    return pageTitle('Plantilla', `${sq.length}/${S.mode === 'tour' ? sq.length : M.MAX_SQUAD} ${fem(S) ? 'jugadoras' : 'jugadores'}`) + seg + (S.mode === 'tour' ? '' : (has(S, 'vestuario') ? lockerCard(S) : '') + devCard(S)) +
       `<div class="kpis" style="margin-bottom:12px">
         ${S.mode === 'tour' ? '' : (rk => rk ? `<div class="kpi" style="grid-column:span 2"><div class="k">Tu plantilla en la liga</div><div class="v">${rk}</div></div>` : '')(squadRank(S))}
         <div class="kpi"><div class="k">Media</div><div class="v">${d1(avg)}</div></div>
@@ -1632,7 +1632,7 @@
   function promNote(S, p) {
     const o = TL.Locker && TL.Locker.promiseOf ? TL.Locker.promiseOf(S, p.id) : null;
     if (!o) return '';
-    return `<div class="prom-note${o.tight ? ' tight' : ''}">${TL.ic('stopwatch')}<span><b>Le prometiste minutos.</b> ${esc(TL.Locker.promiseTxt(S, p.id))}${o.done ? ` Ya ha jugado ${o.done === 1 ? 'uno' : o.done}.` : ''} Si cumples, confiará más en ti; si no, se sentirá ${S.gender === 'F' ? 'engañada' : 'engañado'}.</span></div>`;
+    return `<div class="prom-note${o.tight ? ' tight' : ''}">${TL.ic('stopwatch')}<span><b>Le prometiste minutos.</b> ${esc(TL.Locker.promiseTxt(S, p.id))}${o.done ? ` Ya ha jugado ${o.done === 1 ? 'uno' : o.done}.` : ''} ${o.paused ? '' : `Si cumples, confiará más en ti; si no, se sentirá ${fem(S) ? 'engañada' : 'engañado'}.`}</span></div>`;
   }
   /** En Tácticas: a quién le debes minutos y si está en el once. */
   function promCard(S, inXI, dlg) {
@@ -1640,11 +1640,11 @@
     if (!L.length) return '';
     const rows = L.map(o => {
       const on = inXI.has(o.p.id), av = E.available(o.p);
-      const st = on ? ['En el once', 'ok'] : !av ? [o.p.inj > 0 ? 'Lesionado' : o.p.sus > 0 ? 'Sancionado' : 'No disponible', 'mid'] : o.tight ? ['Fuera del once', 'low'] : ['En el banquillo', 'mid'];
+      const st = o.paused ? ['En pausa', 'mid'] : on ? ['En el once', 'ok'] : !av ? [o.p.sus > 0 ? (fem(S) ? 'Sancionada' : 'Sancionado') : 'No disponible', 'mid'] : o.tight ? ['Fuera del once', 'low'] : ['En el banquillo', 'mid'];
       return `<button class="prom-row" data-act="player" data-id="${o.p.id}">${posB(o.p.pos)}<span class="grow"><b>${esc(o.p.short)}</b><small>${esc(TL.Locker.promiseTxt(S, o.p.id))}</small></span><span class="prom-st feel ${st[1]}">${st[0]}</span></button>`;
     }).join('');
     return `<div class="card prom-card"><div class="group-title">${TL.ic('stopwatch')}Minutos prometidos</div>${rows}
-      <p class="note">${dlg ? 'Tu segundo los tiene apuntados: si a alguien ya no le quedan jornadas de margen, lo pone de titular.' : 'Juega aunque sea unos minutos y cuenta. Toca una posición del campo para meterlo.'}</p></div>`;
+      <p class="note">${dlg ? 'Tu segundo los tiene apuntados: si a alguien ya no le quedan jornadas de margen, lo pone de titular.' : (fem(S) ? 'Juega aunque sea unos minutos y cuenta. Toca una posición del campo para meterla.' : 'Juega aunque sea unos minutos y cuenta. Toca una posición del campo para meterlo.')}</p></div>`;
   }
 
   VIEWS.tactics = S => {
@@ -1681,7 +1681,7 @@
         <div><div class="pitch">
           <i class="mk half"></i><i class="mk circle"></i><i class="mk box-b"></i><i class="mk box-t"></i><i class="mk six-b"></i><i class="mk six-t"></i>
           ${toks}</div>
-          <p class="note center" style="margin-top:8px">Toca una posición para cambiar el jugador. El número es su rendimiento en ese puesto.</p>
+          <p class="note center" style="margin-top:8px">Toca una posición para cambiar ${fem(S) ? 'la jugadora' : 'el jugador'}. El número es su rendimiento en ese puesto.</p>
         </div>
         <div class="col">
           ${reviewCard(S, 0)}
@@ -1692,7 +1692,7 @@
           </div>
           ${TL.Train ? TL.Train.card(S) : ''}
           <div class="card" style="padding:6px 8px"><div class="group-title">Suplentes y reservas · ${rest.length}</div>
-            <div class="plist">${restRows || '<div class="empty">No hay más jugadores.</div>'}</div></div>
+            <div class="plist">${restRows || `<div class="empty">No hay más ${fem(S) ? 'jugadoras' : 'jugadores'}.</div>`}</div></div>
         </div>
       </div>`;
   };
@@ -1844,7 +1844,7 @@
     if (S.mode === 'tour') return pageTitle(`${S.cups[0].icon} ${esc(S.cups[0].name)}`, esc(TL.Tour.stage(S))) + cupsView(S);
     const L = W.userLeague(S);
     const t = UI.league.tab;
-    const seg = `<div class="seg" style="margin-bottom:12px">${[['table', 'Clasificación'], ['rounds', 'Jornadas'], ['scorers', 'Goleadores'], ['cups', 'Copas']]
+    const seg = `<div class="seg" style="margin-bottom:12px">${[['table', 'Clasificación'], ['rounds', 'Jornadas'], ['scorers', fem(S) ? 'Goleadoras' : 'Goleadores'], ['cups', 'Copas']]
       .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="lg-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
     let body = '';
     if (t === 'cups') {
@@ -1937,10 +1937,10 @@
     const chips = [['', 'Todos'], ['sport', 'Motivos deportivos'], ['eco', 'Motivos económicos']]
       .map(([k, l]) => `<button class="chip ${f.kind === k ? 'on' : ''}" data-act="sf-kind" data-k="${k}">${l}</button>`).join('') +
       `<button class="chip ${f.cash ? 'on' : ''}" data-act="sf-cash">Lo que puedo pagar</button>`;
-    const lines = [['', 'Todas las líneas'], ['0', 'Porteros'], ['1', 'Defensas'], ['2', 'Medios'], ['3', 'Delanteros']]
+    const lines = [['', 'Todas las líneas'], ...lineLabels(S).map((label, line) => [String(line), label])]
       .map(([k, l]) => `<option value="${k}" ${f.line === k ? 'selected' : ''}>${l}</option>`).join('');
     const open = M.windowOpen(S);
-    return `<section class="card"><p class="note">Clubes que quieren vender: por motivos deportivos (no juega, le sobra, es veterano, acaba contrato) o económicos (deudas, masa salarial). Aceptan menos de lo que valen y, si nadie compra, cada semana bajan un poco más.${open ? '' : ' <b>Con el mercado cerrado no hay nadie en venta: vuelve cuando abra.</b>'}</p>
+    return `<section class="card"><p class="note">Clubes que quieren vender: por motivos deportivos (no juega, le sobra, es ${fem(S) ? 'veterana' : 'veterano'}, acaba contrato) o económicos (deudas, masa salarial). Aceptan menos de lo que valen y, si nadie compra, cada semana bajan un poco más.${open ? '' : ' <b>Con el mercado cerrado no hay nadie en venta: vuelve cuando abra.</b>'}</p>
       <div class="chips mt">${chips}</div>
       <select class="mt" data-change="sf-line" aria-label="Línea">${lines}</select>
       <div id="sale-res" class="mt"></div></section>`;
@@ -1998,7 +1998,7 @@
     const f = UI.loanF || (UI.loanF = { why: '', line: '' });
     const chips = [['', 'Todos'], ['young', 'Jóvenes talentos'], ['unhappy', 'A disgusto'], ['listed', 'En venta'], ['surplus', 'Descartes']]
       .map(([k, l]) => `<button class="chip ${f.why === k ? 'on' : ''}" data-act="lf-why" data-k="${k}">${l}</button>`).join('');
-    const lines = [['', 'Todas las líneas'], ['0', 'Porteros'], ['1', 'Defensas'], ['2', 'Medios'], ['3', 'Delanteros']]
+    const lines = [['', 'Todas las líneas'], ...lineLabels(S).map((label, line) => [String(line), label])]
       .map(([k, l]) => `<option value="${k}" ${f.line === k ? 'selected' : ''}>${l}</option>`).join('');
     return `<section class="card" data-tour="cedidos"><div class="card-head"><h2>${fem(S) ? 'Tus cedidas' : 'Tus cedidos'} · ${out.length}</h2></div>
         ${out.length ? out.map(l => loanCard(S, l, true)).join('') : `<div class="empty">${fem(S) ? 'No tienes ninguna jugadora cedida. Cede desde la ficha de una jugadora con el mercado abierto: las jóvenes que no juegan crecen más jugando fuera.' : 'No tienes a nadie cedido. Cede desde la ficha de un jugador con el mercado abierto: los jóvenes que no juegan crecen más jugando fuera.'}</div>`}
@@ -2050,13 +2050,13 @@
       const listed = W.squad(S, S.user).filter(p => p.listed);
       const offers = S.inbox.filter(m => m.kind === 'offer' && !m.done);
       body = `<div class="card"><div class="card-head"><h2>Ofertas recibidas</h2></div>${offers.length ? offers.map(m => msgHtml(S, m)).join('') : '<div class="empty">No tienes ofertas pendientes.</div>'}</div>
-        <div class="card mt" style="padding:6px 8px"><div class="group-title">Jugadores en venta · ${listed.length}</div>
-        ${listed.length ? listed.map(p => playerRow(S, p)).join('') : '<div class="empty">Pon jugadores en venta desde su ficha para recibir ofertas.</div>'}</div>`;
+        <div class="card mt" style="padding:6px 8px"><div class="group-title">${fem(S) ? 'Jugadoras en venta' : 'Jugadores en venta'} · ${listed.length}</div>
+        ${listed.length ? listed.map(p => playerRow(S, p)).join('') : `<div class="empty">Pon ${fem(S) ? 'jugadoras' : 'jugadores'} en venta desde su ficha para recibir ofertas.</div>`}</div>`;
     } else {
       const f = UI.market.f;
       const L = S.leagues.filter(l => l.clubs.length);
       body = `<div class="card" style="margin-bottom:12px"><div class="col">
-        <input type="search" placeholder="Buscar jugador por nombre…" value="${esc(f.q)}" data-change="mf" data-k="q" aria-label="Nombre">
+        <input type="search" placeholder="Buscar ${fem(S) ? 'jugadora' : 'jugador'} por nombre…" value="${esc(f.q)}" data-change="mf" data-k="q" aria-label="Nombre">
         <div class="row wrap" style="gap:8px">
           <select data-change="mf" data-k="pos" style="flex:1 1 120px" aria-label="Posición"><option value="">Todas las posiciones</option>
             ${F.POSITIONS.map(p => `<option value="${p}" ${f.pos === p ? 'selected' : ''}>${F.POS_ES[p]}</option>`).join('')}</select>
@@ -2104,8 +2104,8 @@
       const cols = `<span class="w-s">${p.age}</span><span class="w-s">${p.pot > p.ovr ? '↑' : ''}</span><span>${U.money(W.value(S, p))}</span>`;
       return playerRow(S, p, { sub, cols });
     }).join('');
-    box.innerHTML = `<div class="card" style="padding:6px 8px"><div class="group-title">${U.num(res.length)} jugadores${f.come !== '' ? ' que vendrían a tu club' : ''}${afford ? ' y que puedes pagar' : ''}</div>
-      <div class="plist">${rows || '<div class="empty">Ningún jugador coincide con los filtros.</div>'}</div>
+    box.innerHTML = `<div class="card" style="padding:6px 8px"><div class="group-title">${U.num(res.length)} ${fem(S) ? 'jugadoras' : 'jugadores'}${f.come !== '' ? ' que vendrían a tu club' : ''}${afford ? ' y que puedes pagar' : ''}</div>
+      <div class="plist">${rows || `<div class="empty">${fem(S) ? 'Ninguna jugadora coincide con los filtros.' : 'Ningún jugador coincide con los filtros.'}</div>`}</div>
       ${res.length > shown.length ? `<button class="btn block mt" data-act="mk-more">Mostrar más</button>` : ''}</div>`;
   }
   A['mk-tab'] = el => { UI.market.tab = el.dataset.k; UI.market.limit = 40; UI.refresh(); };
@@ -2197,7 +2197,7 @@
         ${rest ? '<div><small>Próximo</small><b>Jornada de descanso</b></div>' : ''}${nx ? `<div><small>Próximo</small><b>${lg.teams[nx[0]].me ? 'vs ' + esc(lg.teams[nx[1]].n) : 'en ' + esc(lg.teams[nx[0]].n)}</b></div>` : ''}
         ${me ? `<div class="hud-form">${me.form.slice(-5).map(f => `<i class="${f}">${f}</i>`).join('')}</div>` : ''}</div>
       <table class="table fil-t"><thead><tr><th>#</th><th class="l">Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="note">${lg.name ? 'Juegan los filiales de los mismos clubes que tu primer equipo: si subes o bajas de división, el filial cambia de liga contigo. Cuanto más alta la división, más crecen tus canteranos.' : `${lg.div > 0 ? 'Los 2 primeros ascienden. ' : ''}${lg.div < 2 ? 'Los 3 últimos descienden. ' : ''}Cuanto más alta la categoría, más crecen tus canteranos.`}</p>
+      <p class="note">${lg.name ? `Juegan los filiales de los mismos clubes que tu primer equipo: si subes o bajas de división, el filial cambia de liga contigo. Cuanto más alta la división, más crecen tus ${fem(S) ? 'canteranas' : 'canteranos'}.` : `${lg.div > 0 ? 'Los 2 primeros ascienden. ' : ''}${lg.div < 2 ? 'Los 3 últimos descienden. ' : ''}Cuanto más alta la categoría, más crecen tus ${fem(S) ? 'canteranas' : 'canteranos'}.`}</p>
       ${sc.length ? `<div class="group-title">Quién está jugando</div><table class="table"><thead><tr><th class="l">Jugador</th><th>PJ</th><th>Goles</th><th>Asist.</th><th>Nota</th></tr></thead><tbody>
         ${sc.map(({ p, st }) => `<tr data-act="player" data-id="${p.id}"><td class="l">${esc(p.short)} <small class="muted">${esc(F.POS_ES ? F.POS_ES[p.pos] : p.pos)}</small></td><td>${st[0]}</td><td>${st[1]}</td><td>${st[2]}</td><td>${d1(st[3] / Math.max(1, st[0]))}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
   }
@@ -2211,7 +2211,7 @@
       fitness: ['Vais a correr como nunca. Y me lo vais a agradecer en el minuto noventa.', 'Pretemporada todo el año, míster. Confía en mí.'],
       coach: ['Los chavales tienen talento. Mi trabajo es que lo saquen.', 'Cada entrenamiento cuenta. Vamos a mejorar uno a uno.'],
       assistant: [`Estaré a tu lado en cada partido, míster. Lo que necesites.`, 'Un vestuario unido gana partidos. De eso me encargo yo.'],
-      gk: ['Los porteros son otra raza. Yo hablo su idioma.', 'Paradas, salidas y juego con el pie. Vamos a trabajarlo todo.'],
+      gk: [fem(S) ? 'Las porteras son otra raza. Yo hablo su idioma.' : 'Los porteros son otra raza. Yo hablo su idioma.', 'Paradas, salidas y juego con el pie. Vamos a trabajarlo todo.'],
       youth: ['En la cantera está el futuro del club. Vamos a cuidarla.', 'Dame tiempo y te traigo cracks de la casa.'],
       scout: ['Tengo ojos en medio mundo. Si hay un diamante, lo encontraremos.', `Encantad${a('o', 'a')} de estar aquí. Ya tengo una lista de nombres para enseñarte.`]
     }[c.role] || [`Encantad${a('o', 'a')} de llegar al ${club}. Vamos a trabajar.`];
@@ -2240,7 +2240,7 @@
     const line = (k, v, cls) => `<tr><td class="l" style="text-align:left;width:auto">${k}</td><td class="${cls || ''}">${U.money(v)}</td></tr>`;
     const total = U.sum(W.squad(S, S.user), p => W.value(S, p));
     const debt = TL.Commerce.debt(S);
-    const hist = S.history.length ? `<table class="table"><thead><tr><th class="l" style="text-align:left">Temp.</th><th class="l">Club</th><th>Pos</th><th class="hide-m l">Máx. goleador</th></tr></thead><tbody>
+    const hist = S.history.length ? `<table class="table"><thead><tr><th class="l" style="text-align:left">Temp.</th><th class="l">Club</th><th>Pos</th><th class="hide-m l">${fem(S) ? 'Máx. goleadora' : 'Máx. goleador'}</th></tr></thead><tbody>
       ${S.history.map(h => `<tr><td class="l" style="text-align:left">${U.seasonLabel(h.season)}</td><td class="l ellipsis" style="max-width:140px">${esc(h.club)}</td>
         <td><b>${h.pos}º</b>/${h.n} ${h.moved === 'up' ? '<span class="pos-ok">↑</span>' : h.moved === 'down' ? '<span class="neg">↓</span>' : ''}</td><td class="hide-m l">${esc(h.top)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">Tu primera temporada aún está en juego.</div>';
@@ -2259,7 +2259,7 @@
           <table class="table"><thead><tr><th class="l" style="text-align:left">Ingresos</th><th></th></tr></thead><tbody>
             ${line('Socios (carnés)', fin.socios || 0)}${line('Taquilla (entradas sueltas)', fin.tickets)}${line('Palcos VIP', fin.vip || 0)}${line('Bar y restauración', fin.bar || 0)}
             ${line('Derechos de TV', fin.tv)}${line('Patrocinios', fin.sponsors)}${line('Merchandising', fin.merch)}${(fin.tiendas || 0) > 0 ? line('Tiendas por el mundo', fin.tiendas) : ''}
-            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line('Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}${fin.terrenos ? line('Venta de terrenos', fin.terrenos) : ''}${fin.fondo ? line('Dinero de un fondo', fin.fondo) : ''}${fin.raro ? line('Ingresos sin explicar', fin.raro) : ''}
+            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line(fem(S) ? 'Ventas de jugadoras' : 'Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}${fin.terrenos ? line('Venta de terrenos', fin.terrenos) : ''}${fin.fondo ? line('Dinero de un fondo', fin.fondo) : ''}${fin.raro ? line('Ingresos sin explicar', fin.raro) : ''}
             <tr><td class="l" style="text-align:left"><b>Total</b></td><td><b>${U.money(inc)}</b></td></tr></tbody></table>
           <table class="table"><thead><tr><th class="l" style="text-align:left">Gastos</th><th></th></tr></thead><tbody>
             ${line('Salarios', fin.wages)}${line('Fichajes', fin.buys)}${line('Préstamos', fin.loans)}${line('Marketing', fin.marketing)}
@@ -2294,7 +2294,7 @@
           <button data-act="opt-campo">🏟️ Estadio dibujado: <b>${localStorage.getItem('touchline.campo') !== '0' ? 'Sí' : 'No'}</b></button>
           <button data-act="opt-mentor">${profeIc()} Consejos del Profe: <b>${TL.Mentor.on() ? 'Sí' : 'No'}</b></button></div>
         <div class="mt">${TL.I18N.picker()}</div>
-        <p class="note mt">La partida se guarda automáticamente en este navegador tras cada jornada. Datos de jugadores: ${esc(S.source)}.</p></section>
+        <p class="note mt">La partida se guarda automáticamente en este navegador tras cada jornada. Datos de ${fem(S) ? 'jugadoras' : 'jugadores'}: ${esc(S.source)}.</p></section>
     </div>`;
   }
 
@@ -2316,7 +2316,7 @@
         <div><div class="k">Base de la directiva</div><div class="v">${U.money(base)}/sem</div></div>
         <div><div class="k">Ampliación tuya</div><div class="v">${shift ? '+' + U.money(shift) + '/sem' : '—'}</div></div>
         <div><div class="k">Libre para fichajes</div><div class="v">${U.money(CM.transferBudget(S))}</div></div></div>
-      <p class="note mt">La directiva calcula el presupuesto salarial con lo que ingresa el club en una temporada (tele, patrocinios, camisetas, taquilla, carnés y premios) más una parte pequeña de los <b>ahorros</b>. <b>Libre para fichajes</b> es lo que puedes gastar sin acabar la temporada en rojo: si firmas patrocinios o vendes jugadores, sube; si fichas o subes sueldos, baja.</p>
+      <p class="note mt">La directiva calcula el presupuesto salarial con lo que ingresa el club en una temporada (tele, patrocinios, camisetas, taquilla, carnés y premios) más una parte pequeña de los <b>ahorros</b>. <b>Libre para fichajes</b> es lo que puedes gastar sin acabar la temporada en rojo: si firmas patrocinios o vendes ${fem(S) ? 'jugadoras' : 'jugadores'}, sube; si fichas o subes sueldos, baja.</p>
       ${has(S, 'presupuestos') ? `<div class="group-title">Subir sueldos a costa del dinero de fichajes</div>
       <div class="btn-row">${steps.map(v => `<button class="btn sm" data-act="wage-shift" data-v="${shift + v}">+${U.money(v)}/sem</button>`).join('')}
         ${shift ? '<button class="btn sm ghost" data-act="wage-shift" data-v="0">Quitar ampliación</button>' : ''}</div>
@@ -2494,7 +2494,7 @@
     const stats6 = p.st.map((v, i) => `<div class="stat"><div class="k">${labels[i]} <b>${v}</b></div>
       <div class="bar"><i style="width:${v}%;background:${v >= 80 ? 'var(--accent2)' : v >= 65 ? 'var(--warn)' : 'var(--danger)'}"></i></div></div>`).join('');
     const pot = TL.Feel.potential(S, p);
-    const status = p.inj > 0 ? `Lesionado (${p.inj} sem)` : p.sus > 0 ? `Sancionado (${p.sus})` : 'Disponible';
+    const status = p.inj > 0 ? `${fem(S) ? 'Lesionada' : 'Lesionado'} (${p.inj} sem)` : p.sus > 0 ? `${fem(S) ? 'Sancionada' : 'Sancionado'} (${p.sus})` : 'Disponible';
     const st = S.stats[id];
     const season = st ? `<div class="group-title">Esta temporada</div><div class="info"><div><div class="k">Partidos</div><div class="v">${st[0]}</div></div>
       <div><div class="k">Goles</div><div class="v">${st[1]}</div></div><div><div class="k">Asistencias</div><div class="v">${st[2]}</div></div>
@@ -2582,7 +2582,7 @@
       }
     }
     const loan = TL.Locker.loanOf(S, p.id);
-    if (loan && loan.to === S.user) return `<div class="nego mt"><p class="note">Llega cedido por el <b>${esc(S.clubs[loan.from].name)}</b> hasta final de temporada. No se puede vender ni renovar.</p></div>`;
+    if (loan && loan.to === S.user) return `<div class="nego mt"><p class="note">Llega ${fem(S) ? 'cedida' : 'cedido'} por el <b>${esc(S.clubs[loan.from].name)}</b> hasta final de temporada. No se puede vender ni renovar.</p></div>`;
     const AC = TL.Academy;
     let fil = '';
     if (AC && AC.on(S) && p.res) {
@@ -2687,13 +2687,13 @@
     ] : [
       `Es un orgullo vestir esta camiseta. Vengo a darlo todo por el ${club}.`,
       '¡Por fin! Llevaba semanas esperando este momento. Vamos a por todas.',
-      'Hola a todos. No soy de hablar mucho: prefiero que hable el campo.',
+      `Hola a ${a('todos', 'todas')}. No soy de hablar mucho: prefiero que hable el campo.`,
       `La afición va a estar ${a('contenta', 'contenta')} conmigo, se lo prometo.`,
       `¿Dónde está el vestuario? Quiero conocer a mis ${a('compañeros', 'compañeras')} ya.`,
       'He venido a ganar títulos, no a pasear.',
       `Mi familia está loca de contenta. Gracias, míster, por confiar en mí.`
     ];
-    if (!loan && young) pool.push(`Soy ${a('joven', 'joven')}, pero no tengo miedo a nada. Quiero aprender de ${a('los mayores', 'las mayores')}.`, `De ${a('pequeño', 'pequeña')} soñaba con esto. Ahora toca cumplirlo.`);
+    if (!loan && young) pool.push(`Soy ${a('joven', 'joven')}, pero no tengo miedo a nada. Quiero aprender de ${a('los', 'las')} mayores.`, `De ${a('pequeño', 'pequeña')} soñaba con esto. Ahora toca cumplirlo.`);
     if (!loan && vet) pool.push('Me quedan años buenos y los quiero pasar aquí. Experiencia no me falta.', `Vengo a ayudar a ${a('los', 'las')} jóvenes y a ganar. Ese es el plan.`);
     if (!loan && star) pool.push(`Sé lo que se espera de mí. Estoy ${a('listo', 'lista')} para esa presión.`, 'Elegí este proyecto entre varias ofertas. No me equivoqué.');
     return pool[(p.id * 7 + S.season) % pool.length];
@@ -2707,8 +2707,8 @@
     const sh = sheet(sheetHead(title, crest(S.clubs[S.user], 'sm')) + TL.Cine.scene('firma') + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? arrival : 'firma el contrato'} y dice unas palabras:</p></div>
       <p class="sign-quote sign-quote--typed" data-noi18n><span class="sign-quote-space" aria-hidden="true">${quote}</span><span class="sign-quote-line">${quote}</span></p>
       ${so ? `<div class="gear-it soul on" style="--c1:${so.def.c}"><span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><span class="grow">
-        <b>${esc(so.def.name)}</b><small>${loan ? 'El alma viaja con el jugador durante la cesión.' : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}
-      <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">¡Bienvenid${S.gender === 'F' ? 'a' : 'o'}!</button></div></div>`);
+        <b>${esc(so.def.name)}</b><small>${loan ? `El alma viaja con ${fem(S) ? 'la jugadora' : 'el jugador'} durante la cesión.` : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}
+      <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">¡${fem(S) ? 'Bienvenida' : 'Bienvenido'}!</button></div></div>`);
     TL.Cine.mountScene(sh);
     speakEl(sh.querySelector('.sign-quote-line'), { pid: p.id, fem: S.gender === 'F' }, 450);
   }
@@ -2716,7 +2716,7 @@
     const S = G.S, p = S.players[+el.dataset.id], n = UI.nego;
     const r = M.sign(S, p, n.fee, M.wageDemand(S, p, S.user), n.years);
     if (r.ok) {
-      G.save(); closeSheet(); toast(`¡${p.short} es nuevo jugador del club!`); UI.refresh();
+      G.save(); closeSheet(); toast(`¡${p.short} es ${fem(S) ? 'nueva jugadora' : 'nuevo jugador'} del club!`); UI.refresh();
       TL.FX.confetti(); TL.SFX.signing();
       setTimeout(() => presentSigning(S, p, false), 700);
     } else { n.msg = r.msg; n.ok = false; openPlayer(p.id); }
@@ -2850,7 +2850,7 @@
         <div><div class="k">Premio liga</div><div class="v">${U.money(sum.prize || 0)}</div></div>
         <div><div class="k">Experiencia</div><div class="v">+${sum.xp || 0} XP · nivel ${S.mgr.level}</div></div>
         <div><div class="k">Pichichi</div><div class="v">${sum.topScorer ? esc(sum.topScorer[0]) + ' (' + sum.topScorer[1] + ')' : '—'}</div></div>
-        <div><div class="k">Tu goleador</div><div class="v">${sum.myTop ? esc(sum.myTop[0]) + ' (' + sum.myTop[1] + ')' : '—'}</div></div>
+        <div><div class="k">${fem(S) ? 'Tu goleadora' : 'Tu goleador'}</div><div class="v">${sum.myTop ? esc(sum.myTop[0]) + ' (' + sum.myTop[1] + ')' : '—'}</div></div>
         ${sum.promo ? `<div><div class="k">${esc(sum.promo.name)}</div><div class="v ${sum.promo.ok ? 'pos-ok' : 'neg'}">${esc(sum.promo.txt)}</div></div>` : ''}
         ${sum.cup ? `<div><div class="k">${esc(sum.cup.name)}</div><div class="v ${sum.cup.reached === 'Campeón' ? 'pos-ok' : ''}">${sum.cup.reached === 'Campeón' ? '🏆 Campeón' : esc(sum.cup.reached)}</div></div>` : ''}
       </div>
@@ -3010,12 +3010,12 @@
         <div class="seg wz-g">${[['M', 'Hombre'], ['F', 'Mujer']].map(([g, l]) => `<button class="${z.mgrG === g ? 'on' : ''}" data-act="wz-mgr-g" data-g="${g}">${l}</button>`).join('')}</div>
         <div class="note mt">Tu cara</div>
         <div class="wz-face mt">${z.face ? TL.Face.html(z.face) : ''}
-          <div class="grow"><p class="note" style="margin:0 0 8px">${z.face ? 'Hablarás con esta cara en las charlas con tus jugadores.' : 'Opcional: hazte una foto, encájala en la silueta y se pixela. Saldrá en las charlas con tus jugadores.'}</p>
+          <div class="grow"><p class="note" style="margin:0 0 8px">${z.face ? 'Hablarás con esta cara en las charlas' : 'Opcional: hazte una foto, encájala en la silueta y se pixela. Saldrá en las charlas'} con tus ${z.gender === 'F' ? 'jugadoras' : 'jugadores'}.</p>
           <div class="btn-row"><button class="btn sm ${z.face ? '' : 'primary'}" data-act="wz-face">${z.face ? 'Cambiar mi cara' : 'Crear mi cara'}</button>${z.face ? '<button class="btn sm" data-act="wz-face-del">Quitar</button>' : ''}</div></div></div>
         <div class="note mt">Modo de juego</div>
         <div class="wz-fan mt">
           <button class="wz-fan-opt ${z.fan ? '' : 'on'}" data-act="wz-fan" data-v="0" aria-pressed="${!z.fan}"><b>⚽ Fantasía desactivada</b><small>Fútbol realista: eventos, polémicas, partidos especiales y objetos.</small></button>
-          <button class="wz-fan-opt fan ${z.fan ? 'on' : ''}" data-act="wz-fan" data-v="1" aria-pressed="${!!z.fan}"><b>✨ Fantasía activada</b><small>Además, almas de leyenda con poderes que equipas a tus jugadores, y eventos sobrenaturales.</small></button>
+          <button class="wz-fan-opt fan ${z.fan ? 'on' : ''}" data-act="wz-fan" data-v="1" aria-pressed="${!!z.fan}"><b>✨ Fantasía activada</b><small>Además, almas de leyenda con poderes que equipas a tus ${z.gender === 'F' ? 'jugadoras' : 'jugadores'}, y eventos sobrenaturales.</small></button>
         </div>
         <button class="btn primary block mt" data-act="wz-start">Empezar carrera</button></div>`;
     }
@@ -3302,7 +3302,7 @@
   function celebrate(S) {
     if (S._newOffers) {
       const n = S._newOffers; S._newOffers = 0;
-      setTimeout(() => { toast(`📩 ${n} oferta${n > 1 ? 's' : ''} por tus jugadores · Mercado → Mis ventas`); TL.SFX.coin(); }, 900);
+      setTimeout(() => { toast(`📩 ${n} oferta${n > 1 ? 's' : ''} por tus ${fem(S) ? 'jugadoras' : 'jugadores'} · Mercado → Mis ventas`); TL.SFX.coin(); }, 900);
     }
     if (S._levelUp) {
       S._levelUp = 0;

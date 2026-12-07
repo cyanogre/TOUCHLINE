@@ -167,11 +167,14 @@
     // Forma física y lesiones. El cansancio se acumula: quien juega todas las semanas no llega a
     // recuperarse del todo (hay que rotar); quien descansa recupera bastante más.
     const fb = TL.Manager.B(S), trRec = TL.Train ? TL.Train.recMult(S) : 1;
-    const played = new Set();
+    const played = new Set(), injured = new Set();
     for (const r of results) for (const id in (r.slots || {})) played.add(+id);
     for (const p of S.players) {
       if (p.club < -1) continue;
-      if (p.inj > 0) p.inj--;
+      if (p.inj > 0) {
+        if (p.club === S.user) injured.add(p.id);
+        p.inj--;
+      }
       if (p.fit < 100) {
         const rec = 6 + p.st[5] / 20 + (played.has(p.id) ? 0 : 6);
         p.fit = Math.min(100, p.fit + Math.round(p.club === S.user ? rec * (2 - fb.fatigue) * trRec : rec));
@@ -211,7 +214,7 @@
     }
     // Repaso del Profe (solo a posteriori) y la vida de los banquillos rivales
     for (const r of results) if (r.review) TL.Coach.store(S, r.review);
-    TL.Locker.afterRound(S, results);
+    TL.Locker.afterRound(S, results, injured);
     if (TL.Train) TL.Train.week(S, results);   // conjunción, lesiones del entrenamiento y mejoras en el techo
     TL.Staff.weekly(S);
     if (TL.Staff.poach) TL.Staff.poach(S);
@@ -228,7 +231,7 @@
     TL.Locker.weekly(S);
     TL.Locker.windowStart(S);
     TL.News.afterRound(S, results);
-    TL.News.morale(S, results);
+    TL.News.morale(S, results, injured);
     TL.News.weekly(S);
     TL.Market.weekly(S);
     if (TL.Deleg) TL.Deleg.weekly(S);   // lo que llevan por ti (renovaciones, patrocinios, cantera)
@@ -238,7 +241,7 @@
     if (S.week === Math.floor(total / 2) - 1) {
       const exp = W.squad(S, S.user).concat(W.reserve(S)).filter(p => p.contract <= S.season + 1);
       if (exp.length) TL.Game.mail(S, 'Contratos que expiran',
-        `${exp.length} jugador${exp.length > 1 ? 'es terminan' : ' termina'} contrato este verano: ` +
+        `${exp.length} ${S.gender === 'F' ? 'jugadora' + (exp.length > 1 ? 's' : '') : 'jugador' + (exp.length > 1 ? 'es' : '')} termina${exp.length > 1 ? 'n' : ''} contrato este verano: ` +
         exp.map(p => p.short).join(', ') + '. Renueva desde su ficha o se irán libres.', 'club');
     }
     if (S.week === Math.floor(total / 2)) TL.Game.mail(S, 'Mercado de invierno abierto', 'El mercado de fichajes abre durante 3 jornadas.', 'market');

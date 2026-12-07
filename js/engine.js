@@ -323,8 +323,37 @@
     talk: ['Charla en el vestuario: {t}.'],
     formation: ['Cambio táctico: el equipo pasa a {t}.']
   };
-  function say(kind, vars) {
-    let t = U.pick(TXT[kind]);
+  const TXT_F = {
+    goal: [
+      '¡GOOOL de {p}! Definición impecable.', '¡Gol! {p} la manda al fondo de la red.',
+      '¡{p} no perdona! Gol.', '¡Golazo de {p}! Imparable para la portera.',
+      '¡Gol de {p}! Remate cruzado que entra junto al palo.', '¡{p} marca! El estadio estalla.',
+      '¡Gol de {p}! Aparece en el segundo palo y empuja a la red.', '¡{p}! Disparo seco desde la frontal. ¡Gol!'
+    ],
+    g_header: ['¡Gol de cabeza de {p}! Se eleva por encima de todas.', '¡{p} cabecea a la red! Testarazo imparable.'],
+    g_chip: ['¡Vaselina de {p}! Le pica el balón a la portera.', '¡Qué clase! {p} la levanta por encima de la portera.'],
+    g_solo: ['¡Jugadón de {p}! Se va de dos y define.', '¡{p} se inventa el gol ella sola!'],
+    g_placed: ['¡Gol de {p}! Disparo cruzado, raso, junto al palo.', '¡{p} la coloca lejos de la portera! Gol.'],
+    s_long: ['{k} desvía el disparo lejano de {p}.', '{p} lo intenta desde lejos; {k} bien colocada.'],
+    s_1v1: ['¡{k} gana el mano a mano a {p}!', '¡Qué parada de {k}! {p} se quedó sola.'],
+    m_blocked: ['¡Bloqueado! Una defensa se tira al suelo y frena el disparo de {p}.'],
+    miss: ['{p} dispara... ¡fuera por poco!', 'Ocasión clarísima para {p}, que la manda arriba.',
+      '¡Al palo! {p} estuvo a centímetros.', '{p} remata de cabeza, desviado.', '{p} se queda sola pero define mal.'],
+    red: ['¡Roja directa para {p}! Entrada criminal. Su equipo se queda con diez.', '¡Expulsada {p}! Plancha durísima.'],
+    red2: ['¡Segunda amarilla para {p}! A la calle.', '{p} ve la segunda amarilla y deja a su equipo con una menos.'],
+    penGoal: ['{p} transforma el penalti. Engaña a la portera.', '¡Gol de penalti! {p} la pone a la escuadra.'],
+    heated: ['¡Tangana! Empujones entre jugadoras de ambos equipos tras la entrada.'],
+    fight: ['¡{p} agrede a una rival! Roja directa y tangana monumental.'],
+    crowd_invader: ['Un aficionado salta al césped y corre hacia las jugadoras. Los de seguridad lo sacan.'],
+    inj: ['{p} se duele y pide el cambio.', '{p} cae lesionada. Entran las asistencias.'],
+    f_hold: ['Agarrón de {p}: le tira de la camiseta a {v}.', '{p} agarra a {v} para frenarla.'],
+    dogso: ['¡Roja directa para {p}! Era la última defensora y {v} se iba sola hacia la portería.', '¡Expulsada {p}! Derriba a {v} cuando encaraba a la portera: ocasión manifiesta de gol.'],
+    r_high: ['¡Roja directa para {p}! La plancha pone en peligro la integridad de la rival.'],
+    backpass: ['¡Cesión! {k} coge con la mano un pase de una compañera: libre indirecto dentro del área.'],
+    retake: ['¡La portera se había adelantado! Se repite el penalti.']
+  };
+  function say(kind, vars, gender) {
+    let t = U.pick((gender === 'F' && TXT_F[kind]) || TXT[kind]);
     for (const k in vars) t = t.split('{' + k + '}').join(U.esc(vars[k]));
     return t;
   }
@@ -428,6 +457,8 @@
   }
 
   class Match {
+    _say(kind, vars) { return say(kind, vars, this.S.gender); }
+
     constructor(S, homeId, awayId, opts) {
       opts = opts || {};
       this.S = S;
@@ -635,7 +666,7 @@
         this.extra = 0; this.min++;
         if (this.min === 45 || this.min === 90) {
           this.addedNow = this._added(this.min === 45 ? 1 : 2);
-          if (this.detail) this._ev('added', -1, null, null, say(this.min === 45 ? 'added1' : 'added2', { n: this.addedNow }), { n: this.addedNow });
+          if (this.detail) this._ev('added', -1, null, null, this._say(this.min === 45 ? 'added1' : 'added2', { n: this.addedNow }), { n: this.addedNow });
         }
       }
       const m = this.min;
@@ -684,13 +715,13 @@
           if (this.detail) {
             const fw = t.onPitch.filter(o => F.LINE[o.slot] === 3);
             const o = fw.length ? U.pick(fw) : null;
-            if (o) this._ev('offside', i, o.pid, null, Math.random() < 0.3 ? say('offside', { p: this.P(o.pid).short }) : '');
+            if (o) this._ev('offside', i, o.pid, null, Math.random() < 0.3 ? this._say('offside', { p: this.P(o.pid).short }) : '');
           }
         }
         }
         if (this.detail && t.desperate && !t.lateCall) {
           t.lateCall = true;
-          this._ev('late', i, null, null, say('late', { t: this.S.clubs[t.club].name }));
+          this._ev('late', i, null, null, this._say('late', { t: this.S.clubs[t.club].name }));
         }
         this._conduct(i, m, diff);
         this._tire(i, possI);
@@ -731,12 +762,12 @@
       if (assister) this.pl[assister.id].a++;
       let txt = '';
       if (this.detail) {
-        if (kind === 'pen') txt = say('penGoal', { p: shooter.short });
-        else if (kind === 'fk') txt = say('fkGoal', { p: shooter.short });
+        if (kind === 'pen') txt = this._say('penGoal', { p: shooter.short });
+        else if (kind === 'fk') txt = this._say('fkGoal', { p: shooter.short });
         else {
           const k = sx && TXT['g_' + sx.shotType] ? 'g_' + sx.shotType : 'goal';
-          txt = say(k, { p: shooter.short });
-          if (assister) txt += ' ' + say(sx && (sx.origin === 'cross' || sx.origin === 'corner' || sx.shotType === 'header') ? 'assistX' : 'assist', { a: assister.short });
+          txt = this._say(k, { p: shooter.short });
+          if (assister) txt += ' ' + this._say(sx && (sx.origin === 'cross' || sx.origin === 'corner' || sx.shotType === 'header') ? 'assistX' : 'assist', { a: assister.short });
         }
       }
       this._ev('goal', i, shooter.id, assister && assister.id, txt, Object.assign({ kind, late: this.min >= 88 }, sx || {}));
@@ -746,7 +777,7 @@
       if (ded && kind !== 'og' && Math.random() < 0.45) {
         delete this.S.dedic[shooter.id];
         const who = ded.who || '';
-        if (this.detail) this._ev('dedic', i, shooter.id, null, say('ded_' + ded.k, { p: shooter.short, w: who }), { kind: ded.k });
+        if (this.detail) this._ev('dedic', i, shooter.id, null, this._say('ded_' + ded.k, { p: shooter.short, w: who }), { kind: ded.k });
         if (ded.k === 'ill' && Math.random() < 0.7) this._yellow(i, shooter, null, 'shirt');
       }
     }
@@ -756,7 +787,7 @@
       this.score[i]++;
       this.stats.onT[i]++;
       if (this.pl[def.id]) this.pl[def.id].og = (this.pl[def.id].og || 0) + 1;
-      this._ev('goal', i, def.id, null, this.detail ? say('og', { p: def.short }) : '', Object.assign({ kind: 'og', og: true, late: this.min >= 88 }, sx || {}));
+      this._ev('goal', i, def.id, null, this.detail ? this._say('og', { p: def.short }) : '', Object.assign({ kind: 'og', og: true, late: this.min >= 88 }, sx || {}));
     }
 
     _soulShot(i, shooter, gk, minute = this.min) {
@@ -798,7 +829,7 @@
       })[k]);
       if (origin === 'corner') {
         this.stats.corners[i]++;
-        if (this.detail) this._ev('corner', i, null, null, Math.random() < 0.35 ? say('corner', { t: this.S.clubs[t.club].name }) : '');
+        if (this.detail) this._ev('corner', i, null, null, Math.random() < 0.35 ? this._say('corner', { t: this.S.clubs[t.club].name }) : '');
       } else if (Math.random() < 0.08) this.stats.corners[i]++;
       // Modo fantasía: supertécnicas (supertiro, superpase, superparada y superentrada; js/tecnicas.js)
       const tq = this._tq = TL.Tecnicas ? TL.Tecnicas.shot(this, i, shooter, gk) : null;
@@ -832,19 +863,19 @@
           this.stats.offsides[i]++;
           const hand = Math.random() < 0.3;
           if (hand) this.stats.offsides[i]--;
-          if (this.detail) { this._ev('var', i, shooter.id, null, say('var', {})); }
-          this._ev('disallowed', i, shooter.id, null, this.detail ? say(hand ? 'varHand' : 'varOff', { p: shooter.short }) : '', Object.assign({ hand }, sx));
+          if (this.detail) { this._ev('var', i, shooter.id, null, this._say('var', {})); }
+          this._ev('disallowed', i, shooter.id, null, this.detail ? this._say(hand ? 'varHand' : 'varOff', { p: shooter.short }) : '', Object.assign({ hand }, sx));
           return;
         }
         if (r < M.varOffsideGoal + err * 0.12) {
-          this._ev('disallowed', i, shooter.id, null, this.detail ? say('varWrong', { p: shooter.short }) : '', Object.assign({ controversy: true }, sx));
+          this._ev('disallowed', i, shooter.id, null, this.detail ? this._say('varWrong', { p: shooter.short }) : '', Object.assign({ controversy: true }, sx));
           this.incidents.push({ type: 'wrongDisallowed', team: i, pid: shooter.id, min: this.min });
           return;
         }
         if (r > 1 - err * 0.08) {
           this.incidents.push({ type: 'illegalGoal', team: 1 - i, pid: shooter.id, min: this.min });
           this._scoreGoal(i, shooter, assister, 'open', sx);
-          if (this.detail) this._ev('controversy', 1 - i, null, null, say('offStand', {}), { controversy: true });
+          if (this.detail) this._ev('controversy', 1 - i, null, null, this._say('offStand', {}), { controversy: true });
           return;
         }
         // Gol en propia puerta: el balón lo mete en su portería un defensa rival
@@ -865,12 +896,12 @@
           const talk = Math.random() < 0.4;
           if (onTarget && gk) {
             const k = shotType === 'header' ? 's_header' : shotType === 'long' ? 's_long' : origin === 'counter' ? 's_1v1' : 'save';
-            this._ev('save', i, shooter.id, gk.id, talk || origin === 'counter' ? say(k, { p: shooter.short, k: gk.short }) : '', Object.assign({ big: origin === 'counter' || shotType === 'tapin', re }, sx));
+            this._ev('save', i, shooter.id, gk.id, talk || origin === 'counter' ? this._say(k, { p: shooter.short, k: gk.short }) : '', Object.assign({ big: origin === 'counter' || shotType === 'tapin', re }, sx));
           } else {
             const r2 = Math.random();
             const miss = r2 < 0.1 ? 'post' : r2 < 0.28 && shotType !== 'header' ? 'blocked' : shotType === 'header' ? 'header' : shotType === 'long' ? 'long' : 'wide';
             const k = miss === 'post' ? 'm_post' : miss === 'blocked' ? 'm_blocked' : miss === 'header' ? 'm_header' : miss === 'long' ? 'm_long' : 'miss';
-            this._ev('miss', i, shooter.id, null, talk || miss === 'post' ? say(k, { p: shooter.short }) : '', Object.assign({ miss, re }, sx));
+            this._ev('miss', i, shooter.id, null, talk || miss === 'post' ? this._say(k, { p: shooter.short }) : '', Object.assign({ miss, re }, sx));
           }
         }
       }
@@ -913,20 +944,20 @@
         if (ass) { this.pl[ass.id].a++; e.pid2 = ass.id; }
         if (this.detail) {
           const k = TXT['g_' + sx.shotType] ? 'g_' + sx.shotType : 'goal';
-          e.text = say(k, { p: shooter.short });
-          if (ass) e.text += ' ' + say(sx.origin === 'cross' || sx.origin === 'corner' || sx.shotType === 'header' ? 'assistX' : 'assist', { a: ass.short });
+          e.text = this._say(k, { p: shooter.short });
+          if (ass) e.text += ' ' + this._say(sx.origin === 'cross' || sx.origin === 'corner' || sx.shotType === 'header' ? 'assistX' : 'assist', { a: ass.short });
         }
         e.late = this.min >= 88;
       } else if (e.re.u2 < 0.42 && gk) {
         e.type = 'save'; e.pid2 = gk.id; this.stats.onT[i]++; this.pl[gk.id].sv++;
         const k = sx.shotType === 'header' ? 's_header' : sx.shotType === 'long' ? 's_long' : sx.origin === 'counter' ? 's_1v1' : 'save';
-        e.text = this.detail && (e.re.talk || sx.origin === 'counter') ? say(k, { p: shooter.short, k: gk.short }) : '';
+        e.text = this.detail && (e.re.talk || sx.origin === 'counter') ? this._say(k, { p: shooter.short, k: gk.short }) : '';
       } else {
         e.type = 'miss';
         const r2 = e.re.u3, miss = r2 < 0.1 ? 'post' : r2 < 0.28 && sx.shotType !== 'header' ? 'blocked' : sx.shotType === 'header' ? 'header' : sx.shotType === 'long' ? 'long' : 'wide';
         e.miss = miss;
         const k = miss === 'post' ? 'm_post' : miss === 'blocked' ? 'm_blocked' : miss === 'header' ? 'm_header' : miss === 'long' ? 'm_long' : 'miss';
-        e.text = this.detail && (e.re.talk || miss === 'post') ? say(k, { p: shooter.short }) : '';
+        e.text = this.detail && (e.re.talk || miss === 'post') ? this._say(k, { p: shooter.short }) : '';
       }
       if (e.tech && TL.Tecnicas && this.detail) e.text = TL.Tecnicas.text(this, e, e.text);
       return true;
@@ -964,8 +995,8 @@
       const gk = this._gk(i);
       if (gk && this.detail && !this.live) {
         const r = Math.random();
-        if (r < 0.035 / 90) this._ev('ifk', 1 - i, gk.id, null, say('backpass', { k: gk.short }), { kind: 'backpass' });
-        else if (r < 0.05 / 90) this._ev('ifk', 1 - i, gk.id, null, say('hold6', { k: gk.short }), { kind: 'hold6' });
+        if (r < 0.035 / 90) this._ev('ifk', 1 - i, gk.id, null, this._say('backpass', { k: gk.short }), { kind: 'backpass' });
+        else if (r < 0.05 / 90) this._ev('ifk', 1 - i, gk.id, null, this._say('hold6', { k: gk.short }), { kind: 'hold6' });
       }
     }
 
@@ -988,7 +1019,7 @@
       if (this.pl[e.pid] && this.pl[e.pid].og) this.pl[e.pid].og--;
       this.pl[defPid].og = (this.pl[defPid].og || 0) + 1;
       e.pid = defPid;
-      if (this.detail) e.text = say('og', { p: this.P(defPid).short });
+      if (this.detail) e.text = this._say('og', { p: this.P(defPid).short });
       return true;
     }
 
@@ -1043,8 +1074,8 @@
       if (Math.random() < p) {
         // Fuera de juego que el linier no vio: el VAR lo anula (si hay VAR)
         if (ctx.offMiss && this.ref.var) {
-          const ve = this.detail ? this._ev('var', i, sPid, null, say('var', {})) : null;
-          const d = this._ev('disallowed', i, sPid, null, this.detail ? say('varOff', { p: shooter.short }) : '', Object.assign({ viaVar: true, varEv: ve }, sx));
+          const ve = this.detail ? this._ev('var', i, sPid, null, this._say('var', {})) : null;
+          const d = this._ev('disallowed', i, sPid, null, this.detail ? this._say('varOff', { p: shooter.short }) : '', Object.assign({ viaVar: true, varEv: ve }, sx));
           return d;
         }
         // Desvío en un defensa que estaba en la trayectoria: a veces acaba siendo gol en propia puerta
@@ -1059,7 +1090,7 @@
         return this.events[n0];
       }
       if (Math.random() < (ctx.blockP || 0)) {
-        return this._ev('miss', i, sPid, null, this.detail && Math.random() < 0.5 ? say('m_blocked', { p: shooter.short }) : '', Object.assign({ miss: 'blocked' }, sx));
+        return this._ev('miss', i, sPid, null, this.detail && Math.random() < 0.5 ? this._say('m_blocked', { p: shooter.short }) : '', Object.assign({ miss: 'blocked' }, sx));
       }
       const onT = U.clamp(0.3 + (skill - 65) / 160 + (ctx.d != null ? (14 - ctx.d) / 60 : 0) - (head ? 0.06 : 0), 0.15, 0.7);
       if (gk && Math.random() < onT) {
@@ -1067,12 +1098,12 @@
         this.pl[gk.id].sv++;
         const big = ctx.xg > 0.28 || ctx.origin === 'counter';
         const k = head ? 's_header' : ctx.type === 'long' ? 's_long' : ctx.origin === 'counter' ? 's_1v1' : 'save';
-        return this._ev('save', i, sPid, gk.id, this.detail && (big || Math.random() < 0.45) ? say(k, { p: shooter.short, k: gk.short }) : '', Object.assign({ big }, sx));
+        return this._ev('save', i, sPid, gk.id, this.detail && (big || Math.random() < 0.45) ? this._say(k, { p: shooter.short, k: gk.short }) : '', Object.assign({ big }, sx));
       }
       const r2 = Math.random();
       const miss = r2 < 0.09 ? 'post' : head ? 'header' : ctx.type === 'long' ? 'long' : 'wide';
       const k = miss === 'post' ? 'm_post' : miss === 'header' ? 'm_header' : miss === 'long' ? 'm_long' : 'miss';
-      return this._ev('miss', i, sPid, null, this.detail && (miss === 'post' || Math.random() < 0.4) ? say(k, { p: shooter.short }) : '', Object.assign({ miss }, sx));
+      return this._ev('miss', i, sPid, null, this.detail && (miss === 'post' || Math.random() < 0.4) ? this._say(k, { p: shooter.short }) : '', Object.assign({ miss }, sx));
     }
 
     /**
@@ -1097,15 +1128,15 @@
       let pen = false, missed = false, card = null;
       if (ctx.inBox) {
         const hand = kind === 'hand';
-        const ptxt = hand ? say('penHand', { p: fouler.short }) : say('pen', { p: fouler.short, v: victim.short });
+        const ptxt = hand ? this._say('penHand', { p: fouler.short }) : this._say('pen', { p: fouler.short, v: victim.short });
         if (Math.random() < this.ref.err * 0.6) {
           // El árbitro no lo ve; el VAR corrige la mayoría
           if (this.ref.var && Math.random() < 0.65) {
-            if (this.detail) this._ev('var', opp, null, null, say('var', {}));
-            this._ev('pen', opp, vid, fid, this.detail ? say('varPen', {}) : '', { kind, live: true });
+            if (this.detail) this._ev('var', opp, null, null, this._say('var', {}));
+            this._ev('pen', opp, vid, fid, this.detail ? this._say('varPen', {}) : '', { kind, live: true });
             pen = true;
           } else {
-            this._ev('refmiss', opp, vid, null, this.detail ? say('refMiss', { v: victim.short }) : '', { controversy: true });
+            this._ev('refmiss', opp, vid, null, this.detail ? this._say('refMiss', { v: victim.short }) : '', { controversy: true });
             this.incidents.push({ type: 'penaltyDenied', team: opp, pid: vid, min: this.min });
             missed = true;
           }
@@ -1120,7 +1151,7 @@
         else if (cr < (M.redPerFoul * (FOUL_RED[kind] || 1) + M.yellowPerFoul * late * booked * kfx) * strict * CK || (ctx.dogso && pen)) { this._yellow(i, fouler, victim, kind); card = this.pl[fid].r ? 'red' : 'yellow'; }
         for (let k = n0; k < this.events.length; k++) { const e = this.events[k]; if (e.type === 'yellow' || e.type === 'red') { e.live = true; if (pen) e.afterPen = true; } }
         if (!pen && !card && this.detail) {
-          const txt = ctx.adv ? say('adv', { p: fouler.short, v: victim.short }) : Math.random() < 0.3 ? say('f_' + kind, { p: fouler.short, v: victim.short }) : '';
+          const txt = ctx.adv ? this._say('adv', { p: fouler.short, v: victim.short }) : Math.random() < 0.3 ? this._say('f_' + kind, { p: fouler.short, v: victim.short }) : '';
           this._ev('foul', i, fid, vid, txt, { hard: kind === 'late' || kind === 'high' || kind === 'elbow', kind, adv: !!ctx.adv, live: true });
         }
         if (Math.random() < M.heatedPerFoul * (card ? 3 : 1)) this._heated();
@@ -1138,9 +1169,9 @@
       const diver = this.P(pid), def = did != null ? this.P(did) : null, start = this.events.length;
       let pen = false, overturned = false;
       if (Math.random() < 0.22 + this.ref.err * 0.6) {
-        this._ev('pen', i, pid, did, this.detail ? say('phantom', { v: diver.short }) : '', { controversy: true, kind: 'dive', live: true });
+        this._ev('pen', i, pid, did, this.detail ? this._say('phantom', { v: diver.short }) : '', { controversy: true, kind: 'dive', live: true });
         if (this.ref.var && Math.random() < 0.6) {
-          if (this.detail) { this._ev('var', i, null, null, say('var', {})); this._ev('var', i, null, null, say('phantomOff', {})); }
+          if (this.detail) { this._ev('var', i, null, null, this._say('var', {})); this._ev('var', i, null, null, this._say('phantomOff', {})); }
           overturned = true;
         } else { this.incidents.push({ type: 'phantomPenalty', team: 1 - i, pid, min: this.min }); this._penalty(i, diver, def); pen = true; }
       } else this._yellow(i, diver, def, 'dive');
@@ -1154,14 +1185,14 @@
       if (this.done) return null;
       this.stats.offsides[i]++;
       const p = this.P(pid);
-      return this._ev('offside', i, pid, null, this.detail && p && Math.random() < 0.4 ? say('offside', { p: p.short }) : '', { live: true });
+      return this._ev('offside', i, pid, null, this.detail && p && Math.random() < 0.4 ? this._say('offside', { p: p.short }) : '', { live: true });
     }
 
     /** Córner que se ha visto en el campo. */
     liveCorner(i) {
       if (this.done) return null;
       this.stats.corners[i]++;
-      return this._ev('corner', i, null, null, this.detail && Math.random() < 0.35 ? say('corner', { t: this.S.clubs[this.teams[i].club].name }) : '', { live: true });
+      return this._ev('corner', i, null, null, this.detail && Math.random() < 0.35 ? this._say('corner', { t: this.S.clubs[this.teams[i].club].name }) : '', { live: true });
     }
 
     /** Falta cometida por el equipo i. */
@@ -1185,14 +1216,14 @@
       let shown = false;
       if (r < M.penaltyPerFoul) {
         const hand = Math.random() < 0.25;
-        const ptxt = hand ? say('penHand', { p: fouler.short }) : say('pen', { p: fouler.short, v: victim.short });
+        const ptxt = hand ? this._say('penHand', { p: fouler.short }) : this._say('pen', { p: fouler.short, v: victim.short });
         // Penalti: puede que el árbitro no lo vea; el VAR corrige la mayoría
         if (Math.random() < this.ref.err) {
           if (this.ref.var && Math.random() < 0.65) {
-            if (this.detail) { this._ev('var', opp, null, null, say('var', {})); this._ev('pen', opp, victim.id, fouler.id, say('varPen', {}), { kind: hand ? 'hand' : kind }); }
+            if (this.detail) { this._ev('var', opp, null, null, this._say('var', {})); this._ev('pen', opp, victim.id, fouler.id, this._say('varPen', {}), { kind: hand ? 'hand' : kind }); }
             this._penalty(opp, victim, fouler);
           } else {
-            this._ev('refmiss', opp, victim.id, null, this.detail ? say('refMiss', { v: victim.short }) : '', { controversy: true });
+            this._ev('refmiss', opp, victim.id, null, this.detail ? this._say('refMiss', { v: victim.short }) : '', { controversy: true });
             this.incidents.push({ type: 'penaltyDenied', team: opp, pid: victim.id, min: this.min });
           }
         } else {
@@ -1215,7 +1246,7 @@
       else if (this.detail && !shown) {
         // A veces el árbitro deja seguir (ventaja) si el equipo que la recibe conserva el balón
         const adv = kind !== 'hand' && Math.random() < 0.12;
-        const txt = adv ? say('adv', { p: fouler.short, v: victim.short }) : Math.random() < 0.22 ? say('f_' + kind, { p: fouler.short, v: victim.short }) : '';
+        const txt = adv ? this._say('adv', { p: fouler.short, v: victim.short }) : Math.random() < 0.22 ? this._say('f_' + kind, { p: fouler.short, v: victim.short }) : '';
         this._ev('foul', i, fouler.id, victim.id, txt, { hard: kind === 'late' || kind === 'high' || Math.random() < 0.2, kind, adv });
       }
       if (Math.random() < M.heatedPerFoul) this._heated();
@@ -1234,13 +1265,13 @@
       this.stats.xg[i] += 0.76;
       // El portero se adelanta antes del disparo: se repite (lo que cuenta es el segundo)
       const retake = Math.random() < 0.05;
-      if (retake && this.detail) this._ev('retake', i, taker.id, gk && gk.id, say('retake', {}));
+      if (retake && this.detail) this._ev('retake', i, taker.id, gk && gk.id, this._say('retake', {}));
       const rx = retake ? { retake: true } : null;
       if (Math.random() < p) this._scoreGoal(i, taker, null, 'pen', rx);
       else {
         this.pl[taker.id].pm++;
         if (gk && Math.random() < 0.7) { this.pl[gk.id].ps++; this.stats.onT[i]++; }
-        this._ev('penmiss', i, taker.id, gk && gk.id, this.detail ? say('penMiss', { p: taker.short, k: gk ? gk.short : 'el portero' }) : '', rx);
+        this._ev('penmiss', i, taker.id, gk && gk.id, this.detail ? this._say('penMiss', { p: taker.short, k: gk ? gk.short : (this.S.gender === 'F' ? 'la portera' : 'el portero') }) : '', rx);
       }
     }
 
@@ -1253,10 +1284,10 @@
       // Alguien de la barrera no respeta los 9,15 m
       if (Math.random() < 0.05) { const ot = this.teams[1 - i].onPitch.filter(o => o.slot !== 'GK'); if (ot.length) this._yellow(1 - i, this.P(U.pick(ot).pid), null, 'distance'); }
       if (Math.random() < p) {
-        if (this.detail) this._ev('fk', i, null, null, say('fk', { t: this.S.clubs[this.teams[i].club].name }));
+        if (this.detail) this._ev('fk', i, null, null, this._say('fk', { t: this.S.clubs[this.teams[i].club].name }));
         this._scoreGoal(i, taker, null, 'fk');
       } else if (this.detail && Math.random() < 0.35) {
-        this._ev('fk', i, taker.id, null, say('fkMiss', { p: taker.short }));
+        this._ev('fk', i, taker.id, null, this._say('fkMiss', { p: taker.short }));
       }
     }
 
@@ -1267,7 +1298,7 @@
       rec.y++;
       this.stats.yel[i]++;
       const k = why && TXT['y_' + why] ? 'y_' + why : 'yellow';
-      this._ev('yellow', i, p.id, v ? v.id : null, this.detail ? say(k, { p: p.short }) : '', why ? { kind: why } : null);
+      this._ev('yellow', i, p.id, v ? v.id : null, this.detail ? this._say(k, { p: p.short }) : '', why ? { kind: why } : null);
     }
 
     _red(i, p, straight, kind, v, why) {
@@ -1276,7 +1307,7 @@
       rec.r = kind === 'refAssault' ? 12 : kind === 'confront' ? 4 : kind === 'fight' ? 3 : kind === 'dogso' ? 1 : straight ? U.pick([1, 1, 2]) : 1;
       rec.rKind = kind || (straight ? 'straight' : 'second');
       this.stats.red[i]++;
-      const txt = kind ? say(kind, { p: p.short, v: v ? v.short : '' }) : straight && why && TXT['r_' + why] ? say('r_' + why, { p: p.short }) : say(straight ? 'red' : 'red2', { p: p.short });
+      const txt = kind ? this._say(kind, { p: p.short, v: v ? v.short : '' }) : straight && why && TXT['r_' + why] ? this._say('r_' + why, { p: p.short }) : this._say(straight ? 'red' : 'red2', { p: p.short });
       this._ev('red', i, p.id, v ? v.id : null, txt, { kind: kind || why || null, second: !straight });
       const t = this.teams[i];
       const was = t.onPitch.find(o => o.pid === p.id);
@@ -1360,12 +1391,12 @@
       const key = 'crowd_' + type, club = this.S.clubs[this.teams[i].club], rival = this.S.clubs[this.teams[1 - i].club];
       this.incidents.push({ type: key, team: i, min: this.min });
       const tk = party && type === 'pyro' ? 'crowd_pyroParty' : party && type === 'invader' ? 'crowd_invaderParty' : key;
-      const txt = say(tk, { t: rival.name, p: pid != null ? this.P(pid).short : '' });
+      const txt = this._say(tk, { t: rival.name, p: pid != null ? this.P(pid).short : '' });
       this._ev('crowd', i, pid != null ? pid : null, null, `${txt} (afición de ${U.esc(club.name)})`, { kind: key, party: !!party });
     }
 
     _heated() {
-      if (this.detail) this._ev('heated', -1, null, null, say('heated', {}));
+      if (this.detail) this._ev('heated', -1, null, null, this._say('heated', {}));
       for (const i of [0, 1]) {
         const t = this.teams[i];
         if (t.onPitch.length && Math.random() < 0.55 * this.ref.strict) {
@@ -1387,7 +1418,7 @@
         this.incidents.push({ type: ev.type, team: i, min: this.min });
         if (!TXT[ev.type]) return; // p. ej. pelea de ultras fuera del estadio: solo noticia
         this.crowdN = (this.crowdN || 0) + 1; this.crowdLast = this.min;
-        const txt = say(ev.type, { t: rival.name });
+        const txt = this._say(ev.type, { t: rival.name });
         this._ev('crowd', i, null, null, this.detail ? `${txt} (afición de ${U.esc(club.name)})` : '', { kind: ev.type });
         return;
       }
@@ -1395,9 +1426,9 @@
         const ot = t.onPitch;
         if (!ot.length) return;
         const v = this.P(U.weighted(ot, o => FOULED_W[o.slot]).pid);
-        this._ev('pen', i, v.id, null, this.detail ? say('phantom', { v: v.short }) : '', { controversy: true });
+        this._ev('pen', i, v.id, null, this.detail ? this._say('phantom', { v: v.short }) : '', { controversy: true });
         if (this.ref.var && Math.random() < 0.6) {
-          if (this.detail) { this._ev('var', i, null, null, say('var', {})); this._ev('var', i, null, null, say('phantomOff', {})); }
+          if (this.detail) { this._ev('var', i, null, null, this._say('var', {})); this._ev('var', i, null, null, this._say('phantomOff', {})); }
           return;
         }
         this.incidents.push({ type: 'phantomPenalty', team: 1 - i, pid: v.id, min: this.min });
@@ -1463,8 +1494,8 @@
       if (!rec || rec.inj) return;
       const weeks = U.weighted([1, 2, 3, 4, 6, 8, 12], w => ({ 1: 30, 2: 25, 3: 15, 4: 12, 6: 9, 8: 6, 12: 3 })[w]);
       rec.inj = Math.max(1, Math.round(weeks * this.bonus[i].injDur));
-      this._ev('inj', i, p.id, null, this.detail ? (text || say('inj', { p: p.short })) : '');
-      if (this.detail && Math.random() < 0.55) this._ev('fair', 1 - i, p.id, null, say('fair', { p: p.short }));
+      this._ev('inj', i, p.id, null, this.detail ? (text || this._say('inj', { p: p.short })) : '');
+      if (this.detail && Math.random() < 0.55) this._ev('fair', 1 - i, p.id, null, this._say('fair', { p: p.short }));
       if (t.subs < t.maxSubs && this._autoFor(i)) {
         if (!this._bestSub(i, o)) o.hurt = true;
       } else o.hurt = true;
@@ -1557,7 +1588,7 @@
         if (v >= 7.6 || rec.g >= 2) { crowd = home ? 'ovation' : 'away'; extra = home ? ` El estadio entero se pone en pie para despedir a ${nm}. ¡Qué ovación!` : ` Hasta parte de la grada local aplaude a ${nm}.`; }
         else if (v >= 6.9 || rec.g >= 1 || rec.a >= 1) { crowd = 'applause'; extra = home ? ` Aplausos para ${nm} al salir.` : ` Su afición, en el fondo visitante, le aplaude.`; }
         else if (v < 5.6 && home && !rec.r) { crowd = 'whistles'; extra = ` Algunos pitos para ${nm} camino del banquillo.`; }
-        this._ev('sub', i, inPid, outPid, say('sub', { p: this.P(inPid).short, a: nm }) + extra, crowd ? { crowd } : null);
+        this._ev('sub', i, inPid, outPid, this._say('sub', { p: this.P(inPid).short, a: nm }) + extra, crowd ? { crowd } : null);
       }
       return true;
     }
@@ -1626,7 +1657,7 @@
       this._str = null;
       t.log.push([this.min, formation, t.mentality, why || '']);
       if (this.detail) {
-        this._ev('tactic', i, null, null, t.isUser ? say('formation', { t: formation })
+        this._ev('tactic', i, null, null, t.isUser ? this._say('formation', { t: formation })
           : `Cambio táctico: ${U.esc(this.S.clubs[t.club].name)} pasa a ${formation}${why ? ' ' + why : ''}.`, { formation });
       }
       return true;
@@ -1646,8 +1677,8 @@
       // Se nota al salir: unos minutos apretando más (o sin chispa) al empezar la segunda parte
       t.fire = pct >= 1.5 ? 1 : pct < 0 ? -1 : 0;
       this._str = null;
-      const mood = pct >= 1.5 ? 'el equipo sale enchufado' : pct >= 0 ? 'el mensaje cala a medias' : 'a los jugadores no les ha gustado';
-      this._ev('talk', i, null, null, this.detail ? say('talk', { t: `${TALKS[kind].name} — ${mood}` }) : '');
+      const mood = pct >= 1.5 ? 'el equipo sale enchufado' : pct >= 0 ? 'el mensaje cala a medias' : (this.S.gender === 'F' ? 'a las jugadoras no les ha gustado' : 'a los jugadores no les ha gustado');
+      this._ev('talk', i, null, null, this.detail ? this._say('talk', { t: `${TALKS[kind].name} — ${mood}` }) : '');
       return { pct, mood };
     }
 
@@ -1729,7 +1760,7 @@
         p.fit = U.clamp(Math.round(p.fit - drop), 30, 100);
         if (r.dead) {
           p.club = -2; p.listed = false; p.dead = true; p.inj = 0;
-          if (TL.News) TL.News.add(S, 'club', `Tragedia: muere ${p.name} alcanzado por un rayo`, `Un rayo cayó sobre el terreno de juego en el minuto ${this.bolt ? this.bolt.min : '?'} durante el temporal. El fútbol está de luto.`, -1, p.id, 'bad');
+          if (TL.News) TL.News.add(S, 'club', `Tragedia: muere ${p.name} ${S.gender === 'F' ? 'alcanzada' : 'alcanzado'} por un rayo`, `Un rayo cayó sobre el terreno de juego en el minuto ${this.bolt ? this.bolt.min : '?'} durante el temporal. El fútbol está de luto.`, -1, p.id, 'bad');
           continue;
         }
         if (r.inj) { p.inj = Math.max(p.inj, r.inj); injuries.push([+id, r.inj]); }

@@ -74,7 +74,7 @@
       pick: (S, p) => 1 + (p.mor < 45 ? 2 : 0) + p.st[5] / 60,
       two: true,
       title: (S, p, c) => `Pelea en el entrenamiento del ${c.name}`,
-      body: (S, p, c, q) => `${p.name} y ${q.name} llegan a las manos en la sesión de hoy. Los compañeros tuvieron que separarlos.`,
+      body: (S, p, c, q) => `${p.name} y ${q.name} llegan a las manos en la sesión de hoy. ${g(S, 'Los compañeros tuvieron que separarlos.', 'Las compañeras tuvieron que separarlas.')}`,
       now: (S, p, q) => { mor(p, -8); mor(q, -8); if (TL.Locker && q && q.id != null) TL.Locker.bond(S, p.id, q.id, -40); },
       opts: [
         ['fine', 'Multar a ambos', (S, p, q) => { mor(p, -4); mor(q, -4); teamMor(S, 1); return 'Multa ejemplar. El vestuario toma nota.'; }],
@@ -92,7 +92,7 @@
       now: (S, p) => mor(p, -5),
       opts: [
         ['drop', 'Apartarle 2 partidos', (S, p) => { ban(p, 2); mor(p, -15); teamMor(S, 1); return 'Le apartas del equipo. Refuerzas tu autoridad.'; }],
-        ['fine', 'Multarle', (S, p) => { mor(p, -8); return 'Multa interna. El jugador acata a regañadientes.'; }],
+        ['fine', 'Multarle', (S, p) => { mor(p, -8); return g(S, 'Multa interna. El jugador acata a regañadientes.', 'Multa interna. La jugadora acata a regañadientes.'); }],
         ['peace', 'Hablar en privado', (S, p) => { mor(p, 6); board(S, -2); return 'Limáis asperezas, aunque la directiva te ve blando.'; }]
       ]
     },
@@ -104,7 +104,7 @@
       opts: [
         ['fine', 'Multa', (S, p) => { mor(p, -4); return 'Multa aplicada según el régimen interno.'; }],
         ['bench', 'Al banquillo', (S, p) => { ban(p, 1); mor(p, -6); return 'Se pierde el próximo partido por decisión técnica.'; }],
-        ['forgive', 'Perdonarle', (S) => { teamMor(S, -1); return 'Le perdonas. Algún compañero lo comenta por lo bajo.'; }]
+        ['forgive', 'Perdonarle', (S) => { teamMor(S, -1); return g(S, 'Le perdonas. Algún compañero lo comenta por lo bajo.', 'La perdonas. Alguna compañera lo comenta por lo bajo.'); }]
       ]
     },
     socialMedia: {
@@ -112,7 +112,7 @@
       title: (S, p) => `Polémica por un mensaje de ${p.short} en redes`,
       body: (S, p) => U.pick([
         `${p.name} publica una crítica al arbitraje que puede costarle una sanción.`,
-        `Un "me gusta" de ${p.name} a una publicación de un rival enfada a la afición.`,
+        `Un "me gusta" de ${p.name} a una publicación de ${g(S, 'un rival', 'una rival')} enfada a la afición.`,
         `${p.name} responde a un aficionado con insultos y borra el mensaje minutos después.`
       ]),
       now: (S) => fans(S, -0.002),
@@ -125,7 +125,7 @@
     nightlife: {
       pick: (S, p) => (p.age <= 26 ? 2.5 : 0.8) * (p.inj > 0 ? 3 : 1),
       title: (S, p) => `${p.short}, de fiesta hasta la madrugada`,
-      body: (S, p) => `Fotografías de ${p.name} en una discoteca a las 5 de la mañana${p.inj > 0 ? ' mientras está lesionado' : ' tras la última derrota'}.`,
+      body: (S, p) => `Fotografías de ${p.name} en una discoteca a las 5 de la mañana${p.inj > 0 ? g(S, ' mientras está lesionado', ' mientras está lesionada') : ' tras la última derrota'}.`,
       now: (S) => fans(S, -0.003),
       opts: [
         ['fine', 'Multarle', (S, p) => { mor(p, -5); return 'Multa y advertencia.'; }],
@@ -141,12 +141,12 @@
       opts: [
         ['raise', 'Subirle un 20%', (S, p) => { p.wage = F.roundMoney(p.wage * 1.2); mor(p, 12); return `Nuevo salario: ${U.money(p.wage)}/sem.`; }],
         ['list', 'Ponerle en venta', (S, p) => { p.listed = true; mor(p, 5); return 'Le pones en el mercado.'; }],
-        ['ignore', 'No negociar', (S, p) => { mor(p, -15 * TL.Manager.B(S).moraleDrop); return 'Cierras la puerta. El jugador está muy molesto.'; }]
+        ['ignore', 'No negociar', (S, p) => { mor(p, -15 * TL.Manager.B(S).moraleDrop); return g(S, 'Cierras la puerta. El jugador está muy molesto.', 'Cierras la puerta. La jugadora está muy molesta.'); }]
       ]
     },
     drivingOffence: {
       pick: (S, p) => (p.age <= 28 ? 2 : 1),
-      title: (S, p) => U.pick([`${p.short}, cazado a 210 km/h`, `${p.short} da positivo en un control de alcoholemia`]),
+      title: (S, p) => U.pick([`${p.short}, ${g(S, 'cazado', 'cazada')} a 210 km/h`, `${p.short} da positivo en un control de alcoholemia`]),
       body: (S, p) => `La policía de tráfico denuncia a ${p.name}. Se enfrenta a una multa y a la retirada del carné.`,
       now: (S) => fans(S, -0.002),
       opts: [
@@ -200,7 +200,7 @@
       now: (S, p) => { const n = U.int(10, 38); ban(p, n); mor(p, -25); fans(S, -0.008); return `Suspensión provisional de ${n} partidos.`; },
       severity: 0.35,
       opts: [
-        ['terminate', 'Rescindir su contrato', (S, p) => { p.club = -1; p.contract = 0; p.listed = false; W.dirty(S); board(S, 2); return 'Despido procedente. El jugador queda libre.'; }],
+        ['terminate', 'Rescindir su contrato', (S, p) => { p.club = -1; p.contract = 0; p.listed = false; W.dirty(S); board(S, 2); return g(S, 'Despido procedente. El jugador queda libre.', 'Despido procedente. La jugadora queda libre.'); }],
         ['appeal', 'Recurrir la sanción', (S, p) => {
           const cost = F.roundMoney(TL.Commerce.base(S) * 0.2);
           S.clubs[S.user].cash -= cost; S.fin.other = (S.fin.other || 0) + cost;
@@ -230,7 +230,7 @@
       opts: [
         ['drop', 'Apartarle cautelarmente', (S, p) => { ban(p, 6); board(S, 2); fans(S, 0.003); return 'El club le aparta del equipo hasta que se aclare la situación.'; }],
         ['wait', 'Esperar a la justicia', (S) => { board(S, -4); fans(S, -0.012); return 'La decisión indigna a buena parte de la afición.' + sponsorReaction(S, 0.4); }],
-        ['terminate', 'Rescindir su contrato', (S, p) => { p.club = -1; p.contract = 0; W.dirty(S); board(S, 2); return 'El club rompe su relación con el jugador.'; }]
+        ['terminate', 'Rescindir su contrato', (S, p) => { p.club = -1; p.contract = 0; W.dirty(S); board(S, 2); return g(S, 'El club rompe su relación con el jugador.', 'El club rompe su relación con la jugadora.'); }]
       ]
     },
     sexualMisconduct: {
@@ -551,7 +551,7 @@
     if (['fight', 'confront', 'refAssault'].includes(inc.type)) {
       const p = S.players[inc.pid];
       const txt = {
-        fight: [`${p.short} pierde los nervios y agrede a un rival`, `${p.name} fue expulsado por un puñetazo en el ${S.clubs[r.h].name}–${S.clubs[r.a].name}. Le esperan 3 partidos de sanción.`],
+        fight: [`${p.short} pierde los nervios y agrede a ${g(S, 'un rival', 'una rival')}`, `${p.name} fue ${g(S, 'expulsado', 'expulsada')} por un puñetazo en el ${S.clubs[r.h].name}–${S.clubs[r.a].name}. Le esperan 3 partidos de sanción.`],
         confront: [`${p.short} se encara con el árbitro`, `El acta recoge insultos de ${p.name} al colegiado. Competición le castiga con 4 partidos.`],
         refAssault: [`ESCÁNDALO: ${p.short} agrede al árbitro`, `${p.name} empujó y golpeó al colegiado tras una decisión polémica. La federación le suspende 12 partidos y estudia medidas mayores. El fútbol entero condena la agresión.`]
       }[inc.type];
@@ -582,7 +582,7 @@
   }
 
   // ------------------------------------------------------------ Moral
-  function morale(S, results) {
+  function morale(S, results, injured = new Set()) {
     const b = TL.Manager.B(S);
     const sq = W.squad(S, S.user);
     const um = results.find(r => r.h === S.user || r.a === S.user);
@@ -598,7 +598,7 @@
           d += 1;
           if (um.ratings[p.id] >= 7.5) d += 2;
           else if (um.ratings[p.id] <= 5.5) d -= 2 * b.moraleDrop;
-        } else if (TL.Engine.available(p) && p.ovr >= median) d -= 2 * b.moraleDrop;
+        } else if (!injured.has(p.id) && TL.Engine.available(p) && p.ovr >= median) d -= 2 * b.moraleDrop;
         d += res > 0 ? 2 : res < 0 ? -2 * b.moraleDrop : 0;
       }
       if (p.contract <= S.season + 1 && p.age < 30 && p.ovr >= S.clubs[S.user].rep - 3) d -= 0.5;

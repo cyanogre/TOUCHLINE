@@ -5,6 +5,7 @@
   const F = TL.F, U = TL.U, W = TL.World;
 
   const MAX_SQUAD = 34;
+  const gx = (S, m, f) => S.gender === 'F' ? f : m;
 
   /** Historial de traspasos de la temporada: [jornada, pid, de, a, importe, tipo]. */
   function logMove(S, p, from, to, fee, kind) {
@@ -15,7 +16,7 @@
     if (fee > 0 && kind !== 'loan' && p.cantera != null && p.cantera === S.user && from !== S.user && to !== S.user && from >= 0 && S.clubs[S.user]) {
       const share = Math.round(fee * 0.05);
       S.clubs[S.user].cash += share; S.fin.formacion = (S.fin.formacion || 0) + share;
-      TL.Game.mail(S, `Derechos de formación por ${p.short}`, `${p.name}, formado en tu cantera, pasa del ${S.clubs[from].name} al ${S.clubs[to].name} por ${U.money(fee)}. Al club le corresponde el 5 %: ${U.money(share)}.`, 'good');
+      TL.Game.mail(S, `Derechos de formación por ${p.short}`, `${p.name}, ${gx(S, 'formado', 'formada')} en tu cantera, pasa del ${S.clubs[from].name} al ${S.clubs[to].name} por ${U.money(fee)}. Al club le corresponde el 5 %: ${U.money(share)}.`, 'good');
     }
     S.tlog = S.tlog || [];
     S.tlog.push([S.week, p.id, from, to, Math.round(fee || 0), kind || (fee ? 'fee' : 'free')]);
@@ -101,7 +102,7 @@
   /** Evalúa una oferta por un jugador de otro club. */
   function offer(S, p, amount) {
     if (!windowOpen(S)) return { result: 'closed' };
-    if (TL.Locker.onLoan(S, p.id)) return { result: 'reject', msg: 'Está cedido: su club de origen no negocia ahora.' };
+    if (TL.Locker.onLoan(S, p.id)) return { result: 'reject', msg: gx(S, 'Está cedido: su club de origen no negocia ahora.', 'Está cedida: su club de origen no negocia ahora.') };
     const ask = askingPrice(S, p, S.user);
     const seller = W.squad(S, p.club);
     if (seller.length <= 18 && !p.sale) return { result: 'reject', msg: `${S.clubs[p.club].name} no quiere vender: tiene la plantilla corta.` };
@@ -117,7 +118,7 @@
     if (fee > tb) return `No tienes presupuesto de fichajes suficiente (${U.money(Math.max(0, tb))}).`;
     const bill = W.wageBill(S, S.user) - (replacing || 0);
     if (bill + wage > budget * (tolerance || 1)) return `Superas el presupuesto salarial (${U.money(bill + wage)} de ${U.money(budget)}/sem). Puedes ampliarlo en Club → Resumen.`;
-    if (W.squad(S, S.user).length >= MAX_SQUAD) return `Tu plantilla está completa (${MAX_SQUAD} jugadores).`;
+    if (W.squad(S, S.user).length >= MAX_SQUAD) return `Tu plantilla está completa (${MAX_SQUAD} ${gx(S, 'jugadores', 'jugadoras')}).`;
     return null;
   }
 
@@ -186,9 +187,9 @@
   /** Venta rápida a un club cualquiera al 70% del valor. */
   function quickSell(S, p) {
     if (!windowOpen(S)) return { ok: false, msg: 'El mercado está cerrado.' };
-    if (TL.Locker.onLoan(S, p.id)) return { ok: false, msg: 'Está cedido: no puedes venderlo.' };
+    if (TL.Locker.onLoan(S, p.id)) return { ok: false, msg: gx(S, 'Está cedido: no puedes venderlo.', 'Está cedida: no puedes venderla.') };
     if (justArrived(S, p)) return { ok: false, msg: arrivedMsg(S, p) };
-    if (W.squad(S, S.user).length <= 16) return { ok: false, msg: 'No puedes quedarte con menos de 16 jugadores.' };
+    if (W.squad(S, S.user).length <= 16) return { ok: false, msg: gx(S, 'No puedes quedarte con menos de 16 jugadores.', 'No puedes quedarte con menos de 16 jugadoras.') };
     const fee = F.roundMoney(W.value(S, p) * 0.7);
     const buyers = buyersFor(S, p, fee);
     if (!buyers.length) return { ok: false, msg: 'Ningún club puede pagarlo ahora mismo.' };
@@ -205,8 +206,8 @@
   }
 
   function release(S, p) {
-    if (TL.Locker.onLoan(S, p.id)) return { ok: false, msg: 'Está cedido: no puedes rescindir su contrato.' };
-    if (W.squad(S, S.user).length <= 16) return { ok: false, msg: 'No puedes quedarte con menos de 16 jugadores.' };
+    if (TL.Locker.onLoan(S, p.id)) return { ok: false, msg: gx(S, 'Está cedido: no puedes rescindir su contrato.', 'Está cedida: no puedes rescindir su contrato.') };
+    if (W.squad(S, S.user).length <= 16) return { ok: false, msg: gx(S, 'No puedes quedarte con menos de 16 jugadores.', 'No puedes quedarte con menos de 16 jugadoras.') };
     const cost = releaseCost(S, p);
     if (cost > S.clubs[S.user].cash) return { ok: false, msg: 'No tienes saldo para pagar la rescisión.' };
     S.clubs[S.user].cash -= cost;
@@ -217,7 +218,7 @@
     W.dirty(S);
     TL.Commerce.refreshBudget(S);
     TL.Game.mail(S, 'Contrato rescindido', `${p.name} queda libre. Coste: ${U.money(cost)}.`, 'club');
-    return { ok: true, msg: `${p.short} ya no es jugador del club.` };
+    return { ok: true, msg: `${p.short} ya no es ${gx(S, 'jugador', 'jugadora')} del club.` };
   }
 
   function renewDemand(S, p) {
@@ -240,7 +241,7 @@
   }
 
   function renew(S, p, years, quiet) {
-    if (TL.Locker && TL.Locker.onLoan(S, p.id)) return { ok: false, msg: 'Está cedido: su contrato se habla con el club dueño cuando acabe la cesión.' };
+    if (TL.Locker && TL.Locker.onLoan(S, p.id)) return { ok: false, msg: gx(S, 'Está cedido: su contrato se habla con el club dueño cuando acabe la cesión.', 'Está cedida: su contrato se habla con el club dueño cuando acabe la cesión.') };
     const wage = renewDemand(S, p);
     const err = canAfford(S, 0, wage - p.wage, 0, 1.05);
     if (err && !/plantilla/.test(err)) return { ok: false, msg: err };
@@ -291,11 +292,11 @@
   function acceptOffer(S, msg) {
     const { pid, club, amount } = msg.data;
     const p = S.players[pid];
-    if (p.club !== S.user) return { ok: false, msg: 'El jugador ya no está en tu club.' };
+    if (p.club !== S.user) return { ok: false, msg: gx(S, 'El jugador ya no está en tu club.', 'La jugadora ya no está en tu club.') };
     if (justArrived(S, p)) return { ok: false, msg: arrivedMsg(S, p) };
     // Una oferta recibida con el mercado abierto se puede aceptar hasta que caduca
     if (msg.data.exp < S.week) return { ok: false, msg: 'La oferta ha caducado.' };
-    if (W.squad(S, S.user).length <= 16) return { ok: false, msg: 'No puedes quedarte con menos de 16 jugadores.' };
+    if (W.squad(S, S.user).length <= 16) return { ok: false, msg: gx(S, 'No puedes quedarte con menos de 16 jugadores.', 'No puedes quedarte con menos de 16 jugadoras.') };
     if (power(S, S.clubs[club]) < amount) return { ok: false, msg: `${S.clubs[club].name} ya no puede pagarlo.` };
     const freed = transferOut(S, p, club, amount);
     msg.done = true; msg.res = 'Aceptada';

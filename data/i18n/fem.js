@@ -1,5 +1,12 @@
 /* TOUCHLINE — traducciones: textos en femenino del vestuario y de los guiños (fútbol femenino). [castellano, English, Français, Deutsch, Italiano] */
 TL_I18N_ADD([
+  ['Lesionada ({} sem)', 'Injured ({} wk)', 'Blessée ({} sem.)', 'Verletzt ({} Wo.)', 'Infortunata ({} sett.)'],
+  ['Sancionada ({})', 'Suspended ({})', 'Suspendue ({})', 'Gesperrt ({})', 'Squalificata ({})'],
+  ['Porteras', 'Goalkeepers', 'Gardiennes', 'Torhüterinnen', 'Portiere'],
+  ['Delanteras', 'Forwards', 'Attaquantes', 'Stürmerinnen', 'Attaccanti'],
+  ['Goleadoras', 'Top scorers', 'Buteuses', 'Torjägerinnen', 'Marcatrici'],
+  ['Jugadoras en venta · {}', 'Players for sale · {}', 'Joueuses à vendre · {}', 'Spielerinnen auf der Transferliste · {}', 'Giocatrici in vendita · {}'],
+  ['Buscar jugadora por nombre…', 'Search for a player by name…', 'Rechercher une joueuse par son nom…', 'Spielerin nach Namen suchen…', 'Cerca una giocatrice per nome…'],
   // ---- Rasgos y ADN
   ['Ego de goleadora', 'Goalscorer’s ego', 'Ego de buteuse', 'Torjägerinnen-Ego', 'Ego da bomber'],
   ['Delantera letal y egoísta: tira siempre. Marca más, asiste menos y se enfada si no juega. Toca reconducirla.', 'Lethal, selfish striker: she always shoots. Scores more, assists less and sulks if she does not play. Needs reining in.', 'Attaquante létale et égoïste : elle tire toujours. Marque plus, passe moins et boude si elle ne joue pas. Il faut la canaliser.', 'Tödliche, egoistische Stürmerin: Sie schießt immer. Trifft öfter, legt seltener auf und schmollt, wenn sie nicht spielt. Sie muss eingefangen werden.', 'Attaccante letale ed egoista: tira sempre. Segna di più, fa meno assist e si arrabbia se non gioca. Va ricondotta.'],
