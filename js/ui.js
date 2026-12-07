@@ -1647,14 +1647,38 @@
       <p class="note">${dlg ? 'Tu segundo los tiene apuntados: si a alguien ya no le quedan jornadas de margen, lo pone de titular.' : 'Juega aunque sea unos minutos y cuenta. Toca una posición del campo para meterlo.'}</p></div>`;
   }
 
+  /** Dónde se pinta cada ficha en el campo de Tácticas. Las coordenadas de FORMATIONS son las del partido 2D y no se
+   *  tocan: aquí solo se separan las fichas para que no se monten en el móvil y el nombre del portero quepa. */
+  function tacSpots(slots) {
+    const W = 21, H = 16, Y0 = 11, Y1 = 89;   // ancho y alto de una ficha (en % del campo a 390 px) y márgenes
+    const pt = slots.map(([, x, y]) => ({ x, y: Y0 + (y - 6) * (Y1 - Y0) / 79 }));
+    // Todas a la vez en cada pasada (así un sistema simétrico sigue simétrico)
+    for (let it = 0; it < 120; it++) {
+      const mv = pt.map(() => ({ x: 0, y: 0 }));
+      let moved = false;
+      for (let a = 0; a < pt.length; a++) for (let b = a + 1; b < pt.length; b++) {
+        const p = pt[a], q = pt[b], dx = q.x - p.x, dy = q.y - p.y;
+        if (Math.abs(dx) >= W - 0.05 || Math.abs(dy) >= H - 0.05) continue;
+        moved = true;
+        // En la misma línea se abren a los lados; si no, se separan en altura
+        if (Math.abs(dy) < 5) { const k = (W - Math.abs(dx)) / 4 * (dx < 0 ? -1 : 1); mv[a].x -= k; mv[b].x += k; }
+        else { const k = (H - Math.abs(dy)) / 4 * (dy < 0 ? -1 : 1); mv[a].y -= k; mv[b].y += k; }
+      }
+      if (!moved) break;
+      pt.forEach((r, k) => { r.x = U.clamp(r.x + mv[k].x, 11, 89); r.y = U.clamp(r.y + mv[k].y, Y0, Y1); });
+    }
+    return pt.map(r => [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10]);
+  }
+
   VIEWS.tactics = S => {
     const T = S.tactics;
     const lu = E.userLineup(S);
     const slots = E.FORMATIONS[T.formation];
+    const spots = tacSpots(slots);
     const sq = W.squad(S, S.user);
     const inXI = new Set(lu.ids);
-    const toks = slots.map(([pos, x, y], i) => {
-      const id = lu.ids[i];
+    const toks = slots.map(([pos], i) => {
+      const [x, y] = spots[i], id = lu.ids[i];
       if (id < 0) {
         return `<button class="tok empty" style="left:${x}%;bottom:${y}%" data-act="tac-slot" data-i="${i}"><span class="dot">+</span><span class="nm">${F.POS_ES[pos]}</span></button>`;
       }
