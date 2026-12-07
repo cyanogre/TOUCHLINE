@@ -90,6 +90,8 @@ En el partido completo los remates, los pases y las entradas se resuelven en el 
 
 **La charla se ve.** Si cala («el equipo sale enchufado»), los primeros 10 minutos de la segunda parte ese equipo aprieta más arriba; si no ha gustado, espera atrás. Al sacar de centro la narración lo cuenta («Cerda sale del vestuario con otra cara: aprieta desde el primer balón»). Vale para los dos banquillos.
 
+**Desde la banda, en el resumen.** Al acabar, una tarjeta repasa lo que decidiste y lo que vino después: la charla y cómo fue la segunda parte, cada cambio con lo que hizo quien entró (gol, asistencia o una palabra para su partido), cada cambio de sistema o de mentalidad con los goles hasta el siguiente cambio y las protestas al árbitro. Lo que hizo tu ayudante se marca aparte.
+
 ## Narración
 
 - **Directo.** Bajo el campo, cada acción contada como en la radio: «¡Cambio de orientación de Bernardo! Aparece Doku en la otra banda».
