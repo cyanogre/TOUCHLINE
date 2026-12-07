@@ -116,7 +116,7 @@ p, .note { text-wrap: pretty; }
   flex: none; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
   background: var(--surface); border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
 }
-.chip.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.chip.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; --ic-tint: currentColor; }   /* el icono de color (la estrella de la Campions) se tiñe de tinta: sobre lima no se veía */
 
 .seg { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .seg button {
