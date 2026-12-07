@@ -189,14 +189,78 @@
         });
       }
     } finally { Math.random = real; }
+    out.genFrom = data.players.length;   // desde aquí, jugadores generados (para no repetir nombres en partidas nuevas)
     pyrCache[key] = { src: data, out };
     return out;
+  }
+
+  // ------------------------------------------------------------ Nombres sin repetir
+  /*
+   * Los nombres generados salen de listas cortas y se repetían (dos «Gonzalo Romero» en el mismo club).
+   * Un jugador nuevo no repite nombre en su club ni, casi siempre, en su liga; si su apellido ya está en el
+   * club, se le conoce por la inicial y el apellido («G. Romero»). Solo toca a jugadores nuevos: los de una
+   * partida guardada conservan su nombre.
+   */
+  const leagueKey = (S, club) => (club >= 0 && S.clubs[club] ? 'L' + S.clubs[club].league : club === -1 ? 'libres' : null);
+  function addName(S, X, p) {
+    if (p.club < -1) return;
+    const put = (m, k, v) => { let set = m.get(k); if (!set) m.set(k, set = new Set()); set.add(v); };
+    put(X.club, p.club, p.name); put(X.short, p.club, p.short);
+    const l = leagueKey(S, p.club);
+    if (l) put(X.league, l, p.name);
+  }
+  /** Índice de nombres por club y por liga (se rehace cada jornada; entre medias se va apuntando lo nuevo). */
+  function nameIndex(S) {
+    const t = S.season * 100 + (S.week || 0);
+    if (S._names && S._names.t === t) return S._names;
+    const X = S._names = { t, club: new Map(), league: new Map(), short: new Map() };
+    for (const p of S.players) addName(S, X, p);
+    return X;
+  }
+  function freshName(S, natEs, club) {
+    const X = nameIndex(S), inClub = X.club.get(club), inLeague = X.league.get(leagueKey(S, club));
+    let pick = null;
+    for (let t = 0; t < 40 && !pick; t++) {
+      const n = genName(natEs, S.gender);
+      if (inClub && inClub.has(n[0])) continue;
+      if (t < 15 && inLeague && inLeague.has(n[0])) continue;   // si la liga está muy llena, basta con el club
+      pick = n;
+    }
+    const [name, short] = pick || genName(natEs, S.gender);
+    const shorts = X.short.get(club), init = name.charAt(0) + '. ' + short;
+    return [name, !shorts || !shorts.has(short) ? short : !shorts.has(init) ? init : name];
+  }
+  /**
+   * Partida nueva: los jugadores de las divisiones generadas (pyramid) que repiten nombre en su liga
+   * cambian de nombre. Como esos nombres no se guardan con la partida, el cambio se apunta en S.nm.
+   */
+  function uniqueBaseNames(S, from) {
+    const byL = new Map(), byC = new Map();
+    const setOf = (m, k) => { let set = m.get(k); if (!set) m.set(k, set = new Set()); return set; };
+    S.nm = {};
+    for (let i = 0; i < S.baseCount; i++) {
+      const p = S.players[i], l = leagueKey(S, p.club);
+      if (!l) continue;
+      const inL = setOf(byL, l), inC = setOf(byC, p.club);
+      // Los de la base de datos no se tocan. Un generado que repite nombre en su club cambia a uno que no se repita
+      // en el club y, si se puede, tampoco en la liga (las listas de nombres son cortas para una liga entera)
+      if (i >= from && inC.has(p.name)) {
+        let n = null;
+        for (let t = 0; t < 40 && !n; t++) {
+          const c = genName(S.nations[p.nat][0], S.gender);
+          if (!inC.has(c[0]) && (t >= 15 || !inL.has(c[0]))) n = c;
+        }
+        if (n && n[0] !== p.name) { [p.name, p.short] = n; S.nm[i] = n; }
+      }
+      inL.add(p.name); inC.add(p.name);
+    }
+    S._names = null;
   }
 
   /** Crea un jugador ficticio. */
   function makePlayer(S, opt) {
     const nat = opt.nat;
-    const [name, short] = genName(S.nations[nat][0], S.gender);
+    const [name, short] = freshName(S, S.nations[nat][0], opt.club);
     const pos = opt.pos;
     const ovr = U.clamp(Math.round(opt.ovr), 35, 92);
     const age = opt.age;
@@ -210,6 +274,7 @@
       contract: opt.contract || 0, wage: opt.wage || 0, fit: 100, inj: 0, sus: 0, listed: false, gen: true, base: -1
     };
     S.players.push(p);
+    addName(S, nameIndex(S), p);
     return p;
   }
 
@@ -296,6 +361,7 @@
   /** Nueva partida a partir de los datos base. */
   function create(data, userClub, manager) {
     const S = buildBase(data);
+    if (data.genFrom != null) uniqueBaseNames(S, data.genFrom);
     fillSquads(S);
     makeFreeAgents(S, S.gender === 'M' ? 45 : 20);
     initEconomy(S);
@@ -535,7 +601,7 @@
       mgrG: S.mgrG || 'M', face: S.face || null,
       leagues: S.leagues.map(l => l.clubs),
       clubs: S.clubs.map(c => [c.league, c.cash, c.wageBudget, c.revScale, c.capacity, c.price, c.stadium, c.stature]),
-      wageShift: S.wageShift || 0, jobOffers: S.jobOffers || null, endDone: !!S.endDone, mentor: S.mentor || null,
+      nm: S.nm || null, wageShift: S.wageShift || 0, jobOffers: S.jobOffers || null, endDone: !!S.endDone, mentor: S.mentor || null,
       coaches: TL.Coach.serialize(S), lastForm: S.lastForm || {}, reviews: S.reviews || [],
       lk: S.lk ? Object.assign({}, S.lk, { _fx: undefined }) : null, tlog: S.tlog || [], ev: S.ev || null, ac: S.ac || null,
       cups: S.cups || [], lastOrder: S.lastOrder || null, titles: S.titles || [], staff: S.staff || [], staffMarket: S.staffMarket || null, hist: S.hist || null,
@@ -557,6 +623,8 @@
       const r = save.clubs[i];
       [c.league, c.cash, c.wageBudget, c.revScale, c.capacity, c.price, c.stadium, c.stature] = r;
     });
+    // Nombres cambiados al crear la partida (los de las partidas de antes no tienen ninguno)
+    if (save.nm) { S.nm = save.nm; for (const i in save.nm) { const p = S.players[+i]; if (p) [p.name, p.short] = save.nm[i]; } }
     save.pb.forEach((r, i) => {
       const p = S.players[i];
       const d = r[2] - p.ovr;
