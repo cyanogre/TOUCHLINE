@@ -140,6 +140,8 @@
     return t.join('');
   }
 
+  /** Un decimal, con coma (como se escribe en castellano). */
+  const d1 = v => (+v).toFixed(1).replace('.', ',');
   function playerRow(S, p, o) {
     o = o || {};
     const sub = o.sub != null ? o.sub : `${flag(S, p)} ${p.age} años · ${U.money(W.value(S, p))}`;
@@ -1574,7 +1576,7 @@
           <p class="note">Cobran ${U.money(AC.RES_WAGE)}/sem hasta que les renuevas. ${S.gender === 'F' ? `Desde la ficha de cada jugadora puedes subirla o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarla.` : `Desde la ficha de cada jugador puedes subirle o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarle.`}</p></section>
         ${filialLeague(S)}
         <div class="kpis" style="margin:12px 0">
-          <div class="kpi"><div class="k">Media</div><div class="v">${avg.toFixed(1)}</div></div>
+          <div class="kpi"><div class="k">Media</div><div class="v">${d1(avg)}</div></div>
           <div class="kpi"><div class="k">Ya no crecen aquí</div><div class="v">${cap}</div></div>
           <div class="kpi"><div class="k">Salarios/sem</div><div class="v">${U.money(bill)}</div></div></div>
         <div class="chips" role="tablist">${SQ_SORTS.filter(([k]) => k !== 'fit' && k !== 'value').map(([k, l]) => `<button class="chip ${key === k ? 'on' : ''}" data-act="sq-sort" data-k="${k}">${l}</button>`).join('')}</div>
@@ -1586,8 +1588,8 @@
     return pageTitle('Plantilla', `${sq.length}/${S.mode === 'tour' ? sq.length : M.MAX_SQUAD} jugadores`) + seg + (S.mode === 'tour' ? '' : (has(S, 'vestuario') ? lockerCard(S) : '') + devCard(S)) +
       `<div class="kpis" style="margin-bottom:12px">
         ${S.mode === 'tour' ? '' : (rk => rk ? `<div class="kpi" style="grid-column:span 2"><div class="k">Tu plantilla en la liga</div><div class="v">${rk}</div></div>` : '')(squadRank(S))}
-        <div class="kpi"><div class="k">Media</div><div class="v">${avg.toFixed(1)}</div></div>
-        <div class="kpi"><div class="k">Nivel club</div><div class="v">${S.clubs[S.user].rep.toFixed(1)}</div></div>
+        <div class="kpi"><div class="k">Media</div><div class="v">${d1(avg)}</div></div>
+        <div class="kpi"><div class="k">Nivel club</div><div class="v">${d1(S.clubs[S.user].rep)}</div></div>
         <div class="kpi"><div class="k">Valor plantilla</div><div class="v">${U.money(total)}</div></div>
         <div class="kpi"><div class="k">Salarios/sem</div><div class="v ${bill > S.clubs[S.user].wageBudget ? 'neg' : ''}">${U.money(bill)}</div></div></div>
       <div class="chips" role="tablist">${SQ_SORTS.map(([k, l]) => `<button class="chip ${key === k ? 'on' : ''}" data-act="sq-sort" data-k="${k}">${l}</button>`).join('')}</div>
@@ -1646,7 +1648,7 @@
       sub: `${flag(S, p)} ${p.age} años · ${fitW(S, p.fit)}`
     })).join('');
     const dlg = !!(S.deleg && S.deleg.xi);
-    return pageTitle('Tácticas', `Once titular · fuerza ${xiScore.toFixed(1)}`,
+    return pageTitle('Tácticas', `Once titular · fuerza ${d1(xiScore)}`,
       `<button class="btn sm" data-act="tac-best">Mejor once</button>`) +
       `<button class="deleg ${dlg ? 'on' : ''}" data-act="tac-deleg" aria-pressed="${dlg}"><span class="deleg-ic">${TL.ic('people')}</span><span class="grow"><b>${dlg ? 'El once lo elige tu segundo' : 'Que elija el once mi segundo'}</b><small>${dlg ? 'Pone a los mejores y deja descansar a los que llegan fundidos. Toca para elegirlo tú.' : 'Antes de cada partido pondrá a los mejores y rotará a los cansados.'}</small></span><span class="deleg-sw" aria-hidden="true"><i></i></span></button>` +
       `<div class="chips" style="margin-bottom:12px">${Object.keys(E.FORMATIONS).map(f =>
@@ -1866,7 +1868,7 @@
     sheet(sheetHead(esc(c.name), crest(c)) +
       `<div class="info" style="margin-bottom:12px">
         <div><div class="k">Liga</div><div class="v">${esc(L.name)}</div></div>
-        <div><div class="k">Nivel</div><div class="v">${c.rep.toFixed(1)} ${stars(c.rep)}</div></div>
+        <div><div class="k">Nivel</div><div class="v">${d1(c.rep)} ${stars(c.rep)}</div></div>
         <div><div class="k">Estadio</div><div class="v">${U.num(c.capacity)} esp.</div></div></div>
       <div class="plist">${sq.map(p => playerRow(S, p)).join('')}</div>`);
   };
@@ -1950,7 +1952,7 @@
       <button class="loan-head" data-act="player" data-id="${p.id}">${posB(p.pos)}<span class="grow"><b>${esc(p.name)}</b>
         <span class="note">${p.age} años · ${out ? (fem(S) ? 'cedida en el ' : 'cedido en el ') : 'viene del '}${crest(club, 'xs')} ${esc(club.name)}${lg ? ' · ' + esc(lg.name) : ''}</span></span>
         <span class="loan-role ${r.role[0]}">${r.role[1]}</span></button>
-      <div class="kpis four">${kpi('Partidos', r.apps)}${kpi('Goles', r.goals)}${kpi('Nota media', r.avg != null ? r.avg.toFixed(1) : '—')}${kpi('Media', p.ovr + d)}</div>
+      <div class="kpis four">${kpi('Partidos', r.apps)}${kpi('Goles', r.goals)}${kpi('Nota media', r.avg != null ? d1(r.avg) : '—')}${kpi('Media', p.ovr + d)}</div>
       <div class="row between wrap loan-foot"><span class="note">Vuelve en verano, al acabar la temporada.</span>${foot}</div></div>`;
   }
   function loansView(S) {
@@ -2165,7 +2167,7 @@
       <table class="table fil-t"><thead><tr><th>#</th><th class="l">Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="note">${lg.name ? 'Juegan los filiales de los mismos clubes que tu primer equipo: si subes o bajas de división, el filial cambia de liga contigo. Cuanto más alta la división, más crecen tus canteranos.' : `${lg.div > 0 ? 'Los 2 primeros ascienden. ' : ''}${lg.div < 2 ? 'Los 3 últimos descienden. ' : ''}Cuanto más alta la categoría, más crecen tus canteranos.`}</p>
       ${sc.length ? `<div class="group-title">Quién está jugando</div><table class="table"><thead><tr><th class="l">Jugador</th><th>PJ</th><th>Goles</th><th>Asist.</th><th>Nota</th></tr></thead><tbody>
-        ${sc.map(({ p, st }) => `<tr data-act="player" data-id="${p.id}"><td class="l">${esc(p.short)} <small class="muted">${esc(F.POS_ES ? F.POS_ES[p.pos] : p.pos)}</small></td><td>${st[0]}</td><td>${st[1]}</td><td>${st[2]}</td><td>${(st[3] / Math.max(1, st[0])).toFixed(1)}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
+        ${sc.map(({ p, st }) => `<tr data-act="player" data-id="${p.id}"><td class="l">${esc(p.short)} <small class="muted">${esc(F.POS_ES ? F.POS_ES[p.pos] : p.pos)}</small></td><td>${st[0]}</td><td>${st[1]}</td><td>${st[2]}</td><td>${d1(st[3] / Math.max(1, st[0]))}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
   }
   A['staff-role'] = el => { UI.staffRole = el.dataset.k; UI.refresh(); };
   /** Presentación de un técnico nuevo: unas palabras, con su voz (fija según su nombre; las técnicas, más aguda). */
@@ -2332,7 +2334,7 @@
     const amount = F.roundMoney(Math.max(0, maxD - debt) * UI.loan.pct);
     const q = amount > 0 ? CM.loanQuote(S, amount, UI.loan.seasons) : null;
     const loans = com.loans.map(l => `<div class="offer"><div class="grow"><b>Préstamo de ${U.money(l.principal)}</b>
-      <div class="note">${(l.rate * 100).toFixed(1)}% · pendiente ${U.money(l.balance)} · ${U.money(l.weekly)}/sem · ${l.weeksLeft} semanas</div></div>
+      <div class="note">${d1(l.rate * 100)} % · pendiente ${U.money(l.balance)} · ${U.money(l.weekly)}/sem · ${l.weeksLeft} semanas</div></div>
       <button class="btn sm" data-act="repay" data-id="${l.id}">Cancelar</button></div>`).join('');
     const exp = CM.expansionOptions(S);
     return `<div class="grid two">
@@ -2354,7 +2356,7 @@
             `<option value="${v}" ${UI.loan.pct === v ? 'selected' : ''}>${U.money(F.roundMoney(Math.max(0, maxD - debt) * v))}</option>`).join('')}</select>
           <select data-change="loan" data-k="seasons" style="flex:1 1 120px" aria-label="Plazo">${[1, 2, 3, 5].map(v =>
             `<option value="${v}" ${UI.loan.seasons === v ? 'selected' : ''}>${v} temporada${v > 1 ? 's' : ''}</option>`).join('')}</select></div>
-        ${q ? `<p class="note">Interés ${(q.rate * 100).toFixed(1)}% anual · cuota ${U.money(q.weekly)}/sem · total a devolver ${U.money(q.total)}</p>
+        ${q ? `<p class="note">Interés ${d1(q.rate * 100)} % anual · cuota ${U.money(q.weekly)}/sem · total a devolver ${U.money(q.total)}</p>
           <button class="btn sm primary" data-act="loan-take">Solicitar préstamo</button>` : '<p class="note bad">Has alcanzado el límite de endeudamiento.</p>'}</section>` : ''}
       ${has(S, 'marketing') ? `<section class="card span2" data-tour="marketing"><div class="card-head"><h2>Marketing</h2></div>${camps}</section>` : ''}
       ${has(S, 'estadio') ? `<section class="card span2" data-tour="estadio"><div class="card-head"><h2>Ampliar el estadio</h2><span class="muted">${U.num(c.capacity)} localidades</span></div>
@@ -2523,7 +2525,7 @@
     const ph = S.lk && S.lk.ph && S.lk.ph[p.id];
     const rh = S.lk && S.lk.rh && S.lk.rh[p.id];
     if (ph && ph.length >= 2) prog += `<div><div class="group-title">Evolución de su media</div>${TL.Charts.line([{ name: 'Media', color: 'var(--accent)', data: ph.map(x => x[2]) }], { h: 120, padL: 30, xl: ph.map(x => 'J' + (x[1] + 1)), min: Math.min(...ph.map(x => x[2])) - 2, max: Math.max(est, ...ph.map(x => x[2])) + 1 })}</div>`;
-    if (rh && rh.length) prog += `<div><div class="group-title">Notas de sus últimos partidos</div>${TL.Charts.bars(rh.map((v, i) => ({ v, l: String(i + 1), cls: v >= 7.5 ? 'pos' : v < 6 ? 'neg' : 'mid', t: v.toFixed(1) })), { h: 110, padL: 30, min: 4, max: 10, fmt: v => v.toFixed(0) })}</div>`;
+    if (rh && rh.length) prog += `<div><div class="group-title">Notas de sus últimos partidos</div>${TL.Charts.bars(rh.map((v, i) => ({ v, l: String(i + 1), cls: v >= 7.5 ? 'pos' : v < 6 ? 'neg' : 'mid', t: d1(v) })), { h: 110, padL: 30, min: 4, max: 10, fmt: v => v.toFixed(0) })}</div>`;
     return `<div class="pl-top"><div class="radar-box">${TL.Charts.radar(p.st, labels, { ghost, compare, title: 'Atributos de ' + p.name })}${legend}</div><div class="stats6">${stats6}</div></div>
       ${prog ? `<div class="chart-grid">${prog}</div>` : ''}`;
   }
@@ -2766,7 +2768,7 @@
       ${jobs.map(j => {
         const c = S.clubs[j.club];
         return `<div class="offer job${j.kind === 'return' ? ' ret' : ''}">${crest(c)}<div class="grow"><b>${esc(c.name)}</b>${j.kind === 'return' ? '<div class="note" style="color:#fde68a">Te echaron… y ahora te quieren de vuelta.</div>' : ''}
-          <div class="note">${esc(j.league)} · nivel ${c.rep.toFixed(1)} ${stars(c.rep)} · ${esc(j.expect)}</div>
+          <div class="note">${esc(j.league)} · nivel ${d1(c.rep)} ${stars(c.rep)} · ${esc(j.expect)}</div>
           <div class="note">Saldo del club ${U.money(c.cash)}</div></div>
           <button class="btn sm primary" data-act="job-accept" data-id="${c.id}">Aceptar</button></div>`;
       }).join('')}
@@ -2870,7 +2872,7 @@
     const meta = G.meta();
     app().innerHTML = `<div class="title-screen">
       <div class="title-ball" aria-hidden="true">⚽</div>
-      <div class="logo"><h1>TOUCH<span>LINE</span></h1><p>Football Manager</p></div>
+      <div class="logo"><h1>TOUCH<span>LINE</span></h1><p>Mánager de fútbol</p></div>
       <div class="title-actions">
         ${meta ? `<button class="btn primary continue-card" data-act="continue"><div class="t">▶ Continuar</div>
           <div class="s">${esc(meta.club)} · ${U.seasonLabel(meta.season)} · Jornada ${meta.week + 1} · ${esc(meta.manager)}</div>
