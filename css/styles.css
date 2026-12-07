@@ -3175,3 +3175,7 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .tr-coh { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .tr-coh .row { font-size: 14px; margin-bottom: 6px; }
 .tr-coh .note { margin-top: 8px; line-height: 1.4; }
+
+/* Competiciones: puestos de promoción en la clasificación y lo que te vale en una eliminatoria */
+.zone.z-po { background: rgb(242 169 59 / 0.2); color: var(--warn); }
+.cmp-need { margin: -2px 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--text); }

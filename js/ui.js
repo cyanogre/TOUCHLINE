@@ -424,7 +424,7 @@
     } else {
     const L = W.userLeague(S);
     const d = U.dateOf(S.season, S.week).toLocaleDateString((TL.I18N ? TL.I18N.locale() : 'es-ES'), { day: 'numeric', month: 'short', timeZone: 'UTC' });
-    const wk = S.over ? 'Fin de temporada' : `J${Math.min(S.week + 1, S.fixtures.length)} · ${d}`;
+    const wk = S.over ? (TL.Cups.pendingUser(S) ? 'Promoción' : 'Fin de temporada') : `J${Math.min(S.week + 1, S.fixtures.length)} · ${d}`;
     document.getElementById('topbar').innerHTML = `
       ${crest(c)}
       <div class="grow"><div class="club-name ellipsis">${esc(c.name)}</div><div class="club-sub ellipsis">${U.seasonLabel(S.season)} · ${wk}<span class="cs-lg"> · ${esc(L.name)}</span></div></div>
@@ -1111,24 +1111,29 @@
     const posOf = id => tab.findIndex(r => r.id === id) + 1;
     const rowOf = id => tab.find(r => r.id === id);
     const fx = SE.nextFixture(S);
+    const promoCp = S.over ? TL.Cups.pendingUser(S) : null;   // con la liga acabada, solo queda la promoción
     let next;
-    if (S.over) {
+    if (S.over && !promoCp) {
       next = `<section class="card next-match span2"><div class="nm-meta"><span>${esc(L.name)}</span><span>${U.seasonLabel(S.season)}</span></div>
         <div class="center" style="margin:22px 0 18px"><h2 style="font-size:28px">Temporada terminada</h2>
         <p class="muted">Has acabado ${posOf(S.user)}º de ${tab.length}.</p></div>
         <div class="nm-actions" style="grid-template-columns:1fr"><button class="btn primary" data-act="season-end">Ver resumen de temporada</button></div></section>`;
-    } else if (!fx) {
+    } else if (!fx && !promoCp) {
       next = `<section class="card next-match span2"><div class="nm-meta"><span>${esc(L.name)} · Jornada ${S.week + 1}</span><span>${U.fmtDate(U.dateOf(S.season, S.week))}</span></div>
         ${calHtml(S)}<div class="center" style="margin:22px 0 18px"><h2 style="font-size:26px">Jornada de descanso</h2><p class="muted">Tu equipo no juega esta semana.</p></div>
         <div class="nm-actions" style="grid-template-columns:1fr"><button class="btn primary" data-act="play-quick">Avanzar jornada</button></div></section>`;
     } else if (TL.Cups.pendingUser(S)) {
-      const cp = TL.Cups.pendingUser(S);
+      const cp = TL.Cups.pendingUser(S), po = !!cp.cup.promo;
       const h = S.clubs[cp.home], a = S.clubs[cp.away];
       const agg = cp.leg === 1 && cp.tie.s[0] ? (() => { const [x, y] = cp.tie.s[0]; return cp.tie.h === S.user ? `${x}-${y}` : `${y}-${x}`; })() : null;
+      const need = TL.Cups.tieNeed ? TL.Cups.tieNeed(S, cp) : '';
+      // En la promoción, cada uno con su puesto en la liga; en las copas, su país
+      const info = cl => (po ? `${cp.cup.rank[cl.id]}º de la ${esc(S.leagues[cl.league].name)}` : esc(S.leagues[cl.league].country));
       next = `<section class="card next-match cup span2" style="--cup:${cp.cup.color}">
-        <div class="nm-meta"><span class="cup-badge">${cp.cup.icon} ${esc(cp.cup.name)}</span><span>Entre semana · J${S.week + 1}</span></div>
+        <div class="nm-meta"><span class="cup-badge">${cp.cup.icon} ${esc(cp.cup.name)}</span><span>${po ? 'Final de temporada' : `Entre semana · J${S.week + 1}`}</span></div>
         ${calHtml(S)}<div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
-        <div class="nm-teams">${[h, a].map(cl => `<div class="nm-team">${crest(cl, 'lg')}<span class="nm-name">${esc(cl.name)}</span><span class="nm-info">${esc(S.leagues[cl.league].country)}</span></div>`).join('<div class="nm-vs">VS</div>')}</div>
+        ${need ? `<p class="cmp-need">${esc(need)}</p>` : ''}
+        <div class="nm-teams">${[h, a].map(cl => `<div class="nm-team">${crest(cl, 'lg')}<span class="nm-name">${esc(cl.name)}</span><span class="nm-info">${info(cl)}</span></div>`).join('<div class="nm-vs">VS</div>')}</div>
         ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
         <button class="btn" data-act="play-quick">Resultado rápido</button></div>`}</section>`;
@@ -1764,14 +1769,16 @@
 
   // ------------------------------------------------------------ Liga
   function tableHtml(S, rows, offset, compact) {
-    const { promote, relegate } = SE.promoInfo(S);
+    const { direct: promote, relegate, po, poDown } = SE.promoInfo(S);
     const n = SE.table(S).length;
+    // Puestos de promoción (de ascenso o de permanencia): fuera de las zonas de siempre
+    const poZone = pos => (po && pos >= po[0] && pos <= po[1]) || pos === poDown;
     return `<table class="table"><thead><tr><th>#</th><th class="l">Equipo</th><th>PJ</th>
       ${compact ? '' : '<th class="hide-m">G</th><th class="hide-m">E</th><th class="hide-m">P</th><th class="hide-m">GF</th><th class="hide-m">GC</th>'}
       <th>DG</th><th>Pts</th>${compact ? '' : '<th class="hide-m">Forma</th>'}</tr></thead><tbody>
       ${rows.map((r, k) => {
         const pos = offset + k + 1;
-        const zone = pos <= promote ? 'up' : pos > n - relegate ? 'down' : '';
+        const zone = pos <= promote ? 'up' : pos > n - relegate ? 'down' : poZone(pos) ? 'z-po' : '';
         const c = S.clubs[r.id];
         return `<tr class="${r.id === S.user ? 'me' : ''}" data-act="club" data-id="${r.id}" style="cursor:pointer">
           <td><span class="zone ${zone}">${pos}</span></td>
@@ -1794,13 +1801,20 @@
       return pageTitle(esc(L.name), `${flagImg(L.flag, L.country)} ${esc(L.country)} · ${U.seasonLabel(S.season)}`) + seg + cupsView(S);
     }
     if (t === 'table') {
-      const { promote, relegate } = SE.promoInfo(S);
-      const legend = [promote ? `<span><span class="zone up">↑</span> Ascenso</span>` : '', relegate ? `<span><span class="zone down">↓</span> Descenso</span>` : '']
+      const { direct: promote, relegate, po, poDown } = SE.promoInfo(S);
+      const legend = [promote ? `<span><span class="zone up">↑</span> Ascenso</span>` : '',
+        po || poDown ? `<span><span class="zone z-po">P</span> ${po && poDown ? 'Promoción' : po ? 'Promoción de ascenso' : 'Promoción de permanencia'}</span>` : '',
+        relegate ? `<span><span class="zone down">↓</span> Descenso</span>` : '']
         .filter(Boolean).join(' &nbsp; ');
+      // La promoción de esta temporada, debajo de la tabla (al acabar la liga)
+      const proms = (S.cups || []).filter(c => c.promo && c.s === S.season);
+      const promoBox = proms.map(c => `<div class="card mt cup-card" style="--cup:${c.color}"><div class="card-head"><h2>${c.icon} ${esc(c.name)}</h2></div>
+        ${c.rounds.filter(r => r.ties.length).map(r => `<div class="group-title">${esc(r.name)}</div>${r.ties.map(x => tieHtml(S, c, x, r)).join('')}`).join('')}
+        <p class="note">${c.fmt === 'cat' ? 'Ida y vuelta. Si empatan en el global, juega arriba el de la categoría de arriba.' : 'Ida y vuelta, la vuelta en casa del mejor clasificado. Si empatan en el global, pasa el mejor clasificado.'}</p></div>`).join('');
       const ph = ((S.hist && S.hist.pos) || []).filter(x => x[0] === S.season);
       const posChart = ph.length >= 2 ? `<div class="card mt"><div class="card-head"><h2>Tu posición, jornada a jornada</h2><span class="muted">${ph[ph.length - 1][2]}º ahora</span></div>
         ${TL.Charts.line([{ name: 'Posición', color: 'var(--accent)', data: ph.map(x => x[2]) }], { invert: true, min: 1, max: ph[0][3], fmt: v => Math.round(v) + 'º', xl: ph.map(x => 'J' + x[1]), noArea: false })}</div>` : '';
-      body = `<div class="card" style="padding:8px">${tableHtml(S, SE.table(S), 0, false)}</div>${legend ? `<p class="note mt">${legend}</p>` : ''}${posChart}`;
+      body = `<div class="card" style="padding:8px">${tableHtml(S, SE.table(S), 0, false)}</div>${legend ? `<p class="note mt">${legend}</p>` : ''}${promoBox}${posChart}`;
     } else if (t === 'rounds') {
       const n = S.fixtures.length;
       if (UI.league.round == null) UI.league.round = Math.min(S.week, n - 1);
@@ -2747,7 +2761,7 @@
 
   A['season-end'] = () => {
     const S = G.S;
-    if (!S.over) return;
+    if (!S.over || (!S.fired && !S.endDone && TL.Cups.pendingUser(S))) return;   // antes, la promoción
     if (S.endDone && !UI.seasonSum) {
       // Temporada ya cerrada (p. ej. tras recargar): pasar directamente a la siguiente
       if (!S.fired) { SE.newSeason(S); G.save(); }
@@ -2775,6 +2789,7 @@
         <div><div class="k">Experiencia</div><div class="v">+${sum.xp || 0} XP · nivel ${S.mgr.level}</div></div>
         <div><div class="k">Pichichi</div><div class="v">${sum.topScorer ? esc(sum.topScorer[0]) + ' (' + sum.topScorer[1] + ')' : '—'}</div></div>
         <div><div class="k">Tu goleador</div><div class="v">${sum.myTop ? esc(sum.myTop[0]) + ' (' + sum.myTop[1] + ')' : '—'}</div></div>
+        ${sum.promo ? `<div><div class="k">${esc(sum.promo.name)}</div><div class="v ${sum.promo.ok ? 'pos-ok' : 'neg'}">${esc(sum.promo.txt)}</div></div>` : ''}
         ${sum.cup ? `<div><div class="k">${esc(sum.cup.name)}</div><div class="v ${sum.cup.reached === 'Campeón' ? 'pos-ok' : ''}">${sum.cup.reached === 'Campeón' ? '🏆 Campeón' : esc(sum.cup.reached)}</div></div>` : ''}
       </div>
       ${sum.left.length ? `<p class="note mt">Se van libres (fin de contrato): ${esc(sum.left.join(', '))}.</p>` : ''}
@@ -3021,7 +3036,7 @@
   A['play-quick'] = () => UI.advance(() => (TL.Prensa && TL.Prensa.preview ? TL.Prensa.preview(G.S, playQuick) : playQuick()));
   function playQuick() {
     const S = G.S;
-    if (S.over) return;
+    if (S.over && !TL.Cups.pendingUser(S)) return;   // con la liga acabada, solo la promoción
     lineupWarning(S);
     if (TL.Cups.pendingUser(S)) {
       TL.SFX.whistle(false);
@@ -3048,7 +3063,7 @@
     const cls = id => (t.w === id ? 'win' : t.w != null ? 'out' : '') + (id === S.user ? ' me' : '');
     return `<div class="cup-tie ${t.h === S.user || t.a === S.user ? 'mine' : ''}">
       <div class="ct-team ${cls(t.h)}">${crest(S.clubs[t.h], 'xs')}<span>${esc(S.clubs[t.h].short || S.clubs[t.h].name)}</span></div>
-      <div class="ct-score num">${t.s.length ? `${a}-${b}` : 'vs'}${t.pens ? '<small>pen.</small>' : ''}${r.legs > 1 && t.s.length ? `<small>${legs}</small>` : ''}</div>
+      <div class="ct-score num">${t.s.length ? `${a}-${b}` : 'vs'}${t.pens ? '<small>pen.</small>' : ''}${t.tb && t.w != null ? '<small>desempate</small>' : ''}${r.legs > 1 && t.s.length ? `<small>${legs}</small>` : ''}</div>
       <div class="ct-team r ${cls(t.a)}"><span>${esc(S.clubs[t.a].short || S.clubs[t.a].name)}</span>${crest(S.clubs[t.a], 'xs')}</div></div>`;
   }
 
@@ -3056,11 +3071,16 @@
     const cups = S.cups || [];
     if (!cups.length) return '<div class="card"><div class="empty">Esta temporada no hay competiciones continentales.</div></div>';
     const mine = TL.Cups.myCup(S);
-    const sel = UI.cupSel && cups.find(c => c.id === UI.cupSel) ? UI.cupSel : (mine || cups[0]).id;
-    const cup = cups.find(c => c.id === sel);
-    const chips = cups.map(c => `<button class="chip ${c.id === sel ? 'on' : ''}" data-act="cup-sel" data-k="${c.id}">${c.icon} ${esc(c.short)}${c.clubs.includes(S.user) ? ' · tú' : ''}</button>`).join('');
+    // Cada competición, por su id; las promociones (pueden ser dos), por su pareja de ligas
+    const key = c => (c.promo ? 'promo' + c.pair[1] : c.id);
+    const myPromo = cups.find(c => c.promo && c.clubs.includes(S.user) && c.champ == null);
+    const sel = UI.cupSel && cups.find(c => key(c) === UI.cupSel) ? UI.cupSel : key(myPromo || mine || cups[0]);
+    const cup = cups.find(c => key(c) === sel);
+    const chips = cups.map(c => `<button class="chip ${key(c) === sel ? 'on' : ''}" data-act="cup-sel" data-k="${key(c)}">${c.icon} ${esc(c.short)}${c.clubs.includes(S.user) ? ' · tú' : ''}</button>`).join('');
     const next = cup.mds.find(m => !m.done);
-    const head = cup.champ != null ? `<div class="cup-champ">🏆 Campeón: ${crest(S.clubs[cup.champ], 'sm')} <b>${esc(S.clubs[cup.champ].name)}</b></div>`
+    const head = cup.promo ? (cup.champ != null ? `<div class="cup-champ">${TL.ic('check')} ${S.clubs[cup.champ].league === cup.pair[0] ? 'Juega arriba' : 'Sube'}: ${crest(S.clubs[cup.champ], 'sm')} <b>${esc(S.clubs[cup.champ].name)}</b></div>` : '')
+        + `<p class="note" style="margin:0">${cup.fmt === 'cat' ? 'Ida y vuelta, la vuelta en casa del de arriba. Si empatan en el global, juega arriba el de la categoría de arriba.' : 'Ida y vuelta, la vuelta en casa del mejor clasificado. Si empatan en el global, pasa el mejor clasificado.'}</p>`
+      : cup.champ != null ? `<div class="cup-champ">🏆 Campeón: ${crest(S.clubs[cup.champ], 'sm')} <b>${esc(S.clubs[cup.champ].name)}</b></div>`
       : `<p class="note" style="margin:0">${cup.clubs.length} clubes · ${next ? `Próximo partido: ${esc(cup.rounds[next.r].name)}${cup.rounds[next.r].legs > 1 ? (next.leg ? ' (vuelta)' : ' (ida)') : ''}, jornada ${next.week + 1}` : ''}</p>`;
     const rounds = cup.rounds.map((r, ri) => {
       if (r.group) return `<div class="cup-round-box ${ri === cup.cur ? 'cur' : ''}"><div class="group-title">${esc(r.name)}</div><div class="cup-groups">${groupsHtml(S, r)}</div></div>`;
@@ -3069,7 +3089,7 @@
     }).reverse().join('');
     return `<div class="chips" style="margin-bottom:10px">${chips}</div>
       <div class="card cup-card" style="--cup:${cup.color}"><div class="card-head"><h2>${cup.icon} ${esc(cup.name)}</h2></div>${head}
-      ${mine ? '' : '<p class="note">Clasifícate terminando arriba en tu liga para jugarla la próxima temporada.</p>'}
+      ${mine || cup.promo ? '' : '<p class="note">Clasifícate terminando arriba en tu liga para jugarla la próxima temporada.</p>'}
       <div class="cup-rounds">${rounds}</div></div>`;
   }
   A['cup-sel'] = el => { UI.cupSel = el.dataset.k; UI.refresh(); };
@@ -3209,7 +3229,7 @@
         <div class="nm-team">${crest(S.clubs[m.teams[0].club], 'lg')}<span class="nm-name">${esc(S.clubs[m.teams[0].club].name)}</span></div>
         <div class="num" style="font-size:40px;font-weight:800">${m.score[0]} - ${m.score[1]}</div>
         <div class="nm-team">${crest(S.clubs[m.teams[1].club], 'lg')}<span class="nm-name">${esc(S.clubs[m.teams[1].club].name)}</span></div></div>
-        <p class="center" style="margin:0;font-weight:700;color:${res === 'V' ? 'var(--accent2)' : res === 'D' ? 'var(--danger)' : 'var(--muted)'}">${res === 'V' ? 'Victoria' : res === 'D' ? 'Derrota' : 'Empate'}${decided ? (through ? ' · ¡Pasamos de ronda!' : ' · Eliminados') : ''}</p></div>
+        <p class="center" style="margin:0;font-weight:700;color:${res === 'V' ? 'var(--accent2)' : res === 'D' ? 'var(--danger)' : 'var(--muted)'}">${res === 'V' ? 'Victoria' : res === 'D' ? 'Derrota' : 'Empate'}${decided ? (through ? (p.cup.promo && p.cup.champ === S.user ? (S.clubs[S.user].league === p.cup.pair[0] ? ' · ¡Salvados!' : ' · ¡Ascenso!') : ' · ¡Pasamos de ronda!') : p.cup.promo && S.clubs[S.user].league === p.cup.pair[0] ? ' · Descenso' : ' · Eliminados') : ''}</p></div>
       <div class="card" style="padding:6px 10px">${round.ties.map(x => tieHtml(S, p.cup, x, round)).join('')}</div>
       ${pressFoot(S, '', '<button class="btn primary block mt" data-act="close-sheet">Continuar</button>')}`, { onClose: () => { pressSkipCheck(S); render(false); celebrate(S); } });
     setTimeout(() => { if (res === 'V' || through) { TL.FX.confetti({ palette: through && p.cup.champ === S.user ? 'gold' : 'green' }); TL.SFX.goal(true); } else if (res === 'D') TL.SFX.groan(); }, 150);

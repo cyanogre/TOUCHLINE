@@ -65,7 +65,58 @@
     const L = W.userLeague(S);
     const up = S.promotion.find(p => p[1] === L.id); // esta liga es la inferior
     const down = S.promotion.find(p => p[0] === L.id); // esta liga es la superior
-    return { promote: up ? up[2] : 0, relegate: down ? down[2] : 0 };
+    const fu = up ? promoFormat(S, up) : null, fd = down ? promoFormat(S, down) : null;
+    const k = up ? up[2] : 0, n = L.clubs.length;
+    return {
+      promote: k, relegate: down ? down[2] : 0,
+      // Ascenso directo y puestos de promoción (de arriba abajo), y el puesto que juega la de permanencia
+      direct: fu === 'cuatro' ? k - 1 : k,
+      po: fu === 'cuatro' ? [k, k + 3] : fu === 'cat' ? [k + 1, k + 1] : null,
+      poDown: fd === 'cat' ? n - down[2] : 0
+    };
+  }
+
+  // ------------------------------------------------------------ Promoción (eliminatorias al acabar la liga)
+  /*
+   * Dos formatos, según cuántos clubes cambian de división (k):
+   *  - «A cuatro» (k ≥ 3): suben directos los k-1 primeros de abajo; del k al k+3 juegan semifinales y final por la
+   *    última plaza (k contra k+3, k+1 contra k+2).
+   *  - «Entre categorías» (k ≤ 2): el (n-k)º de arriba contra el (k+1)º de abajo; el que gana juega arriba.
+   * Todo a ida y vuelta. La vuelta, en casa del mejor clasificado (entre categorías, el de arriba), y si empatan en el
+   * global pasa ese mismo: sin prórroga ni penaltis, así antes de la vuelta se sabe qué le vale a cada uno.
+   * Se juega al acabar la liga, como una copa más (id 'promo' en S.cups, en js/cups.js), para poder jugarla en directo.
+   */
+  function promoFormat(S, pr) {
+    const [up, down, k] = pr;
+    const nUp = S.leagues[up].clubs.length, nDown = S.leagues[down].clubs.length;
+    if (k >= 3 && nDown >= k + 6) return 'cuatro';
+    if (k >= 1 && k <= 2 && nUp >= k + 6 && nDown >= k + 6) return 'cat';
+    return null;
+  }
+  /** ¿Se ve (y se juega partido a partido) desde tu liga? La de tu división y, entre categorías, también la de arriba. */
+  function promoVisible(S, pr) {
+    const L = W.userLeague(S);
+    return pr[1] === L.id || (pr[0] === L.id && promoFormat(S, pr) === 'cat');
+  }
+  /** Al acabar la liga: se montan las promociones que se ven desde tu liga. */
+  function promoStart(S) {
+    if (!TL.Cups.promoStart) return;
+    const L = W.userLeague(S), cache = { [L.id]: table(S).map(r => r.id) };
+    const orders = id => cache[id] || (cache[id] = quickSeasonOrder(S, S.leagues[id]));
+    TL.Cups.promoStart(S, S.promotion.filter(pr => promoFormat(S, pr) && promoVisible(S, pr)), orders);
+  }
+  /**
+   * Quién gana la promoción de una pareja de ligas (o null: se asciende como siempre, por puestos).
+   * La que se jugó en tu liga ya está en S.cups; las demás se juegan ahora, por fuerza.
+   */
+  function promoWinner(S, pr, orderUp, orderDown) {
+    if (!promoFormat(S, pr) || !TL.Cups.promoStart) return null;
+    const cup = (S.cups || []).find(c => c.promo && c.s === S.season && c.pair[0] === pr[0] && c.pair[1] === pr[1]);
+    if (cup) { TL.Cups.promoFinish(S, cup); return cup.champ; }
+    if (promoVisible(S, pr)) return null;   // partida guardada con la liga ya acabada antes de que hubiera promoción
+    const tmp = TL.Cups.promoCup(S, pr, id => (id === pr[0] ? orderUp : orderDown), promoFormat(S, pr), true);
+    TL.Cups.promoFinish(S, tmp);
+    return tmp.champ;
   }
 
   // ------------------------------------------------------------ Objetivos
@@ -73,9 +124,10 @@
     const L = W.userLeague(S);
     const ranked = L.clubs.slice().sort((a, b) => S.clubs[b].rep - S.clubs[a].rep);
     const r = ranked.indexOf(S.user) + 1, n = L.clubs.length;
-    const { relegate, promote } = promoInfo(S);
+    const { relegate, promote, po } = promoInfo(S);
     let target, text;
     if (r <= 2) { target = r === 1 ? 1 : 2; text = r === 1 ? 'Ganar la liga' : 'Pelear el título (top 2)'; }
+    else if (promote && po && r <= Math.max(po[1], promote + 2)) { target = po[1]; text = `Pelear el ascenso (entrar en la promoción, top ${po[1]})`; }
     else if (promote && r <= promote + 2) { target = promote; text = `Lograr el ascenso (top ${promote})`; }
     else if (r <= Math.ceil(n / 3)) { target = Math.min(n, r + 1); text = `Terminar entre los ${target} primeros`; }
     else if (r <= Math.ceil(n * 0.66)) { target = Math.ceil(n * 0.6); text = `Mitad de tabla (top ${target})`; }
@@ -191,7 +243,7 @@
     }
     if (S.week === Math.floor(total / 2)) TL.Game.mail(S, 'Mercado de invierno abierto', 'El mercado de fichajes abre durante 3 jornadas.', 'market');
     if (S.week === 4) TL.Game.mail(S, 'Mercado cerrado', 'El mercado de verano se ha cerrado. Reabrirá a mitad de temporada. Los agentes libres se pueden fichar en cualquier momento.', 'market');
-    if (S.week >= total) S.over = true;
+    if (S.week >= total) { S.over = true; promoStart(S); }   // se acaba la liga: llega la promoción
     if (TL.Cloacas) TL.Cloacas.weekly(S);   // la sospecha, los cabos sueltos y el expediente
     if (TL.Presion) TL.Presion.weekly(S, resLetter);   // objetivo, números rojos, motín, ultimátum
     if (S.board.conf <= 0 && !S.fired) {
@@ -260,15 +312,23 @@
 
     // Ascensos / descensos
     const moves = [], orders = {};
+    // La otra liga de una promoción entre categorías ya tiene su orden (el que se usó para jugarla)
+    for (const c of S.cups || []) if (c.promo && c.s === S.season && c.orders) for (const id in c.orders) orders[id] = c.orders[id];
     const orderOf = id => orders[id] || (orders[id] = id === L.id ? tab.map(r => r.id) : quickSeasonOrder(S, S.leagues[id]));
     // Orden final de cada liga: decide quién juega las copas continentales
     S.lastOrder = {};
     for (const l of S.leagues) if (l.playable && l.clubs.length) S.lastOrder[l.id] = orderOf(l.id);
-    for (const [up, down, k] of S.promotion) {
+    for (const pr of S.promotion) {
+      const [up, down, k] = pr;
       const orderUp = orderOf(up), orderDown = orderOf(down);
-      const relegated = orderUp.slice(-k), promoted = orderDown.slice(0, k);
+      let relegated = orderUp.slice(-k), promoted = orderDown.slice(0, k);
+      // Promoción: a cuatro, la última plaza de ascenso; entre categorías, si gana el de abajo, se cambian
+      const win = promoWinner(S, pr, orderUp, orderDown);
+      if (win != null && promoFormat(S, pr) === 'cuatro') promoted = orderDown.slice(0, k - 1).concat(win);
+      else if (win != null && win === orderDown[k]) { relegated = relegated.concat(orderUp[orderUp.length - k - 1]); promoted = promoted.concat(win); }
       moves.push([relegated, up, down], [promoted, down, up]);
     }
+    sum.promo = TL.Cups.promoSummary ? TL.Cups.promoSummary(S) : null;
     for (const [ids, from, to] of moves) {
       for (const id of ids) {
         S.leagues[from].clubs = S.leagues[from].clubs.filter(x => x !== id);
@@ -473,5 +533,5 @@
     for (const m of S.inbox) if (m.data && m.data.pid != null) m.done = true;
   }
 
-  TL.Season = { roundRobin, makeFixtures, nextFixture, table, promoInfo, setObjective, playRound, endSeason, newSeason };
+  TL.Season = { roundRobin, makeFixtures, nextFixture, table, promoInfo, promoFormat, promoStart, setObjective, playRound, endSeason, newSeason };
 })();
