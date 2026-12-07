@@ -25,8 +25,21 @@
   // Los que dan luz (iluminan el estadio de noche con su color)
   const GLOW = new Set(['fuego', 'hielo', 'vacio', 'galaxia', 'arcoiris', 'rayo', 'fantasma', 'toxico', 'oro', 'neon', 'lava', 'brasas', 'joya', 'glitch', 'atardecer', 'calabaza']);
   const img = new Image(); img.src = 'assets/balones.png';
-  const st = () => { try { return JSON.parse(localStorage.getItem('touchline.balls') || '{}'); } catch (e) { return {}; } };
-  const save = o => { try { localStorage.setItem('touchline.balls', JSON.stringify(o)); } catch (e) { /* nada */ } };
+  // Los balones son de cada partida (S.balls): una partida nueva empieza solo con los de serie.
+  // Antes se guardaban en el navegador para todas las partidas; la primera partida que se carga se los queda.
+  const LEGACY = 'touchline.balls';
+  const st = () => {
+    const S = TL.Game && TL.Game.S;
+    if (!S) return {};
+    if (!S.balls) {
+      let old = {};
+      if (S.mode !== 'tour') { try { old = JSON.parse(localStorage.getItem(LEGACY) || '{}') || {}; localStorage.removeItem(LEGACY); } catch (e) { old = {}; } }
+      S.balls = old;
+      if (Object.keys(old).length && TL.Game.save) setTimeout(() => TL.Game.save(), 0);   // que no se pierdan si cierras ya
+    }
+    return S.balls;
+  };
+  const save = o => { const S = TL.Game && TL.Game.S; if (S) S.balls = o; };
   // Logros: [id, nombre, cómo se consigue, balón, condición(c = acumulados, x = este partido)]
   // Los balones más llamativos van a los logros más difíciles.
   const ACH = [
@@ -105,7 +118,9 @@
     ach: i => { const a = BY_BALL[i]; return a ? { id: a[0], name: a[1], how: a[2] } : null; },
     total: () => 4 + Object.keys(got()).length,
     selected: () => { const s = st().sel || 0; return unlocked(s) ? s : 0; },
-    select(i) { const o = st(); if (unlocked(i)) { o.sel = i; save(o); } },
+    select(i) { const o = st(); if (unlocked(i)) { o.sel = i; save(o); if (TL.Game && TL.Game.save) TL.Game.save(); } },
+    /** Partida nueva: sin balones ganados (y fuera los que quedaran en el navegador de antes). */
+    reset(S) { S.balls = {}; try { localStorage.removeItem(LEGACY); } catch (e) { /* nada */ } },
     /** Al terminar un partido en directo: apunta el resultado y devuelve los balones nuevos [{ i, name, how, fx }]. */
     addMatch(m, me) {
       const o = st(); const c = o.c || (o.c = { pj: 0, w: 0, gf: 0, ga: 0, cs: 0, racha: 0, inv: 0 });
