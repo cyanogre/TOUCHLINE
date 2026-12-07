@@ -507,6 +507,8 @@
   }
 
   // ------------------------------------------------------------ Búsqueda
+  /** Lo que te cuesta de entrada: el traspaso que pide su club (con la rebaja si está en venta) o la prima si es libre. */
+  function costFor(S, p) { return p.club === -1 ? signingBonus(S, p) : askingPrice(S, p, S.user); }
   function search(S, f) {
     const q = f.q ? U.norm(f.q.trim()) : '';
     const out = [];
@@ -522,6 +524,8 @@
       if (f.listed && !p.listed && !p.sale) continue;
       if (f.soul && !TL.Events?.soulOf(S, p.id)) continue;
       if (q && !U.norm(p.name).includes(q)) continue;
+      if (f.come && !willing(S, p, S.user).ok) continue;   // solo los que vendrían a tu club
+      if (f.budget != null && costFor(S, p) > f.budget) continue;   // lo que puedo pagar: traspaso que piden o prima
       out.push(p);
     }
     const key = f.sort || 'ovr';
@@ -532,6 +536,6 @@
 
   TL.Market = {
     MAX_SQUAD, windowOpen, logMove, justArrived, sellableWhen, arrivedMsg, signingBonus, yearsLeft, askingPrice, wageDemand, willing, maxYears, offer, canAfford, sign,
-    quickSell, releaseCost, release, renewDemand, renewOptions, renewEnd, renew, weekly, acceptOffer, search, SALE, onSale, clearSales, aiListings
+    costFor, quickSell, releaseCost, release, renewDemand, renewOptions, renewEnd, renew, weekly, acceptOffer, search, SALE, onSale, clearSales, aiListings
   };
 })();

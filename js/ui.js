@@ -37,7 +37,7 @@
     squadSort: 'pos',
     gearFilters: { state: '', line: '' },
     league: { tab: 'table', round: null },
-    market: { tab: 'search', f: { q: '', pos: '', minOvr: '', maxAge: '', maxValue: '', league: '', sort: 'ovr', soul: '' }, limit: 40 },
+    market: { tab: 'search', f: { q: '', pos: '', minOvr: '', maxAge: '', maxValue: '', league: '', sort: 'ovr', soul: '', come: '1' }, limit: 40 },
     nego: null,
     wz: null,
     actions: {},
@@ -2001,7 +2001,7 @@
           <select data-change="mf" data-k="maxAge" style="flex:1 1 110px" aria-label="Edad máxima"><option value="">Edad máx.</option>
             ${[19, 21, 23, 25, 28, 30, 33].map(v => `<option value="${v}" ${+f.maxAge === v ? 'selected' : ''}>≤ ${v} años</option>`).join('')}</select>
           ${t === 'search' ? `<select data-change="mf" data-k="maxValue" style="flex:1 1 120px" aria-label="Valor máximo"><option value="">Valor máx.</option>
-            <option value="cash" ${f.maxValue === 'cash' ? 'selected' : ''}>Lo que puedo pagar</option>
+            <option value="cash" ${f.maxValue === 'cash' ? 'selected' : ''}>Lo que puedo pagar (${U.money(Math.max(0, TL.Commerce.transferBudget(S)))})</option>
             ${[1e5, 5e5, 1e6, 2e6, 5e6, 1e7, 2e7, 5e7, 1e8].map(v => Math.round(v * S.econ.value)).map(v => `<option value="${v}" ${+f.maxValue === v ? 'selected' : ''}>≤ ${U.money(v)}</option>`).join('')}</select>
           <select data-change="mf" data-k="league" style="flex:2 1 160px" aria-label="Liga"><option value="">Todas las ligas</option>
             ${L.map(l => `<option value="${l.id}" ${f.league !== '' && +f.league === l.id ? 'selected' : ''}>${esc(l.name)} (${esc(l.country)})</option>`).join('')}</select>` : ''}
@@ -2010,6 +2010,8 @@
           <select data-change="mf" data-k="sort" style="flex:1 1 120px" aria-label="Ordenar"><option value="ovr" ${f.sort === 'ovr' ? 'selected' : ''}>Por media</option>
             <option value="pot" ${f.sort === 'pot' ? 'selected' : ''}>Por potencial</option><option value="value" ${f.sort === 'value' ? 'selected' : ''}>Por valor</option>
             <option value="age" ${f.sort === 'age' ? 'selected' : ''}>Más jóvenes</option></select>
+          <select data-change="mf" data-k="come" style="flex:1 1 160px" aria-label="Quién vendría"><option value="1" ${f.come !== '' ? 'selected' : ''}>Los que vendrían a tu club</option>
+            <option value="" ${f.come === '' ? 'selected' : ''}>Todos, vengan o no</option></select>
         </div></div></div>
         <div id="m-results"></div>`;
     }
@@ -2021,20 +2023,24 @@
     const box = document.getElementById('m-results');
     if (!box) return;
     const f = UI.market.f;
+    const afford = UI.market.tab === 'search' && f.maxValue === 'cash';
     const res = M.search(S, {
-      q: f.q, pos: f.pos, alt: false, minOvr: +f.minOvr || 0, maxAge: +f.maxAge || 0,
-      maxValue: UI.market.tab === 'search' ? (f.maxValue === 'cash' ? Math.max(1, S.clubs[S.user].cash / 1.25) : +f.maxValue || 0) : 0,
+      q: f.q, pos: f.pos, alt: false, minOvr: +f.minOvr || 0, maxAge: +f.maxAge || 0, come: f.come !== '',
+      // Lo que puedo pagar: lo que piden (traspaso o prima) frente al presupuesto de fichajes del cartel de arriba
+      budget: afford ? Math.max(0, TL.Commerce.transferBudget(S)) : null,
+      maxValue: UI.market.tab === 'search' && !afford ? +f.maxValue || 0 : 0,
       league: UI.market.tab === 'search' ? f.league : '',
       sort: f.sort, free: UI.market.tab === 'free', soul: TL.Events?.fantasy(S) && f.soul === 'yes'
     });
     const shown = res.slice(0, UI.market.limit);
     const rows = shown.map(p => {
       const club = p.club >= 0 ? S.clubs[p.club] : null;
-      const sub = `${club ? crest(club, 'sm') + ' ' + esc(club.name) : 'Libre'} · ${p.age} años · ${club ? U.money(W.value(S, p)) : 'prima ' + U.money(M.signingBonus(S, p))}`;
+      const sub = `${club ? crest(club, 'sm') + ' ' + esc(club.name) : 'Libre'} · ${p.age} años · ${club ? U.money(W.value(S, p)) : 'prima ' + U.money(M.signingBonus(S, p))}` +
+        (f.come === '' && !M.willing(S, p, S.user).ok ? ' · <span style="color:var(--danger)">no vendría</span>' : '');
       const cols = `<span class="w-s">${p.age}</span><span class="w-s">${p.pot > p.ovr ? '↑' : ''}</span><span>${U.money(W.value(S, p))}</span>`;
       return playerRow(S, p, { sub, cols });
     }).join('');
-    box.innerHTML = `<div class="card" style="padding:6px 8px"><div class="group-title">${U.num(res.length)} jugadores</div>
+    box.innerHTML = `<div class="card" style="padding:6px 8px"><div class="group-title">${U.num(res.length)} jugadores${f.come !== '' ? ' que vendrían a tu club' : ''}${afford ? ' y que puedes pagar' : ''}</div>
       <div class="plist">${rows || '<div class="empty">Ningún jugador coincide con los filtros.</div>'}</div>
       ${res.length > shown.length ? `<button class="btn block mt" data-act="mk-more">Mostrar más</button>` : ''}</div>`;
   }

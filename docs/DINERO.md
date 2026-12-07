@@ -29,6 +29,11 @@ Por eso la caja baja durante la liga y la temporada cuadra igual. Antes, el «Ba
 
 Es lo que puedes gastar **sin acabar la temporada en rojo**: el saldo, menos lo reservado para la ampliación salarial, menos lo que la temporada aún se va a comer si las semanas salen negativas. La previsión no cuenta copas ni Europa (no están aseguradas): es prudente.
 
+En **Mercado → Buscar** (y Libres):
+
+- Por defecto solo salen **los que vendrían a tu club**, así que la lista ya no empieza por estrellas que nunca firmarían. El último desplegable deja verlos todos; entonces, quien no vendría lo pone en su fila.
+- **«Lo que puedo pagar»** enseña este mismo presupuesto (el del cartel de arriba) y compara con él lo que te costaría de entrada cada uno: el traspaso que pide su club (con la rebaja si está en venta) o la prima si es libre. Antes comparaba el valor con el saldo, y salían jugadores por los que luego pedían más.
+
 ## Fichar para revender: ya no es dinero gratis (`js/market.js`)
 
 Antes se podía fichar a un agente libre (o una ganga de «En venta») y revenderlo en el acto con la venta rápida: en una sola jornada, un club de la Liga Española 2 con 2,5 M sacaba unos 17 M. Ahora:
