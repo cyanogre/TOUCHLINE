@@ -971,7 +971,8 @@ details summary { list-style: revert; }
 .next-match.cup { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cup) 45%, transparent), var(--shadow); background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--cup) 22%, transparent), transparent 60%), var(--surface); }
 .cup-badge { color: var(--cup); font-weight: 800; letter-spacing: 0.04em; }
 .cup-round { text-align: center; font-family: var(--font-c); font-weight: 700; font-size: 15px; color: var(--text); margin: 4px 0 2px; }
-.cup-card { box-shadow: inset 3px 0 0 var(--cup); }
+/* La copa se reconoce por su color en todo el borde y un velo arriba (antes, una franja suelta a la izquierda) */
+.cup-card { border-color: color-mix(in srgb, var(--cup) 42%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--cup) 9%, var(--surface)), var(--surface) 140px); }
 .cup-champ { display: flex; align-items: center; gap: 8px; font-size: 16px; padding: 8px 10px; border-radius: 10px; background: rgb(242 201 76 / 0.12); border: 1px solid rgb(242 201 76 / 0.4); }
 .cup-rounds { display: grid; gap: 4px; margin-top: 8px; }
 .cup-round-box.cur .group-title { color: var(--cup); }
