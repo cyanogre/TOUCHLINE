@@ -486,6 +486,8 @@
       const n = NOW[k];
       if (n == null) continue;
       V[k] = typeof n === 'number' ? n : Array.from(new Set((Array.isArray(V[k]) ? V[k] : []).concat(n)));
+      // Fuera el número ya, sin esperar a que se vuelva a pintar la pantalla (la hoja se abre encima)
+      document.querySelectorAll(`.ntc[data-ntc="${k}"]`).forEach(b => { const i = b.querySelector('.ntc-n'); if (i) i.remove(); if (k === 'mail') b.classList.add('quiet'); });
     }
   }
   // Qué cuenta como «haberlo visto»: tocar el aviso o entrar donde está
@@ -1225,6 +1227,7 @@
     sheet(sheetHead('Buzón') + (S.inbox.length ? S.inbox.map(m => msgHtml(S, m)).join('') : '<div class="empty">Sin mensajes.</div>'));
     S.inbox.forEach(m => { m.read = true; });
     renderTop(S);
+    G.save();   // leído y visto: que no vuelva el número al recargar
   };
 
   A['offer-accept'] = el => {

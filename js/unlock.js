@@ -115,7 +115,8 @@
     if (S.unlock || S.user == null) return;
     const fresh = (S.week || 0) === 0 && !(S.history && S.history.length);
     S.unlock = { got: {}, fresh: {}, done: {}, base: 0, start: S.season, season: S.season, lastWeek: 0 };
-    if (!fresh) { for (const id in FEAT) S.unlock.got[id] = 1; for (const s of STEPS) S.unlock.done[s.id] = 1; }   // partida ya empezada: todo
+    // Partida ya empezada (de antes de que se guardara la progresión): todo, menos lo secreto, que se gana jugando
+    if (!fresh) { for (const id in FEAT) if (!FEAT[id].secret) S.unlock.got[id] = 1; for (const s of STEPS) if (!s.secret) S.unlock.done[s.id] = 1; }
   }
   /** Tras cada jornada: suma, desbloquea lo que toque y lo presenta el Profe (un hito por vez). */
   function check(S) {

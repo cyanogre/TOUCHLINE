@@ -286,8 +286,12 @@
       baseCount: data.players.length
     };
     for (const c of S.clubs) S.leagues[c.league].clubs.push(c.id);
+    // Cómo venía de la base (sin guardar): al guardar solo se apuntan los atributos que ya no salen de ahí
+    for (const p of S.players) Object.defineProperty(p, '_b', { value: [p.ovr, p.st.slice()] });
+    BASE_KEYS = new Set(Object.keys(S));
     return S;
   }
+  let BASE_KEYS = null;
 
   /** Nueva partida a partir de los datos base. */
   function create(data, userClub, manager) {
@@ -497,12 +501,31 @@
   // que guarde algo en S debe añadirse aquí o se pierde al recargar la partida.
   const EXTRA = ['persona', 'mule', 'cv', 'hud', 'hudLore', 'romance', 'affair', 'prensaStats', 'prensaFeed', 'prensaRival', 'prensaPre',
     'prensaPreDone', 'prensaBag', 'pressKnown', 'pressComp', 'pressMem', 'pressStyle', 'intel', 'coef', 'holdersNext', 'dedic'];
+  // Lo que serialize() guarda a su manera (arriba, con nombre propio)
+  const SAVED = new Set(['v', 'db', 'gender', 'season', 'week', 'user', 'manager', 'pyr', 'mgrG', 'face', 'leagues', 'clubs', 'players', 'wageShift',
+    'jobOffers', 'endDone', 'mentor', 'coaches', 'lastForm', 'reviews', 'lk', 'tlog', 'ev', 'ac', 'cups', 'lastOrder', 'titles', 'staff', 'staffMarket',
+    'hist', 'fixtures', 'stats', 'tactics', 'inbox', 'msgId', 'neg', 'history', 'board', 'fin', 'results', 'mgr', 'com', 'news', 'newsId', 'settings',
+    'log', 'leader', 'over', 'fired', 'savedAt']);
+  /** Todo lo demás que vive en S se guarda solo (desbloqueos, tiendas, entrenamiento, delegar, presión, cloacas...), para que
+   *  un sistema nuevo no se pierda al recargar. Fuera: lo que se reconstruye con los datos base y lo temporal (empieza por _). */
+  function extraKeys(S) {
+    const out = new Set(EXTRA.filter(k => S[k] != null));
+    for (const k of Object.keys(S)) {
+      if (k[0] === '_' || SAVED.has(k) || (BASE_KEYS && BASE_KEYS.has(k)) || S[k] == null || typeof S[k] === 'function') continue;
+      out.add(k);
+    }
+    return [...out];
+  }
   function serialize(S) {
-    const pb = [], pg = [];
+    const pb = [], pg = [], pst = [];
     for (const p of S.players) {
       const flags = (p.listed ? 1 : 0) | (p.res ? 2 : 0) | (p.cantera != null && p.cantera === S.user ? 4 : 0);   // 4: formado en tu cantera
       const mor = p.mor == null ? -1 : Math.round(p.mor);
-      if (!p.gen) pb.push([p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor]);
+      if (!p.gen) {
+        pb.push([p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor]);
+        // Atributos que ya no son los de la base movidos a la par (el entrenamiento y el crecimiento los mueven uno a uno)
+        if (p._b) { const d = p.ovr - p._b[0], st = p.st.join(','); if (p._b[1].map(v => U.clamp(v + d, 15, 99)).join(',') !== st) pst.push([p.id, st]); }
+      }
       else pg.push([p.name, p.short, p.club, p.nat, p.pos, p.alt.join(' '), p.age, p.ovr, p.pot, p.foot, p.sm, p.wf,
         p.st.join(','), p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor]);
     }
@@ -515,12 +538,12 @@
       coaches: TL.Coach.serialize(S), lastForm: S.lastForm || {}, reviews: S.reviews || [],
       lk: S.lk ? Object.assign({}, S.lk, { _fx: undefined }) : null, tlog: S.tlog || [], ev: S.ev || null, ac: S.ac || null,
       cups: S.cups || [], lastOrder: S.lastOrder || null, titles: S.titles || [], staff: S.staff || [], staffMarket: S.staffMarket || null, hist: S.hist || null,
-      pb, pg, sales: S.players.filter(p => p.sale).map(p => [p.id, p.sale.r, p.sale.d, p.sale.w]),
+      pb, pg, pst, sales: S.players.filter(p => p.sale).map(p => [p.id, p.sale.r, p.sale.d, p.sale.w]),
       fixtures: S.fixtures, stats: S.stats, tactics: S.tactics, inbox: S.inbox, msgId: S.msgId,
       neg: S.neg, history: S.history, board: S.board, fin: S.fin, results: S.results || [],
       mgr: S.mgr, com: S.com, news: S.news, newsId: S.newsId, settings: S.settings, log: S.log, leader: S.leader,
       over: !!S.over, fired: !!S.fired, savedAt: Date.now(),
-      xs: EXTRA.reduce((o, k) => { if (S[k] != null) o[k] = S[k]; return o; }, {})
+      xs: extraKeys(S).reduce((o, k) => { o[k] = S[k]; return o; }, {})
     };
   }
 
@@ -550,6 +573,7 @@
         cantera: r[18] & 4 ? save.user : undefined
       });
     }
+    for (const [id, st] of save.pst || []) if (S.players[id]) S.players[id].st = st.split(',').map(Number);
     for (const [id, r, d, w] of save.sales || []) if (S.players[id]) S.players[id].sale = { r, d, w };
     Object.assign(S, {
       fixtures: save.fixtures, stats: save.stats, tactics: save.tactics, inbox: save.inbox, msgId: save.msgId,
@@ -561,7 +585,7 @@
       cups: save.cups || null, lastOrder: save.lastOrder || null, titles: save.titles || [], staff: save.staff || [], staffMarket: save.staffMarket || null, hist: save.hist || null,
       over: save.over, fired: save.fired, ev: save.ev || null, ac: save.ac || null
     });
-    for (const k of EXTRA) if (save.xs && save.xs[k] != null) S[k] = save.xs[k];
+    for (const k in save.xs || {}) if (save.xs[k] != null && !SAVED.has(k)) S[k] = save.xs[k];
     TL.Coach.restore(S, save.coaches);
     dirty(S);
     migrate(S);
