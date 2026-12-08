@@ -823,6 +823,8 @@
     if (R.heads.length) R.heads[pk >= 0 ? pk : 0].portada = true;
     // Tu mano para toda la rueda de prensa y la fila de periodistas (ves quién pregunta después)
     R.hand = deal(S, c); R.reps = []; R.qs.forEach(() => R.reps.push(reporter(null, R.reps))); castFijo(); castRaro(); R.recalled = false; R.recuerdo = null; R.raroSeen = []; R.lines = []; R.inFollow = false;
+    R.postG = R.qs.map((q, k) => { if (!R.heads[k].postura) return 0; try { const g = Math.max(0, ...(q.o(c) || []).filter(o => !o.need || lv(S, o.need[0]) >= o.need[1]).map(o => o.g || 0)); return Math.min(2, g); } catch (e) { return 2; } });
+    R.cand = null; if (R.qs.length) { candidates(); ensureSolvable(); }
     if (!R.qs.length) { if (onDone) onDone(); return; }
     const club = S.clubs[S.user], [c1, c2] = U.colorsOf(club);
     R.cols = [c1, c2];
@@ -863,7 +865,8 @@
   }
 
   // ---- Antes de empezar: ¿quién te acompaña?
-  function pickCompanion() {
+  /** Quién puede acompañarte (se decide al montar la sala: el reparto comprueba que con alguno, o yendo solo, hay manera). */
+  function candidates() {
     const c = R.c, S = c.S, sq = W.squad(S, S.user).filter(p => !(p.inj > 0));
     const notes = (c.m && c.m.lastRatings) || {};
     const cand = [];
@@ -876,7 +879,13 @@
     const H = S.pressComp || (S.pressComp = {}), now = S.season * 60 + S.week;
     const tired = p => { const h = H[p.id]; return h ? Math.max(0, h.n - Math.floor((now - h.last) / 2)) : 0; };
     R.cand = cand.slice(0, 4).map(x => ({ ...x, pers: persOf(S, x.p), times: tired(x.p) }));
-    const lim = 3 + lv(S, 'pre3');
+    R.candLim = 3 + lv(S, 'pre3');
+    return R.cand;
+  }
+  function pickCompanion() {
+    const c = R.c, S = c.S;
+    if (!R.cand) candidates();
+    const lim = R.candLim;
     const panel = document.querySelector('#prensa .pr-panel');
     panel.querySelector('.pr-meter').innerHTML = '';
     // Nada de reglas aquí: una línea de gancho. Cómo se juega lo cuenta el Profe (y el botón de la interrogación)
@@ -914,7 +923,8 @@
     acomp: S => [
       { sel: '#prensa .pr-as', text: 'Antes de salir, elige quién te acompaña. Su **testimonio** puede hacer tuyo un titular… si sabe hablar.', emo: 'thinking' },
       { text: `Si vas ${S.mgrG === 'F' ? 'sola' : 'solo'}, ganas una **ficha de aplomo**. Y no saques siempre al mismo, que se quema de micrófonos.`, emo: 'neutral' },
-      { text: 'Ahí fuera te juegas **la portada de mañana**: cada pregunta es un titular. La Portada y otro más, y la sala es tuya.', emo: 'laugh' }],
+      { text: 'Ahí fuera te juegas **la portada de mañana**: cada pregunta es un titular. La Portada y otro más, y la sala es tuya.', emo: 'laugh' },
+      { text: 'Las tres estrellas siempre se pueden sacar. Casi nunca con lo primero que se te ocurre: **mira arriba qué le gusta a quien pregunta cada titular** y guarda lo bueno para cuando haga falta.', emo: 'thinking' }],
     postura: [
       { sel: '#prensa .pr-as', text: 'Esta va de ti, no del partido. Aquí no hay cartas: dices lo que piensas, y eso te va haciendo como eres.', emo: 'thinking' }],
     chips: [
@@ -950,7 +960,9 @@
     const el0 = document.querySelector('#prensa .pr-meter');
     if (!el0) return;
     musicMood();
-    const hs = (R.heads || []).map((h, k) => `<span class="ph st${h.st} ${k === R.hi && !R.over ? 'cur' : ''} ${h.portada ? 'portada' : ''}" title="${esc(h.portada ? 'Portada' : 'Columna')}: ${esc(ST_W[h.st])}"><b>${h.portada ? 'Portada' : 'Columna'}</b><em>${esc(ST_W[h.st])}</em></span>`).join('');
+    // En cada titular, lo que le encanta a quien lo pregunta: se ve la fila entera y se puede planear
+    const lvOf = k => { const r = R.reps && R.reps[k], h = R.heads[k]; return r && h && !h.postura && PREF[r.t] ? r : null; };
+    const hs = (R.heads || []).map((h, k) => { const r = lvOf(k); return `<span class="ph st${h.st} ${k === R.hi && !R.over ? 'cur' : ''} ${h.portada ? 'portada' : ''}" title="${esc(h.portada ? 'Portada' : 'Columna')}: ${esc(ST_W[h.st])}${r ? `. Lo pregunta alguien ${esc(REP_T[r.t])}: le encanta ${loves(r.t).map(x => CATS[x].n).join(' y ')}` : ''}"><b>${h.portada ? 'Portada' : 'Columna'}${r ? `<i class="ph-lv" aria-hidden="true">${icons(loves(r.t))}</i>` : ''}</b><em>${esc(ST_W[h.st])}</em></span>`; }).join('');
     el0.innerHTML = `<div class="pr-bars">
       <label class="pr-apl" title="Tus fichas de aplomo: rematar cuesta una y lo que el periodista no soporta, otra. Sin fichas, pierdes los papeles"><span>Aplomo <em>${aplWord()}</em></span>${segs(Math.max(0, R.apl), R.apl0, 'ap')}</label>
       <div class="pr-heads" aria-label="Los titulares de mañana">${hs}</div>
@@ -1148,14 +1160,14 @@
     protest: 'ref', coachRed: 'ref', refNoProtest: 'ref', tactic: 'tac', noSubs: 'tac', inj: 'inj', bolt: 'inj', crowd: 'crowd', fans: 'crowd',
     penMiss: 'penMiss', og: 'og', red: 'red', subGoal: 'subGoal', lateWin: 'lateWin', hat: 'hat', star: 'star', kid: 'kid', signing: 'signing',
     sale: 'club', staff: 'club', sponsorR: 'club', sponsor: 'club', campaign: 'club', next: 'club', board: 'club', season: 'club' };
-  function testimony(h) {
-    const no = { ok: false };
-    if (!h || h.postura || !R.comp || R.inTwist) return no;
-    const c = R.c, p = R.comp.p, topic = R.pre ? 'pre' : TES_T[h.id] || 'gen', D = TES().tes || {};
+  function testimony(h, comp) {
+    const no = { ok: false }, C = comp || R.comp;
+    if (!h || h.postura || !C || R.inTwist) return no;
+    const c = R.c, p = C.p, topic = R.pre ? 'pre' : TES_T[h.id] || 'gen', D = TES().tes || {};
     const subj = R.pre ? null : pidOf(h.id, c), prota = subj != null && subj === p.id;
     const played = !!(R.pre || (c.m && c.m.pl && c.m.pl[p.id] && c.m.pl[p.id].team === c.me));
-    if (R.comp.pers === 'timido' && !prota) return no;   // el tímido solo habla de lo suyo
-    const L = ((D[topic] || {})[prota ? 'prota' : 'testigo'] || {})[R.comp.pers] || (((D.gen || {}).testigo || {})[R.comp.pers]);
+    if (C.pers === 'timido' && !prota) return no;   // el tímido solo habla de lo suyo
+    const L = ((D[topic] || {})[prota ? 'prota' : 'testigo'] || {})[C.pers] || (((D.gen || {}).testigo || {})[C.pers]);
     if (!L || !L.length) return no;
     return { ok: true, prota, link: prota || played, topic, L, subj };
   }
@@ -1164,10 +1176,18 @@
   const TIMIDO = { serio: 2, rival: 1, local: 1, sensa: -1 };
   /** Lo que hará una jugada: pasos que mueve el titular, fichas de aplomo que cuesta y cómo le sienta (v). */
   function effectOf(e) {
-    const t = R.rep ? R.rep.t : 'serio', g = grudgeOf(), h = head(), cost = R.remate && e.kind !== 'mule' && e.kind !== 'mulenew' && e.kind !== 'leave' ? 1 : 0;
-    const out = (steps, apl, v, x) => Object.assign({ steps, apl: apl + cost, hate: apl > 0, v, cost }, x || {});
+    const h = head();
+    return effCore(e, { t: R.rep ? R.rep.t : 'serio', g: grudgeOf(), st0: h ? h.st : 0, rem: R.remate, tema: h ? h.tema : null,
+      pers: R.comp ? R.comp.pers : null, tm: e.kind === 'joker' ? testimony(h) : null, mq: e.kind === 'mule' ? muleQ(R.c.S, R.c) : 0 });
+  }
+  /** Las reglas de cada jugada, sin tocar nada: las usa la sala y quien comprueba que la rueda tiene solución.
+   *  x: tipo de periodista (t), si viene a por ti (g), cómo está el titular (st0), si es remate (rem), su tema,
+   *  el carácter de quien te acompaña (pers), su testimonio (tm) y cómo sale la muletilla (mq). */
+  function effCore(e, x) {
+    const t = x.t, g = x.g, cost = x.rem && e.kind !== 'mule' && e.kind !== 'mulenew' && e.kind !== 'leave' ? 1 : 0;
+    const out = (steps, apl, v, y) => Object.assign({ steps, apl: apl + cost, hate: apl > 0, v, cost }, y || {});
     // El tono (y lo que no viene a cuento) solo lleva hasta «a medias»: para que sea tuyo hace falta algo que imprimir
-    const st0 = h ? h.st : 0, upTo1 = n => { const capped = n > 0 && st0 >= 1; return [capped ? 0 : Math.min(n, 1 - st0), capped]; };
+    const st0 = x.st0, upTo1 = n => { const capped = n > 0 && st0 >= 1; return [capped ? 0 : Math.min(n, 1 - st0), capped]; };
     if (e.kind === 'card' || e.kind === 'eva') {
       const v = (PREF[t][e.cat] || 0) - g;
       if (e.kind === 'eva') return out(0, v <= -1 ? 1 : 0, v, { eva: true });
@@ -1176,14 +1196,14 @@
       return out(n, e.h.anti ? 1 : 0, v, { hate: false, anti: e.h.anti, stale: e.h.stale, antiCost: e.h.anti, capped, tone: true });
     }
     if (e.kind === 'tema') {
-      const T = TEMAS[e.key], v = (T.t[t] || 0) - g, fit = !!h && T.fit.includes(h.tema);
+      const T = TEMAS[e.key], v = (T.t[t] || 0) - g, fit = !!x.tema && T.fit.includes(x.tema);
       if (v <= -1) return out(0, 1, v, { fit });
       if (fit) return out(1, 0, v, { fit, sust: true });   // lo que encaja da titular: un paso, también hasta «tuyo»
       const [n, capped] = upTo1(v >= 2 ? 1 : 0);
       return out(n, 0, v, { fit, capped });
     }
     if (e.kind === 'joker') {
-      const tm = testimony(h), base = R.comp.pers === 'timido' ? TIMIDO : JOKER[R.comp.pers] || {}, v = (base[t] || 0) - g;
+      const tm = x.tm || {}, base = x.pers === 'timido' ? TIMIDO : JOKER[x.pers] || {}, v = (base[t] || 0) - g;
       if (v <= -1) return out(0, 1, v, { prota: tm.prota, link: tm.link });
       // Quien lo vivió da titular (el protagonista, aunque al periodista le dé igual; un testigo, si le gusta). Si no jugó, como un tono.
       if (tm.prota) return out(1, 0, v, { prota: true, link: true, sust: true });
@@ -1192,11 +1212,183 @@
       return out(n, 0, v, { capped });
     }
     if (e.kind === 'mule' || e.kind === 'mulenew') {
-      const q = e.kind === 'mulenew' ? 2 : muleQ(R.c.S, R.c);
+      const q = e.kind === 'mulenew' ? 2 : x.mq;
       return out(q >= 1 ? 1 : 0, q < 0 ? 1 : 0, q, { mule: true });
     }
     if (e.kind === 'leave') return out(0, 0, 0, { leave: true });
     return out(0, 0, 0);
+  }
+  // ---- ¿Tiene solución? Jugando bien, ¿aún se pueden sacar las tres estrellas (la Portada y otro titular tuyos, ninguno
+  // de ellos y sin juego sucio)? Mismas reglas que la sala (effCore). Lo usa el reparto: la fila de periodistas siempre
+  // deja una manera de conseguirlo (con alguno de los que pueden acompañarte, o yendo solo) y casi nunca es la obvia.
+  // Y la exclusiva del sensacionalista: no salta si te dejaría sin ninguna.
+  function solvable(o) {
+    const H = o.heads, n = H.length, pk = Math.max(0, H.findIndex(h => !h.postura)), need = Math.min(2, n);
+    const done = st => st[pk] >= 2 && st.filter(x => x >= 2).length >= need && st.every(x => x >= 1);
+    const fx = (s, e, k, rem, rep) => effCore(e, { t: rep.t, g: rep.g >= 2 ? 1 : 0, st0: s.st[k], rem, tema: H[k].tema, pers: o.pers, tm: o.tes && o.tes[k], mq: o.mq });
+    const moves = (s, k, rem, tw, dirty) => {
+      const L = [], canPay = !rem || s.apl > 1;
+      if (canPay) s.hand.forEach((c, i) => { if (c.pips > 0 && (dirty || !(c.kind === 'tema' && TEMAS[c.key].sucia))) L.push(c.kind === 'tema' ? { kind: 'tema', key: c.key, i } : { kind: 'card', cat: c.cat, h: c, i }); });
+      if (!rem) L.push({ kind: 'eva', cat: 'eva' });
+      if (canPay && !tw && s.joker > 0 && o.tes && o.tes[k] && o.tes[k].ok) L.push({ kind: 'joker' });
+      if (rem && !s.muleUsed && o.mk) L.push({ kind: o.mk });
+      if (rem) L.push({ kind: 'leave' });
+      return L;
+    };
+    const play = (s, e, k, rem, rep) => {
+      const r = fx(s, e, k, rem, rep), z = { st: s.st.slice(), hand: s.hand, apl: Math.max(0, s.apl - r.apl), apl0: s.apl0, joker: s.joker, muleUsed: s.muleUsed };
+      if (e.i != null) { z.hand = s.hand.map(c => ({ ...c })); z.hand[e.i].pips--; }
+      if (e.kind === 'joker') { z.joker--; if (o.pers === 'lider' && r.v >= 1 && z.apl < z.apl0 && !rem) z.apl++; }
+      if (e.kind === 'mule' || e.kind === 'mulenew') z.muleUsed = true;
+      z.st[k] = Math.min(2, z.st[k] + r.steps);
+      return z;
+    };
+    const go = (s, k) => {
+      if (k >= n) return done(s.st);
+      const h = H[k], rep = o.reps[k] || { t: 'serio', g: 0 };
+      if (h.postura) { const z = { ...s, st: s.st.slice() }; z.st[k] = o.postG ? o.postG[k] : 2; return go(z, k + 1); }
+      for (const e of moves(s, k, false)) {
+        const a = play(s, e, k, false, rep);
+        if (a.apl <= 0) continue;
+        // El periodista solo insiste si algo de la mano movería el titular (también lo sucio)
+        const rems = a.st[k] < 2 && e.kind !== 'eva' && moves(a, k, true, false, true).some(m => m.kind !== 'leave' && fx(a, m, k, true, rep).steps >= 1) ? moves(a, k, true) : null;
+        if (!rems) { if (go(a, k + 1)) return true; continue; }
+        for (const m of rems) { const b = play(a, m, k, true, rep); if (b.apl > 0 && go(b, k + 1)) return true; }
+      }
+      return false;
+    };
+    const s0 = { st: o.st.slice(), hand: o.hand.map(c => ({ ...c })), apl: o.apl, apl0: o.apl0, joker: o.joker, muleUsed: !!o.muleUsed };
+    if (o.twist == null) return go(s0, o.from || 0);
+    // La exclusiva: el titular baja un paso y se lo contestas al sensacionalista (sin remate y sin testimonio)
+    const j = o.twist; s0.st[j] = Math.max(0, s0.st[j] - 1);
+    for (const e of moves(s0, j, false, true)) { const a = play(s0, e, j, false, { t: 'sensa', g: 0 }); if (a.apl > 0 && go(a, o.from)) return true; }
+    return false;
+  }
+  /** Lo que haría quien juega sin pensar: lo que le encanta a quien pregunta (y la muletilla para rematar), con el primero
+   *  que se ofrece a acompañarle. Si así ya salen las tres estrellas, la rueda es demasiado fácil. */
+  function obvious(o) {
+    const H = o.heads, s = { st: o.st.slice(), hand: o.hand.map(c => ({ ...c })), apl: o.apl, joker: o.joker, muleUsed: false };
+    const fx = (e, k, rem) => effCore(e, { t: o.reps[k].t, g: o.reps[k].g >= 2 ? 1 : 0, st0: s.st[k], rem, tema: H[k].tema, pers: o.pers, tm: o.tes && o.tes[k], mq: o.mq });
+    const clean = e => !(e.kind === 'tema' && TEMAS[e.key].sucia);
+    const opts = (k, rem) => {
+      const L = [];
+      if (!rem || s.apl > 1) s.hand.forEach((c, i) => { if (c.pips > 0) L.push(c.kind === 'tema' ? { kind: 'tema', key: c.key, i } : { kind: 'card', cat: c.cat, h: c, i }); });
+      if (s.joker > 0 && (!rem || s.apl > 1) && o.tes && o.tes[k] && o.tes[k].ok) L.push({ kind: 'joker' });
+      return L;
+    };
+    const use = (e, k, rem) => { const r = fx(e, k, rem); s.apl -= r.apl; s.st[k] = Math.min(2, s.st[k] + r.steps); if (e.i != null) s.hand[e.i].pips--; if (e.kind === 'joker') s.joker--; if (e.kind === o.mk) s.muleUsed = true; return r; };
+    for (let k = 0; k < H.length; k++) {
+      if (H[k].postura) { s.st[k] = o.postG ? o.postG[k] : 2; continue; }
+      const L = opts(k, false).filter(e => clean(e) && (r => r.steps >= 1 && !r.hate)(fx(e, k, false)));
+      L.sort((a, b) => (a.kind === 'card' ? 0 : 1) - (b.kind === 'card' ? 0 : 1));
+      if (!L.length) continue;   // la Evasiva
+      use(L[0], k, false);
+      if (s.apl <= 0) return false;
+      if (s.st[k] < 2) {
+        const m = !s.muleUsed && o.mk && fx({ kind: o.mk }, k, true).steps >= 1 ? { kind: o.mk } : opts(k, true).find(e => clean(e) && (r => r.steps >= 1 && !r.hate)(fx(e, k, true)));
+        if (m) use(m, k, true);
+        if (s.apl <= 0) return false;
+      }
+    }
+    const pk = Math.max(0, H.findIndex(h => !h.postura));
+    return s.st[pk] >= 2 && s.st.filter(x => x >= 2).length >= Math.min(2, H.length) && s.st.every(x => x >= 1);
+  }
+  /** Lo que hace falta para buscar la solución al montar la sala, con quien te acompañe (o yendo solo, x = null). */
+  function setupOpts(x) {
+    const S = R.c.S, solo = !x;
+    return { heads: R.heads, reps: R.reps, hand: R.hand, st: R.heads.map(() => 0), postG: R.postG, from: 0, muleUsed: false,
+      mk: muleOf(S) ? 'mule' : !S.mule ? 'mulenew' : null, mq: muleQ(S, R.c),
+      apl: R.apl + (solo ? 1 : 0), apl0: R.apl0 + (solo ? 1 : 0), joker: solo ? 0 : lv(S, 'se_familia') ? 2 : 1,
+      pers: solo ? null : x.pers, tes: solo ? null : R.heads.map(h => testimony(h, x)) };
+  }
+  const freeCands = () => (R.cand || []).filter(x => x.times < (R.candLim || 3));
+  const anyWay = () => [null].concat(freeCands()).some(x => solvable(setupOpts(x)));
+  /** La fila de periodistas: que haya manera de llevarte las tres estrellas y que no sea la obvia. Se cambia a quien
+   *  pregunta (nunca a un fijo ni a quien viene a por ti); si aun así no hay manera, entran las que siempre tienes. */
+  function ensureSolvable() {
+    const S = R.c.S, fixed = k => !!R.reps[k].fijo || (R.reps[k].g || 0) >= 2 || R.heads[k].postura;
+    R.unsolved = false;
+    const easy = () => obvious(setupOpts(freeCands()[0] || null));
+    if (anyWay() && !easy()) return;
+    let ks = R.reps.map((r, k) => k).filter(k => !fixed(k));
+    let ok = anyWay() ? R.reps.slice() : null;
+    for (let i = 0; i < 25 && ks.length; i++) {
+      for (const k of ks) R.reps[k] = reporter(null, R.reps.filter((_, j) => j !== k));
+      if (!anyWay()) continue;
+      if (!easy()) return;
+      if (!ok) ok = R.reps.slice();
+    }
+    if (ok) { R.reps = ok; return; }
+    // Por tipos, todas las combinaciones (y, si hace falta, también donde iba un fijo o quien viene a por ti)
+    const T = Object.keys(PREF), orig = R.reps.slice();
+    const byTypes = () => {
+      for (const all of [false, true]) {
+        const kk = all ? R.reps.map((r, k) => k).filter(k => !R.heads[k].postura) : ks;
+        let combos = [[]];
+        for (let i = 0; i < kk.length; i++) combos = combos.flatMap(c => T.map(t => c.concat(t)));
+        for (const cb of U.shuffle(combos)) {
+          R.reps = orig.slice();
+          let fine = true;
+          kk.forEach((k, i) => { const r = repTyped(cb[i], R.reps.filter((_, j) => j !== k)); if (r) R.reps[k] = r; else fine = false; });
+          if (fine && anyWay()) return true;
+        }
+      }
+      R.reps = orig.slice();
+      return false;
+    };
+    if (byTypes()) return;
+    // Último recurso (tras una paliza, con la carta sucia ocupando sitio): una carta limpia más de las que podían salir,
+    // o «mirar al domingo» si hay próximo partido; y si ni así, una de tono de las que te tocan por el resultado
+    const c = R.c, has = k => R.hand.some(h => h.kind === 'tema' && h.key === k);
+    // Antes que tocar la mano: alguien más (que haya jugado, si es después del partido) se ofrece a acompañarte
+    const c0 = R.cand, now = S.season * 60 + S.week, PC = S.pressComp || {};
+    const tired = p => { const h = PC[p.id]; return h ? Math.max(0, h.n - Math.floor((now - h.last) / 2)) : 0; };
+    const fresh = U.shuffle(W.squad(S, S.user).filter(p => !(p.inj > 0) && !c0.some(x => x.p.id === p.id) && (R.pre || (c.m && c.m.pl && c.m.pl[p.id] && c.m.pl[p.id].team === c.me)))).slice(0, 6);
+    for (const p of fresh) {
+      const x = { p, why: 'Le apetecía venir', pers: persOf(S, p), times: tired(p) };
+      R.cand = c0.length < 4 ? c0.concat(x) : c0.slice(0, 3).concat(x);
+      if (anyWay() || byTypes()) return;
+    }
+    R.cand = c0;
+    const extra =temasFor(S, c).filter(t => !TEMAS[t.key].sucia && !has(t.key));
+    if (!R.pre && c.next && !has('domi') && !extra.some(t => t.key === 'domi')) extra.push({ kind: 'tema', key: 'domi', why: `Viene el ${c.next.name}`, pid: null });
+    for (const t of extra) {
+      const keep = R.hand;
+      R.hand = keep.filter(h => h.kind === 'tema').concat(Object.assign(t, { max: 1, pips: 1 }), keep.filter(h => h.kind !== 'tema'));
+      if (anyWay() || byTypes()) return;
+      R.hand = keep;
+    }
+    const why = R.pre ? { pro: 'big', amb: 'big' } : c.diff > 0 ? { amb: 'win', hu: 'win' } : c.diff < 0 ? { pro: 'loss', dur: 'loss' } : { pro: 'draw', dur: 'draw' };
+    Object.assign(why, { hum: 'always', tec: 'always' });
+    for (const cat in why) {
+      if (R.hand.some(h => h.kind === 'tone' && h.cat === cat)) continue;
+      const keep = R.hand, card = { kind: 'tone', cat, why: why[cat], max: 1, pips: 1, stale: !!staleOf(S, cat), anti: !!(TL.Persona && TL.Persona.costMod(S, cat) > 0), nat: false };
+      R.hand = keep.filter(h => h.kind === 'tema').concat(HAND_CATS.map(k => keep.concat(card).find(h => h.kind === 'tone' && h.cat === k)).filter(Boolean));
+      if (anyWay() || byTypes()) return;
+      R.hand = keep;
+    }
+    R.unsolved = true;
+  }
+  /** Un periodista de un tipo dado (de la lista de siempre o del videoclub) que no esté ya en la sala. */
+  function repTyped(t, used) {
+    const M = mem(R.c.S), seen = new Set(used.map(x => x.n));
+    const L = REPS.filter(r => r[2] === t && !seen.has(r[0])).concat((VC().reps || []).filter(r => r[2] === t && !seen.has(r[0])).map(r => [r[0], r[1], r[2], r[3], 1]));
+    if (!L.length) return null;
+    const r = pick(L);
+    return { n: r[0], m: r[2] === 'rival' ? `corresponsal del ${R.c.opp.name}` : r[1], t: r[2], g: M[r[0]] || 0, cine: !!r[4], fem: r[3] === 'F' };
+  }
+  /** Cómo está la rueda ahora mismo, para la exclusiva. */
+  function nowOpts() {
+    const S = R.c.S;
+    return { heads: R.heads, reps: R.reps, hand: R.hand, st: R.heads.map(h => h.st), postG: R.postG, from: R.k, muleUsed: !!R.muleUsed,
+      mk: muleOf(S) ? 'mule' : !S.mule ? 'mulenew' : null, mq: muleQ(S, R.c), apl: R.apl, apl0: R.apl0, joker: R.comp ? R.joker : 0,
+      pers: R.comp ? R.comp.pers : null, tes: R.comp ? R.heads.map(h => testimony(h)) : null };
+  }
+  /** La exclusiva no salta si te dejaría sin manera de sacar las tres estrellas cuando aún la había. */
+  function twistFair() {
+    if (R.dirty || R.walk) return true;
+    const o = nowOpts();
+    return !solvable(o) || solvable(Object.assign({}, o, { twist: R.hi }));
   }
   const tasteW = v => (v >= 2 ? 'le encanta' : v === 1 ? 'le vale' : v === 0 ? 'le da igual' : 'no lo soporta');
   /** Lo que pasará, en palabras. */
@@ -1951,7 +2143,7 @@
     meter();
     const twistP = R.rep && R.rep.t === 'sensa' ? 0.2 : 0.05;
     const go = () => {
-      if (!noTwist && !R.twisted && h && !h.postura && h.st >= 1 && R.k < R.qs.length && Math.random() < twistP) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
+      if (!noTwist && !R.twisted && h && !h.postura && h.st >= 1 && R.k < R.qs.length && Math.random() < twistP && twistFair()) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
       waitNext(R.k < R.qs.length ? ask : end, R.k < R.qs.length ? 'Siguiente pregunta' : 'Ver la portada');
     };
     const rp = noTwist ? '' : replicaFor(h), q = rp && document.querySelector('#prensa .pr-q');
@@ -2437,5 +2629,6 @@
 
   TL.Prensa = { MULES, STEPS, open, preview, bigMatch, offered, skip, canDelegate, _catOf: catOf, _options: options, _verdict: verdict, _questions: questions, _context: context,
     styleKnown, learnStyle, persKnown, CATS,
-    _preContext: preContext, _preQuestions: preQuestions, _R: R, _lineFor: lineFor, _QS: QS, _meter: () => meter(), _qText: qText, _bagPick: bagPick, vitrina: openVitrina, vitrinaCard, _memo: memo };
+    _preContext: preContext, _preQuestions: preQuestions, _R: R, _lineFor: lineFor, _QS: QS, _meter: () => meter(), _qText: qText, _bagPick: bagPick, vitrina: openVitrina, vitrinaCard, _memo: memo,
+    _stage: stage, _testimony: testimony, _muleQ: muleQ, _solvable: solvable, _anyWay: () => anyWay(), _obvious: () => obvious(setupOpts(freeCands()[0] || null)) };
 })();
