@@ -204,8 +204,8 @@
 
   const RESULT = ['win', 'draw', 'loss', 'thrash', 'bolt'];
   /** Las preguntas de hoy: lo que ha pasado según su peso, el resultado primero, y se completa hasta tres. */
-  function questions(c) {
-    const pool = QS.map(q => ({ q, w: q.w(c) })).filter(x => x.w > 0);
+  function questions(c, plain) {
+    const pool = QS.map(q => ({ q, w: q.w(c) })).filter(x => x.w > 0 && !(plain && isPostura(x.q)));
     const out = [];
     while (pool.length && out.length < N_QUESTIONS) {
       const ws = pool.map(x => x.w * (0.75 + Math.random() * 0.5));
@@ -215,7 +215,7 @@
     }
     out.sort((a, b) => (RESULT.includes(b.id) ? 1 : 0) - (RESULT.includes(a.id) ? 1 : 0));
     // Tu personalidad tiene su propia historia (el mote, sus capítulos) y a veces te preguntan de sociedad
-    const PE = TL.Persona;
+    const PE = plain ? null : TL.Persona;
     if (PE) {
       const sq = PE.socQ(c.S); if (sq) out.splice(Math.min(out.length, 2 + Math.floor(Math.random() * 2)), 0, sq);
       const pq = PE.pressQ(c.S, c); if (pq) out.splice(Math.min(1, out.length), 0, pq);
@@ -806,11 +806,12 @@
 
   function open(S, m, me, onDone) {
     affairMaybe(S);
-    const c = context(S, m, me);
-    stage(S, c, questions(c), onDone, null);
+    const c = context(S, m, me), demo = demoDue(S);   // la primera te la dicta el Profe (sin preguntas de postura: esas son tuyas)
+    stage(S, c, questions(c, demo), onDone, null, demo);
   }
   /** Monta la sala: la de después del partido o la previa (pre = el porqué del partido grande). */
-  function stage(S, c, qs, onDone, pre) {
+  function stage(S, c, qs, onDone, pre, demo) {
+    R.demo = demo && !pre ? { plan: null, i: 0, auto: false } : null;
     R.c = c; R.qs = qs; R.k = 0; R.log = {}; R.onDone = onDone || null; R.pre = pre ? { big: pre, own: 0, riv: 0 } : null;
     R.muleUsed = false; R.twisted = null; R.inTwist = false; R.twistAnswered = false; R.remate = false; R.over = false; R.lastA = null; R.sfHead = null;
     R.uses = {}; R.dirty = false;
@@ -829,7 +830,7 @@
     const club = S.clubs[S.user], [c1, c2] = U.colorsOf(club);
     R.cols = [c1, c2];
     const root = document.createElement('div');
-    root.id = 'prensa'; root.className = 'prensa' + (pre ? ' previa' : '');
+    root.id = 'prensa'; root.className = 'prensa' + (pre ? ' previa' : '') + (R.demo ? ' demo' : '');
     root.innerHTML = `<div class="pr-stage" style="--c1:${c1};--c2:${c2}">
         <img class="pr-bg" src="assets/prensa/sala.webp" alt="">
         <canvas class="pr-wall"></canvas>
@@ -842,6 +843,7 @@
         <div class="pr-say"></div>
         <div class="pr-flash"></div>
         <div class="pr-live"><i></i>${pre ? 'PREVIA · EN DIRECTO' : 'EN DIRECTO'}</div>
+        ${R.demo ? `<div class="pr-demo">${TL.ic('clipboard')}<span>Te la dicta el Profe</span></div>` : ''}
         ${(S.vcMemo && ((S.vcMemo.heme || []).length || (S.vcMemo.citas || []).length)) ? `<button class="pr-vit" data-act="pr-vit" title="Tu vitrina de prensa" aria-label="Tu vitrina de prensa">${TL.ic('trophy')}</button>` : ''}
         <button class="pr-help${!(TL.Mentor && TL.Mentor.on && TL.Mentor.on()) && !((S.prensaStats || {}).n) ? ' pulse' : ''}" data-act="pr-help" title="Cómo va la rueda de prensa" aria-label="Cómo va la rueda de prensa">${TL.ic('question')}</button>
       </div>
@@ -896,13 +898,15 @@
     panel.querySelector('.pr-as').innerHTML = R.cand.map((x, k) => { const no = x.times >= lim, kn = persKnown(S, x.p.id), pers = persInfo(S, x.pers); return `<button class="btn block pr-a pr-comp ${no ? 'tired' : ''}" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>
         <span><b>${esc(x.p.short)}</b> · ${esc(x.why)} · <i class="pr-pers ${kn ? '' : 'unk'}">${kn ? esc(pers.n) : 'carácter por descubrir'}</i></span><small>${esc(no ? `Se niega a volver: está ${S.gender === 'F' ? 'harta' : 'harto'} de micrófonos.` : x.times >= lim - 1 ? `Ya ha venido mucho: saldrá ${S.gender === 'F' ? 'quemada' : 'quemado'} y de mal humor.` : x.times >= 1 ? 'Repite: se desgastará más que la última vez.' : kn ? pers.d : 'Aún no sabes cómo se maneja ante los micros: su testimonio será una apuesta.')}</small></button>`; }).join('')
       + `<button class="btn block ghost pr-a" data-act="pr-comp" data-k="-1">Voy ${S.mgrG === 'F' ? 'sola' : 'solo'}<small>Sin testimonio, pero con una ficha más de aplomo.</small></button>`;
+    if (R.demo && demoStart()) return;
     const ms = TL.Mentor && TL.Mentor.on && TL.Mentor.on() && TL.Mentor.state ? TL.Mentor.state(S) : null;
     if (ms && !(ms.seen && ms.seen['first:prensa']) && TL.Unlock && TL.Unlock.first) TL.Unlock.first(S, 'acomp');
   }
   A['pr-comp'] = b => {
+    if (R.demo && !R.demo.auto) return;   // la elige el Profe
     const k = +b.dataset.k, S = R.c.S;
     R.comp = k >= 0 ? R.cand[k] : null;
-    if (TL.Persona && !R.comp) TL.Persona.signal(S, 'solo');
+    if (TL.Persona && !R.comp && !R.demo) TL.Persona.signal(S, 'solo');
     if (R.comp) {
       const st = document.querySelector('#prensa .pr-stage');
       const kc = kitCss(S.clubs[S.user]);
@@ -917,6 +921,122 @@
     } else { R.joker = 0; R.apl++; R.apl0++; }   // solo: sin testimonio, pero con una ficha más
     ask();
   };
+
+  // ---- La primera rueda de prensa te la dicta el Profe: juega él, jugada a jugada, y te cuenta por qué (un pleno)
+  /** ¿Toca que el Profe te dicte esta? La primera de después de un partido, si el Profe está encendido. */
+  function demoDue(S) {
+    if (!S || S.mode === 'tour' || !TL.Mentor || !TL.Mentor.on || !TL.Mentor.on() || !TL.Mentor.state || (S.prensaStats || {}).n) return false;
+    const ms = TL.Mentor.state(S);
+    return !(ms.seen && ms.seen.prDemo);
+  }
+  /** Lo que toca el Profe (tus toques no cuentan mientras dicta). */
+  function demoAct(fn) { if (!R.demo) return; R.demo.auto = true; try { fn(); } finally { if (R.demo) R.demo.auto = false; } }
+  const demoSay = lines => TL.Mentor.say(lines, { dim: true });
+  const ORD = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta'];
+  const repName = rep => (rep && rep.n ? rep.n.split(' ')[0] : 'el periodista');
+  const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const sameMove = (e, m) => e.kind === m.kind && (e.kind === 'card' ? e.cat === m.cat : e.kind === 'tema' ? e.key === m.key : true);
+  const pickSel = k => `#prensa .pr-as [data-act="pr-pick"][data-k="${k}"]:not(.pr-tip-go)`;
+  /** Elige con quién ir (o ir solo) según la jugada que tiene pensada, y lo cuenta. false si no hay manera (juegas tú). */
+  function demoStart() {
+    const S = R.c.S, ms = TL.Mentor.state(S);
+    ms.seen = ms.seen || {}; ms.seen.prDemo = true; ms.seen['first:prensa'] = true; ms.seen['first:acomp'] = true;
+    let best = null;
+    for (const x of freeCands().concat([null])) {
+      const p = demoPlan(setupOpts(x));
+      if (!p) continue;
+      const sc = p.sc + (x ? 1 : 0);
+      if (!best || sc > best.sc) best = { x, path: p.path, sc };
+    }
+    if (!best) { R.demo = null; const r = el('prensa'); if (r) { r.classList.remove('demo'); const d = r.querySelector('.pr-demo'); if (d) d.remove(); } return false; }
+    R.demo.plan = best.path; R.demo.i = 0;
+    const x = best.x, k = x ? R.cand.indexOf(x) : -1, sel = `#prensa [data-act="pr-comp"][data-k="${k}"]`;
+    let why;
+    if (x) {
+      const tes = R.heads.map(h => testimony(h, x)), uses = best.path.some(m => m.e.kind === 'joker');
+      why = `Me llevo a **${x.p.short}**: ${tes.some(t => t.ok && t.prota) ? 'de lo suyo habla con ganas' : tes.some(t => t.ok && t.link) ? 'ha jugado hoy y lo ha vivido' : 'sabe estar'}${uses ? ', y su **testimonio** nos hará tuyo un titular.' : '.'}`;
+    } else why = `Hoy vas ${S.mgrG === 'F' ? 'sola' : 'solo'}: sin testimonio, pero con una **ficha de aplomo** más. Hoy compensa.`;
+    demoSay([
+      { text: 'Tu primera rueda de prensa, míster. Esta te la **dicto yo**: tú mira, que te enseño a sacar el **pleno**, las tres estrellas.', emo: 'laugh' },
+      { sel, text: why, emo: 'thinking' }]).then(() => {
+      const b = document.querySelector(sel); if (b) b.classList.add('sel');
+      R.timers.push(setTimeout(() => demoAct(() => { const bb = document.querySelector(sel); if (bb) A['pr-comp'](bb); }), 650));
+    });
+    return true;
+  }
+  /** La mano está lista para contestar: corre el reloj o, si te la dicta el Profe, juega él. */
+  function ready() { if (R.demo) demoMove(); else startClock(); }
+  /** Por qué juega lo que juega, en una línea. */
+  function demoWhy(e, r) {
+    const rep = R.rep, who = repName(rep), h = head(), to = Math.min(2, (h ? h.st : 0) + r.steps);
+    const res = to >= 2 ? '**tuyo**' : '**a medias**', like = `a ${who} ${tasteW(r.v)}`, cost = r.cost ? ' Cuesta una ficha, pero la vale.' : '';
+    const pre = R.remate ? `${who} insiste. ` : `Pregunta ${who}, ${rep ? REP_T[rep.t] : 'de la sala'}. `;
+    if (e.kind === 'card') return `${pre}${cap1(tasteW(r.v))} **${CATS[e.cat].n}**: con eso, el titular queda ${res}.${cost}`;
+    if (e.kind === 'tema') { const T = TEMAS[e.key]; return r.fit ? `${pre}**${T.n}** encaja con este titular y ${like}: queda ${res}.${cost}` : `${pre}**${T.n}**: ${like}. El titular queda ${res}.${cost}`; }
+    if (e.kind === 'joker') return `${pre}Que hable **${R.comp.p.short}**: ${testimony(h).prota ? 'es su tema' : 'estaba en el campo'} y ${like}. Titular ${res}.${cost}`;
+    if (e.kind === 'mule') return `${pre}Remato con tu **muletilla**: es gratis. Titular ${res}.`;
+    if (e.kind === 'mulenew') return `${pre}Para rematar gratis, una **frase propia**. Esa elígela tú: será tu muletilla para siempre.`;
+    if (e.kind === 'leave') return R.k >= R.qs.length ? `${pre}Lo dejo **a medias**: con dos tuyos y ninguno de ellos ya está el pleno. No gasto más.` : `${pre}Lo dejo **a medias**: lo que me queda me hace falta después.`;
+    return `${pre}Aquí, **evasiva**: no pierdo nada.`;
+  }
+  /** Juega la siguiente jugada de su plan: la explica, la levanta (se ve lo que hará) y la contesta. */
+  function demoMove() {
+    const D = R.demo;
+    if (!D || !R.cur || D.busy) return;
+    while (D.plan[D.i] && (D.plan[D.i].k < R.hi || (D.plan[D.i].k === R.hi && D.plan[D.i].rem && !R.remate))) D.i++;
+    const st = D.plan[D.i];
+    let k = -1;
+    if (st && st.k === R.hi && st.rem === R.remate) { k = R.cur.findIndex(e => sameMove(e, st.e)); if (k >= 0) D.i++; }
+    if (k < 0 && R.remate) k = R.cur.findIndex(e => e.kind === 'leave');
+    if (k < 0) {   // fuera de guion: lo que más mueva sin que moleste (y nada sucio)
+      let bs = -1;
+      R.cur.forEach((e, j) => { if (!['card', 'tema', 'joker', 'mule'].includes(e.kind) || (e.kind === 'tema' && TEMAS[e.key].sucia)) return; const r = effectOf(e); if (!r.hate && r.steps > bs) { bs = r.steps; k = j; } });
+      if (k < 0) k = R.cur.findIndex(e => e.kind === 'eva' || e.kind === 'leave');
+    }
+    if (k < 0) return;
+    const e = R.cur[k], r = effectOf(e), lines = [];
+    if (!D.intro) {
+      D.intro = true;
+      lines.push({ sel: '#prensa .pr-heads', text: 'Arriba, los **titulares** de mañana. El pleno: la **Portada** y otro **tuyos**, ninguno **de ellos** y nada sucio.', emo: 'thinking' },
+        { sel: '#prensa .pr-apl', text: 'Tus **fichas de aplomo**: rematar cuesta una y lo que no soporta el periodista, otra. Sin fichas, te levantas.', emo: 'neutral' },
+        { sel: '#prensa .pr-heads', text: 'Junto a cada titular, lo que le encanta a quien lo pregunta. Antes de gastar nada, **miro la fila entera**.', emo: 'thinking' });
+    }
+    if (R.remate && !D.remSaid && e.kind !== 'leave') {
+      D.remSaid = true;
+      lines.push({ sel: '#prensa .pr-heads', text: 'Cada respuesta sube un paso. Para que sea **tuyo** hay que rematar con algo que imprimir: un **tema** que encaje, el **testimonio** o la **muletilla**. El tono no llega.', emo: 'thinking' });
+    }
+    lines.push({ sel: pickSel(k), text: demoWhy(e, r), emo: r.steps >= 1 && Math.min(2, head().st + r.steps) >= 2 ? 'happy' : 'neutral' });
+    // Lo que le gusta y no juega ahora: lo guarda para otro titular que lo necesita más
+    if (!R.remate) {
+      const later = D.plan.slice(D.i).filter(m => m.k > R.hi);
+      const kept = R.cur.find((x, j) => j !== k && (x.kind === 'card' || x.kind === 'tema') && (q => !q.hate && q.steps >= 1 && q.v >= 2)(effectOf(x)) && later.some(m => sameMove(x, m.e)));
+      if (kept) {
+        const m = later.find(m2 => sameMove(kept, m2.e)), nm = kept.kind === 'tema' ? TEMAS[kept.key].n : CATS[kept.cat].n;
+        lines.push({ sel: pickSel(R.cur.indexOf(kept)), text: `**${nm}** también le gusta, pero la guardo: en la ${ORD[m.k] || 'siguiente'} pregunta hará más falta.`, emo: 'thinking' });
+      }
+      // La carta sucia que serviría: una vez, por qué no se juega
+      const dj = D.dirtySaid ? -1 : R.cur.findIndex(x => x.kind === 'tema' && TEMAS[x.key].sucia && (q => !q.hate && q.steps >= 1)(effectOf(x)));
+      if (dj >= 0) { D.dirtySaid = true; lines.push({ sel: pickSel(dj), text: `**${TEMAS[R.cur[dj].key].n}** también serviría, pero es una carta **sucia**: adiós a la tercera estrella, y alguien lo paga.`, emo: 'worried' }); }
+    }
+    D.busy = true;
+    demoSay(lines).then(() => {
+      if (R.demo !== D || !R.cur) { D.busy = false; return; }
+      demoAct(() => select(k));
+      R.timers.push(setTimeout(() => { D.busy = false; if (R.demo === D && R.cur && R.cur[k] === e) demoAct(() => A['pr-pick']({ dataset: { k: String(k), go: '1' } })); }, 1300));
+    });
+  }
+  /** Al final: el pleno y lo que tienes que llevarte. Desde la próxima, contestas tú. */
+  function demoEnd(pleno) {
+    R.demo = null;
+    const r = el('prensa'); if (r) { r.classList.remove('demo'); const d = r.querySelector('.pr-demo'); if (d) d.remove(); }
+    R.timers.push(setTimeout(() => {
+      if (!el('prensa')) return;
+      demoSay([
+        { sel: '#prensa .pr-stars', text: pleno ? '**Pleno**: tres estrellas. La Portada y otro tuyos, ninguno de ellos y nada sucio.' : 'Esta vez no ha salido el pleno. Hasta al Profe le pasa.', emo: pleno ? 'proud' : 'sad' },
+        { text: 'El truco: **mirar la fila entera** antes de gastar y guardar lo que **encaja** para el titular que lo necesita.', emo: 'thinking' },
+        { sel: '#prensa .pr-help', text: 'Desde la próxima contestas tú, míster. Si se te olvida algo, toca la **interrogación**.', emo: 'laugh' }]);
+    }, 900));
+  }
 
   // ---- La ayuda: el Profe te lo repasa cuando quieras (aunque lo tengas apagado), según dónde estés
   const HELP = {
@@ -974,7 +1094,7 @@
   function stopClock() { clearInterval(R.clock); R.clock = 0; const b = document.querySelector('#prensa .pr-clock'); if (b) b.remove(); }
   function startClock() {
     stopClock();
-    if (!timerOn()) return;
+    if (!timerOn() || R.demo) return;
     const total = 14000 + 2000 * lv(R.c.S, 'pre1');
     let used = 0, last = performance.now();
     const q = document.querySelector('#prensa .pr-q');
@@ -1222,7 +1342,8 @@
   // de ellos y sin juego sucio)? Mismas reglas que la sala (effCore). Lo usa el reparto: la fila de periodistas siempre
   // deja una manera de conseguirlo (con alguno de los que pueden acompañarte, o yendo solo) y casi nunca es la obvia.
   // Y la exclusiva del sensacionalista: no salta si te dejaría sin ninguna.
-  function solvable(o) {
+  /** Las piezas para recorrer una rueda de prensa sin tocar nada: las mismas reglas que la sala (effCore). */
+  function walker(o) {
     const H = o.heads, n = H.length, pk = Math.max(0, H.findIndex(h => !h.postura)), need = Math.min(2, n);
     const done = st => st[pk] >= 2 && st.filter(x => x >= 2).length >= need && st.every(x => x >= 1);
     const fx = (s, e, k, rem, rep) => effCore(e, { t: rep.t, g: rep.g >= 2 ? 1 : 0, st0: s.st[k], rem, tema: H[k].tema, pers: o.pers, tm: o.tes && o.tes[k], mq: o.mq });
@@ -1243,26 +1364,65 @@
       z.st[k] = Math.min(2, z.st[k] + r.steps);
       return z;
     };
+    // El periodista solo insiste si algo de la mano movería el titular (también lo sucio)
+    const insists = (a, k, rep) => a.st[k] < 2 && moves(a, k, true, false, true).some(m => m.kind !== 'leave' && fx(a, m, k, true, rep).steps >= 1);
+    const postura = (s, k) => { const z = { ...s, st: s.st.slice() }; z.st[k] = o.postG ? o.postG[k] : 2; return z; };
+    const s0 = () => ({ st: o.st.slice(), hand: o.hand.map(c => ({ ...c })), apl: o.apl, apl0: o.apl0, joker: o.joker, muleUsed: !!o.muleUsed });
+    const repOf = k => o.reps[k] || { t: 'serio', g: 0 };
+    return { H, n, done, fx, moves, play, insists, postura, s0, repOf };
+  }
+  function solvable(o) {
+    const { H, n, done, fx, moves, play, insists, postura, s0: start, repOf } = walker(o);
     const go = (s, k) => {
       if (k >= n) return done(s.st);
-      const h = H[k], rep = o.reps[k] || { t: 'serio', g: 0 };
-      if (h.postura) { const z = { ...s, st: s.st.slice() }; z.st[k] = o.postG ? o.postG[k] : 2; return go(z, k + 1); }
+      const rep = repOf(k);
+      if (H[k].postura) return go(postura(s, k), k + 1);
       for (const e of moves(s, k, false)) {
         const a = play(s, e, k, false, rep);
         if (a.apl <= 0) continue;
-        // El periodista solo insiste si algo de la mano movería el titular (también lo sucio)
-        const rems = a.st[k] < 2 && e.kind !== 'eva' && moves(a, k, true, false, true).some(m => m.kind !== 'leave' && fx(a, m, k, true, rep).steps >= 1) ? moves(a, k, true) : null;
+        const rems = e.kind !== 'eva' && insists(a, k, rep) ? moves(a, k, true) : null;
         if (!rems) { if (go(a, k + 1)) return true; continue; }
         for (const m of rems) { const b = play(a, m, k, true, rep); if (b.apl > 0 && go(b, k + 1)) return true; }
       }
       return false;
     };
-    const s0 = { st: o.st.slice(), hand: o.hand.map(c => ({ ...c })), apl: o.apl, apl0: o.apl0, joker: o.joker, muleUsed: !!o.muleUsed };
+    const s0 = start();
     if (o.twist == null) return go(s0, o.from || 0);
     // La exclusiva: el titular baja un paso y se lo contestas al sensacionalista (sin remate y sin testimonio)
     const j = o.twist; s0.st[j] = Math.max(0, s0.st[j] - 1);
     for (const e of moves(s0, j, false, true)) { const a = play(s0, e, j, false, { t: 'sensa', g: 0 }); if (a.apl > 0 && go(a, o.from)) return true; }
     return false;
+  }
+  /** La rueda de prensa que te dicta el Profe: la mejor manera de sacar las tres estrellas, jugada a jugada. Solo lo que
+   *  mueve el titular, nada sucio y, si se puede, sin inventarte la muletilla (esa la eliges tú). Mejor si enseña el
+   *  testimonio y el remate. Devuelve { path, sc } o null. */
+  function demoPlan(o) {
+    const { H, n, done, fx, moves, play, insists, postura, s0, repOf } = walker(o);
+    const worth = m => (m.e.kind === 'joker' ? 3 : m.e.kind === 'mulenew' ? -6 : m.e.kind === 'mule' ? 1 : 0) + (m.rem && m.e.kind !== 'leave' ? 1 : 0);
+    let best = null, nodes = 0;
+    const ok = r => !r.hate && r.steps >= 1;
+    const go = (s, k, path) => {
+      if (++nodes > 80000) return;
+      if (k >= n) { if (done(s.st)) { const sc = path.reduce((a, m) => a + worth(m), 0) + s.apl * 0.5; if (!best || sc > best.sc) best = { sc, path: path.slice() }; } return; }
+      const rep = repOf(k);
+      if (H[k].postura) return go(postura(s, k), k + 1, path);
+      for (const e of moves(s, k, false)) {
+        if (e.kind === 'eva' || !ok(fx(s, e, k, false, rep))) continue;
+        const a = play(s, e, k, false, rep);
+        if (a.apl <= 0) continue;
+        path.push({ k, e, rem: false });
+        if (!insists(a, k, rep)) go(a, k + 1, path);
+        else for (const m of moves(a, k, true)) {
+          if (m.kind !== 'leave' && !ok(fx(a, m, k, true, rep))) continue;
+          const b = play(a, m, k, true, rep);
+          if (b.apl <= 0) continue;
+          path.push({ k, e: m, rem: true }); go(b, k + 1, path); path.pop();
+        }
+        path.pop();
+      }
+    };
+    go(s0(), 0, []);
+    return best;
   }
   /** Lo que haría quien juega sin pensar: lo que le encanta a quien pregunta (y la muletilla para rematar), con el primero
    *  que se ofrece a acompañarle. Si así ya salen las tres estrellas, la rueda es demasiado fácil. */
@@ -1493,6 +1653,7 @@
     if (TL.SFX && TL.SFX.click) TL.SFX.click();
   }
   A['pr-pick'] = b => {
+    if (R.demo && !R.demo.auto) return;   // mientras dicta el Profe, juega él
     const k = +b.dataset.k, e = R.cur && R.cur[k];
     if (!e) return;
     if (R.sel !== k && !b.dataset.go) return select(k);
@@ -1769,7 +1930,7 @@
     hands();
     if (h.postura) renderPostura(); else renderHand();
     flash();
-    const say = () => typeIn(panel.querySelector('.pr-qt'), qtxt, repVoice(rep), () => { if (raroNow) showRaro(); if (R.cur) startClock(); });
+    const say = () => typeIn(panel.querySelector('.pr-qt'), qtxt, repVoice(rep), () => { if (raroNow) showRaro(); if (R.cur) ready(); });
     // El tímido: a veces le preguntan a él y se bloquea. El bocazas: a veces se arranca solo. Y el harto, y el que está mal.
     const spont = () => { if (!R.comp || h.postura) return;
       const P = R.comp.pers, p = R.comp.p, E = TES().espontaneas || {}, VE = VC().esp || {};
@@ -1825,7 +1986,7 @@
     R.joker--; R.jokerUsed = true; stopClock();
     R.cur = null;
     spend();
-    if (TL.Persona) TL.Persona.signal(S, { comodin: 1, ['comodin_' + P]: 1 });
+    if (TL.Persona && !R.demo) TL.Persona.signal(S, { comodin: 1, ['comodin_' + P]: 1 });
     const lpj = learnPers(S, R.comp);
     if (lpj) R.timers.push(setTimeout(() => { const q = document.querySelector('#prensa .pr-q'); if (q) q.insertAdjacentHTML('beforeend', `<em class="pr-learn">${TL.ic('bulb')} ${esc(lpj)}</em>`); }, 700));
     const subj = tm.subj != null && S.players[tm.subj] ? S.players[tm.subj].short : p.short;
@@ -2072,13 +2233,13 @@
     apply(S, fx, R.log);
     if (R.pre && a.pre) { R.pre.own += a.pre.own || 0; R.pre.riv += a.pre.rival || 0; }
     // Lo que dices va dejando rastro en tu personalidad (oculta): ser de una manera u otra depende de ti
-    const PE = TL.Persona;
+    const PE = R.demo ? null : TL.Persona;   // lo que te dicta el Profe no te hace como eres
     if (PE) {
       if (a.silence) PE.signal(S, 'silencio', a.blank ? 0.3 : 1);   // quedarse sin fuerzas no es timidez; callarse a propósito, sí
       else { if (cat) PE.signal(S, 'estilo:' + cat); if (a.nuke) PE.signal(S, 'nuke:' + a.nuke); if (a.sig) PE.signal(S, a.sig); if (a.mule) PE.signal(S, 'muletilla'); }
       if (R.inTwist) { PE.signal(S, cat === 'pol' ? 'twist_echa' : cat === 'tec' ? 'twist_desmonta' : 'estilo:' + (cat || 'hum'), 0.5); }
     }
-    if (cat && !a.silence && !a.postura && e.kind === 'card') R.uses[cat] = (R.uses[cat] || 0) + 1;
+    if (cat && !a.silence && !a.postura && e.kind === 'card' && !R.demo) R.uses[cat] = (R.uses[cat] || 0) + 1;
     if (e.h && e.h.pips > 0) e.h.pips--;
     // Cómo sale: lo dice effectOf (lo mismo que enseñaba la carta). Las de postura, según lo que has dicho.
     let r;
@@ -2130,7 +2291,7 @@
       q.querySelectorAll('.pr-go').forEach(b => b.remove());
       q.insertAdjacentHTML('beforeend', `<p class="pr-said rep"><span class="ps-ic" aria-hidden="true">${TL.ic('mic')}</span><span class="ps-t"></span></p>`);
       const h = q.querySelector('.pr-head'); if (h) h.outerHTML = headHtml(head()).replace(/<span class="pr-lee">.*<\/span>$/, '');
-      typeIn(q.lastElementChild.querySelector('.ps-t'), fq, repVoice(R.rep), () => { if (R.cur) startClock(); });
+      typeIn(q.lastElementChild.querySelector('.ps-t'), fq, repVoice(R.rep), () => { if (R.cur) ready(); });
     }
     meter();
     renderHand();
@@ -2143,7 +2304,7 @@
     meter();
     const twistP = R.rep && R.rep.t === 'sensa' ? 0.2 : 0.05;
     const go = () => {
-      if (!noTwist && !R.twisted && h && !h.postura && h.st >= 1 && R.k < R.qs.length && Math.random() < twistP && twistFair()) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
+      if (!noTwist && !R.demo && !R.twisted && h && !h.postura && h.st >= 1 && R.k < R.qs.length && Math.random() < twistP && twistFair()) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
       waitNext(R.k < R.qs.length ? ask : end, R.k < R.qs.length ? 'Siguiente pregunta' : 'Ver la portada');
     };
     const rp = noTwist ? '' : replicaFor(h), q = rp && document.querySelector('#prensa .pr-q');
@@ -2270,6 +2431,7 @@
     if (v.fired) { const st = document.querySelector('#prensa .pr-stage'); if (st) st.classList.add('fired'); }
     const hb = document.querySelector('#prensa .pr-help');   // la primera portada estrena la vitrina
     if (hb && !document.querySelector('#prensa .pr-vit')) hb.insertAdjacentHTML('beforebegin', `<button class="pr-vit" data-act="pr-vit" title="Tu vitrina de prensa" aria-label="Tu vitrina de prensa">${TL.ic('trophy')}</button>`);
+    if (R.demo) demoEnd(stars === 3);
     G.save();
   }
   /** La música sigue a la sala: si se calienta, suena la tensa; cuando se enfría, vuelve la de siempre. */
