@@ -999,7 +999,12 @@
       D.intro = true;
       lines.push({ sel: '#prensa .pr-heads', text: 'Arriba, los **titulares** de mañana. El pleno: la **Portada** y otro **tuyos**, ninguno **de ellos** y nada sucio.', emo: 'thinking' },
         { sel: '#prensa .pr-apl', text: 'Tus **fichas de aplomo**: rematar cuesta una y lo que no soporta el periodista, otra. Sin fichas, te levantas.', emo: 'neutral' },
-        { sel: '#prensa .pr-heads', text: 'Junto a cada titular, lo que le encanta a quien lo pregunta. Antes de gastar nada, **miro la fila entera**.', emo: 'thinking' });
+        { sel: '#prensa .pr-heads', text: 'Junto a cada titular, lo que le encanta a quien lo pregunta. Antes de gastar nada, **miro la fila entera**.', emo: 'thinking' },
+        { sel: '#prensa .pr-tip-hint', text: 'Cada titular, **dos respuestas**: contestas y, si aún no es tuyo, **rematas** o lo dejas. Siempre igual, así se puede planear.', emo: 'neutral' });
+    }
+    if (!R.remate && R.rep && R.rep.t === 'sensa' && !D.sensaSaid) {
+      D.sensaSaid = true;
+      lines.push({ sel: '#prensa .pr-q small', text: 'Ojo con el **sensacionalista**: lo que le dejes **a medias**, lo retuerce con una **exclusiva**. Hoy no se atreve conmigo.', emo: 'worried' });
     }
     if (R.remate && !D.remSaid && e.kind !== 'leave') {
       D.remSaid = true;
@@ -1364,8 +1369,8 @@
       z.st[k] = Math.min(2, z.st[k] + r.steps);
       return z;
     };
-    // El periodista solo insiste si algo de la mano movería el titular (también lo sucio)
-    const insists = (a, k, rep) => a.st[k] < 2 && moves(a, k, true, false, true).some(m => m.kind !== 'leave' && fx(a, m, k, true, rep).steps >= 1);
+    // Cada titular tiene dos respuestas: si tras la primera no es tuyo, el periodista siempre insiste (y puedes dejarlo así)
+    const insists = (a, k) => a.st[k] < 2;
     const postura = (s, k) => { const z = { ...s, st: s.st.slice() }; z.st[k] = o.postG ? o.postG[k] : 2; return z; };
     const s0 = () => ({ st: o.st.slice(), hand: o.hand.map(c => ({ ...c })), apl: o.apl, apl0: o.apl0, joker: o.joker, muleUsed: !!o.muleUsed });
     const repOf = k => o.reps[k] || { t: 'serio', g: 0 };
@@ -1555,7 +1560,7 @@
   function outcomeText(r, who) {
     const h = head(), from = h ? h.st : 0, to = Math.min(2, from + r.steps), out = [];
     if (r.leave) return 'El titular se queda como está y pasas a la siguiente pregunta.';
-    if (r.eva) out.push(r.hate ? `${who.charAt(0).toUpperCase() + who.slice(1)} no lo soporta: pierdes una ficha de aplomo y el titular no se mueve.` : 'Sales del paso: no pierdes nada, pero el titular se queda como está.');
+    if (r.eva) out.push(r.hate ? `${who.charAt(0).toUpperCase() + who.slice(1)} no lo soporta: pierdes una ficha de aplomo y el titular no se mueve.` : 'Sales del paso: no pierdes nada, pero el titular se queda como está y se cierra, sin remate.');
     else if (r.hate) out.push(`A ${who} no le gusta nada: pierdes ${r.apl - r.cost >= 2 ? 'dos fichas' : 'una ficha'} de aplomo y el titular no se mueve.`);
     else {
       out.push(`A ${who} ${r.mule ? 'le hará gracia' : tasteW(r.v)}${r.fit === true ? ' y encaja con este titular' : r.fit === false ? ', pero no encaja con este titular' : ''}.`);
@@ -1638,9 +1643,12 @@
     R.sel = null;
     const cards = [], chips = [];
     R.cur.forEach((e, k) => { if (e.kind === 'card' || e.kind === 'tema') cards.push(handCard(e, k)); else chips.push(specialChip(e, k)); });
-    const hint = R.remate ? (R.apl > 1 ? 'Para hacerlo tuyo hace falta algo que imprimir: una carta de tema que encaje, el testimonio o la muletilla (gratis). Rematar con carta cuesta una ficha. O déjalo así.' : 'Te queda una ficha: no puedes rematar con cartas. La muletilla sí, gratis.')
-      : 'Toca una carta para ver qué hará; tócala otra vez para contestar.';
-    as.innerHTML = `<div class="pr-tip"><p class="pr-tip-hint">${esc(hint)}</p></div>` + (cards.length ? hand(cards.join('')) : '') + `<div class="pr-chips">${chips.join('')}</div>`;
+    const moves = R.remate && R.cur.some(e => e.kind !== 'leave' && effectOf(e).steps >= 1);
+    const turn = R.inTwist ? 'Exclusiva: una sola respuesta' : R.remate ? 'Remate: respuesta 2 de 2' : 'Respuesta 1 de 2';
+    const hint = R.inTwist ? 'Sin remate ni testimonio: lo que contestes, se queda.'
+      : R.remate ? (!moves ? 'Nada de lo que te queda lo mueve: déjalo así.' : R.apl > 1 ? 'Para hacerlo tuyo hace falta algo que imprimir: una carta de tema que encaje, el testimonio o la muletilla (gratis). Rematar con carta cuesta una ficha. O déjalo así.' : 'Te queda una ficha: no puedes rematar con cartas. La muletilla sí, gratis.')
+      : 'Si no queda tuyo, tendrás un remate. La evasiva lo cierra sin moverlo. Toca una carta para ver qué hará; tócala otra vez para contestar.';
+    as.innerHTML = `<div class="pr-tip"><p class="pr-tip-hint"><b class="pr-turn">${esc(turn)}</b> ${esc(hint)}</p></div>` + (cards.length ? hand(cards.join('')) : '') + `<div class="pr-chips">${chips.join('')}</div>`;
   }
   /** Primer toque: se levanta la carta y se explica. Segundo toque (o el botón): se juega. */
   function select(k) {
@@ -1924,7 +1932,7 @@
     meter();
     // Quién viene después: para decidir si gastas ya tu mejor carta o la guardas
     const nx = R.k < R.qs.length ? R.reps[R.k] : null;
-    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ` <i class="pr-grudge">${TL.ic('target')} viene a por ti</i>` : ''} <span class="pr-n">${esc(tag)}</span></small>${taste(rep.t)}`
+    panel.querySelector('.pr-q').innerHTML = `<small>${esc(rep.n)} · ${esc(rep.m)} <i class="pr-rt t-${rep.t}">${esc(REP_T[rep.t])}</i>${rep.g >= 2 ? ` <i class="pr-grudge">${TL.ic('target')} viene a por ti</i>` : ''}${rep.t === 'sensa' && !R.twisted && !R.demo && !h.postura ? ` <i class="pr-grudge pr-scoop" title="Si le dejas el titular a medias, lo retuerce: el titular baja y contestas otra vez (una vez por rueda)">${TL.ic('news')} si queda a medias, exclusiva</i>` : ''} <span class="pr-n">${esc(tag)}</span></small>${taste(rep.t)}`
       + headHtml(h) + `${(q.id.startsWith('rom') || q.id.startsWith('aff')) ? '<img class="pr-gif" src="assets/almas/gif/flechazo.gif" alt="">' : ''}<span class="pr-qt"></span>`
       + (nx ? `<span class="pr-next">Después: ${esc(REP_T[nx.t])} <b class="lv">♥</b>${icons(loves(nx.t))}</span>` : '');
     hands();
@@ -2271,11 +2279,10 @@
     if (R.walk || R.apl <= 0) { R.walk = true; R.over = true; meter(); waitNext(end, 'Salir de la sala'); return; }
     const h = head();
     if (R.twistAnswered) { R.twistAnswered = false; return closeHead(true); }
+    // La regla fija: dos respuestas por titular. Si tras la primera no es tuyo, el periodista insiste siempre
+    // (salvo la evasiva, que lo cierra, y el sin filtro, que ya lo hace tuyo)
     const canRemate = h && !h.postura && !a.postura && !a.sf && !a.silence && !a.leave && h.st < 2 && h.plays < 2 && !(a.cat === 'eva' && !a.tema);
-    // ¿Hay algo en la mano que lo mueva? Si no, ni insiste: se cierra
-    let useful = false;
-    if (canRemate) { R.remate = true; useful = playable(R.c.S).some(e => e.kind !== 'leave' && effectOf(e).steps >= 1); R.remate = false; }
-    if (canRemate && useful) { R.timers.push(setTimeout(() => startRemate(a), 450)); return; }
+    if (canRemate) { R.timers.push(setTimeout(() => startRemate(a), 450)); return; }
     closeHead();
   }
   /** El periodista insiste: puedes rematar el titular con otra carta (una ficha), con la muletilla (gratis) o dejarlo. */
@@ -2302,9 +2309,8 @@
     R.remate = false; R.inFollow = false;
     if (h) { h.closed = true; const hd = document.querySelector('#prensa .pr-q .pr-head'); if (hd) hd.outerHTML = headHtml(h).replace(/<span class="pr-lee">.*<\/span>$/, ''); }
     meter();
-    const twistP = R.rep && R.rep.t === 'sensa' ? 0.2 : 0.05;
     const go = () => {
-      if (!noTwist && !R.demo && !R.twisted && h && !h.postura && h.st >= 1 && R.k < R.qs.length && Math.random() < twistP && twistFair()) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
+      if (!noTwist && !R.demo && !R.twisted && h && !h.postura && h.st === 1 && R.rep && R.rep.t === 'sensa' && twistFair()) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
       waitNext(R.k < R.qs.length ? ask : end, R.k < R.qs.length ? 'Siguiente pregunta' : 'Ver la portada');
     };
     const rp = noTwist ? '' : replicaFor(h), q = rp && document.querySelector('#prensa .pr-q');
