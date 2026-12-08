@@ -185,6 +185,8 @@
       { sel: '#prensa .pr-q', text: 'Mira quién pregunta: **♥** lo que le encanta, **✕** lo que no soporta.', emo: 'neutral' },
       { sel: '#prensa .pr-hand', text: 'Toca una carta para ver qué hará; tócala otra vez para contestar. El **tono** que le gusta deja el titular **a medias**.', emo: 'thinking' },
       { sel: '#prensa .pr-hand', text: 'Para hacerlo **tuyo**, remata con un **tema**, el **testimonio** o tu **muletilla**. Dar cera, pulir titular.', emo: 'laugh' },
+      { sel: '#prensa .pr-tip-hint', text: 'Cada titular, **dos respuestas**: contestas y, si aún no es tuyo, **rematas** o lo dejas. La **evasiva** lo cierra sin moverlo.', emo: 'neutral' },
+      { sel: '#prensa .pr-q small', text: 'Y al **sensacionalista** no le dejes nada **a medias**: saca una **exclusiva**, el titular baja y contestas otra vez.', emo: 'worried' },
       { sel: '#prensa .pr-help', text: '¿Se te olvida? Toca la **interrogación** y te lo repito.', emo: 'happy' }],
     eventos: [
       { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
