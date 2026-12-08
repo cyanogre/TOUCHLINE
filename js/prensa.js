@@ -822,7 +822,7 @@
     const pk = R.heads.findIndex(h => !h.postura);
     if (R.heads.length) R.heads[pk >= 0 ? pk : 0].portada = true;
     // Tu mano para toda la rueda de prensa y la fila de periodistas (ves quién pregunta después)
-    R.hand = deal(S, c); R.reps = []; R.qs.forEach(() => R.reps.push(reporter(null, R.reps))); castFijo(); R.lines = []; R.inFollow = false;
+    R.hand = deal(S, c); R.reps = []; R.qs.forEach(() => R.reps.push(reporter(null, R.reps))); castFijo(); castRaro(); R.recalled = false; R.recuerdo = null; R.raroSeen = []; R.lines = []; R.inFollow = false;
     if (!R.qs.length) { if (onDone) onDone(); return; }
     const club = S.clubs[S.user], [c1, c2] = U.colorsOf(club);
     R.cols = [c1, c2];
@@ -840,6 +840,7 @@
         <div class="pr-say"></div>
         <div class="pr-flash"></div>
         <div class="pr-live"><i></i>${pre ? 'PREVIA · EN DIRECTO' : 'EN DIRECTO'}</div>
+        ${(S.vcMemo && ((S.vcMemo.heme || []).length || (S.vcMemo.citas || []).length)) ? `<button class="pr-vit" data-act="pr-vit" title="Tu vitrina de prensa" aria-label="Tu vitrina de prensa">${TL.ic('trophy')}</button>` : ''}
         <button class="pr-help${!(TL.Mentor && TL.Mentor.on && TL.Mentor.on()) && !((S.prensaStats || {}).n) ? ' pulse' : ''}" data-act="pr-help" title="Cómo va la rueda de prensa" aria-label="Cómo va la rueda de prensa">${TL.ic('question')}</button>
       </div>
       <div class="pr-panel"><div class="pr-meter"></div><div class="pr-q"></div><div class="pr-as"></div></div>`;
@@ -1400,6 +1401,7 @@
   function fijoLine(rep, c, q) {
     const F = rep.fijo, seen = fijoSeen(c.S), n = seen[F.n] || 0;
     seen[F.n] = n + 1;
+    if (n === F.gag.length - 1) R.recuerdo = F.n;
     const t = n < F.gag.length ? F.gag[n] : (F.luego && F.luego.length ? F.luego[bagPick(c.S, 'vc:fijo:' + F.n, F.luego.length)] : '');
     return t ? fill(gfill(t, c), q, c) : '';
   }
@@ -1413,6 +1415,124 @@
     const L = (V.replica || {})[key];
     if (!L || !L.length || Math.random() >= (rep.fijo || rep.cine ? 0.6 : 0.4)) return '';
     return fill(gfill(L[bagPick(R.c.S, 'vc:rp:' + key, L.length)], R.c), R.q, R.c);
+  }
+  // ---- Lo memorable (data/game/prensa/comedia-memorables.js): la prensa se acuerda de tus frases y te las devuelve,
+  // pasan rarezas en la sala que vas coleccionando, los fijos te dejan un recuerdo al acabar su historia y tus
+  // portadas se guardan en la hemeroteca. Todo se ve en la vitrina.
+  const MEMO = () => VC().memo || {};
+  const absWk = S => S.season * 60 + S.week;
+  const memo = S => { const m = S.vcMemo || (S.vcMemo = {}); m.citas = m.citas || []; m.heme = m.heme || []; m.vit = m.vit || {}; m.raro = m.raro || {}; return m; };
+  /** Cuánto hace, dicho como lo diría un periodista. */
+  function haceTxt(S, w) {
+    const ds = S.season - Math.floor(w / 60), d = absWk(S) - w;
+    if (ds >= 2) return 'hace un par de temporadas';
+    if (ds === 1) return 'la temporada pasada';
+    return d <= 1 ? 'la semana pasada' : d === 2 ? 'hace dos semanas' : d === 3 ? 'hace tres semanas' : d <= 7 ? 'hace un mes' : d <= 16 ? 'hace un par de meses' : 'hace media temporada';
+  }
+  /** Apunta tu frase si te ha ganado un titular (las de quien te acompaña no son tuyas). */
+  function noteCita(S, h, a) {
+    if (!h || !h.cita || a.by || h.postura || h.cita.length < 8) return;
+    const M = memo(S);
+    if (M.citas.some(x => x.t === h.cita)) return;
+    M.citas.push({ t: h.cita, w: absWk(S), sf: !!a.sf, n: 0, m: (R.rep && R.rep.m) || '' });
+    if (M.citas.length > 24) M.citas.splice(M.citas.findIndex(x => !x.n) >= 0 ? M.citas.findIndex(x => !x.n) : 0, 1);
+  }
+  /** A veces te sacan una frase tuya de hace tiempo, delante de la pregunta de hoy. */
+  function citaBack(c, q) {
+    const S = c.S, M = memo(S), T = MEMO().cita || {};
+    if (R.recalled || !cineOk(q) || Math.random() >= 0.18) return '';
+    const L = M.citas.filter(x => absWk(S) - x.w >= 2 && x.n < 3);
+    if (!L.length) return '';
+    const x = L.sort((a, b) => a.n - b.n || a.w - b.w)[Math.floor(Math.random() * Math.min(3, L.length))];
+    const P = (x.sf && T.sf && T.sf.length ? T.sf : T.tuyo) || [];
+    if (!P.length) return '';
+    R.recalled = true; x.n++;
+    const t = fill(gfill(P[bagPick(S, 'vc:cita:' + (x.sf ? 'sf' : 't'), P.length)], c), q, c).replace(/\{frase\}/g, () => x.t.replace(/\s*\.$/, '')).replace(/\{hace\}/g, () => haceTxt(S, x.w));   // sin el punto final dentro de las comillas
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  /** Las rarezas: muy de vez en cuando pasa algo en la sala. Cada una, como mucho una vez por temporada. */
+  function castRaro() {
+    const S = R.c.S, L = MEMO().raros || [], M = memo(S);
+    R.raro = null; R.raroK = -1;
+    if (!L.length || Math.random() >= 0.08) return;
+    const fresh = L.filter(x => x && x.id && M.raro[x.id] == null), pool = (fresh.length ? fresh : L).filter(x => !M.raro[x.id] || M.raro[x.id].s !== S.season);
+    const ks = R.qs.map((q, k) => k).filter(k => cineOk(R.qs[k]));
+    if (!pool.length || !ks.length) return;
+    R.raro = pick(pool); R.raroK = pick(ks);
+  }
+  const RARO_FX = ['apagon', 'paloma', 'acople', 'movil', 'vhs', 'niebla'];
+  function showRaro() {
+    const x = R.raro, S = R.c.S, M = memo(S);
+    R.raro = null;
+    if (!x || !document.getElementById('prensa')) return;
+    const first = M.raro[x.id] == null;
+    M.raro[x.id] = { s: S.season, w: S.week, n: ((M.raro[x.id] || {}).n || 0) + 1 };
+    R.raroSeen = (R.raroSeen || []).concat({ x, first });
+    const st = document.querySelector('#prensa .pr-stage'), fx = RARO_FX.includes(x.fx) ? x.fx : '';
+    if (st && fx) {
+      if (fx === 'paloma') st.insertAdjacentHTML('beforeend', '<svg class="pr-bird" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 14c6-1 10-6 14-6 3 0 4 2 6 2 4 0 7-6 16-8-4 4-7 9-12 11-2 1-4 1-5 3-1 3-4 5-8 5-3 0-5-2-6-4-2 0-3-1-5-3z" fill="currentColor"/></svg>');
+      if (fx === 'movil') { const w = pick(Array.from(st.querySelectorAll('.pr-crowd i'))); if (w) w.insertAdjacentHTML('beforeend', `<span class="pr-ring">${TL.ic('phone-call')}</span>`); }
+      st.classList.add('raro', 'raro-' + fx);
+      R.timers.push(setTimeout(() => { st.classList.remove('raro', 'raro-' + fx); st.querySelectorAll('.pr-bird, .pr-ring').forEach(n => n.remove()); }, 5200));
+    }
+    if (fx === 'acople' && TL.SFX && TL.SFX.mic) TL.SFX.mic();
+    const q = document.querySelector('#prensa .pr-q');
+    if (q && x.t) q.insertAdjacentHTML('beforeend', `<p class="pr-raro"><b>${first ? 'Rareza' : 'Otra vez'}</b> ${esc(fill(gfill(x.t, R.c), R.q || { id: '' }, R.c))}</p>`);
+    if (x.rx && x.rx.length) react(x.rx, 4);
+    burst(3);
+  }
+  /** El recuerdo que te deja un fijo el día que termina su historia (se lo das a la vitrina al salir). */
+  function giveRecuerdo(S) {
+    const n = R.recuerdo, D = n && (MEMO().recuerdos || {})[n], M = memo(S);
+    R.recuerdo = null;
+    if (!D || M.vit[n]) return null;
+    M.vit[n] = { s: S.season, w: S.week };
+    return D;
+  }
+  // ---- La vitrina: tu hemeroteca (las mejores portadas y la que nadie olvida), tus frases célebres, los recuerdos de
+  // los fijos y las rarezas que has presenciado. Se abre desde la sala y desde Club > Mánager.
+  function vitrinaHtml(S) {
+    const M = memo(S), MM = MEMO(), RC = MM.recuerdos || {}, RA = (MM.raros || []).filter(x => x && x.id);
+    const when = x => `${esc(x.d || '')}${x.rv ? ` · ${x.pre ? 'previa ante el' : 'ante el'} ${esc(x.rv)}` : ''}`;
+    const paper = (x, cls) => `<article class="vt-paper v-${x.v} ${cls || ''}"><div class="vt-mast">${esc(x.m || 'Diario Deportivo')}</div><div class="vt-date">${when(x)}</div>`
+      + `${x.k ? `<em class="vt-kick">${esc(x.k)}</em>` : ''}<b class="vt-head st${x.st}">${esc(x.h)}</b></article>`;
+    const won = M.heme.filter(x => x.v === 'gana'), last = M.heme.filter(x => x.v === 'papeles').slice(-1)[0];
+    const show = (won.length ? won : M.heme.filter(x => x !== last)).slice(-6).reverse();
+    const heme = !M.heme.length ? '<p class="vt-empty">Aún no hay portadas. Sal a la sala y empieza tu hemeroteca.</p>'
+      : (show.length ? `<div class="vt-papers">${show.map(x => paper(x)).join('')}</div>` : '')
+        + (last ? `<h4 class="vt-sub">La que nadie olvida</h4><div class="vt-papers one">${paper(last, 'worst')}</div>` : '');
+    const top = M.citas.slice().sort((a, b) => b.n - a.n || b.w - a.w).slice(0, 6);
+    const citas = !top.length ? '<p class="vt-empty">Gánate un titular con tu frase y la prensa no la olvidará.</p>'
+      : `<ul class="vt-quotes">${top.map(x => `<li><q>${esc(x.t)}</q><small>${x.sf ? 'Sin filtro' : 'Titular tuyo'} ${esc(haceTxt(S, x.w))}${x.n ? ` · te la han recordado ${x.n === 1 ? 'una vez' : x.n + ' veces'}` : ''}</small></li>`).join('')}</ul>`;
+    const rk = Object.keys(RC), got = rk.filter(n => M.vit[n]).length;
+    const left = rk.length - got;
+    const recs = !rk.length ? '' : `<h3 class="vt-h">${TL.ic('trophy')} Recuerdos <span>${got} de ${rk.length}</span></h3>`
+      + (got ? `<div class="vt-recs">${rk.filter(n => M.vit[n]).map(n => `<div class="vt-rec on"><b>${esc(RC[n].o)}</b><p>${esc(RC[n].d)}</p><small>Regalo de ${esc(n)}</small></div>`).join('')}</div>` : '')
+      + (left ? `<p class="vt-empty">${got ? `Faltan ${left === 1 ? 'uno' : left}.` : 'Aún ninguno.'} Hay caras en la sala que vuelven cada semana con su historia a cuestas; el día que la terminan, te dejan algo.</p>` : '');
+    const seenR = RA.filter(x => M.raro[x.id] != null).length;
+    const raros = !RA.length ? '' : `<h3 class="vt-h">${TL.ic('sparkle')} Rarezas presenciadas <span>${seenR} de ${RA.length}</span></h3><ul class="vt-raros">${RA.map(x => M.raro[x.id] != null
+      ? `<li class="on">${esc(x.tit || x.id)}</li>` : '<li>???</li>').join('')}</ul>`;
+    return `<div class="vitrina"><h3 class="vt-h">${TL.ic('news')} Hemeroteca <span>${M.heme.length} ${M.heme.length === 1 ? 'portada' : 'portadas'}</span></h3>${heme}
+      <h3 class="vt-h">${TL.ic('speech')} Frases célebres <span>${M.citas.length}</span></h3>${citas}${recs}${raros}</div>`;
+  }
+  function openVitrina(S) {
+    if (!S || !UI.sheet) return;
+    const sh = UI.sheet(UI.sheetHead('Tu vitrina de prensa') + vitrinaHtml(S));
+    const back = sh && sh.closest('.sheet-back');
+    if (back && document.getElementById('prensa')) back.style.zIndex = 95;   // por encima de la sala
+  }
+  A['pr-vit'] = () => openVitrina(R.c ? R.c.S : G.S);
+  /** La tarjeta de la vitrina para Club > Mánager (nada si aún no has pisado la sala). */
+  function vitrinaCard(S) {
+    const M = S.vcMemo, MM = MEMO();
+    if (!M || !((S.prensaStats || {}).n)) return '';
+    const rk = Object.keys(MM.recuerdos || {}), RA = (MM.raros || []).filter(x => x && x.id), nh = (M.heme || []).length, nc = (M.citas || []).length;
+    const bits = [nh === 1 ? 'una portada' : `${nh} portadas`, nc === 1 ? 'una frase célebre' : `${nc} frases célebres`];
+    if (rk.length) bits.push(`${rk.filter(n => (M.vit || {})[n]).length} de ${rk.length} recuerdos`);
+    if (RA.length) bits.push(`${RA.filter(x => (M.raro || {})[x.id] != null).length} de ${RA.length} rarezas`);
+    return `<section class="card vt-card"><div class="card-head"><h2>${TL.ic('trophy')} Vitrina de prensa</h2></div>
+      <p class="muted">${bits.join(' · ')}</p>
+      <button class="btn" data-act="pr-vit">Abrir la vitrina</button></section>`;
   }
   /** El antetítulo de la portada de mañana, según cómo te ha ido en la sala. */
   function kicker(v) {
@@ -1434,8 +1554,11 @@
     const h = head();
     let qtxt = qText(q, c);
     R.cineNow = false;
+    const cb = rep.fijo ? '' : citaBack(c, q);
     if (rep.fijo && cineOk(q)) { const g = fijoLine(rep, c, q); if (g) qtxt = g + ' ' + qtxt; }
+    else if (cb) qtxt = cb + ' ' + qtxt;
     else { const vq = cineQ(q, c, rep, qtxt); if (vq) qtxt = vq; }
+    const raroNow = R.raro && R.raroK === R.k;
     const nick = TL.Persona && !q.persona && TL.Persona.nickname(S);
     if (nick && !R.nickUsed && Math.random() < 0.3) R.nickUsed = true, qtxt = `Míster —o «${nick}», como ya le llaman—: ${qtxt.charAt(0).toLowerCase()}${qtxt.slice(1)}`;
     const opts = options(S, q, c);
@@ -1454,7 +1577,7 @@
     hands();
     if (h.postura) renderPostura(); else renderHand();
     flash();
-    const say = () => typeIn(panel.querySelector('.pr-qt'), qtxt, repVoice(rep), () => { if (R.cur) startClock(); });
+    const say = () => typeIn(panel.querySelector('.pr-qt'), qtxt, repVoice(rep), () => { if (raroNow) showRaro(); if (R.cur) startClock(); });
     // El tímido: a veces le preguntan a él y se bloquea. El bocazas: a veces se arranca solo. Y el harto, y el que está mal.
     const spont = () => { if (!R.comp || h.postura) return;
       const P = R.comp.pers, p = R.comp.p, E = TES().espontaneas || {}, VE = VC().esp || {};
@@ -1708,6 +1831,7 @@
       h.plays++;
       if (h.st >= 2 && (from < 2 || r.post != null)) {
         h.cita = citaOf(a.t);
+        noteCita(S, h, a);
         if (a.by) h.tuyoT = pick(['{quien}: «{cita}»', '{quien} se moja por {yo}: «{cita}»', '{quien} habla claro: «{cita}»']).replace(/\{quien\}/g, a.by);
         else if (a.sf) h.tuyoT = pick(['{yo}, sin filtro: «{cita}»', '{yo} se suelta: «{cita}»', 'Lo nunca visto: {yo} suelta «{cita}»']);
       }
@@ -1901,6 +2025,11 @@
     const media = repOf(pt).m && !/^corresponsal/.test(repOf(pt).m) ? repOf(pt).m : 'Diario Deportivo';
     const d = TL.Events ? TL.Events.dateOf(S, TL.Events.st(S).d + 1) : new Date();
     const extra = R.sfHead ? [`<span class="dn">${esc(R.sfHead)}</span>`] : [], kick = kicker(v);
+    const ds = d.toLocaleDateString(TL.I18N ? TL.I18N.locale() : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    const M = memo(S);
+    M.heme.push({ s: S.season, wk: S.week, d: ds, m: media, k: kick, h: headText(pt), st: pt.st, v: R.walk ? 'papeles' : v.win ? 'gana' : v.mid ? 'airoso' : 'pierde',
+      cols: rest.slice(0, 3).map(h => [headText(h), h.st]), rv: R.c.opp ? R.c.opp.name : '', pre: !!R.pre });
+    if (M.heme.length > 40) M.heme.splice(M.heme.findIndex(x => x.v !== 'gana' && x.v !== 'papeles') >= 0 ? M.heme.findIndex(x => x.v !== 'gana' && x.v !== 'papeles') : 0, 1);
     return `<div class="pr-paper ${v.win ? 'win' : 'lose'}"><div class="pp-mast">${esc(media)}</div>
       <div class="pp-date">${esc(d.toLocaleDateString(TL.I18N ? TL.I18N.locale() : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</div>
       <div class="pp-body"><i class="pp-photo" style="--c:${R.cols[0]}"></i><div>${kick ? `<em class="pp-kick">${esc(kick)}</em>` : ''}<h3 class="st${pt.st}">${esc(headText(pt))}</h3><p>Lo lee ${esc(leeName(pt))} · ${esc(ST_W[pt.st])}.</p></div></div>
@@ -1931,6 +2060,9 @@
     const lp = R.comp && learnPers(S, R.comp);
     if (lp) fame.push(lp);
     if (R.pre && !S.fired) fame.push(...preSettle(S, v));
+    const rec = giveRecuerdo(S), memoLis = [];
+    if (rec) memoLis.push(`<li class="pr-memo">${TL.ic('trophy')}<span><b>Para tu vitrina: ${esc(rec.o)}.</b> «${esc(rec.t)}»</span></li>`);
+    for (const r of R.raroSeen || []) if (r.first) memoLis.push(`<li class="pr-memo">${TL.ic('sparkle')}<span><b>Rareza presenciada: ${esc(r.x.tit || r.x.id)}.</b> Ya está en tu vitrina.</span></li>`);
     meter();
     const starOk = R.walk ? [false, false, false] : [!!v.win, R.heads.every(h => h.st >= 1), !R.dirty];
     const stars = starOk.filter(Boolean).length;
@@ -1939,11 +2071,13 @@
     panel.querySelector('.pr-q').innerHTML = `<small>Fin de la rueda de prensa</small><span class="pr-stars" aria-label="${stars} de 3 estrellas">${[0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}">★</i>`).join('')}</span>
       <span class="pr-v ${v.win ? 'win' : v.mid ? 'mid' : 'lose'}">${esc(v.title)}</span> ${esc(v.text)}
       <span class="pr-star-why">${starTip.map((t, k) => `${starOk[k] ? '★' : '☆'} ${t}`).join(' · ')}</span>`;
-    panel.querySelector('.pr-as').innerHTML = portada(S, v) + `<ul class="pr-sum">${fame.map(x => `<li class="pr-fame">${esc(x)}</li>`).join('')}${summary(S, R.log).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    panel.querySelector('.pr-as').innerHTML = portada(S, v) + `<ul class="pr-sum">${memoLis.join('')}${fame.map(x => `<li class="pr-fame">${esc(x)}</li>`).join('')}${summary(S, R.log).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <button class="btn primary block" data-act="pr-close">${v.fired ? 'Recoger tus cosas' : 'Salir de la sala'}</button>`;
     burst(v.win ? 4 : 8);
     if (TL.SFX && TL.SFX.printing) TL.SFX.printing();   // sale la portada de mañana
     if (v.fired) { const st = document.querySelector('#prensa .pr-stage'); if (st) st.classList.add('fired'); }
+    const hb = document.querySelector('#prensa .pr-help');   // la primera portada estrena la vitrina
+    if (hb && !document.querySelector('#prensa .pr-vit')) hb.insertAdjacentHTML('beforebegin', `<button class="pr-vit" data-act="pr-vit" title="Tu vitrina de prensa" aria-label="Tu vitrina de prensa">${TL.ic('trophy')}</button>`);
     G.save();
   }
   /** La música sigue a la sala: si se calienta, suena la tensa; cuando se enfría, vuelve la de siempre. */
@@ -2303,5 +2437,5 @@
 
   TL.Prensa = { MULES, STEPS, open, preview, bigMatch, offered, skip, canDelegate, _catOf: catOf, _options: options, _verdict: verdict, _questions: questions, _context: context,
     styleKnown, learnStyle, persKnown, CATS,
-    _preContext: preContext, _preQuestions: preQuestions, _R: R, _lineFor: lineFor, _QS: QS, _meter: () => meter(), _qText: qText, _bagPick: bagPick };
+    _preContext: preContext, _preQuestions: preQuestions, _R: R, _lineFor: lineFor, _QS: QS, _meter: () => meter(), _qText: qText, _bagPick: bagPick, vitrina: openVitrina, vitrinaCard, _memo: memo };
 })();

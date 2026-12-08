@@ -4,17 +4,17 @@
   const add = (o, into) => { for (const k in o) { if (Array.isArray(o[k])) into[k] = (into[k] || []).concat(o[k]); else into[k] = add(o[k], into[k] || {}); } return into; };
   // Antetítulos de la portada de mañana
   add({ portada: {
-    gana: ['Salió de la sala a cámara lenta', 'Acertó el precio justo sin pasarse', 'Se llevó el apartamento en Torrevieja',
+    gana: ['Salió de la sala a cámara lenta', 'Acertó el precio justo sin pasarse', 'La sala, en pie; el crucigrama, sin hacer',
       'Juntó las siete bolas y pidió un titular', 'Baño y masaje en la sala de prensa', 'Doce grabadoras se apagan solas por respeto',
       'Míster que contesta y encima se le entiende', 'La sala le hizo el pasillo al salir', 'La sala le pidió la camiseta al acabar'],
-    airoso: ['Progresa adecuadamente', 'Un café condenadamente bueno, y poco más', 'Ni apartamento ni calabaza: una batidora',
+    airoso: ['Progresa adecuadamente', 'Empate a cero con la grabadora', 'Se llevó el accésit y un diploma',
       'Tuvo que echar otros cinco duros', 'Nubosidad variable en la sala de prensa', 'Su titular, pendiente de compulsa',
       'Punto valioso en un campo muy difícil', 'Salió con lo puesto y un boli ajeno'],
     pierde: ['Pisó la piedra que no era', 'Habló con su reloj; el reloj no contestó', 'Doce contra uno y, al final, gana la sala',
       'La pieza larga nunca llegó', 'Fue la sala, en la sala, con el micrófono', 'Míster que pierde contra una grabadora',
       '¿Continuar? 9, 8, 7…', 'Necesita mejorar'],
     papeles: ['Machacó todos los botones a la vez', 'Rueda de prensa con dos rombos', 'Encuentran el micro tres calles más abajo',
-      'Y la sala se quedó en carta de ajuste', 'Se fue por la puerta del cuarto de escobas', 'La silla todavía da vueltas',
+      'Cierre de emisión a media pregunta', 'Se fue por la puerta del cuarto de escobas', 'La silla todavía da vueltas',
       'Se tiró al barro sin que nadie le empujara', 'Cuatro preguntas y un portazo']
   } }, DB.videoclub = DB.videoclub || {});
   // Más titulares para cada pregunta (se suman a los de portada.js)
@@ -70,12 +70,12 @@
       tuyo: ['{yo}, desde la localidad que le asignó el árbitro: «{cita}»'] },
     refNoProtest: {
       ellos: ['Atraco al {club} y {yo}, contemplando el paisaje', '{yo} presencia el robo con la calma de un bonsái'],
-      medias: ['Jugada polémica y un {yo} en modo salvapantallas'],
+      medias: ['Jugada polémica, y {yo}, en modo salvapantallas'],
       tuyo: ['{yo}, en posición de loto: «{cita}»'] },
 
     // ---- Los errores
     penMiss: {
-      ellos: ['{jug} lanza el penalti a otra prefectura', '{jug} falla desde los once metros, distancia que ahora le parece excesiva'],
+      ellos: ['{jug} manda el penalti a otro código postal', '{jug} falla desde los once metros, distancia que ahora le parece excesiva'],
       medias: ['El punto de penalti y {jug}: relación complicada'],
       tuyo: ['{yo} pone la mano en el fuego por {jug}, con guante ignífugo: «{cita}»'] },
     red: {
@@ -87,8 +87,8 @@
       medias: ['Un banquillo sin estrenar da que hablar en el {club}'],
       tuyo: ['{yo} defiende no tocar nada, como en los museos: «{cita}»'] },
     tactic: {
-      ellos: ['{yo} dibuja en la pizarra algo que los expertos identifican como un pato', '{yo} pasa del plan A al plan 9 sin parar en el B',
-        'Los búhos no son lo que parecen, y el dibujo de {yo} tampoco'],
+      ellos: ['{yo} dibuja en la pizarra algo que los expertos identifican como un pato', '{yo} cambia tanto el dibujo que la pizarra pide la baja',
+        '{yo} pasa al 3-4-3 y el 4-4-2 se entera por la prensa'],
       medias: ['Del 4-4-2 al 3-5-2, pasando por la duda: el dibujo de {yo}'],
       tuyo: ['{yo} cita a Mastropiero para explicar la pizarra: «{cita}»', '{yo} explica la pizarra con puntero láser: «{cita}»'] },
 
@@ -103,7 +103,7 @@
       tuyo: ['{yo}, con el pulso aún en el minuto 94: «{cita}»'] },
     hat: {
       ellos: ['{hatTipo} de {jug}; los otros diez, en calidad de público', '{jug} marca por todos y el resto del {club} pide salir en los créditos'],
-      medias: ['{hatTipo} de {jug}: la vida puede ser maravillosa', '{hatTipo} de {jug}, que ya se lleva el balón a casa'],
+      medias: ['{hatTipo} de {jug}, y en su casa ya buscan sitio en la vitrina', '{hatTipo} de {jug}, que ya se lleva el balón a casa'],
       tuyo: ['{yo} reparte el mérito del {hatTipo} de {jug}: «{cita}»'] },
     star: {
       ellos: ['{jug} hace de todo; solo le faltó cortar el césped', '{jug} brilla y el resto del {club} hace de figurante sin frase'],
@@ -137,7 +137,7 @@
       medias: ['{brand} y el {club}: noviazgo con separación de bienes'],
       tuyo: ['{yo} habla de {brand} sin leer la letra pequeña: «{cita}»'] },
     sponsor: {
-      ellos: ['{brand} paga al {club} con la generosidad de Don Cicuta', '{brand} entra en el {club} y la camiseta ya pesa cien gramos más'],
+      ellos: ['{brand} paga al {club} en cómodos plazos y con regalo de sartenes', '{brand} entra en el {club} y la camiseta ya pesa cien gramos más'],
       medias: ['{brand} y el {club} firman y posan con el cheque gigante'],
       tuyo: ['{yo}, con la gorra de {brand} y sin despeinarse: «{cita}»'] },
     campaign: {
@@ -184,7 +184,7 @@
       medias: ['Cuenta atrás en el {club}: {quedan} y bajando'],
       tuyo: ['{yo} dice la palabra prohibida y no se cae el techo: «{cita}»'] },
     pv_down: {
-      ellos: ['El {club} mira al abismo y el abismo le devuelve la mirada', 'El {club} ya pregunta precios de autobús para la categoría de abajo'],
+      ellos: ['El {club} ya lee la tabla del revés, para verse más arriba', 'El {club} ya pregunta precios de autobús para la categoría de abajo'],
       medias: ['El {club}, con la calculadora encendida y el transistor en la oreja'],
       tuyo: ['{yo}, desde el sótano de la tabla: «{cita}»'] },
     pv_end: {
