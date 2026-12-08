@@ -161,18 +161,19 @@
     const seg = (k, list, cur) => `<div class="seg" role="radiogroup">${list.map(([v, n]) => `<button role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-act="tr-set" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
     const pct = Math.round(T.coh);
     const description = option => esc((S.gender === 'F' && option.dF) || option.d);
-    return `<div class="card tr-card"><h2 style="margin-bottom:10px">Entrenamiento</h2>
+    return `<div class="card tr-card"><h2 style="margin-bottom:10px">Entrenamiento</h2>${TL.Reunion ? TL.Reunion.inline(S) : ''}
       <div class="tr-lbl">Intensidad</div>${seg('i', INT.map((x, i) => [i, x.n]), T.i)}
       <p class="note"><b>Ganas:</b> ${esc((S.gender === 'F' && INT[T.i].gainF) || INT[T.i].gain)}</p><p class="note"><b>Arriesgas:</b> ${esc((S.gender === 'F' && INT[T.i].riskF) || INT[T.i].risk)}</p>
       <div class="tr-lbl">Lo que se trabaja</div>${seg('f', Object.keys(FOC).map(k => [k, FOC[k].n]), T.f)}<p class="note">${description(FOC[T.f])}</p>
       <div class="tr-coh"><div class="row between"><span>Conjunción</span><b>${cohWord(T.coh)}</b></div>
         <div class="bar ${cohTone(T.coh)}" role="img" aria-label="Conjunción: ${cohWord(T.coh)}"><i style="width:${pct}%"></i></div>
-        <p class="note">Un once que repite y con el mismo sistema se entiende de memoria y rinde más. Muchos cambios o muchos fichajes a la vez la bajan.${nw.length ? ` Aún se están adaptando: ${nw.slice(0, 4).map(p => esc(p.short)).join(', ')}${nw.length > 4 ? '…' : ''}.` : ''}</p></div></div>`;
+        <p class="note">Un once que repite y con el mismo sistema se entiende de memoria y rinde más. Muchos cambios o muchos fichajes a la vez la bajan.${nw.length ? ` Aún se están adaptando: ${nw.slice(0, 4).map(p => esc(p.short)).join(', ')}${nw.length > 4 ? '…' : ''}.` : ''}</p></div>${TL.Deleg ? TL.Deleg.one(S, 'ent') : ''}</div>`;
   }
   const A = TL.UI && TL.UI.actions;
   if (A) A['tr-set'] = el => {
     const S = TL.Game.S, k = el.dataset.k, v = k === 'i' ? +el.dataset.v : el.dataset.v;
     set(S, k, v);
+    if (TL.Reunion) TL.Reunion.decided(S, k);   // lo has decidido tú: esta semana no te lo vuelven a proponer
     TL.Game.save();
     TL.UI.refresh();
   };
