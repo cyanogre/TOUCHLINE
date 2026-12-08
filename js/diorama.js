@@ -23,26 +23,27 @@
 // Shared pixel renderer for every game: orthographic camera, depth buffer, ramps, shadows, edges and wind.
 // A game sets window.PP_SCENE before loading this file, then draws through these globals.
 const SCENE = { originY: 14 };
-const W = 360, H = 280, S = 10;
+// TOUCHLINE: el tamaño del lienzo, la escala y el centro son variables para poder rodar planos (js/anuncio.js);
+// por defecto, el encuadre de siempre (360×280, 10 píxeles por unidad)
+let W = 360, H = 280, S = 10;
 const SIN = 0.5, COS = Math.sqrt(3) / 2, R2 = Math.SQRT2;
-const OX = W / 2, OY = H / 2 + (SCENE.originY || 0);
+let OX = W / 2, OY = H / 2 + (SCENE.originY || 0);
 const SHADOW_X = SCENE.shadowX == null ? 1.3 : SCENE.shadowX, SHADOW_Y = SCENE.shadowY == null ? -.12 : SCENE.shadowY;
 const canvas = document.createElement('canvas');
 canvas.width = W; canvas.height = H;
 const ctx = canvas.getContext('2d');
-const image = ctx.createImageData(W, H);
-const pix = new Uint32Array(image.data.buffer);
-const zb = new Float32Array(W * H);
-const bakedPix = new Uint32Array(W * H);
-const bakedZ = new Float32Array(W * H);
-const ground = new Uint8Array(W * H);
-const shadowMask = new Uint8Array(W * H);
-const groundZ = new Float32Array(W * H);
+let image = ctx.createImageData(W, H);
+let pix = new Uint32Array(image.data.buffer);
+let zb = new Float32Array(W * H);
+let ground = new Uint8Array(W * H);
+let shadowMask = new Uint8Array(W * H);
+let groundZ = new Float32Array(W * H);
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 const COOL = [46, 38, 84], WARM = [255, 232, 180];
 const SHOE = [226, 222, 212], BARK = [92, 74, 60];
 const GRASS = [[34, 62, 50], [52, 88, 52], [82, 118, 54], [124, 146, 62], [168, 172, 76]];
-const GRADIENT_Y = COS / (S * SIN), EDGE = .28;
+let GRADIENT_Y = COS / (S * SIN);
+const EDGE = .28;
 
 const rgb = (r, g, b) => (255 << 24 | Math.min(255, b | 0) << 16 | Math.min(255, g | 0) << 8 | Math.min(255, r | 0)) >>> 0;
 // hue-shifted ramp: shadows drift to violet, lights drift to warm yellow
@@ -123,7 +124,7 @@ function box(x0, y0, z0, x1, y1, z1, c, seed = 0) {
     zb[i] = p.d;
     pix[i] = ramp[clamp(Math.floor(base + (grain - .5) * 1.3 + (bayerAt(ix, iy) - .5) * .5), 0, 4)];
   };
-  const step = .045, longX = x1 - x0 >= y1 - y0;
+  const step = Math.min(.045, .45 / S), longX = x1 - x0 >= y1 - y0;   // más cerca, más muestras: sin huecos
   for (let a = x0; a <= x1; a += step) for (let b = y0; b <= y1; b += step) {
     paint(a, b, z1, 3.4, longX ? noise(a * .8 + seed, b * 9) : noise(a * 9, b * .8 + seed));
   }
@@ -171,12 +172,12 @@ function shadeEdges() {
 }
 
 const KIND_NONE = 0, KIND_GRASS = 3;
-const kinds = new Uint8Array(W * H);
+let kinds = new Uint8Array(W * H);
 /* ---------- wind ---------- */
 const WIND_FPS = 8; // stepped on purpose: the sway should feel hand-animated, not simulated
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const tufts = [], leaves = [];
-const staticShadow = new Uint8Array(W * H);
+let tufts = [], leaves = [];
+let staticShadow = new Uint8Array(W * H);
 const tuftLit = GRASS.map(c => rgb(...c)), tuftDark = GRASS.map(c => rgb(c[0] * .54, c[1] * .52, c[2] * .72));
 function growGrass() {
   for (let iy = 3; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
@@ -285,8 +286,9 @@ function figure(px, py, yaw, pose, palette, addBone) {
   const hipB = P(hipA, .15, hipZ), hipF = P(hipA, -.15, hipZ);
   add(hipB, kneeB, .17, .13, legs); add(kneeB, footB, .13, .1, legs);
   add(hipF, kneeF, .17, .13, legs); add(kneeF, footF, .13, .1, legs);
-  add(footB, P(-stance * 1.2 + .16, .2, .08), .1, .09, () => SHOE);
-  add(footF, P(stance * 2 + .16, -.2, .08), .1, .09, () => SHOE);
+  const shoe = () => t.shoe || SHOE;   // TOUCHLINE: botas de color (anuncios)
+  add(footB, P(-stance * 1.2 + .16, .2, .08), .1, .09, shoe);
+  add(footF, P(stance * 2 + .16, -.2, .08), .1, .09, shoe);
   add(P(hipA, 0, hipZ), neck, .3, .32, shirt);
   add(neck, head, .11, .12, skin);
   sphere2(add, head, .24, t.skin);
@@ -365,14 +367,26 @@ function fit() {
 }
 
   // ================================================================= Piezas de TOUCHLINE
-  const pristine = new Uint32Array(W * H), pristineZ = new Float32Array(W * H);
-  const lightBuf = new Float32Array(W * H), lightCol = new Uint8Array(W * H);
+  let pristine = new Uint32Array(W * H), pristineZ = new Float32Array(W * H);
+  let lightBuf = new Float32Array(W * H), lightCol = new Uint8Array(W * H);
+  /** La cámara: tamaño del lienzo (w×h), píxeles por unidad (s) y dónde cae el origen del mundo (ox, oy). */
+  function view(w, h, s, ox, oy, fresh) {
+    if (fresh || w !== W || h !== H) {
+      W = w; H = h; canvas.width = W; canvas.height = H;
+      image = ctx.createImageData(W, H); pix = new Uint32Array(image.data.buffer);
+      zb = new Float32Array(W * H); ground = new Uint8Array(W * H); shadowMask = new Uint8Array(W * H); groundZ = new Float32Array(W * H);
+      kinds = new Uint8Array(W * H); staticShadow = new Uint8Array(W * H);
+      pristine = new Uint32Array(W * H); pristineZ = new Float32Array(W * H); lightBuf = new Float32Array(W * H); lightCol = new Uint8Array(W * H);
+    }
+    S = s; OX = ox; OY = oy; GRADIENT_Y = COS / (S * SIN);
+  }
+  const viewDefault = () => view(360, 280, 10, 180, 140 + SCENE.originY);
   const LIGHT_TINT = [[1.08, .96, .78], [.84, 1.0, 1.25], [1.2, .9, .62], [.8, 1.05, 1.2], [1.05, .82, 1.25]];
   const CLEAR = 0; // fondo transparente: el diorama flota sobre la hoja
 
   function resetEngine() {
     zb.fill(-1e9); pix.fill(CLEAR); ground.fill(0); kinds.fill(0); shadowMask.fill(0); staticShadow.fill(0);
-    tufts.length = 0; leaves.length = 0; pendingShadows.length = 0;
+    tufts = []; leaves = []; pendingShadows.length = 0;
   }
   function bakeGround(rx, ry, surface) {
     for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
@@ -1236,7 +1250,8 @@ function fit() {
     for (let iy = 0; iy < H; iy++) for (let ix = 0; ix < W; ix++) if (pristineZ[iy * W + ix] > -1e8) { if (ix < x0) x0 = ix; if (ix > x1) x1 = ix; if (iy < y0) y0 = iy; if (iy > y1) y1 = iy; }
     return { x0: Math.max(0, x0 - 3), y0: Math.max(0, y0 - 6), x1: Math.min(W, x1 + 4), y1: Math.min(H, y1 + 3) };
   }
-  function render(t) {
+  /** Dibuja la escena en curso en el instante t (en pix y zb, sin pasarla a ningún lienzo). */
+  function frame(t) {
     const { sc, o } = cur, night = sc.night || o.night || (sc.nightFor && sc.nightFor(o));
     pix.set(pristine); zb.set(pristineZ);
     pendingShadows.length = 0;
@@ -1257,15 +1272,16 @@ function fit() {
     if (o.v === 'nieve') sparkles(-t, 40, [-7, -6, 7, 6], rgb(255, 255, 255));
     const fe = typeof sc.flashEvery === 'function' ? sc.flashEvery(o) : sc.flashEvery;
     if (fe && !STILL) { const ph = (t + fe - 1.2) % fe; if (ph < .35) flashPass(1 - ph / .35, sc.flashAt(people, o)); }
+  }
+  function render(t) {
+    frame(t);
     ctx.putImageData(image, 0, 0);
     const { cv, bb } = cur, c2 = cv.getContext('2d');
     c2.clearRect(0, 0, cv.width, cv.height);
     c2.drawImage(canvas, bb.x0, bb.y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
   }
-  /** Pinta la escena de un evento en el lienzo `cv` (y la anima a 8 imágenes por segundo mientras esté en la página). */
-  function mount(cv, cat, ctxEv) {
-    if (!cv) return;
-    stop();
+  /** El reparto y el vestuario de una escena (colores del club, jugador, míster...). Devuelve { key, o }. */
+  function cast(cat, ctxEv) {
     const S = ctxEv.S, club = S && S.clubs ? S.clubs[S.user] : null, kit = kitOf(club), F = S && S.gender === 'F', mgrF = !!(S && S.mgrG === 'F');
     const [key, v] = ctxEv.scene || sceneFor(cat, ctxEv.id);
     const pl = playerPal(S, ctxEv.pid, club);
@@ -1294,6 +1310,14 @@ function fit() {
     };
     if (v === 'tinte') o.pal = Object.assign({}, pl, { hair: [80, 230, 140] });
     if (o.night) o.magic = cat === 'limit' ? rgb(255, 214, 10) : rgb(190, 150, 255);
+    return { key, o };
+  }
+  /** Pinta la escena de un evento en el lienzo `cv` (y la anima a 8 imágenes por segundo mientras esté en la página). */
+  function mount(cv, cat, ctxEv) {
+    if (!cv) return;
+    stop();
+    const { key, o } = cast(cat, ctxEv);
+    viewDefault();
     const bb = bake(key, o);
     const bw = bb.x1 - bb.x0, bh = bb.y1 - bb.y0;
     cv.width = bw; cv.height = bh;
@@ -1307,6 +1331,38 @@ function fit() {
   }
   function stop() { if (cur && cur.timer) clearInterval(cur.timer); cur = null; }
 
+  // ================================================================= Rodaje (anuncios: js/anuncio.js)
+  // Un plano es la misma escena vista con otra cámara: más cerca se vuelve a dibujar con más detalle (no se amplían
+  // los píxeles), y el encuadre pone donde se quiera el punto del mundo que se elija.
+  const toScreen = (x, y, z) => { const u = (x - y) / R2, v = (x + y) / R2; return [u * S, (v * SIN - z * COS) * S]; };
+  /** Prepara un plano: escena `key` con el reparto `o`, lienzo w×h, s píxeles por unidad y el punto [x, y, z] en (cx, cy). */
+  function shoot(key, o, cam) {
+    stop();
+    const s0 = cam.s || 10, f = cam.at || [0, 0, 1], u = (f[0] - f[1]) / R2, v = (f[0] + f[1]) / R2;
+    const cx = cam.cx == null ? cam.w / 2 : cam.cx, cy = cam.cy == null ? cam.h / 2 : cam.cy;
+    view(cam.w, cam.h, s0, Math.round(cx - u * s0), Math.round(cy - (v * SIN - f[2] * COS) * s0), true);
+    bake(key, o);
+    cur = { key, sc: SC[key], o, film: true };
+    // La toma se queda con sus lienzos: se pueden preparar varias y saltar de una a otra sin volver a hornearlas
+    return { key, o, W, H, S, OX, OY, image, pix, zb, ground, shadowMask, groundZ, kinds, staticShadow, pristine, pristineZ, lightBuf, lightCol, tufts, leaves };
+  }
+  /** Vuelve a una toma ya preparada con shoot(). */
+  function use(k) {
+    ({ W, H, S, OX, OY, image, pix, zb, ground, shadowMask, groundZ, kinds, staticShadow, pristine, pristineZ, lightBuf, lightCol, tufts, leaves } = k);
+    GRADIENT_Y = COS / (S * SIN); canvas.width = W; canvas.height = H;
+    cur = { key: k.key, sc: SC[k.key], o: k.o, film: true };
+  }
+  // Escenas de fuera (anuncios): reciben las piezas del motor para construirse
+  const KIT = { box, sphere, capsule, plot, castShadow, propShadow, at, pal, kitOf, playerPal, grassAt, tileAt, flatAt, planksAt, hash, noise, rgb, clamp, lerp, bush, SKINS, HAIRS };
+  function define(key, make) { SC[key] = make(KIT); }
+  /** Una imagen del plano en el instante t: { pix, zb, W, H } (zb: profundidad, mayor = más cerca). */
+  function still(t) { frame(t); return { pix, zb, W, H }; }
+  /** Dónde cae en pantalla un punto del mundo y a qué profundidad (para enfocar, poner destellos o rótulos). */
+  function where(x, y, z) { const p = project(x, y, z); return { x: p.sx, y: p.sy, d: p.d }; }
+  /** Quién sale en la escena en el instante t (posición y pose), y dónde tiene la cabeza cada uno. */
+  function crew(t) { return (cur && cur.sc.people(cur.o, t) || []).map(p => ({ x: p.x, y: p.y, head: headPos(p) })); }
+  function done() { cur = null; viewDefault(); }
+
   window.TL = window.TL || {};
-  TL.Diorama = { mount, stop, scenes: Object.keys(SC), sceneFor, byId: BY_ID };
+  TL.Diorama = { mount, stop, scenes: Object.keys(SC), sceneFor, byId: BY_ID, cast, shoot, use, still, where, crew, done, define, rgb, toScreen };
 })();
