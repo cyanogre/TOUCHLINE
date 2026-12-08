@@ -2524,7 +2524,7 @@
   C.ticket = el => { G.S.com.ticketMult = +el.value / 100; G.save(); UI.refresh(); };
 
   // ------------------------------------------------------------ Mánager
-  function clubManager(S) { return TL.SkillTree.html(S); }
+  function clubManager(S) { return (TL.Prensa && TL.Prensa.vitrinaCard ? TL.Prensa.vitrinaCard(S) : '') + TL.SkillTree.html(S); }   // arriba, la vitrina de prensa
   A.skill = el => {
     const r = TL.SkillTree.learn(G.S, el.dataset.id);
     toast(r.ok ? (r.revealed && r.revealed.length ? `${r.msg} · Se abre: ${r.revealed.join(', ')}` : r.msg) : r.reason, !r.ok);

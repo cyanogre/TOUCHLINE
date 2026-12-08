@@ -92,7 +92,7 @@
     protest: 'Estoy en directo y mis seguidores han visto tus gestos en la banda. ¿Qué le decías al árbitro?', coachRed: 'Mis seguidores dicen que tu expulsión ha sido «muy main character». ¿Lo fue?',
     refNoProtest: 'Mis seguidores dicen que han robado. ¿Les doy la razón de tu parte?', lateLost: 'Mis seguidores tienen el corazón roto por el gol del final. ¿Algún mensaje?',
     penMiss: 'Mis seguidores quieren mandarle mucho amor a {jug}. ¿Se lo dices tú?', og: 'Mis seguidores dicen que a {jug} hoy le ha mirado un tuerto. ¿Cómo está?',
-    bigMiss: 'Mis seguidores dicen que hoy la portería estaba encantada. ¿Mal fario?', red: 'Mis seguidores preguntan qué le ha pasado a {jug}. ¿Lo cuentas?',
+    bigMiss: 'Mis seguidores dicen que hoy la portería estaba encantada. ¿Mal fario?', red: 'Mis seguidores preguntan qué le ha pasado a {jug}. ¿Nos lo cuenta?',
     subGoal: 'Mis seguidores ya son fans de {jug}. ¿Les das un spoiler: será titular?', noSubs: 'Mis seguidores preguntan por qué no han salido los guapos del banquillo. ¿Respondes?',
     tactic: 'Mis seguidores no han entendido el cambio de sistema, pero les ha encantado. ¿Lo explicas fácil?', comeback: 'Mis seguidores están gritando en el chat. ¿Qué dijiste en el descanso? ¡Exclusiva!',
     lateWin: 'Mis seguidores dicen que el gol de {jug} ha sido de película. ¿Lo viviste así?', hat: 'Mis seguidores quieren una foto con {jug}. ¿Lo organizas?',
