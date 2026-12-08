@@ -18,7 +18,9 @@
  * Huecos de género de los jugadores: {jugadores} {chavales} {ellos} {los} {lo} {o}. */
 (function () {
   const DB = window.TL_PRENSA_DB = window.TL_PRENSA_DB || {};
-  DB.videoclub = {
+  // Se suma a lo que haya (los archivos comedia-*.js añaden al mismo videoclub)
+  const add = (o, into) => { for (const k in o) { if (Array.isArray(o[k])) into[k] = (into[k] || []).concat(o[k]); else into[k] = add(o[k], into[k] || {}); } return into; };
+  add({
     reps: [
       ['Doc Bermúdez', 'Condensador FM', 'serio'],
       ['Fermín Betamax', 'VHS Deportivo', 'local'],
@@ -342,5 +344,5 @@
         'Ya estaban aquí', 'Solo en la sala… y sin argumentos'],
       papeles: ['Un día de furia', 'Sayonara, baby', 'Cortocircuito en la sala', 'Hasta la vista, sala', 'Furia en el plató']
     }
-  };
+  }, DB.videoclub = DB.videoclub || {});
 })();

@@ -822,7 +822,7 @@
     const pk = R.heads.findIndex(h => !h.postura);
     if (R.heads.length) R.heads[pk >= 0 ? pk : 0].portada = true;
     // Tu mano para toda la rueda de prensa y la fila de periodistas (ves quién pregunta después)
-    R.hand = deal(S, c); R.reps = []; R.qs.forEach(() => R.reps.push(reporter(null, R.reps))); R.lines = []; R.inFollow = false;
+    R.hand = deal(S, c); R.reps = []; R.qs.forEach(() => R.reps.push(reporter(null, R.reps))); castFijo(); R.lines = []; R.inFollow = false;
     if (!R.qs.length) { if (onDone) onDone(); return; }
     const club = S.clubs[S.user], [c1, c2] = U.colorsOf(club);
     R.cols = [c1, c2];
@@ -1380,6 +1380,40 @@
     if (!v.length) return RX[k];
     return R.cineNow ? v.concat(v, RX[k]) : Math.random() < 0.5 ? RX[k].concat(pick(v)) : RX[k];
   }
+  // ---- Los fijos: periodistas que vuelven de vez en cuando. Cada vez que preguntan, su historia avanza un paso
+  // (data/game/prensa/comedia-fijos.js: gag en orden, luego sueltas cuando se acaba, y sus propias réplicas).
+  const fijoSeen = S => S.vcFijo || (S.vcFijo = {});
+  function fijoRep(F) {
+    const o = R.c.opp;
+    return { n: F.n, m: F.t === 'rival' ? `corresponsal del ${o ? o.name : 'rival'}` : F.m, t: F.t, g: mem(R.c.S)[F.n] || 0, fem: !!F.f, fijo: F };
+  }
+  /** Uno de los fijos entra en la fila (no en lo serio ni en las de postura): mejor uno que tenga la historia a medias. */
+  function castFijo() {
+    const S = R.c.S, L = (VC().fijos || []).filter(F => F && F.n && F.gag && F.gag.length && !R.reps.some(r => r.n === F.n));
+    const slots = R.qs.map((q, k) => k).filter(k => cineOk(R.qs[k]) && !R.reps[k].fijo);
+    if (!L.length || !slots.length || Math.random() >= 0.4) return;
+    const seen = fijoSeen(S), mid = L.filter(F => (seen[F.n] || 0) > 0 && (seen[F.n] || 0) < F.gag.length);
+    const F = mid.length && Math.random() < 0.6 ? pick(mid) : pick(L);
+    R.reps[pick(slots)] = fijoRep(F);
+  }
+  /** Su línea de esta vez: el siguiente paso de su historia (o una suelta, si ya la contó entera). */
+  function fijoLine(rep, c, q) {
+    const F = rep.fijo, seen = fijoSeen(c.S), n = seen[F.n] || 0;
+    seen[F.n] = n + 1;
+    const t = n < F.gag.length ? F.gag[n] : (F.luego && F.luego.length ? F.luego[bagPick(c.S, 'vc:fijo:' + F.n, F.luego.length)] : '');
+    return t ? fill(gfill(t, c), q, c) : '';
+  }
+  /** Lo que dice el periodista cuando ya sabe cómo queda su titular. */
+  function replicaFor(h) {
+    const rep = R.rep, V = VC();
+    if (!rep || !h || h.postura || !cineOk(R.q) || R.walk) return '';
+    const key = R.hit && R.hit.aplT ? 'mal' : h.st >= 2 ? 'tuyo' : h.st === 1 ? 'medias' : 'ellos';
+    const own = rep.fijo && rep.fijo.replica && rep.fijo.replica[key];
+    if (own && own.length && Math.random() < 0.75) return fill(gfill(own[bagPick(R.c.S, 'vc:rp:' + rep.n + ':' + key, own.length)], R.c), R.q, R.c);
+    const L = (V.replica || {})[key];
+    if (!L || !L.length || Math.random() >= (rep.fijo || rep.cine ? 0.6 : 0.4)) return '';
+    return fill(gfill(L[bagPick(R.c.S, 'vc:rp:' + key, L.length)], R.c), R.q, R.c);
+  }
   /** El antetítulo de la portada de mañana, según cómo te ha ido en la sala. */
   function kicker(v) {
     const P = VC().portada || {}, key = R.walk ? 'papeles' : v.win ? 'gana' : v.mid ? 'airoso' : 'pierde', L = P[key] || [];
@@ -1400,7 +1434,8 @@
     const h = head();
     let qtxt = qText(q, c);
     R.cineNow = false;
-    const vq = cineQ(q, c, rep, qtxt); if (vq) qtxt = vq;
+    if (rep.fijo && cineOk(q)) { const g = fijoLine(rep, c, q); if (g) qtxt = g + ' ' + qtxt; }
+    else { const vq = cineQ(q, c, rep, qtxt); if (vq) qtxt = vq; }
     const nick = TL.Persona && !q.persona && TL.Persona.nickname(S);
     if (nick && !R.nickUsed && Math.random() < 0.3) R.nickUsed = true, qtxt = `Míster —o «${nick}», como ya le llaman—: ${qtxt.charAt(0).toLowerCase()}${qtxt.slice(1)}`;
     const opts = options(S, q, c);
@@ -1768,7 +1803,9 @@
   }
   /** El periodista insiste: puedes rematar el titular con otra carta (una ficha), con la muletilla (gratis) o dejarlo. */
   function startRemate(a) {
-    const S = R.c.S, F = FOLLOW[a.cat] || FOLLOW[a.tema ? (a.tema === 'senal' ? 'dur' : a.tema === 'arbi' ? 'pol' : a.tema === 'cara' ? 'hum' : 'tec') : 'eva'] || FOLLOW.eva;
+    const S = R.c.S, fk = FOLLOW[a.cat] ? a.cat : a.tema ? (a.tema === 'senal' ? 'dur' : a.tema === 'arbi' ? 'pol' : a.tema === 'cara' ? 'hum' : 'tec') : 'eva';
+    const F = FOLLOW[fk] || FOLLOW.eva, IV = (VC().insiste || {})[FOLLOW[fk] ? fk : 'eva'] || [];
+    const fq = IV.length && cineOk(R.q) && Math.random() < 0.6 ? fill(gfill(IV[bagPick(S, 'vc:ins:' + fk, IV.length)], R.c), R.q, R.c) : F[0];
     R.remate = true; R.inFollow = true;
     R.lines = F[1].map(o => ({ ...o, t: (S.gender === 'F' && o.tF) || o.t }));
     R.cur = playable(S);
@@ -1777,7 +1814,7 @@
       q.querySelectorAll('.pr-go').forEach(b => b.remove());
       q.insertAdjacentHTML('beforeend', `<p class="pr-said rep"><span class="ps-ic" aria-hidden="true">${TL.ic('mic')}</span><span class="ps-t"></span></p>`);
       const h = q.querySelector('.pr-head'); if (h) h.outerHTML = headHtml(head()).replace(/<span class="pr-lee">.*<\/span>$/, '');
-      typeIn(q.lastElementChild.querySelector('.ps-t'), F[0], repVoice(R.rep), () => { if (R.cur) startClock(); });
+      typeIn(q.lastElementChild.querySelector('.ps-t'), fq, repVoice(R.rep), () => { if (R.cur) startClock(); });
     }
     meter();
     renderHand();
@@ -1789,8 +1826,16 @@
     if (h) { h.closed = true; const hd = document.querySelector('#prensa .pr-q .pr-head'); if (hd) hd.outerHTML = headHtml(h).replace(/<span class="pr-lee">.*<\/span>$/, ''); }
     meter();
     const twistP = R.rep && R.rep.t === 'sensa' ? 0.2 : 0.05;
-    if (!noTwist && !R.twisted && h && !h.postura && h.st >= 1 && R.k < R.qs.length && Math.random() < twistP) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
-    waitNext(R.k < R.qs.length ? ask : end, R.k < R.qs.length ? 'Siguiente pregunta' : 'Ver la portada');
+    const go = () => {
+      if (!noTwist && !R.twisted && h && !h.postura && h.st >= 1 && R.k < R.qs.length && Math.random() < twistP) { waitNext(() => showTwist(R.lastA), 'Siguiente'); return; }
+      waitNext(R.k < R.qs.length ? ask : end, R.k < R.qs.length ? 'Siguiente pregunta' : 'Ver la portada');
+    };
+    const rp = noTwist ? '' : replicaFor(h), q = rp && document.querySelector('#prensa .pr-q');
+    if (!q) return go();
+    q.insertAdjacentHTML('beforeend', `<p class="pr-said rep replica"><span class="ps-ic" aria-hidden="true">${TL.ic('mic')}</span><span class="ps-t"></span></p>`);
+    const ln = q.lastElementChild;
+    if (ln.scrollIntoView) ln.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    typeIn(ln.querySelector('.ps-t'), rp, repVoice(R.rep), go);
   }
   A['pr-go'] = () => { const f = R.goNext; R.goNext = null; if (R.typingFin) R.typingFin(); if (f) f(); };
 

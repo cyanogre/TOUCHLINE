@@ -2520,6 +2520,8 @@ body.shake-s { animation: shake-s .35s; }
 .pr-card.tema { --ci: #0f766e; --ct: #ccfbf1; }
 .pr-card.tema .pc-flag { background: #15803d; }
 .pr-said.rep { background: #e7e5e4; }
+/* Lo que suelta el periodista cuando ya sabe cómo queda su titular */
+.pr-said.replica { font-style: italic; font-weight: 500; }
 /* Preguntas de postura: frases tal cual, sin cartas */
 .pr-post { display: flex; align-items: flex-start; gap: 10px; margin-top: 6px; }
 .pr-post .pp-ic { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: 18px; line-height: 1; }
