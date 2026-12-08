@@ -24,7 +24,7 @@
       { id: 'ks_fis', name: 'Ciencia del deporte', max: 1, cost: 2, ks: true, desc: '-8% de cansancio, -10% de lesiones y -10% de duración de las lesiones.' }
     ] },
     { id: 'can', name: 'Cantera', icon: '🌱', ic: 'sprout', col: '#9be15d', ang: 90, nodes: [
-      { id: 'can1', name: 'Ojeadores juveniles', max: 3, desc: '+3 de potencial en los canteranos por nivel.' },
+      { id: 'can1', name: 'Ojeadores juveniles', max: 3, desc: '+3 de potencial en los canteranos por nivel. Además te afinan el ojo: la horquilla del potencial se estrecha (tuyos y de fuera) y en las listas un brote marca a los jóvenes con mucho recorrido. Con el nivel 3, el techo de los tuyos se ve claro.' },
       { id: 'can2', name: 'Desarrollo', max: 3, desc: '+12% de progresión de los jugadores de 23 años o menos por nivel.' },
       { id: 'can3', name: 'Academia de élite', max: 2, desc: '+1 canterano por temporada por nivel.' },
       { id: 'ks_can', name: 'Fábrica de talento', max: 1, cost: 2, ks: true, desc: '+3 de potencial en los canteranos, +10% de progresión de los jóvenes y un canterano más por temporada.' }

@@ -166,15 +166,68 @@
   function canMentor(S, p) { return p.club === S.user && p.age >= 29 && !onLoan(S, p.id); }
   function canBePupil(S, p) { return p.club === S.user && p.age <= 21; }
   function pupilsOf(S, mid) { return Object.keys(state(S).mentor).filter(k => S.lk.mentor[k] === mid).map(Number); }
+  // Elegir padrino es un compromiso: tras decidirlo, unas jornadas sin poder cambiarlo (y la afinidad del primer día, una vez por pareja)
+  const MENTOR_LOCK = 6;
+  const absW = S => S.season * 60 + S.week;
+  /** Jornadas que faltan para poder cambiarle el padrino (0: ya se puede). Si el padrino ya no está en el club, se puede. */
+  function mentorLock(S, pupil) {
+    const L = state(S), until = L.mlock && L.mlock[pupil];
+    if (until == null) return 0;
+    const cur = L.mentor[pupil];
+    if (cur != null && (!S.players[cur] || !canMentor(S, S.players[cur]))) return 0;
+    return Math.max(0, until - absW(S));
+  }
   function setMentor(S, pupil, mentor) {
     const L = state(S);
-    if (mentor == null) { delete L.mentor[pupil]; return { ok: true, msg: gx(S, 'Sin padrino.', 'Sin madrina.') }; }
+    const cur = L.mentor[pupil] == null ? null : L.mentor[pupil];
+    if (mentor === cur) return { ok: true, msg: '' };
+    const lock = mentorLock(S, pupil);
+    if (lock) return { ok: false, msg: `Lo decidiste hace nada: podrás cambiarlo dentro de ${lock === 1 ? 'una jornada' : lock + ' jornadas'}.` };
+    L.mlock = L.mlock || {};
+    if (mentor == null) { delete L.mentor[pupil]; L.mlock[pupil] = absW(S) + MENTOR_LOCK; return { ok: true, msg: gx(S, 'Sin padrino.', 'Sin madrina.') }; }
     const m = S.players[mentor], p = S.players[pupil];
     if (!m || !p || !canMentor(S, m) || !canBePupil(S, p)) return { ok: false, msg: 'No puede ser.' };
     if (pupilsOf(S, mentor).length >= 2) return { ok: false, msg: `${m.short} ya apadrina a dos jóvenes.` };
     L.mentor[pupil] = mentor;
-    bond(S, pupil, mentor, 15);
-    return { ok: true, msg: `${m.short} será ${gx(S, 'el padrino', 'la madrina')} de ${p.short}.` };
+    L.mlock[pupil] = absW(S) + MENTOR_LOCK;
+    L.mpair = L.mpair || {};
+    const k = key(pupil, mentor);
+    if (!L.mpair[k]) { L.mpair[k] = 1; bond(S, pupil, mentor, 15); }
+    return { ok: true, msg: `${m.short} será ${gx(S, 'el padrino', 'la madrina')} de ${p.short}. Os comprometéis unas jornadas.` };
+  }
+
+  // ------------------------------------------------------------ Plan a medida (invertir en un jugador)
+  // Un preparador solo para él durante unas jornadas: crece bastante más deprisa hacia su techo. Como el crecimiento va
+  // según el margen que le queda, donde más se nota es en quien aún está verde pero tiene recorrido. Pocos a la vez y
+  // uno por jugador y temporada, para que no se convierta en pulsar y olvidarse.
+  const PLAN = { weeks: 8, mult: 1.8, max: 3 };
+  function planCost(S) { return F.roundMoney(Math.max(12000, W().wageBill(S, S.user) * 0.3)); }
+  /** Jornadas que le quedan al plan de este jugador (0 si no tiene). */
+  function planLeft(S, pid) { const L = state(S), pl = L.plan && L.plan[pid]; return pl ? Math.max(0, pl - absW(S)) : 0; }
+  const planMult = (S, p) => (S.lk && p && planLeft(S, p.id) > 0 ? PLAN.mult : 1);
+  function plans(S) { const L = state(S); return Object.keys(L.plan || {}).filter(id => planLeft(S, +id) > 0).map(Number); }
+  /** ¿Se le puede pagar un plan? { ok, why, cost } */
+  function planCheck(S, p) {
+    const L = state(S), cost = planCost(S);
+    if (!p || p.club !== S.user) return { ok: false, why: '', cost };
+    if (planLeft(S, p.id)) return { ok: false, why: 'Ya tiene uno en marcha.', cost };
+    if ((L.planUsed || {})[p.id] === S.season) return { ok: false, why: 'Ya tuvo su plan esta temporada.', cost };
+    const room = p.pot - p.ovr;
+    if (p.age > 31 || (room <= 0 && p.age > 27)) return { ok: false, why: gx(S, 'Ya está hecho: un plan no le haría crecer.', 'Ya está hecha: un plan no le haría crecer.'), cost };
+    if (plans(S).length >= PLAN.max) return { ok: false, why: `El cuerpo técnico no da para más de ${PLAN.max} planes a la vez.`, cost };
+    if (S.clubs[S.user].cash < cost) return { ok: false, why: 'No hay dinero para eso ahora mismo.', cost };
+    return { ok: true, why: '', cost };
+  }
+  function buyPlan(S, pid) {
+    const p = S.players[pid], c = planCheck(S, p);
+    if (!c.ok) return { ok: false, msg: c.why || 'No puede ser.' };
+    const L = state(S);
+    S.clubs[S.user].cash -= c.cost;
+    if (S.fin) S.fin.staff = (S.fin.staff || 0) + c.cost;
+    (L.plan = L.plan || {})[pid] = absW(S) + PLAN.weeks;
+    (L.planUsed = L.planUsed || {})[pid] = S.season;
+    bossAdd(S, pid, 6);
+    return { ok: true, msg: `Plan a medida para ${p.short}: ${PLAN.weeks} jornadas con un preparador para ${gx(S, 'él', 'ella')}.` };
   }
   function staffBonus(S) {
     const q = r => (TL.Staff ? TL.Staff.lv(S, r) : 0);
@@ -188,6 +241,7 @@
     const m = S.lk.mentor[p.id];
     if (m != null && S.players[m] && S.players[m].club === S.user) g *= F.LINE[S.players[m].pos] === F.LINE[p.pos] ? 1.3 : 1.18;
     if (S.lk.focus[p.id]) g *= 1.1;
+    g *= planMult(S, p);
     if (TL.Staff) g *= TL.Staff.growth(S, p);
     if (hasTrait(S, p.id, 'vision') && ['RB', 'LB', 'CDM'].includes(p.pos)) g *= 1.25; // reconvertido, como debe ser
     if (TL.Events && TL.Events.isLB(S, p.id) && p.ovr < p.pot) g *= 2.2; // límite roto: se dispara
@@ -732,9 +786,8 @@
       const morF = m >= 75 ? 1.15 : m >= 55 ? 1 : m >= 40 ? 0.8 : 0.6;
       const gain = room * 0.016 * ageF * minF * rateF * morF * growth(S, p) * (p.age <= 23 ? youthSkill : 1) * (away ? 1 : trG);
       L.dp[p.id] = (L.dp[p.id] || 0) + gain;
-      while (L.dp[p.id] >= 1 && p.ovr < p.pot) { L.dp[p.id] -= 1; const b = p.ovr; raise(S, p, 1); L.month.push([p.id, b, p.ovr]); }
       // Para mal: sin minutos y triste, el techo baja; para bien, partidazos que lo suben
-      if (!away && !on && p.age <= 23 && m < 50 && S.week > 6 && Math.random() < 0.05) { p.pot = Math.max(p.ovr, p.pot - 1); L.month.push([p.id, -1, -1]); }
+      if (!away && !on && p.age <= 23 && m < 50 && S.week > 6 && Math.random() < 0.05) { p.pot = Math.max(p.ovr, p.pot - 1); (L.wkd = L.wkd || []).push(p.id); }
       if (r != null && r >= 8 && p.age <= 23 && Math.random() < 0.3) p.pot = Math.min(95, p.pot + 1);
     }
     // Filial: juegan cada semana (como cedidos), pero solo crecen hasta el 80 % de su potencial
@@ -746,23 +799,104 @@
       const m = p.mor == null ? 70 : p.mor;
       const morF = m >= 75 ? 1.15 : m >= 55 ? 1 : m >= 40 ? 0.8 : 0.6;
       L.dp[p.id] = (L.dp[p.id] || 0) + TL.Academy.grow(S, p, ageF, morF, growth(S, p), youthSkill);
-      while (L.dp[p.id] >= 1 && p.ovr < cap) { L.dp[p.id] -= 1; const b = p.ovr; raise(S, p, 1); L.month.push([p.id, b, p.ovr]); }
     }
-    // Resumen cada 4 jornadas
-    if (S.week % 4 === 3 && L.month.length) {
-      const up = {}, down = new Set();
-      // El filial crece igual en segundo plano, pero sus chavales no se nombran hasta que se desbloquea (js/unlock.js)
-      const hideRes = TL.Unlock && !TL.Unlock.has(S, 'filial');
-      for (const [id, b, a] of L.month) {
-        if (hideRes && S.players[id] && S.players[id].res) continue;
-        if (b === -1) down.add(id); else up[id] = up[id] ? [up[id][0], a] : [b, a];
-      }
-      const lines = Object.entries(up).map(([id, [b, a]]) => `${S.players[id] ? S.players[id].short : '?'} ${b}→${a}`);
-      const st = [...down].map(id => S.players[id] && S.players[id].short).filter(Boolean);
-      if (lines.length || st.length) TL.Game.mail(S, '📈 Progresión del mes', (lines.length ? `Mejoran: ${lines.join(', ')}.` : '') + (st.length ? ` Se están estancando por falta de minutos y moral: ${st.join(', ')}.` : ''), lines.length ? 'good' : 'med');
-      L.month = [];
-    }
+    // Sin calendario por días no hay miércoles: se nota al momento y llega por correo
+    if (!wedMode(S)) { const r = trainDay(S); if (r) mailTrain(S, r); }
   }
+
+  /** ¿Hay calendario por días (y por tanto miércoles de entrenamiento)? */
+  const wedMode = S => !!(TL.Events && S.ev && S.mode !== 'tour');
+  /** Apunta una mejora para el parte del miércoles: media de antes y de ahora, y cuánto sube cada característica. */
+  function noteUp(S, p, o0, st0) {
+    const L = state(S);
+    L.wk = L.wk || {};
+    const w = L.wk[p.id] || (L.wk[p.id] = [o0, o0, [0, 0, 0, 0, 0, 0]]);
+    w[1] = p.ovr;
+    p.st.forEach((v, i) => { w[2][i] += v - st0[i]; });
+  }
+  /** Lo acumulado se convierte en puntos de media (hasta su techo). */
+  function flush(S, p, cap) {
+    const L = state(S);
+    if ((L.dp[p.id] || 0) < 1 || p.ovr >= cap) return;
+    const o0 = p.ovr, st0 = p.st.slice();
+    while (L.dp[p.id] >= 1 && p.ovr < cap) { L.dp[p.id] -= 1; raise(S, p, 1); }
+    noteUp(S, p, o0, st0);
+  }
+  /** Un punto más para un jugador ya hecho (entrenar fuerte): con calendario, se nota el miércoles. */
+  function upLater(S, p) {
+    const L = state(S);
+    L.dp = L.dp || {};
+    if (wedMode(S)) { p.pot = Math.max(p.pot, p.ovr + 1); L.dp[p.id] = (L.dp[p.id] || 0) + 1; return; }
+    const o0 = p.ovr, st0 = p.st.slice();
+    raise(S, p, 1); p.pot = Math.max(p.pot, p.ovr);
+    noteUp(S, p, o0, st0);
+  }
+  /** Los que crecen semana a semana: la plantilla, tus cedidos y el filial. */
+  function growers(S) {
+    const L = state(S), seen = new Set(), out = [];
+    const add = p => { if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); } };
+    W().squad(S, S.user).forEach(add);
+    L.loans.filter(l => l.from === S.user).forEach(l => add(S.players[l.pid]));
+    if (TL.Academy && TL.Academy.on(S)) TL.Academy.reserve(S).forEach(add);
+    return out;
+  }
+  /**
+   * El entrenamiento del miércoles: lo que han ido sumando con minutos, notas, moral, padrino y plan se nota hoy.
+   * Devuelve el parte ({ ups, down, ended }) o null si no hay nada que contar. Una vez por día.
+   */
+  function trainDay(S, dayKey) {
+    const L = state(S);
+    L.dp = L.dp || {};
+    if (dayKey != null) { if (L.wedAt === dayKey) return null; L.wedAt = dayKey; }
+    for (const p of growers(S)) flush(S, p, p.res && TL.Academy ? TL.Academy.capOf(p) : p.pot);
+    const ended = [];
+    for (const id in L.plan || {}) if (planLeft(S, +id) <= 0) { if (S.players[id] && S.players[id].club === S.user) ended.push(+id); delete L.plan[id]; }
+    // El filial crece igual en segundo plano, pero sus chavales no se nombran hasta que se desbloquea (js/unlock.js)
+    const hideRes = TL.Unlock && !TL.Unlock.has(S, 'filial');
+    const shown = id => { const p = S.players[id]; return p && !(hideRes && p.res); };
+    const ups = Object.keys(L.wk || {}).map(id => { const w = L.wk[id]; return { pid: +id, o0: w[0], o1: w[1], d: w[2] }; })
+      .filter(u => shown(u.pid) && (u.o1 > u.o0 || u.d.some(x => x > 0)))
+      .sort((a, b) => (b.o1 - b.o0) - (a.o1 - a.o0) || b.o1 - a.o1);
+    const down = [...new Set(L.wkd || [])].filter(shown);
+    L.wk = {}; L.wkd = [];
+    if (!ups.length && !down.length && !ended.length) return null;
+    const rep = { s: S.season, w: S.week, ups, down, ended };
+    if (ups.length) L.lastWed = rep;
+    return rep;
+  }
+  const ST_NAME = ['Ritmo', 'Tiro', 'Pase', 'Regate', 'Defensa', 'Físico'];
+  const ST_NAME_GK = ['Estirada', 'Paradas', 'Saque', 'Reflejos', 'Velocidad', 'Colocación'];
+  /** «Pase y Regate» de lo que ha subido. */
+  function upWords(p, d) {
+    const n = p.pos === 'GK' ? ST_NAME_GK : ST_NAME;
+    const l = d.map((v, i) => [v, n[i]]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+    return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
+  }
+  /** El parte en un correo (fin de temporada, o sin calendario). */
+  function mailTrain(S, r, title) {
+    const lines = r.ups.map(u => { const p = S.players[u.pid]; const w = upWords(p, u.d); return `${p.short}${u.o1 > u.o0 ? ` (${u.o0}→${u.o1})` : ''}${w ? ': ' + w : ''}`; });
+    const st = r.down.map(id => S.players[id].short);
+    if (!lines.length && !st.length) return;
+    TL.Game.mail(S, title || 'Parte de entrenamiento', (lines.length ? `Mejoran: ${lines.join('; ')}.` : '') + (st.length ? ` Se están estancando por falta de minutos y moral: ${st.join(', ')}.` : ''), lines.length ? 'good' : 'med');
+  }
+
+  // ------------------------------------------------------------ Recién llegados (brillan en la lista hasta que los miras)
+  const NEW_WEEKS = 6;
+  /** Mira quién ha llegado y devuelve los que aún son nuevos para ti. La primera vez, todos los de ahora cuentan como vistos. */
+  function newOnes(S) {
+    const L = state(S), now = absW(S);
+    const list = W().squad(S, S.user).concat(TL.Academy && TL.Academy.on(S) ? TL.Academy.reserve(S) : []);
+    const first = !L.nw;
+    L.nw = L.nw || {};
+    const out = new Set();
+    for (const p of list) {
+      if (L.nw[p.id] == null) L.nw[p.id] = first ? 0 : now + 1;   // +1: la jornada 0 de una temporada también cuenta
+      const t = L.nw[p.id];
+      if (t > 0 && now + 1 - t < NEW_WEEKS) out.add(p.id);
+    }
+    return out;
+  }
+  function seenNew(S, pid) { const L = state(S); if (L.nw && L.nw[pid]) L.nw[pid] = 0; }
 
   /** Tras cada jornada: minutos, promesas, química, padrinos, egos y joyas. */
   function afterRound(S, results, injured = new Set()) {
@@ -932,6 +1066,9 @@
     const ids = new Set(sq.map(p => p.id));
     for (const k in L.rel) { const [a, b] = k.split('_').map(Number); if (!ids.has(a) && !ids.has(b)) delete L.rel[k]; }
     for (const k in L.boss) if (!ids.has(+k)) delete L.boss[k];
+    // Recién llegados: los que ya no están se olvidan (si vuelven, vuelven a ser nuevos)
+    if (TL.Academy && TL.Academy.on(S)) TL.Academy.reserve(S).forEach(p => ids.add(p.id));
+    for (const k in L.nw || {}) if (!ids.has(+k)) delete L.nw[k];
   }
 
   // ------------------------------------------------------------ Reuniones que pides tú
@@ -1139,6 +1276,11 @@
     const byKey = obj => { const out = {}; for (const k in obj) { const n = id(k); if (n != null) out[n] = obj[k]; } return out; };
     L.tr = byKey(L.tr); L.gems = byKey(L.gems); L.focus = byKey(L.focus); L.boss = byKey(L.boss); L.asked = byKey(L.asked || {});
     L.ph = byKey(L.ph || {}); L.rh = byKey(L.rh || {}); L.dp = byKey(L.dp || {}); L.month = [];
+    L.mlock = byKey(L.mlock || {}); L.plan = byKey(L.plan || {}); L.planUsed = byKey(L.planUsed || {}); if (L.nw) L.nw = byKey(L.nw);
+    L.wk = byKey(L.wk || {}); L.wkd = (L.wkd || []).map(id).filter(v => v != null); L.lastWed = null;
+    const mp = {};
+    for (const k in L.mpair || {}) { const [a, b] = k.split('_'); const x = id(a), y = id(b); if (x != null && y != null) mp[key(x, y)] = 1; }
+    L.mpair = mp;
     const men = {};
     for (const k in L.mentor) { const a = id(k), b = id(L.mentor[k]); if (a != null && b != null) men[a] = b; }
     L.mentor = men;
@@ -1165,7 +1307,8 @@
     TRAITS, traitInfo, dnaHint, DNA, FOCUS, STAFF, ACT, init, state, remap, traits, hasTrait, addTrait, fx, rel, bond, boss, bossAdd, relLabel, bossLabel, chem, pairs,
     canMentor, canBePupil, pupilsOf, setMentor, staffBonus, growth, afterDevelop, onRetire, makeGem, scoutOffer,
     onLoan, loanOf, loanOut, loanIn, loanable, loanTerms, LOAN_MAX, loanReport, loanCandidates, LOAN_WHY, recall, endLoans, activity, actCost, actReady, matchBoost,
-    afterRound, weekly, seasonEnd, promise, promiseOf, promises, promiseTxt, windowStart, DEC, meetOptions, meet, grows, pushHist, raise, seedPerks, removeTrait, minutesShare
+    afterRound, weekly, seasonEnd, promise, promiseOf, promises, promiseTxt, windowStart, DEC, meetOptions, meet, grows, pushHist, raise, seedPerks, removeTrait, minutesShare,
+    mentorLock, MENTOR_LOCK, PLAN, planCost, planLeft, planMult, plans, planCheck, buyPlan, trainDay, mailTrain, upWords, ST_NAME, ST_NAME_GK, upLater, noteUp, wedMode, newOnes, seenNew, NEW_WEEKS
   };
   if (TL.News && TL.News.EV) Object.assign(TL.News.EV, DEC);
 })();

@@ -109,14 +109,13 @@
       if (!p || p.club !== S.user || p.age < 23 || p.age > 31 || p.pot - p.ovr > 1 || (T.gain[id] || 0) >= LATE_MAX) continue;
       const rf = r >= 7.5 ? 1.5 : r >= 7 ? 1.2 : r >= 6.5 ? 1 : r >= 6 ? 0.5 : 0;
       const af = p.age <= 27 ? 1 : p.age <= 29 ? 0.7 : 0.4;
-      T.late[id] = (T.late[id] || 0) + 0.05 * rate * rf * af * coach * FOC[T.f].grow;
+      const plan = LK && LK.planMult ? LK.planMult(S, p) : 1;   // con plan a medida también se saca algo más
+      T.late[id] = (T.late[id] || 0) + 0.05 * rate * rf * af * coach * FOC[T.f].grow * plan;
       if (T.late[id] < 1) continue;
       T.late[id] -= 1;
       T.gain[id] = (T.gain[id] || 0) + 1;
-      const b = p.ovr;
-      if (LK && LK.raise) LK.raise(S, p, 1); else p.ovr++;
-      p.pot = Math.max(p.pot, p.ovr);
-      if (L) (L.month = L.month || []).push([p.id, b, p.ovr]);   // sale en el resumen del mes
+      if (LK && LK.upLater && L) LK.upLater(S, p);   // se nota el miércoles, en el entrenamiento
+      else { p.ovr++; p.pot = Math.max(p.pot, p.ovr); }
     }
   }
   /** Verano: unos se van de vacaciones, otros se van del club; la conjunción baja algo. */

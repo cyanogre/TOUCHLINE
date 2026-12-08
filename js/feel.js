@@ -54,7 +54,22 @@
     const lv = r => (TL.Staff ? TL.Staff.lv(S, r) : 0);
     // A los tuyos los ves entrenar cada día: el técnico de juveniles afina. A los de fuera, el ojeador.
     m -= mine ? 1 + Math.floor(lv('youth') / 2) : Math.floor(lv('scout') / 2) - 1;
-    return U.clamp(m, 1, 6);
+    // «Ojeadores juveniles» (Club → Mánager, rama Cantera) te afinan el ojo; con el nivel 3, el techo de los tuyos se ve claro
+    const eye = eyeLv(S);
+    if (mine && eye >= 3) return 0;
+    return U.clamp(m - Math.min(eye, 2), 1, 6);
+  }
+  const eyeLv = S => (TL.Manager && TL.Manager.lvl ? TL.Manager.lvl(S, 'can1') : 0);
+  /** ¿Ves de un vistazo quién tiene recorrido? (con «Ojeadores juveniles») */
+  const eyeOn = S => eyeLv(S) > 0;
+  // Margen de mejora en palabras, a partir de lo que calcula tu cuerpo técnico (no del número exacto)
+  const ROOM = [[12, 'Mucho recorrido', 'Mucho recorrido', 'big'], [6, 'Bastante margen', 'Bastante margen', 'ok'], [2, 'Algo de margen', 'Algo de margen', 'mid'],
+    [-99, 'En su techo', 'En su techo', 'low']];
+  /** { word, cls, big }: cuánto le queda por crecer, según tu cuerpo técnico. */
+  function room(S, p) {
+    const pot = potential(S, p), d = pot.mid - p.ovr;
+    const r = pick(ROOM, p.age >= 28 ? Math.min(d, 1) : d);
+    return { word: gx(S, r[1], r[2]), cls: r[3], big: r[3] === 'big' && p.age <= 23 };
   }
   /** { lo, hi, mid, exact, txt }: lo que el cuerpo técnico cree que puede llegar a ser. */
   function potential(S, p) {
@@ -109,5 +124,5 @@
     return k === 'foul' || k === 'card' ? -lv : lv;
   }
 
-  TL.Feel = { fit, tired, posFit, board, boardTrend, weight, level, arrows, potMargin, potential, reserveRoom, confLine, forWeeks, memory, morale, effLevel };
+  TL.Feel = { fit, tired, posFit, board, boardTrend, weight, level, arrows, potMargin, potential, room, eyeOn, reserveRoom, confLine, forWeeks, memory, morale, effLevel };
 })();

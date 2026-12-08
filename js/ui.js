@@ -127,6 +127,7 @@
       if (l) t.push(`<span class="tag loan">${S.gender === 'F' ? (l.to === S.user ? 'CEDIDA' : 'CEDIDA FUERA') : (l.to === S.user ? 'CEDIDO' : 'CEDIDO FUERA')}</span>`);
       const g = S.lk.gems[p.id];
       if (g && p.club === S.user) t.push(`<span class="tag gem" title="Talento oculto">✨${g.stage >= 2 ? ' ADN' : ''}</span>`);
+      if (p.club === S.user && LK.planLeft && LK.planLeft(S, p.id)) t.push(`<span class="tag plan" title="Plan a medida: le quedan ${LK.planLeft(S, p.id)} jornadas">${TL.ic('dumbbell')}PLAN</span>`);
       const tr = LK.traits(S, p.id);
       if (tr.length) t.push(`<span class="trait-ic" title="${esc(tr.map(k => LK.traitInfo(S, k).name).join(' · '))}">${tr.map(k => LK.TRAITS[k].icon).join('')}</span>`);
       const so = TL.Events?.soulOf(S, p.id);
@@ -137,6 +138,8 @@
       const cf = TL.Social && p.club === S.user ? TL.Social.conf(S, p.id) : null;
       if (cf) t.push(`<span class="tag cf ${cf.mult > 1 ? 'up' : 'down'}" title="${cf.mult > 1 ? 'Subidón' : 'Bajón'}">${cf.mult > 1 ? '🔥' : '🌧️'}</span>`);
     }
+    // «Ojeadores juveniles» (Club → Mánager): un brote marca a los jóvenes con mucho recorrido (según tu cuerpo técnico)
+    if (p.club >= -1 && TL.Feel.eyeOn && TL.Feel.eyeOn(S) && p.age <= 23 && TL.Feel.room(S, p).big) t.push(`<span class="tag sprout" title="Mucho recorrido">${TL.ic('sprout')}</span>`);
     return t.join('');
   }
 
@@ -147,7 +150,7 @@
     const sub = o.sub != null ? o.sub : `${flag(S, p)} ${p.age} años · ${U.money(W.value(S, p))}`;
     return `<button class="prow ${o.cls || ''}" data-act="${o.act || 'player'}" data-id="${p.id}"${o.attrs || ''}>
       ${posB(p.pos)}
-      <span class="pmain"><span class="pname">${esc(p.name)}${o.tags === false ? '' : playerTags(S, p)}</span><span class="psub">${sub}</span></span>
+      <span class="pmain"><span class="pname">${esc(p.name)}${o.nameTag || ''}${o.tags === false ? '' : playerTags(S, p)}</span><span class="psub">${sub}</span></span>
       ${o.cols ? `<span class="pcols">${o.cols}</span>` : ''}
       ${o.right || ''}
       ${ovrB(p.ovr)}
@@ -444,11 +447,12 @@
     // (solo lo nuevo: lo que ya has abierto no vuelve a contar)
     const unread = fresh(S, 'dec', openDecisions(S).map(m => 'm' + m.id)) + fresh(S, 'mom', TL.Social && S.lk ? TL.Social.active(S).map(m => 'k' + m.id) : []);
     const offers = fresh(S, 'off', openOffers(S).map(m => 'm' + m.id));
+    const nwN = S.mode !== 'tour' && TL.Locker && TL.Locker.newOnes ? TL.Locker.newOnes(S).size : 0;
     const tabs = S.mode === 'tour' ? [['home', 'Inicio'], ['squad', 'Plantilla'], ['tactics', 'Tácticas'], ['league', 'Torneo']] : TABS;
     if (S.mode === 'tour' && !tabs.some(t => t[0] === UI.tab)) UI.tab = 'home';
     document.getElementById('nav').innerHTML = tabs.map(([k, label]) =>
       `<button class="${UI.tab === k || (UI.tab === 'stats' && k === 'home') ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-current="${UI.tab === k ? 'page' : 'false'}">
-        ${icon(k)}<span>${label}</span>${k === 'home' && unread ? `<span class="badge">${unread > 9 ? '9+' : unread}</span>` : ''}${k === 'market' && offers ? `<span class="badge">${offers}</span>` : ''}${TL.Unlock && TL.Unlock.isFresh(S, k) ? '<i class="new-dot nav-dot" aria-label="nuevo"></i>' : ''}</button>`).join('');
+        ${icon(k)}<span>${label}</span>${k === 'home' && unread ? `<span class="badge">${unread > 9 ? '9+' : unread}</span>` : ''}${k === 'market' && offers ? `<span class="badge">${offers}</span>` : ''}${(TL.Unlock && TL.Unlock.isFresh(S, k)) || (k === 'squad' && nwN) ? `<i class="new-dot nav-dot" aria-label="${k === 'squad' && nwN ? 'recién llegados' : 'nuevo'}"></i>` : ''}</button>`).join('');
   }
 
   // ------------------------------------------------------------ Progresión (js/unlock.js)
@@ -615,7 +619,8 @@
     for (let d = start; d <= md; d++) {
       const dt = EV.dateOf(S, d), ev = evDays.get(d) || (E.pend && E.pend.d === d ? E.pend : null);
       const cls = ['cal-d', d < today ? 'past' : '', d === today ? 'today' : '', d === md ? 'mday' : '', ev ? 'ev' : ''].filter(Boolean).join(' ');
-      cells.push(`<div class="${cls}"${ev && ev.t ? ` title="${esc(ev.t)}"` : ''}><span class="wd">${esc(wday(S, d))}</span><b>${dt.getUTCDate()}</b><i>${d === md ? '⚽' : ev ? '⚡' : d === E.m0 && d >= 0 && d < md ? '✓' : ''}</i></div>`);
+      const wed = dt.getUTCDay() === 3 && d !== md && !ev;   // miércoles: entrenamiento (si alguien mejora, sale el parte)
+      cells.push(`<div class="${cls}${wed ? ' wed' : ''}"${ev && ev.t ? ` title="${esc(ev.t)}"` : wed ? ' title="Entrenamiento: se ve quién mejora"' : ''}><span class="wd">${esc(wday(S, d))}</span><b>${dt.getUTCDate()}</b><i>${d === md ? '⚽' : ev ? '⚡' : d === E.m0 && d >= 0 && d < md ? '✓' : wed ? TL.ic('dumbbell') : ''}</i></div>`);
     }
     const left = md - today;
     const note = E.pend ? `<button class="cal-pend" data-act="ev-open">⚡ <b>Asunto pendiente:</b> ${esc((EV.view(S, E.pend) || {}).title || '')}</button>`
@@ -642,6 +647,7 @@
         const r = EV.step(S);
         if (r.pend) { ev = r.pend; break; }
         calRefresh(S);
+        if (r.wed) { G.save(); await trainSheet(S, r.wed); }
         if (r.ev) { ev = r.ev; break; }
         if (r.ready) break;
         TL.SFX && TL.SFX.select && TL.SFX.select();
@@ -652,6 +658,37 @@
     if (ev) { await showEvent(S, ev, then); return; }
     then();
   };
+
+  /** El parte del miércoles: quién ha mejorado en el entrenamiento y en qué. Se resuelve al cerrarlo. */
+  const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+  function trainHtml(S, r, again) {
+    const LK = TL.Locker, P = id => S.players[id];
+    const names = list => list.map(id => P(id)).filter(Boolean).map(p => esc(p.short));
+    const and = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '');
+    const rows = r.ups.map(u => {
+      const p = P(u.pid);
+      if (!p) return '';
+      const n = p.pos === 'GK' ? LK.ST_NAME_GK : LK.ST_NAME;
+      const chips = u.d.map((v, i) => [v, n[i]]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(([v, k]) => `<span class="tw-st">${esc(k)} <b>+${v}</b></span>`).join('');
+      return `<div class="tw-row">${posB(p.pos)}<span class="grow tw-who"><b>${esc(p.short)}</b><span class="tw-sts">${chips || '<span class="note">Da un paso adelante</span>'}</span></span>${u.o1 > u.o0 ? `<span class="tw-ovr"><s>${u.o0}</s><i aria-hidden="true">→</i></span>` : ''}${ovrB(u.o1 > u.o0 ? u.o1 : p.ovr)}</div>`;
+    }).join('');
+    const ended = names(r.ended || []), down = names(r.down || []);
+    const day = TL.Events ? TL.Events.dateOf(S, TL.Events.st(S).d) : null;
+    return `${sheetHead(`${TL.ic('dumbbell')} Entrenamiento del miércoles`)}
+      <p class="note tw-date">${again ? 'El último parte' : day ? esc(capFirst(day.toLocaleDateString(TL.I18N ? TL.I18N.locale() : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }))) : ''}</p>
+      ${rows ? `<p class="tw-lead">${r.ups.length === 1 ? 'Hoy se ha notado en uno de los tuyos:' : `Hoy se ha notado en ${r.ups.length} de los tuyos:`}</p><div class="tw-list">${rows}</div>` : ''}
+      ${down.length ? `<p class="note tw-down">${TL.ic('warn')} <span>Se están estancando por falta de minutos y moral: ${and(down)}.</span></p>` : ''}
+      ${ended.length ? `<p class="note">${TL.ic('clipboard')} <span>Termina el plan a medida de ${and(ended)}.</span></p>` : ''}
+      <p class="note tw-why">Crecen con minutos, buenas notas, moral, ${fem(S) ? 'madrina' : 'padrino'} y plan a medida. Cuanto más margen les queda, más se nota.</p>
+      <button class="btn primary block mt" data-act="close-sheet">${again ? 'Cerrar' : 'Seguir'}</button>`;
+  }
+  function trainSheet(S, r) {
+    if (!r || (!r.ups.length && !(r.down || []).length && !(r.ended || []).length)) return Promise.resolve();
+    if (TL.SFX && TL.SFX.success && r.ups.length) TL.SFX.success();
+    return new Promise(ok => sheet(`<div class="tw-sheet">${trainHtml(S, r)}</div>`, { onClose: () => { if (UI.tab === 'home' || UI.tab === 'squad') render(false); ok(); } }));
+  }
+  UI.trainSheet = trainSheet;
+  A['wed-open'] = () => { const S = G.S, r = S.lk && S.lk.lastWed; if (r) sheet(`<div class="tw-sheet">${trainHtml(S, r, true)}</div>`); };
 
   /** ¡Bum! (o la cinemática del limit break) y la hoja del evento. */
   async function showEvent(S, inst, then) {
@@ -1347,11 +1384,13 @@
       const d = p.ovr - first[2];
       if (d) rows.push([p, d, h.filter(x => x[0] === S.season).map(x => x[2])]);
     }
-    if (!rows.length) return '';
+    const last = S.lk && S.lk.lastWed && S.lk.lastWed.s === S.season && S.lk.lastWed.ups.length ? S.lk.lastWed : null;
+    if (!rows.length && !last) return '';
+    const lastBtn = last ? `<button class="dev-wed" data-act="wed-open">${TL.ic('dumbbell')}<span class="grow"><b>Último entrenamiento</b><small>Mejoran: ${last.ups.slice(0, 3).map(u => S.players[u.pid] ? esc(S.players[u.pid].short) : '').filter(Boolean).join(', ')}${last.ups.length > 3 ? '…' : ''}</small></span><span class="go" aria-hidden="true">›</span></button>` : '';
     rows.sort((a, b) => b[1] - a[1]);
     const spark = vals => { if (vals.length < 2) return ''; const mn = Math.min(...vals), mx = Math.max(...vals) || 1, w = 60, h = 18; const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - (v - mn) / Math.max(1, mx - mn) * (h - 2) - 1).toFixed(1)}`).join(' '); return `<svg class="spark" viewBox="0 0 ${w} ${h}"><polyline points="${pts}"/></svg>`; };
     return `<section class="card" style="margin-bottom:12px"><div class="card-head"><h2>📈 Progresión de la temporada</h2><span class="muted">Crecen jugando, con buenas notas, moral y entrenamiento</span></div>
-      <div class="dev-list">${rows.slice(0, 6).map(([p, d, vals]) => `<button class="dev-row" data-act="player" data-id="${p.id}">${posB(p.pos)}<span class="grow ellipsis"><b>${esc(p.short)}</b> <span class="note">${p.age} años</span></span>${spark(vals)}<span class="dev-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>${ovrB(p.ovr)}</button>`).join('')}</div></section>`;
+      ${lastBtn}<div class="dev-list">${rows.slice(0, 6).map(([p, d, vals]) => `<button class="dev-row" data-act="player" data-id="${p.id}">${posB(p.pos)}<span class="grow ellipsis"><b>${esc(p.short)}</b> <span class="note">${p.age} años</span></span>${spark(vals)}<span class="dev-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>${ovrB(p.ovr)}</button>`).join('')}</div></section>`;
   }
 
   function lockerSection(S, p) {
@@ -1393,9 +1432,11 @@
       }
       if (LK.canBePupil(S, p)) {
         const vets = W.squad(S, S.user).filter(q => LK.canMentor(S, q)).sort((a, c) => (F.LINE[c.pos] === F.LINE[p.pos]) - (F.LINE[a.pos] === F.LINE[p.pos]) || c.ovr - a.ovr);
-        const cur = S.lk.mentor[p.id];
-        rows.push(`<label class="lk-field"><span>${S.gender === 'F' ? 'Madrina' : 'Padrino'}</span><select data-change="lk-mentor" data-id="${p.id}"><option value="">${S.gender === 'F' ? 'Sin madrina' : 'Sin padrino'}</option>${vets.map(q => `<option value="${q.id}" ${cur === q.id ? 'selected' : ''}>${esc(q.short)} (${q.age}, ${F.POS_ES[q.pos]}${LK.hasTrait(S, q.id, 'leader') ? ', líder' : ''})</option>`).join('')}</select></label>`);
+        const cur = S.lk.mentor[p.id], lock = LK.mentorLock ? LK.mentorLock(S, p.id) : 0;
+        rows.push(`<label class="lk-field"><span>${S.gender === 'F' ? 'Madrina' : 'Padrino'}</span><select data-change="lk-mentor" data-id="${p.id}" ${lock ? 'disabled' : ''}><option value="">${S.gender === 'F' ? 'Sin madrina' : 'Sin padrino'}</option>${vets.map(q => `<option value="${q.id}" ${cur === q.id ? 'selected' : ''}>${esc(q.short)} (${q.age}, ${F.POS_ES[q.pos]}${LK.hasTrait(S, q.id, 'leader') ? ', líder' : ''})</option>`).join('')}</select></label>`);
+        rows.push(`<p class="note lk-why">${S.gender === 'F' ? 'Una veterana que la guía: crece más deprisa (más si juegan en la misma línea), se llevan mejor y puede heredar su carácter.' : 'Un veterano que le guía: crece más deprisa (más si juegan en la misma línea), se llevan mejor y puede heredar su carácter.'} ${lock ? `<b>Lo decidiste hace poco: podrás cambiarlo dentro de ${lock === 1 ? 'una jornada' : lock + ' jornadas'}.</b>` : 'Es un compromiso: una vez elegido, unas jornadas sin cambiarlo.'}</p>`);
       }
+      if (LK.planCheck) rows.push(planBox(S, p));
       const pupils = LK.pupilsOf(S, p.id).map(id => S.players[id]).filter(Boolean);
       if (pupils.length) rows.push(`<p class="note" style="margin:0">🎓 Apadrina a ${pupils.map(q => esc(q.short)).join(' y ')}.</p>`);
       if (rows.length) out.push(`<div class="lk-fields">${rows.join('')}</div>`);
@@ -1428,14 +1469,35 @@
     if (EV && S.mode !== 'tour' && EV.matchDay(S) != null && EV.daysLeft(S) > 0) {
       const r = EV.step(S);
       ev = r.pend || r.ev || null;
+      if (r.wed) { G.save(); render(true); await trainSheet(S, r.wed); }
     }
     G.save();
     if (ev) { await showEvent(S, ev, null); }
     else render(true);
     if (done) done();
   };
+  /** Invertir en un jugador: un preparador solo para él durante unas jornadas. */
+  function planBox(S, p) {
+    const LK = TL.Locker, left = LK.planLeft(S, p.id), c = LK.planCheck(S, p), room = TL.Feel.room(S, p), f = fem(S);
+    const body = left ? `Tiene un preparador solo para ${f ? 'ella' : 'él'}: le ${left === 1 ? 'queda una jornada' : `quedan ${left} jornadas`}. Se nota cada miércoles, en el entrenamiento.`
+      : `Un preparador solo para ${f ? 'ella' : 'él'} durante ${LK.PLAN.weeks} jornadas: crece bastante más deprisa hacia su techo. Donde más se nota es en quien aún está verde pero tiene recorrido.`;
+    const btn = left ? '' : c.ok ? `<button class="btn sm primary" data-act="lk-plan" data-id="${p.id}">Pagar el plan · ${U.money(c.cost)}</button>`
+      : `<button class="btn sm" disabled>Pagar el plan · ${U.money(c.cost)}</button><span class="note plan-no">${esc(c.why)}</span>`;
+    return `<div class="plan-box${left ? ' on' : ''}"><div class="plan-top"><span class="plan-t">${TL.ic('dumbbell')}<b>Plan a medida</b></span><span class="plan-room ${room.cls}" title="Lo que calcula tu cuerpo técnico">${esc(room.word)}</span></div>
+      <p class="note">${body}</p>${btn ? `<div class="plan-act">${btn}</div>` : ''}</div>`;
+  }
+  A['lk-plan'] = el => {
+    const S = G.S, id = +el.dataset.id, p = S.players[id], c = TL.Locker.planCheck(S, p);
+    if (!c.ok) { toast(c.why, true); return; }
+    confirmBox('Plan a medida', `${esc(p.short)} tendrá un preparador solo para ${fem(S) ? 'ella' : 'él'} durante ${TL.Locker.PLAN.weeks} jornadas. Cuesta ${U.money(c.cost)}.`, 'Pagar', () => {
+      const r = TL.Locker.buyPlan(S, id);
+      toast(r.msg, !r.ok);
+      if (r.ok) { TL.SFX && TL.SFX.success && TL.SFX.success(); G.save(); render(false); }
+      openPlayer(id);
+    });
+  };
   C['lk-focus'] = el => { const S = G.S; if (el.value) TL.Locker.state(S).focus[+el.dataset.id] = el.value; else delete S.lk.focus[+el.dataset.id]; G.save(); toast('Plan de entrenamiento actualizado'); };
-  C['lk-mentor'] = el => { const r = TL.Locker.setMentor(G.S, +el.dataset.id, el.value === '' ? null : +el.value); toast(r.msg, !r.ok); G.save(); openPlayer(+el.dataset.id); };
+  C['lk-mentor'] = el => { const r = TL.Locker.setMentor(G.S, +el.dataset.id, el.value === '' ? null : +el.value); if (r.msg) toast(r.msg, !r.ok); G.save(); openPlayer(+el.dataset.id); };
   const mdb = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   A['mo-open'] = el => {
     const S = G.S, SO = TL.Social, m = SO.active(S).find(x => x.id === +el.dataset.id);
@@ -1569,6 +1631,8 @@
         default: return order.indexOf(a.pos) - order.indexOf(b.pos) || b.ovr - a.ovr;
       }
     });
+    const nw = S.mode !== 'tour' && TL.Locker && TL.Locker.newOnes ? TL.Locker.newOnes(S) : new Set();
+    const isNew = p => (nw.has(p.id) ? { cls: 'is-new', nameTag: `<span class="tag new">${fem(S) ? 'NUEVA' : 'NUEVO'}</span>` } : {});
     const row = p => {
       const st = S.stats[p.id];
       const [ml, me] = TL.Feel.morale(S, p.mor);
@@ -1576,13 +1640,13 @@
         const room = TL.Feel.reserveRoom(S, p);
         const cols = `<span class="w-s">${p.age}</span><span class="w-pot">${potTxt(S, p)}</span><span>${U.money(p.wage)}</span><span class="w-s">${p.contract}</span>`;
         const sub = `${flag(S, p)} <span class="res-cap ${room.cls}">${room.word}</span> · <span title="Moral: ${ml}">${me}</span>`;
-        return playerRow(S, p, { cols, sub });
+        return playerRow(S, p, { cols, sub, ...isNew(p) });
       }
       const cols = `<span class="w-s">${p.age}</span><span class="w-s">${fitN(p.fit)}</span><span>${U.money(W.value(S, p))}</span>
         <span>${U.money(p.wage)}</span><span class="w-s">${p.contract}</span><span class="w-s">${st ? st[0] + 'pj ' + st[1] + 'g' : '—'}</span>`;
       const yel = st && st[4] ? ` · 🟨${st[4]}` : '';
       const sub = `${flag(S, p)} ${p.age} años · ${U.money(W.value(S, p))} · <span title="Moral: ${ml}">${me}</span> · ${fitN(p.fit)}${yel}`;
-      return playerRow(S, p, { cols, sub });
+      return playerRow(S, p, { cols, sub, ...isNew(p) });
     };
     let list = '';
     if (key === 'pos') {
@@ -2515,6 +2579,12 @@
     const mine = p.club === S.user, free = p.club === -1, retired = p.club === -2;
     const club = p.club >= 0 ? S.clubs[p.club] : null;
     const labels = p.pos === 'GK' ? F.CARD_LABELS_GK : F.CARD_LABELS;
+    // Recién llegado: al abrir su ficha desde la plantilla deja de brillar
+    if (mine && UI.tab === 'squad' && TL.Locker && TL.Locker.seenNew && S.lk && S.lk.nw && S.lk.nw[id]) {
+      TL.Locker.seenNew(S, id);
+      document.querySelectorAll(`.prow.is-new[data-id="${id}"]`).forEach(el => { el.classList.remove('is-new'); const t = el.querySelector('.tag.new'); if (t) t.remove(); });
+      G.save();
+    }
     const stats6 = p.st.map((v, i) => `<div class="stat"><div class="k">${labels[i]} <b>${v}</b></div>
       <div class="bar"><i style="width:${v}%;background:${v >= 80 ? 'var(--accent2)' : v >= 65 ? 'var(--warn)' : 'var(--danger)'}"></i></div></div>`).join('');
     const pot = TL.Feel.potential(S, p);

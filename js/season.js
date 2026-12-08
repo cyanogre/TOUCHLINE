@@ -397,6 +397,8 @@
     sum.jobs = TL.Career.makeOffers(S, sum.fired ? 'fired' : 'season', sum);
     S.endDone = true;
 
+    // Lo que aún no se había notado en el entrenamiento, antes de cerrar la temporada
+    if (TL.Locker.trainDay) { const r = TL.Locker.trainDay(S); if (r) TL.Locker.mailTrain(S, r, 'Último entrenamiento de la temporada'); }
     // Los cedidos vuelven a su club antes de contratos y retiradas
     TL.Locker.endLoans(S);
     // Evolución, retiradas y contratos
