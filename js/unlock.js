@@ -176,17 +176,22 @@
   /** Las que solo existen en un momento (la sala de prensa, los asuntos del club, la previa): la primera vez, el
    *  Profe lo explica ahí mismo. Devuelve una promesa que se resuelve al acabar (o en el acto si ya lo viste). */
   const FIRST = {
+    // La rueda de prensa, en bocadillos cortos: una idea cada uno. El botón de la interrogación de la sala los repite.
+    acomp: [
+      { sel: '#prensa .pr-as', text: 'Tu primera rueda de prensa, míster. Antes de salir: ¿te llevas a alguien? Su **testimonio** puede salvarte un titular.', emo: 'laugh' }],
     prensa: [
-      { sel: '#prensa .pr-meter', text: 'Aquí te juegas **la portada de mañana**. Cada pregunta es un **titular**: sale **de ellos**, **a medias** o **tuyo**. Arriba ves cómo van y las **fichas de aplomo** que te quedan.', emo: 'thinking' },
-      { sel: '#prensa .pr-q', text: 'Lee el titular que traen y mira quién pregunta: ♥ lo que le encanta, ✕ lo que no soporta. Lo que no soporta te cuesta una ficha.', emo: 'neutral' },
-      { sel: '#prensa .pr-hand', text: 'Las de **tono** son tu manera de ser: si le gustan al periodista, dejan el titular **a medias**. Para hacerlo **tuyo** hace falta algo que imprimir: una **carta de tema** que encaje, el **testimonio** o la **muletilla**. Toca una carta para ver **qué hará**; tócala otra vez para contestar.', emo: 'thinking' },
-      { sel: '#prensa .pr-chips', text: 'Si se queda a medias, puedes **rematar** por una ficha, o con la **muletilla** gratis. La **evasiva** no mueve nada y **sin filtro** lo arregla a lo bruto, pero lo pagas fuera. Lo que juegas te va haciendo como eres. Ojo con el **reloj**.', emo: 'laugh' }],
+      { sel: '#prensa .pr-heads', text: 'Esto es la jaula de los leones. Cada pregunta es un **titular** de mañana: sale **de ellos**, **a medias** o **tuyo**.', emo: 'laugh' },
+      { sel: '#prensa .pr-apl', text: 'Esas son tus **fichas de aplomo**. Si te quedas sin ninguna, pierdes los papeles. Aguanta de pie, como en las de boxeo.', emo: 'thinking' },
+      { sel: '#prensa .pr-q', text: 'Mira quién pregunta: **♥** lo que le encanta, **✕** lo que no soporta.', emo: 'neutral' },
+      { sel: '#prensa .pr-hand', text: 'Toca una carta para ver qué hará; tócala otra vez para contestar. El **tono** que le gusta deja el titular **a medias**.', emo: 'thinking' },
+      { sel: '#prensa .pr-hand', text: 'Para hacerlo **tuyo**, remata con un **tema**, el **testimonio** o tu **muletilla**. Dar cera, pulir titular.', emo: 'laugh' },
+      { sel: '#prensa .pr-help', text: '¿Se te olvida? Toca la **interrogación** y te lo repito.', emo: 'happy' }],
     eventos: [
       { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
       { sel: '.sheet .ev-opts', text: 'Elige una respuesta. Cada una tiene **consecuencias**: moral, directiva, afición o dinero. No hay respuesta perfecta.', emo: 'neutral' }],
     previa: [
-      { sel: '#prensa .pr-meter', text: 'Esto es la **previa**: la prensa antes de un partido grande. Lo que digas hoy **se juega el domingo**: puede animar a los tuyos… o picar al rival.', emo: 'thinking' },
-      { text: 'Va como después del partido: cada pregunta es un titular y tus cartas salen de lo que hay en juego. Mide bien lo que prometes.', emo: 'neutral' }]
+      { sel: '#prensa .pr-live', text: 'Esto es la **previa**: hablas antes del partido grande. Lo que digas hoy **se juega el domingo**.', emo: 'thinking' },
+      { text: 'Puedes encender a los tuyos… o despertar al rival. No le cuelgues tu frase en su vestuario.', emo: 'laugh' }]
   };
   function first(S, id) {
     if (!S || !TL.Mentor || !TL.Mentor.on() || S.mode === 'tour') return Promise.resolve();
@@ -222,5 +227,5 @@
   }
   TL.UI.actions.locked = el => { const S = TL.Game.S, id = el.dataset.id; TL.UI.toast(`🔒 ${FEAT[id] ? FEAT[id].n : 'Esto'} llega ${whenTxt(S, id)}.`); };
 
-  TL.Unlock = { FEAT, STEPS, init, check, has, whenTxt, seen, isFresh, next, played, grantEarly, pending, first };
+  TL.Unlock = { FEAT, STEPS, FIRST, init, check, has, whenTxt, seen, isFresh, next, played, grantEarly, pending, first };
 })();
