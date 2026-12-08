@@ -1049,6 +1049,8 @@
     if (dec.length) L.push({ ic: 'scales', n: fresh(S, 'dec', dec.map(m => 'm' + m.id)), k: 'dec', t: 'Decidir', act: `data-act="msg-open" data-id="${dec[0].id}"` });
     if (off.length) L.push({ ic: 'briefcase', n: fresh(S, 'off', off.map(m => 'm' + m.id)), k: 'off', t: 'Ofertas', act: `data-act="msg-open" data-id="${off[0].id}"` });
     if (mom.length) L.push({ ic: 'speech', n: fresh(S, 'mom', mom.map(m => 'k' + m.id)), k: 'mom', t: 'Charlas', act: 'data-act="tab" data-tab="squad"' });
+    const reu = TL.Reunion ? TL.Reunion.items(S) : [];
+    if (reu.length) L.push({ ic: 'clipboard', n: fresh(S, 'reu', reu.map(x => x.k)), k: 'reu', t: 'Técnicos', act: 'data-act="reu-open"' });
     const inv = TL.Cloacas && TL.Cloacas.notice(S);
     if (inv) L.push({ ic: 'search', n: fresh(S, 'clo', [inv.id]), k: 'clo', t: 'Expediente', act: 'data-act="go-cloacas"' });
     if (S.mgr.points && (!TL.SkillTree || TL.SkillTree.canSpend(S))) L.push({ ic: 'star', n: fresh(S, 'pts', S.mgr.points), k: 'pts', t: 'Habilidad', act: 'data-act="go-manager"' });
@@ -2254,6 +2256,7 @@
     const cands = ST.market(S).filter(c => c.role === sel).sort((a, b) => a.wage - b.wage);
     const chips = Object.entries(ST.ROLES).map(([k, R]) => `<button class="chip ${sel === k ? 'on' : ''}" data-act="staff-role" data-k="${k}">${R.icon} ${R.name}</button>`).join('');
     return `<div class="grid two">
+      ${TL.Reunion ? `<section class="card span2" data-tour="reunion"><div class="card-head"><h2>Reunión técnica</h2><span class="muted">Esta semana</span></div><div class="reu-box">${TL.Reunion.panel(S)}</div></section>` : ''}
       ${TL.Deleg ? `<section class="card span2"><div class="card-head"><h2>Quién lleva qué</h2></div>${TL.Deleg.panel(S)}</section>` : ''}
       <section class="card span2" data-tour="staff"><div class="card-head"><h2>Tu cuerpo técnico</h2><span class="muted">${U.money(ST.weeklyCost(S))}/sem</span></div><div class="staff-list">${cards}</div></section>
       <section class="card span2" data-tour="contratar"><div class="card-head"><h2>Contratar</h2><span class="muted">Nuevos candidatos cada 6 jornadas</span></div>

@@ -191,6 +191,9 @@
     eventos: [
       { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
       { sel: '.sheet .ev-opts', text: 'Elige una respuesta. Cada una tiene **consecuencias**: moral, directiva, afición o dinero. No hay respuesta perfecta.', emo: 'neutral' }],
+    reunion: [
+      { sel: '.sheet .reu-box', text: 'Tu **cuerpo técnico** no es un adorno: cada semana te trae sus **propuestas**, con sus razones. Cuanto mejor es, más **afina**.', emo: 'thinking' },
+      { sel: '.sheet .deleg', text: 'Si te fías de ellos, **delega**: lo harán solos y te contarán por qué en el buzón.', emo: 'neutral' }],
     previa: [
       { sel: '#prensa .pr-live', text: 'Esto es la **previa**: hablas antes del partido grande. Lo que digas hoy **se juega el domingo**.', emo: 'thinking' },
       { text: 'Puedes encender a los tuyos… o despertar al rival. No le cuelgues tu frase en su vestuario.', emo: 'laugh' }]

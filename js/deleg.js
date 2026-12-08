@@ -7,7 +7,8 @@
  *   El nombre del estadio no lo vende sin ti: solo renueva al que ya está.
  * - Cantera: el entrenador de juveniles sube a los que ya no crecen en el filial y te sirven.
  * - Prensa: el jefe de prensa atiende a los medios después de los partidos (hace falta su habilidad).
- * Lo que hacen por ti llega al buzón en una línea. Estado en S.deleg = { xi, ren, spn, can, pre }.
+ * - Entrenamientos y padrinos: el cuerpo técnico aplica lo que te propondría en la reunión técnica (js/reunion.js).
+ * Lo que hacen por ti llega al buzón en una línea. Estado en S.deleg = { xi, ren, spn, can, pre, ent, pad }.
  */
 (function () {
   'use strict';
@@ -20,6 +21,7 @@
   const st = S => S.deleg || (S.deleg = {});
   const has = (S, id) => !TL.Unlock || TL.Unlock.has(S, id);
   const gx = (S, m, f) => (S && S.gender === 'F' ? f : m);
+  const lc1 = t => (/^(Tu|El|La|Los|Las) /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
   const AREAS = [
     { k: 'xi', ic: 'people', n: 'El once', who: 'Tu segundo',
@@ -31,8 +33,22 @@
     { k: 'can', ic: 'sprout', n: 'Cantera', who: 'El entrenador de juveniles', show: S => has(S, 'filial') && TL.Academy && TL.Academy.on(S),
       on: 'Sube al primer equipo a los que ya no crecen en el filial y te sirven.', off: 'Subes tú a los canteranos.' },
     { k: 'pre', ic: 'mic', n: 'Prensa', who: 'El jefe de prensa', show: S => has(S, 'prensa') && TL.Prensa && TL.Prensa.canDelegate(S),
-      on: 'Atiende a los medios después de los partidos. Ni ganas ni pierdes nada.', off: 'Vas tú a las ruedas de prensa.' }
+      on: 'Atiende a los medios después de los partidos. Ni ganas ni pierdes nada.', off: 'Vas tú a las ruedas de prensa.' },
+    { k: 'ent', ic: 'dumbbell', n: 'Entrenamientos', who: S => staffWho(S, ['fitness', 'coach'], 'Tu cuerpo técnico'), show: S => staffHas(S, 'fitness') || staffHas(S, 'coach'),
+      on: 'Cada semana deciden cuánto se aprieta y qué se trabaja, y te cuentan por qué.', off: 'Decides tú: te proponen y tú eliges.' },
+    { k: 'pad', ic: 'sprout', n: S => gx(S, 'Padrinos', 'Madrinas'), who: S => staffWho(S, ['youth', 'assistant'], 'Tu cuerpo técnico'), show: S => !!S.lk && (staffHas(S, 'youth') || staffHas(S, 'assistant')),
+      on: S => gx(S, 'Buscan padrino a los jóvenes que no lo tienen: el veterano que mejor les va.', 'Buscan madrina a las jóvenes que no la tienen: la veterana que mejor les va.'), off: S => gx(S, 'Eliges tú los padrinos: te proponen y tú decides.', 'Eliges tú las madrinas: te proponen y tú decides.') }
   ];
+  const staffHas = (S, r) => has(S, 'tecnicos') && !!(TL.Staff && TL.Staff.of(S, r));
+  /** Quién lo lleva: el primero de esos puestos que tengas, con su nombre de pila y su puesto. */
+  function staffWho(S, roles, def) {
+    for (const r of roles) {
+      const s = TL.Staff && TL.Staff.of(S, r);
+      if (s) return `${String(s.name).split(' ')[0]}, ${TL.Reunion ? TL.Reunion.roleName(S, s, r).toLowerCase() : 'del cuerpo técnico'}`;
+    }
+    return def;
+  }
+  const val = (S, x) => (typeof x === 'function' ? x(S) : x);
   const on = (S, k) => !!(S && S.deleg && S.deleg[k]) && (k !== 'pre' || (TL.Prensa && TL.Prensa.canDelegate(S)));
   const areas = S => AREAS.filter(a => !a.show || a.show(S));
 
@@ -108,6 +124,7 @@
     try { renewals(S); } catch (e) { console.warn('deleg ren', e); }
     try { sponsors(S); } catch (e) { console.warn('deleg spn', e); }
     try { academy(S); } catch (e) { console.warn('deleg can', e); }
+    try { if (TL.Reunion) TL.Reunion.auto(S); } catch (e) { console.warn('deleg ent/pad', e); }
   }
   /** Al encender un área, actúa ya (no espera a la jornada). */
   function now(S, k) {
@@ -115,13 +132,14 @@
     else if (k === 'spn') sponsors(S);
     else if (k === 'can') academy(S);
     else if (k === 'xi') TL.Engine.userLineup(S);
+    else if ((k === 'ent' || k === 'pad') && TL.Reunion) TL.Reunion.auto(S, k);
   }
 
   // ------------------------------------------------------------ Interfaz
   function row(S, a) {
     const v = on(S, a.k);
     return `<button class="deleg ${v ? 'on' : ''}" data-act="deleg-set" data-k="${a.k}" aria-pressed="${v}"><span class="deleg-ic">${TL.ic(a.ic)}</span>
-      <span class="grow"><b>${a.n}<em>${v ? esc(a.who) : 'Tú'}</em></b><small>${esc(v ? a.on : a.off)}</small></span><span class="deleg-sw" aria-hidden="true"><i></i></span></button>`;
+      <span class="grow"><b>${esc(val(S, a.n))}<em>${v ? esc(val(S, a.who)) : 'Tú'}</em></b><small>${esc(val(S, v ? a.on : a.off))}</small></span><span class="deleg-sw" aria-hidden="true"><i></i></span></button>`;
   }
   /** Una sola área (para ponerla en su pantalla: Tácticas, Renovaciones, Comercial). */
   function one(S, k) { const a = AREAS.find(x => x.k === k); return a && (!a.show || a.show(S)) ? row(S, a) : ''; }
@@ -139,13 +157,14 @@
     if (!a) return;
     d[k] = !d[k];
     if (d[k]) now(S, k);
-    TL.UI.toast(d[k] ? `${a.n}: ahora ${a.who.toLowerCase()}.` : `${a.n}: lo llevas tú.`);
+    TL.UI.toast(d[k] ? `${val(S, a.n)}: ahora ${lc1(val(S, a.who))}.` : `${val(S, a.n)}: lo llevas tú.`);
     G().save();
     // Repinta lo que haya abierto: la hoja (si es la de delegar) y la pantalla de debajo
     const box = el.closest('.deleg-list');
     if (box) box.outerHTML = panel(S);
     else el.outerHTML = one(S, k);
-    TL.UI.refresh();
+    if (TL.Reunion && document.querySelector('.sheet .reu-box')) TL.Reunion.repaint(S);
+    else TL.UI.refresh();
   };
 
   TL.Deleg = { AREAS, on, areas, count, weekly, now, one, panel, worth };

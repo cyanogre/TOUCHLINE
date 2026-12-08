@@ -3429,3 +3429,39 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .dev-wed small { color: var(--muted); font-size: 12px; }
 .dev-wed .go { color: var(--muted); font-size: 18px; }
 .cal-d.wed i .ic { width: 11px; height: 11px; color: var(--accent); opacity: .75; }
+
+/* Reunión técnica: cada miembro del cuerpo técnico trae su propuesta con nombre, razones y su forma de decirlo */
+.reu-list { display: grid; gap: 10px; margin-top: 6px; }
+.reu-it { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgb(255 255 255 / 0.03); }
+.reu-who { display: flex; align-items: center; gap: 10px; }
+.reu-who b { display: block; font-size: 13.5px; }
+.reu-who small { display: block; color: var(--muted); font-size: 12px; }
+.reu-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface2); color: var(--accent); }
+.reu-ic .ic { width: 18px; height: 18px; }
+.reu-t { margin: 10px 0 4px; font-size: 15.5px; line-height: 1.25; }
+.reu-say { margin: 0 0 6px; font-size: 13.5px; line-height: 1.45; font-style: italic; color: var(--text); }
+.reu-why { margin: 0 0 10px; padding: 0 0 0 16px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.reu-why li + li { margin-top: 2px; }
+.reu-it .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.reu-none { margin: 6px 0 0; }
+.reu-miss { display: grid; gap: 6px; margin-top: 10px; }
+.reu-m {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; text-align: left; border-radius: 12px;
+  border: 1px dashed var(--line); background: transparent; color: var(--text); font: inherit; cursor: pointer;
+}
+.reu-m .reu-ic { background: transparent; color: var(--muted); }
+.reu-m b { display: block; font-size: 13px; }
+.reu-m small { display: block; color: var(--muted); font-size: 12px; line-height: 1.3; }
+.reu-m .go { color: var(--muted); font-size: 18px; }
+.reu-m:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* La propuesta del entrenamiento, dentro de la tarjeta de Tácticas */
+.reu-inl { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgb(184 245 61 / 0.35); background: rgb(184 245 61 / 0.06); }
+.reu-inl small { display: block; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+.reu-inl b { display: block; font-size: 13.5px; font-weight: 600; font-style: italic; line-height: 1.35; }
+.reu-inl em { display: block; font-style: normal; color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 2px; }
+.reu-inl .btn { flex: none; }
+@media (max-width: 520px) {
+  .reu-inl { flex-wrap: wrap; }
+  .reu-inl .grow { flex-basis: calc(100% - 42px); }
+  .reu-inl .btn { margin-left: 42px; }
+}
