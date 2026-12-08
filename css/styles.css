@@ -2455,18 +2455,26 @@ body.shake-s { animation: shake-s .35s; }
 .pr-taste { display: block; margin: -2px 0 6px; font: 700 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .pr-taste i { font-style: normal; font-size: 14px; margin-left: 2px; }
 .pr-taste .ht { margin-left: 10px; }
-.pr-taste b, .pr-next b, .pr-rules b.lv, .pr-rules b.ht { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font: 900 9.5px/1 var(--font); color: #fff; vertical-align: 1px; }
-.pr-taste .lv, .pr-next .lv, .pr-rules b.lv { background: #16a34a; } .pr-taste .ht, .pr-rules b.ht { background: #b91c1c; }
+.pr-taste b, .pr-next b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font: 900 9.5px/1 var(--font); color: #fff; vertical-align: 1px; }
+.pr-taste .lv, .pr-next .lv { background: #16a34a; } .pr-taste .ht { background: #b91c1c; }
 .pr-said .ps-how { flex: none; margin-left: auto; align-self: center; font: 800 11px/1 var(--font-c); text-transform: uppercase; letter-spacing: .05em; padding: 4px 7px; border-radius: 999px; color: #fff; }
 .pr-said .ps-how.top { background: #16a34a; } .pr-said .ps-how.ok { background: #2563eb; } .pr-said .ps-how.meh { background: #6b7280; } .pr-said .ps-how.bad { background: #b91c1c; }
 .pr-stars { display: block; font-size: 30px; line-height: 1; letter-spacing: 4px; margin: 2px 0 6px; }
 .pr-stars i { font-style: normal; color: rgb(255 255 255 / .18); }
 .pr-stars i.on { color: var(--gold); text-shadow: 0 0 12px rgb(242 201 76 / .5); }
 .pr-star-why { display: block; margin-top: 6px; font: 600 12px/1.4 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
-.pr-rules { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); font: 500 13.5px/1.45 var(--font); letter-spacing: 0; text-transform: none; color: var(--text); }
-.pr-rules > b { display: block; color: var(--accent); margin-bottom: 2px; }
-.pr-rules > span { display: block; margin-top: 3px; }
-.pr-rules i { font-style: normal; color: var(--accent); letter-spacing: 1px; }
+/* Antes de salir: una línea de gancho (las reglas las cuenta el Profe con el botón de la interrogación) */
+.pr-hook { display: block; margin-top: 6px; font: italic 500 14px/1.4 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+/* El botón de la interrogación: arriba a la izquierda de la sala */
+.pr-help { position: absolute; left: 2%; top: 3%; z-index: 6; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / .35); background: rgb(0 0 0 / .55); color: #fff; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
+.pr-help .ic { width: 20px; height: 20px; }
+.pr-help:hover, .pr-help:focus-visible { border-color: var(--accent); transform: scale(1.06); }
+.pr-help.pulse { border-color: var(--accent); animation: prHelp 1.6s ease-in-out infinite; }
+@keyframes prHelp { 50% { box-shadow: 0 0 0 6px rgb(184 245 61 / .25); } }
+@media (prefers-reduced-motion: reduce) { .pr-help.pulse { animation: none; } }
+/* El antetítulo de la portada de mañana */
+.pp-kick { display: block; margin-bottom: 2px; font: italic 700 11px/1.2 Georgia, serif; letter-spacing: .04em; text-transform: uppercase; color: #6b5a3a; }
 /* El pulso: lo que aprieta la sala (rojo) frente a tu aplomo (verde), en segmentos que se apagan uno a uno */
 .pr-seg { display: flex; gap: 3px; }
 .pr-seg i { flex: 1; height: 7px; border-radius: 2px; background: rgb(255 255 255 / .1); transition: background .35s, opacity .35s; }
