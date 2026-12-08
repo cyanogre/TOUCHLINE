@@ -102,10 +102,13 @@
     if (md == null || E.d >= md) return { ready: true };
     E.d++;
     syncAway(S);
-    if (E.d >= md) return { ready: true, day: E.d };
+    // Miércoles: entrenamiento. Lo que han ido sumando se nota hoy (js/locker.js); si hay algo que contar, se para a enseñarlo
+    const wed = isWed(S, E.d) && TL.Locker && TL.Locker.trainDay ? TL.Locker.trainDay(S, S.season * 1000 + E.d) : null;
+    if (E.d >= md) return { ready: true, day: E.d, wed };
     const ev = roll(S);
-    return { day: E.d, ev };
+    return { day: E.d, ev, wed };
   }
+  const isWed = (S, d) => dateOf(S, d).getUTCDay() === 3;
 
   /** Se ha jugado el partido del día md. */
   function played(S, md) {
