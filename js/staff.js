@@ -113,7 +113,7 @@
     TL.News.add(S, 'club', `${S.clubs[S.user].name} incorpora a ${c.name}`, `Nuevo ${ROLES[c.role].name.toLowerCase()} del primer equipo${c.prof === 'star' ? ': todo un golpe de efecto' : ''}.`, S.user, null, 'pos');
     if (c.prof === 'star' && TL.News.fx) TL.News.fx.fans(S, 0.004);
     (S.prensaFeed || (S.prensaFeed = [])).push({ kind: 'staff', week: S.week, season: S.season, name: c.name, role: c.role }); if (S.prensaFeed.length > 8) S.prensaFeed.shift();   // para la rueda de prensa
-    return { ok: true, msg: `${c.name} se incorpora como ${ROLES[c.role].name.toLowerCase()} por ${U.money(wage)}/sem.${note}${comp ? ` Indemnización a ${old.name}: ${U.money(comp)}.` : ''}` };
+    return { ok: true, msg: `${c.name} se incorpora como ${(TL.Reunion ? TL.Reunion.roleName(S, c, c.role) : ROLES[c.role].name).toLowerCase()} por ${U.money(wage)}/sem.${note}${comp ? ` Indemnización a ${old.name}: ${U.money(comp)}.` : ''}` };
   }
   /** Indemnización: lo que le queda de contrato (tope: 20 semanas). */
   const severance = s => Math.round((s.wage || 0) * Math.min(20, Math.max(6, (s.yrs || 1) * 10)));

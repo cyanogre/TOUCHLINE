@@ -2245,7 +2245,7 @@
     const yrs = n => (n > 1 ? `${n} temporadas` : 'última temporada');
     const cards = Object.entries(ST.ROLES).map(([role, R]) => {
       const s = ST.of(S, role);
-      return `<div class="staff-slot ${s ? '' : 'empty'}"><div class="ss-ic">${R.icon}</div><div class="grow"><div class="ss-role">${R.name}</div>
+      return `<div class="staff-slot ${s ? '' : 'empty'}"><div class="ss-ic">${R.icon}</div><div class="grow"><div class="ss-role">${s && TL.Reunion ? TL.Reunion.roleName(S, s, role) : R.name}</div>
         ${s ? `<div class="ss-name">${esc(s.name)} ${stars(s.q)} <span class="sq-w">${ST.QWORD(s.r || 50)}</span></div>
           <div class="note" style="margin:2px 0 0">${T(s) ? `<b>${esc(T(s).n)}</b> · ` : ''}${s.age ? s.age + ' años · ' : ''}contrato: ${yrs(s.yrs || 1)} · ${U.money(s.wage)}/sem</div>
           <div class="note" style="margin:2px 0 0">${R.desc(s.q)}</div>`
@@ -2302,7 +2302,7 @@
       fitness: ['Vais a correr como nunca. Y me lo vais a agradecer en el minuto noventa.', 'Pretemporada todo el año, míster. Confía en mí.'],
       coach: ['Los chavales tienen talento. Mi trabajo es que lo saquen.', 'Cada entrenamiento cuenta. Vamos a mejorar uno a uno.'],
       assistant: [`Estaré a tu lado en cada partido, míster. Lo que necesites.`, 'Un vestuario unido gana partidos. De eso me encargo yo.'],
-      gk: [fem(S) ? 'Las porteras son otra raza. Yo hablo su idioma.' : 'Los porteros son otra raza. Yo hablo su idioma.', 'Paradas, salidas y juego con el pie. Vamos a trabajarlo todo.'],
+      gk: [S.gender === 'F' ? 'Las porteras son otra raza. Yo hablo su idioma.' : 'Los porteros son otra raza. Yo hablo su idioma.', 'Paradas, salidas y juego con el pie. Vamos a trabajarlo todo.'],
       youth: ['En la cantera está el futuro del club. Vamos a cuidarla.', 'Dame tiempo y te traigo cracks de la casa.'],
       scout: ['Tengo ojos en medio mundo. Si hay un diamante, lo encontraremos.', `Encantad${a('o', 'a')} de estar aquí. Ya tengo una lista de nombres para enseñarte.`]
     }[c.role] || [`Encantad${a('o', 'a')} de llegar al ${club}. Vamos a trabajar.`];
