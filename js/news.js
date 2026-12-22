@@ -33,6 +33,7 @@
   function fineClub(S, clubId, amount) {
     const c = S.clubs[clubId];
     amount = F.roundMoney(amount * (S.gender === 'F' ? 0.2 : 1) * (clubId === S.user ? TL.Manager.B(S).crisis : 1));
+    if (clubId === S.user && TL.Oficio && TL.Oficio.fineFree(S, amount)) return amount;   // «Gabinete de crisis»: no se paga
     c.cash -= amount;
     if (clubId === S.user) S.fin.fines = (S.fin.fines || 0) + amount;
     return amount;
@@ -158,7 +159,7 @@
       pick: () => 1,
       title: (S, p) => `${p.short} sufre un accidente de tráfico`,
       body: (S, p) => `${p.name} resulta herido en un accidente en la autovía. Estará varias semanas de baja.`,
-      now: (S, p) => { p.inj = Math.max(p.inj, Math.round(U.int(2, 10) * (p.club === S.user ? TL.Manager.B(S).injDur : 1))); mor(p, -10); },
+      now: (S, p) => { p.inj = Math.max(p.inj, p.club === S.user && TL.Oficio ? TL.Oficio.weeks(S, p, Math.round(U.int(2, 10) * TL.Manager.B(S).injDur)) : U.int(2, 10)); mor(p, -10); },
       opts: [['ok', 'Desearle una pronta recuperación', (S, p) => { mor(p, 4); return 'Todo el club se vuelca con él.'; }]]
     },
     burglary: {
@@ -393,6 +394,9 @@
     add(S, x.cat, fill(x.t), fill(x.b), cid, p ? p.id : null, 'neu');
   }
 
+  // Lo que se puede tapar con dos llamadas (lo que acaba en un juzgado, no) y lo que se considera un escándalo
+  const HUSH = new Set(['coachClash', 'indiscipline', 'socialMedia', 'nightlife']);
+  const SCANDAL = new Set(['coachClash', 'indiscipline', 'socialMedia', 'nightlife', 'drivingOffence', 'taxFraud', 'betting', 'doping', 'recreationalDrugs', 'domesticViolence', 'sexualMisconduct', 'streetFight']);
   function fire(S, def, ev, c, sq) {
     let p = null, q = null;
     if (!ev.club) {
@@ -400,6 +404,11 @@
       p = U.weighted(cands, x => Math.max(0.01, ev.pick(S, x, c)));
       if (ev.two) q = U.pick(cands.filter(x => x !== p)) || null;
       if (!p || (ev.two && !q)) return;
+    }
+    const OF = c.id === S.user && TL.Oficio;
+    if (OF && p) {
+      if (HUSH.has(def.id) && OF.hush(S, ev.title(S, p, c), p.id)) return;             // no llega a la prensa
+      if (def.id === 'trainingFight' && OF.captain(S, ev.title(S, p, c))) return;      // lo arregla el capitán
     }
     CTX = c.id;
     let nowTxt = '';
@@ -416,6 +425,7 @@
       } else {
         TL.Game.mail(S, title, body + extra, def.tone === 'pos' ? 'good' : 'news');
       }
+      if (OF && p && SCANDAL.has(def.id) && OF.lv(S, 'ks_dis')) OF.payBack(S, p, 'el escándalo');
       if (def.tone === 'neg') board(S, -0.5 * TL.Manager.B(S).crisis);
     }
   }
@@ -582,6 +592,13 @@
   }
 
   // ------------------------------------------------------------ Moral
+  /** ¿Veníais de una buena racha? (los tres partidos de liga anteriores al último, sin perder) */
+  function goodRun(S) {
+    const out = [];
+    for (let w = 0; w < S.week && w < S.fixtures.length; w++) for (const f of S.fixtures[w] || []) if (f[2] >= 0 && (f[0] === S.user || f[1] === S.user)) out.push(f[0] === S.user ? f[2] - f[3] : f[3] - f[2]);
+    const prev = out.slice(-4, -1);
+    return prev.length === 3 && prev.every(d => d >= 0);
+  }
   function morale(S, results, injured = new Set()) {
     const b = TL.Manager.B(S);
     const sq = W.squad(S, S.user);
@@ -589,6 +606,9 @@
     const res = um ? ((um.h === S.user ? um.hg - um.ag : um.ag - um.hg)) : null;
     const median = sq.map(p => p.ovr).sort((a, x) => a - x)[Math.floor(sq.length / 2)] || 60;
     const target = 68 + b.moraleBase;
+    // «Líder del vestuario»: la derrota que corta una buena racha no baja la moral de nadie
+    const calm = res != null && res < 0 && TL.Manager.lvl(S, 'mot3') >= 1 && goodRun(S);
+    if (calm && TL.Oficio) TL.Oficio.note(S, 'mot3', 0, 'La derrota cortó la racha, pero no hundió al vestuario.');
     for (const p of sq) {
       if (p.mor == null) p.mor = 70;
       let d = (target - p.mor) * 0.08;
@@ -601,6 +621,7 @@
         } else if (!injured.has(p.id) && TL.Engine.available(p) && p.ovr >= median) d -= 2 * b.moraleDrop;
         d += res > 0 ? 2 : res < 0 ? -2 * b.moraleDrop : 0;
       }
+      if (calm && d < 0) d = 0;
       if (p.contract <= S.season + 1 && p.age < 30 && p.ovr >= S.clubs[S.user].rep - 3) d -= 0.5;
       mor(p, d);
     }

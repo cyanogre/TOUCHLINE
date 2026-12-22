@@ -393,10 +393,10 @@
    * +1,2 de defensa por defensa por encima de 4, +1 de ataque por delantero
    * por encima de 2, +1,5 de posesión y +0,3 de ataque/defensa por medio por encima de 4.
    */
-  function teamStrength(onPitch, mult) {
+  function teamStrength(onPitch, mult, full) {
     mult = mult || 1;
     const lines = [[], [], [], []];
-    for (const o of onPitch) lines[F.LINE[o.slot]].push(eff(o.p, o.slot, o.en) * (o.hurt ? 0.6 : 1));
+    for (const o of onPitch) lines[F.LINE[o.slot]].push((eff(o.p, o.slot, o.en) + (o.up || 0)) * (o.hurt ? 0.6 : 1));
     const avg = a => (a.length ? U.sum(a) / a.length : null);
     let gk = avg(lines[0]), def = avg(lines[1]), mid = avg(lines[2]), att = avg(lines[3]);
     const any = avg(lines.flat()) || 40;
@@ -405,7 +405,7 @@
     if (mid == null) mid = any * 0.85;
     if (att == null) att = mid * 0.85;
     const nD = lines[1].length, nM = lines[2].length, nA = lines[3].length;
-    const miss = 11 - onPitch.length;
+    const miss = full ? 0 : 11 - onPitch.length;   // full: con «Carácter», un rato como si no faltara nadie
     const k = v => v * mult;
     return {
       attack: k(0.55 * att + 0.45 * mid) + (nA - 2) * 1.0 + (nM - 4) * 0.3 - miss * 3,
@@ -473,7 +473,7 @@
       };
       this.pl = {}; // pid -> registro individual
       this.incidents = []; // incidentes para noticias: {type, team, pid, min}
-      this.ref = refereeFor(S, homeId);
+      this.ref = (TL.Oficio && (homeId === S.user || awayId === S.user) && TL.Oficio.refNext(S, homeId)) || refereeFor(S, homeId);
       // El tiempo del partido (según la zona y el mes) y sus efectos, suaves
       this.weather = TL.Weather ? TL.Weather.forMatch(S, S.clubs[homeId], homeId * 7919 + awayId * 104729) : 'despejado';
       try { this.forceBolt = /[?&]rayo=1/.test(location.search); } catch (e) { /* nada */ }
@@ -481,6 +481,8 @@
       this.bonus = [TL.Manager.bonus(S, homeId), TL.Manager.bonus(S, awayId)];
       this.teams = [this._team(homeId, 0, awayId), this._team(awayId, 1, homeId)];
       if (TL.Plan) TL.Plan.setup(this);   // a qué juega cada uno (js/plan.js)
+      if (TL.Eco) TL.Eco.start(this);   // la prima prometida (js/eco.js)
+      if (TL.Oficio) TL.Oficio.start(this);   // las órdenes que te dan tus habilidades (js/oficio.js)
       this._str = null;
       this._plan();
       const s0 = this._strength(0), s1 = this._strength(1);
@@ -577,7 +579,8 @@
       }
       // Conjunción: un once que se conoce de memoria rinde más (training.js)
       if (t.isUser && TL.Train) tm *= TL.Train.cohMult(this.S);
-      const st = teamStrength(t.onPitch.map(o => ({ p: this.P(o.pid), slot: o.slot, hurt: o.hurt, en: this.pl[o.pid] && this.pl[o.pid].en })), mult * tm);
+      const OF = t.isUser && TL.Oficio;
+      const st = teamStrength(t.onPitch.map(o => ({ p: this.P(o.pid), slot: o.slot, hurt: o.hurt, en: this.pl[o.pid] && this.pl[o.pid].en, up: OF ? OF.up(this, o.pid) : 0 })), mult * tm, t.full && this.min <= t.full);
       // Choque de sistemas: puntas contra centrales, bandas, centro del campo
       const c = TL.Coach.clash(t.formation, this.teams[1 - i].formation);
       st.attack += c.attack + extra.att + extra.mid * 0.3; st.mid += c.mid + extra.mid; st.defense += extra.def + extra.mid * 0.3;
@@ -610,6 +613,7 @@
       x *= (own > 1 ? own + bo.mentBonus : own < 1 ? own - bo.mentBonus * 0.3 : 1) * MENT_OPP[this.teams[1 - i].mentality];
       if (bo.chase && this.min >= 60 && this.score[i] < this.score[1 - i]) x *= 1 + bo.chase * 2;
       // A la desesperada: más ocasiones propias… y más contras del rival
+      if (TL.Oficio && TL.Oficio.sitting(this, i)) x *= 0.3;   // candado: los tuyos no atacan
       if (t.desperate) x *= 1.35;
       if (this.teams[1 - i].desperate) x *= 1.2;
       return U.clamp(x, 0.08, 5);
@@ -676,6 +680,7 @@
       }
       const m = this.min;
       const M = TL.EventsData.MATCH;
+      if (TL.Oficio) TL.Oficio.tick(this);
       if (TL.Tecnicas) TL.Tecnicas.tick(this);   // modo fantasía: despertar del alma y órdenes del banquillo rival
       // En vivo (partido completo en el campo) la posesión es la que se ha visto
       const poss = this.live && this.livePoss != null ? this.livePoss : this.possession();
@@ -762,6 +767,7 @@
 
     _scoreGoal(i, shooter, assister, kind, sx) {
       this.score[i]++;
+      if (TL.Oficio) TL.Oficio.scored(this, i);
       this.stats.onT[i]++;
       this.pl[shooter.id].g++;
       if (assister) this.pl[assister.id].a++;
@@ -845,7 +851,11 @@
       }
       const sp = tq ? tq.sp : null;
       if (tq && tq.k !== 1) pGoal = U.clamp(pGoal * tq.k, 0.01, sp ? 0.62 : 0.55);
+      const OF = TL.Oficio, ens = OF && origin === 'corner' ? OF.rehearsed(this, i) : 0;   // la jugada ensayada
+      if (ens) pGoal = Math.max(pGoal, ens);
+      if (OF && OF.locked(this, 1 - i)) pGoal = 0;   // el candado (o los cinco minutos después de marcar)
       const u = Math.random(), goal = u < pGoal;
+      if (ens) OF.rehearsedDone(this, i, goal, shooter);
       let shotType = this._shotType(origin, goal, line);
       if (sp && shotType === 'header') shotType = 'power';   // un supertiro no se remata de cabeza
       const sx = { origin, shotType };
@@ -1069,6 +1079,9 @@
       p *= Math.exp(XG_K * 70 * (this.liveK(i) - this.liveK(1 - i)));
       if (tq) p *= tq.k;
       p = U.clamp(p, 0.01, sp ? 0.8 : 0.9);
+      const OF = TL.Oficio, ens = OF && ctx.origin === 'corner' ? OF.rehearsed(this, i) : 0;   // la jugada ensayada
+      if (ens) p = Math.max(p, ens);
+      if (OF && OF.locked(this, 1 - i)) p = -1;   // el candado (o los cinco minutos después de marcar)
       this.stats.shots[i]++;
       // xG del partido condensado: lo que vale la ocasión en este partido (cuadra con los goles que salen)
       const xgm = Math.min(0.95, ctx.xg * (L.CONV || 1.9));
@@ -1076,7 +1089,9 @@
       const sx = { origin: ctx.origin || 'open', shotType: ctx.type || 'placed', live: true, xgv: +xgm.toFixed(2) };
       if (sp) sx.special = sp.id;
       const ass = tq && tq.pass ? this.P(tq.pass.pid) : aPid != null && aPid !== sPid && t.onPitch.some(o => o.pid === aPid) ? this.P(aPid) : null;
-      if (Math.random() < p) {
+      const in1 = Math.random() < p;
+      if (ens) OF.rehearsedDone(this, i, in1, shooter);
+      if (in1) {
         // Fuera de juego que el linier no vio: el VAR lo anula (si hay VAR)
         if (ctx.offMiss && this.ref.var) {
           const ve = this.detail ? this._ev('var', i, sPid, null, this._say('var', {})) : null;
@@ -1288,7 +1303,7 @@
       const p = M.fkGoal * Math.pow((taker.st[1] + taker.st[2]) / 160, 2);
       // Alguien de la barrera no respeta los 9,15 m
       if (Math.random() < 0.05) { const ot = this.teams[1 - i].onPitch.filter(o => o.slot !== 'GK'); if (ot.length) this._yellow(1 - i, this.P(U.pick(ot).pid), null, 'distance'); }
-      if (Math.random() < p) {
+      if (Math.random() < p && !(TL.Oficio && TL.Oficio.locked(this, 1 - i))) {
         if (this.detail) this._ev('fk', i, null, null, this._say('fk', { t: this.S.clubs[this.teams[i].club].name }));
         this._scoreGoal(i, taker, null, 'fk');
       } else if (this.detail && Math.random() < 0.35) {
@@ -1299,6 +1314,7 @@
     _yellow(i, p, v, why) {
       const rec = this.pl[p.id];
       if (!rec || rec.off != null) return;
+      if (TL.Oficio && TL.Oficio.forgive(this, i, p, rec.y >= 1)) return;   // el árbitro se la guarda
       if (rec.y >= 1) { rec.y++; this._red(i, p, false, null, v, why); return; }
       rec.y++;
       this.stats.yel[i]++;
@@ -1319,6 +1335,7 @@
       this._remove(i, p.id);
       // El entrenador tapa el hueco: portero suplente o un defensa por un delantero
       if (was && this._autoFor(i)) this._cover(i, was);
+      if (TL.Oficio) TL.Oficio.sentOff(this, i);
     }
 
     /** ¿Hace los cambios el asistente? Los rivales, siempre; los tuyos, solo con «cambios automáticos» y si no estás
@@ -1486,6 +1503,7 @@
         if (line === 0) return w * 0.2 * (1 - att);
         return w * (line === 1 ? 0.7 + 0.6 * (1 - att) : line === 3 ? 0.7 + 0.6 * att : 1);
       });
+      if (TL.Oficio && TL.Oficio.warn(this, i, o.pid)) return;   // el fisio lo ha visto venir
       this._hurt(i, o.pid);
     }
 
@@ -1498,7 +1516,10 @@
       const rec = this.pl[p.id];
       if (!rec || rec.inj) return;
       const weeks = U.weighted([1, 2, 3, 4, 6, 8, 12], w => ({ 1: 30, 2: 25, 3: 15, 4: 12, 6: 9, 8: 6, 12: 3 })[w]);
-      rec.inj = Math.max(1, Math.round(weeks * this.bonus[i].injDur));
+      const bo = this.bonus[i];
+      rec.inj = Math.max(1, Math.round(weeks * bo.injDur) - (bo.injLess || 0));
+      if (bo.injCap && p.age <= 21) rec.inj = Math.min(rec.inj, bo.injCap);
+      if (t.isUser && TL.Oficio) { if (bo.injLess && weeks > 1) TL.Oficio.note(this.S, 'fis3', 0, `${p.short} volverá en ${rec.inj} ${rec.inj === 1 ? 'semana' : 'semanas'}, no en ${weeks}.`); if (bo.injCap && p.age <= 21 && weeks > bo.injCap) TL.Oficio.note(this.S, 'br_chavales', 0, `${p.short} estará como mucho ${bo.injCap} semanas de baja.`); }
       this._ev('inj', i, p.id, null, this.detail ? (text || this._say('inj', { p: p.short })) : '');
       if (this.detail && Math.random() < 0.55) this._ev('fair', 1 - i, p.id, null, this._say('fair', { p: p.short }));
       if (t.subs < t.maxSubs && this._autoFor(i)) {
@@ -1536,6 +1557,7 @@
      *  balón y el cuerpo técnico. */
     _tire(i, possI) {
       const t = this.teams[i];
+      if (t.noTire && this.min <= t.noTire) return;   // último arreón: nadie nota las piernas
       const press = 0.92 + 0.16 * (1 - (possI == null ? 0.5 : possI));
       const ment = [0.95, 1, 1.08][t.mentality] * (t.desperate ? 1.08 : 1) * (this.bonus[i].fatigue || 1) * this.wfx.fatigue * press * (TL.Plan ? TL.Plan.tireK(t.plan) : 1);
       for (const o of t.onPitch) {
@@ -1658,7 +1680,10 @@
       onPitch.sort((a, b) => a.idx - b.idx);
       t.onPitch = onPitch;
       t.formation = formation;
-      if (this.min > 0 && !this.atHalfTime()) t.reorg = this.min + REORG_MIN;
+      if (this.min > 0 && !this.atHalfTime()) {
+        if (t.isUser && TL.Oficio && TL.Oficio.lv(this.S, 'tac1')) TL.Oficio.note(this.S, 'tac1', 0, `Pasaste a ${formation} sin desordenar al equipo.`);
+        else t.reorg = this.min + REORG_MIN;
+      }
       this._str = null;
       t.log.push([this.min, formation, t.mentality, why || '']);
       if (this.detail) {
@@ -1668,15 +1693,16 @@
       return true;
     }
 
+    /** Lo que da de sí una charla según cómo va el partido (sin el azar). */
+    talkPct(i, kind) {
+      const d = this.score[i] - this.score[1 - i], k = d > 0 ? 0 : d === 0 ? 1 : 2, bt = this.bonus[i].talk;
+      return d <= -2 && kind === 'demand' ? bt : TALKS[kind].v[k] * bt; // muy por detrás: exigir genera ansiedad
+    }
     /** Charla del descanso. kind: calm | demand | praise */
     teamTalk(i, kind) {
       const t = this.teams[i];
       if (t.talk) return null;
-      const d = this.score[i] - this.score[1 - i];
-      const k = d > 0 ? 0 : d === 0 ? 1 : 2;
-      let pct = TALKS[kind].v[k] * this.bonus[i].talk;
-      if (d <= -2 && kind === 'demand') pct = 1 * this.bonus[i].talk; // muy por detrás: exigir genera ansiedad
-      pct += U.rand(-0.5, 0.5);
+      const pct = this.talkPct(i, kind) + U.rand(-0.5, 0.5);
       t.boost = 1 + pct / 100;
       t.talk = { kind, pct };
       // Se nota al salir: unos minutos apretando más (o sin chispa) al empezar la segunda parte
@@ -1694,6 +1720,7 @@
         if (r && r.en != null) r.en = Math.min(this.P(o.pid).fit, r.en + 6);
       }
       this._str = null;
+      if (TL.Oficio) TL.Oficio.half(this);
       for (const i of [0, 1]) {
         const t = this.teams[i];
         if (t.isUser && this.detail) continue; // el usuario elige su charla
@@ -1709,7 +1736,7 @@
       if (this.detail) this._ev('ft', -1, null, null, `¡Final del partido! ${this.score[0]}-${this.score[1]}.`);
     }
 
-    simulate() { this.live = false; this.livePoss = null; this.userAway = true; while (!this.done) this.step(); return this; }
+    simulate() { this.live = false; this.livePoss = null; this.userAway = true; this.toEnd = true; while (!this.done) this.step(); return this; }
 
     /** Valoración (rating) de cada jugador que participó. */
     ratings() {
@@ -1772,9 +1799,12 @@
         }
         if (r.inj) { p.inj = Math.max(p.inj, r.inj); injuries.push([+id, r.inj]); }
         if (r.r) { p.sus = Math.max(p.sus, r.r); reds.push([+id, r.r, r.rKind]); }
-        // Ciclo de 5 amarillas = 1 partido de sanción
-        if (Math.floor(st[4] / 5) > Math.floor(prevY / 5)) { p.sus += 1; yellowBans.push(+id); }
+        // Ciclo de 5 amarillas = 1 partido de sanción (7 para los tuyos con «Guante blanco»)
+        const cyc = yellowCycle(S, this.teams[r.team].club);
+        if (Math.floor(st[4] / cyc) > Math.floor(prevY / cyc)) { p.sus += 1; yellowBans.push(+id); }
       }
+      if (TL.Oficio) TL.Oficio.finish(this);
+      if (TL.Eco) TL.Eco.finish(this);
       this.lastRatings = ratings;
       this.mom = mom != null ? +mom : null;
       return {
@@ -1787,6 +1817,9 @@
     }
   }
 
+  /** Cuántas amarillas hacen falta para perderse un partido. */
+  const yellowCycle = (S, club) => (club === S.user && TL.Manager.lvl(S, 'br_guante') ? 7 : 5);
+
   /** Simulación rápida (solo marcador) para ligas no controladas. */
   function quickScore(sh, sa) {
     const xh = (BASE_XG + 0.12) * Math.exp(XG_K * (sh - sa + HOME_ADV));
@@ -1795,7 +1828,7 @@
   }
 
   TL.Engine = {
-    FORMATIONS, TALKS, MAX_WINDOWS, REORG_MIN, fit, eff, available, autoLineup, lineupScore, remapLineup, bestFormation, pickBench, userLineup, Match, quickScore,
+    FORMATIONS, TALKS, yellowCycle, refereeFor, MAX_WINDOWS, REORG_MIN, fit, eff, available, autoLineup, lineupScore, remapLineup, bestFormation, pickBench, userLineup, Match, quickScore,
     teamStrength, outcome, MENT_OWN, MENT_OPP
   };
 })();

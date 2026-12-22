@@ -191,6 +191,7 @@
         p.fit = Math.min(100, p.fit + Math.round(p.club === S.user ? rec * (2 - fb.fatigue) * trRec : rec));
       }
     }
+    if (TL.Oficio) TL.Oficio.afterRound(S, results);   // recuperación de los más cansados y quien ve una roja, paga
     // Directiva, experiencia y avisos propios
     if (um) {
       const mine = um[0] === S.user ? um[2] : um[3], opp = um[0] === S.user ? um[3] : um[2];
@@ -264,6 +265,8 @@
     if (S.week === Math.floor(total / 2)) TL.Game.mail(S, 'Mercado de invierno abierto', 'El mercado de fichajes abre durante 3 jornadas.', 'market');
     if (S.week === 4) TL.Game.mail(S, 'Mercado cerrado', 'El mercado de verano se ha cerrado. Reabrirá a mitad de temporada. Los agentes libres se pueden fichar en cualquier momento.', 'market');
     if (S.week >= total) { S.over = true; promoStart(S); }   // se acaba la liga: llega la promoción
+    if (TL.Eco) TL.Eco.weekly(S, results);     // obras, plazos y primas (js/eco.js)
+    if (TL.Oficio) TL.Oficio.weekly(S);   // lo que tus habilidades arreglan antes de que lo vea la directiva (js/oficio.js)
     if (TL.Cloacas) TL.Cloacas.weekly(S);   // la sospecha, los cabos sueltos y el expediente
     if (TL.Presion) TL.Presion.weekly(S, resLetter);   // objetivo, números rojos, motín, ultimátum
     if (S.board.conf <= 0 && !S.fired) {
@@ -391,6 +394,7 @@
       top: sum.myTop ? sum.myTop[0] + ' (' + sum.myTop[1] + ')' : '—', moved: sum.moved || ''
     });
     TL.Cups.seasonEnd(S, sum);
+    if (TL.Eco) TL.Eco.seasonEnd(S, sum);   // el plan del año: ¿se cumplió? (js/eco.js)
     if (TL.Rivales) TL.Rivales.summer(S, tab);   // el que ha sorprendido da el salto
     TL.Career.cv(S); TL.Career.cvSeason(S, sum);
     if (TL.Persona) { if (sum.pos === 1) TL.Persona.signal(S, 'titulo'); if (sum.moved === 'up') TL.Persona.signal(S, 'ascenso'); }
@@ -542,6 +546,7 @@
     else if (p.age <= 30) d = U.int(-2, 1);
     else if (p.age <= 32) d = U.int(-3, 0);
     else d = U.int(-5, -1);
+    if (d < 0 && TL.Eco && TL.Eco.keepsShape(S, p)) d = 0;   // el gimnasio cuida a tus mejores veteranos
     p.ovr = U.clamp(p.ovr + d, 30, 95);
     // El potencial se ajusta: nunca por debajo de la media; con la edad converge
     if (p.age >= 27 && !(TL.Events && TL.Events.isLB(S, p.id) && p.ovr < p.pot)) p.pot = p.ovr;
@@ -584,6 +589,8 @@
       'El mercado de verano está abierto hasta la jornada 3.', 'board');
     TL.Market.aiListings(S);
     if (TL.Events) TL.Events.newSeason(S);
+    if (TL.Oficio) TL.Oficio.newSeason(S);
+    if (TL.Eco) TL.Eco.newSeason(S);
   }
 
   /** Elimina del array a los jugadores generados ya retirados (y reasigna ids). */
@@ -597,6 +604,8 @@
     if (TL.Locker) TL.Locker.remap(S, remap);
     if (TL.Train) TL.Train.remap(S, remap);
     if (TL.Events) TL.Events.remap(S, remap);
+    if (TL.Oficio) TL.Oficio.remap(S, remap);
+    if (TL.Eco) TL.Eco.remap(S, remap);
     for (const n of S.news || []) n.pid = n.pid >= 0 && remap.has(n.pid) ? remap.get(n.pid) : -1;
     for (const m of S.inbox) if (m.data && m.data.pid != null) m.done = true;
   }

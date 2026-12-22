@@ -2443,7 +2443,7 @@ body.shake-s { animation: shake-s .35s; }
 .sk-pts-big b { font-size: 24px; line-height: 1; font-family: var(--font-c); }
 .sk-pts-big small { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .sk-pts-big.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); box-shadow: 0 0 22px rgb(184 245 61 / .35); }
-.sk-stage { position: relative; height: min(54vh, 460px); min-height: 330px; margin: 0 -12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #0a0d0c; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.sk-stage { position: relative; height: min(64vh, 540px); min-height: 360px; margin: 0 -12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #0a0d0c; overflow: hidden; user-select: none; -webkit-user-select: none; }
 #sk-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 /* En grande: toda la pantalla y el grafo se mueve con un dedo */
 .sk-stage.full { position: fixed; inset: 0; z-index: 120; height: 100vh; height: 100dvh; min-height: 0; margin: 0; border: 0; }
@@ -3220,4 +3220,91 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
   .reu-inl { flex-wrap: wrap; }
   .reu-inl .grow { flex-basis: calc(100% - 42px); }
   .reu-inl .btn { margin-left: 42px; }
+}
+
+/* ---------------------------------------------------------- Lo que puedes hacer: habilidades y economía (js/oficio.js, js/eco.js) */
+.of-acts { display: grid; gap: 8px; margin: 10px 0 0; }
+.of-act {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--surface2);
+}
+.of-act.bare { padding: 0; border: 0; background: none; }
+.of-act > .ic { flex: none; width: 22px; height: 22px; color: var(--accent2); }
+.of-act .grow { min-width: 0; }
+.of-act b { display: block; font-size: 14px; line-height: 1.25; }
+.of-act small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.of-act em { display: block; margin-top: 2px; font-style: normal; color: var(--warn); font-size: 12.5px; line-height: 1.3; }
+.of-act .btn { flex: none; }
+.of-acts + .group-title, .of-acts + .btn-grid { margin-top: 14px; }
+.of-pv { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
+.of-pv + .of-pv { border-top: 1px solid var(--line); }
+.of-pv .ic { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--accent2); }
+.of-pv b { display: block; font-size: 14px; line-height: 1.3; }
+.of-pv small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.pl-warn.info { color: var(--text); }
+.pl-warn.info .ic { color: var(--accent2); }
+/* Botón Órdenes, en el partido */
+.of-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.of-btn .ic { width: 17px; height: 17px; }
+.of-btn i {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font: 700 11.5px/1 var(--font); font-style: normal;
+}
+.of-btn.run { border-color: var(--accent2); color: var(--accent2); }
+.btn .talk-h { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; line-height: 1.2; }
+/* Niveles de una habilidad o de una obra */
+.niv { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.niv li { display: flex; gap: 9px; align-items: flex-start; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.niv li > i {
+  flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-top: -1px; border-radius: 50%;
+  border: 1px solid var(--line); font: 700 11.5px/1 var(--font); font-style: normal;
+}
+.niv li > i .ic { width: 13px; height: 13px; }
+.niv li.own { color: var(--text); }
+.niv li.own > i { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+.niv li.next { color: var(--text); }
+.niv li.next > i { border-color: var(--accent2); color: var(--accent2); }
+.sk-panel .niv { max-height: 34vh; overflow: auto; }
+.sk-desc { color: var(--muted); font-size: 13.5px; }
+.sk-what { margin: 8px 0 0; font-size: 14.5px; line-height: 1.4; }
+.sk-donde { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.sk-donde .ic { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+.sk-left { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--accent2); }
+.sk-gave { margin: 8px 0 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface2); font-size: 13px; line-height: 1.4; }
+.sk-list .niv li { padding: 0; border: 0; border-radius: 0; background: none; align-items: flex-start; }
+.sk-list .niv { gap: 4px; }
+/* Ciudad deportiva y plan del año */
+.ob-h { display: flex; align-items: center; gap: 10px; }
+.ob-h h2 { margin: 0; }
+.ob-h small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.ob-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--surface2); color: var(--muted); }
+.ob-ic .ic { width: 20px; height: 20px; }
+.ob-card.has .ob-ic { color: var(--accent-ink); background: var(--accent); }
+.ob-lv { flex: none; display: flex; gap: 4px; }
+.ob-lv i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--line); }
+.ob-lv i.on { border-color: transparent; background: var(--accent); }
+.ob-card { display: flex; flex-direction: column; }
+.ob-card .niv { flex: 1; align-content: start; }
+.ob-card > .btn, .ob-work { margin-top: 12px; }
+.ob-card > .btn + .note { margin: 8px 0 0; }
+.ob-work { display: grid; gap: 6px; font-size: 13.5px; color: var(--warn); }
+.ob-work .ic { width: 16px; height: 16px; vertical-align: -3px; }
+.plan-op p { margin: 8px 0 0; }
+.plan-op .btn { margin-top: 12px; }
+.camp { align-items: flex-start; }
+.camp .btn { align-self: center; }
+.camp-e { margin-top: 4px; font-size: 13px; line-height: 1.35; }
+.why-row.viene { justify-content: flex-start; }
+.why-row.viene > .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.why-row.viene > span { flex: 1; min-width: 0; color: var(--text); font-size: 13.5px; line-height: 1.3; }
+.why-row.viene small { display: block; color: var(--muted); font-size: 12.5px; }
+.why-row.viene b { flex: none; }
+.eco-gang s { color: var(--muted); }
+.sale-note .ic { width: 16px; height: 16px; vertical-align: -3px; }
+.spn-o-top2 { display: flex; gap: 6px; align-items: center; margin: 6px 0 0; font-size: 12.5px; color: var(--accent2); }
+.spn-o-top2 .ic { flex: none; width: 15px; height: 15px; }
+@media (max-width: 350px) {
+  .of-act { flex-wrap: wrap; }
+  .of-act .grow { flex-basis: calc(100% - 32px); }
+  .of-act .btn { margin-left: 32px; }
 }

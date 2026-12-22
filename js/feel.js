@@ -60,8 +60,8 @@
     return U.clamp(m - Math.min(eye, 2), 1, 6);
   }
   const eyeLv = S => (TL.Manager && TL.Manager.lvl ? TL.Manager.lvl(S, 'can1') : 0);
-  /** ¿Ves de un vistazo quién tiene recorrido? (con «Ojeadores juveniles») */
-  const eyeOn = S => eyeLv(S) > 0;
+  /** ¿Ves de un vistazo quién tiene recorrido? (con «Ojeadores juveniles», nivel 2) */
+  const eyeOn = S => eyeLv(S) >= 2;
   // Margen de mejora en palabras, a partir de lo que calcula tu cuerpo técnico (no del número exacto)
   const ROOM = [[12, 'Mucho recorrido', 'Mucho recorrido', 'big'], [6, 'Bastante margen', 'Bastante margen', 'ok'], [2, 'Algo de margen', 'Algo de margen', 'mid'],
     [-99, 'En su techo', 'En su techo', 'low']];

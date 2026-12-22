@@ -205,6 +205,12 @@
 
   // ------------------------------------------------------------ En el partido
   const xiOf = (M, i) => M.teams[i].onPitch.map(o => ({ p: M.P(o.pid), slot: o.slot, en: M.pl[o.pid] && M.pl[o.pid].en }));
+  /** Lo que este entrenador sabe de ti: tu último plan o, si ya os habéis cruzado, a qué sueles jugar contra él (y te prepara más). */
+  function seenBy(S, co, tr) {
+    if (TL.Manager.lvl(S, 'ks_tac')) return null;   // «Genio de la pizarra»: nadie sabe por dónde vas a salir
+    const RV = TL.Rivales, seen = (RV ? RV.habit(co) : null) || S.tactics.last;
+    return seen ? { plan: clean(seen), traits: tr, k: 1 + 0.2 * Math.min(4, RV ? RV.met(co) : 0) } : null;
+  }
   /** Al empezar: el tuyo y el de cada entrenador rival. */
   function setup(M) {
     const S = M.S, tr = [0, 1].map(i => traits(S, xiOf(M, i), M.teams[i].formation));
@@ -213,11 +219,9 @@
       if (t.isUser) t.plan = get(S);
       else {
         const u = M.teams[1 - i];
-        // Quien ya se ha cruzado contigo no mira solo tu último partido: sabe a qué sueles jugar contra él, y te prepara más
-        const RV = TL.Rivales, hb = u.isUser && RV ? RV.habit(t.coach) : null;
-        const seen = u.isUser && (hb || S.tactics.last);
-        const last = seen ? { plan: clean(seen), traits: tr[1 - i], k: 1 + 0.2 * Math.min(4, RV ? RV.met(t.coach) : 0) } : null;
-        t.plan = t.coach ? aiPlan(t.coach, tr[i], last) : Object.assign({}, DEF);
+        // Si ya te han contado a qué van a jugar («Lectura del partido»), juegan a eso
+        t.plan = (u.isUser && TL.Oficio && TL.Oficio.plannedFor(S, t.club)) ||
+          (t.coach ? aiPlan(t.coach, tr[i], u.isUser ? seenBy(S, t.coach, tr[1 - i]) : null) : Object.assign({}, DEF));
       }
       t.basePlan = Object.assign({}, t.plan);
       t.start.plan = Object.assign({}, t.plan);
@@ -324,8 +328,29 @@
     return `<div class="card pl-card"><h2 style="margin-bottom:4px">Plan de juego</h2>
       <p class="note">Lo que se repite sale mejor, pero los rivales miran tu último partido.</p>${rows(S, get(S), myTraits(S), 'plan-set')}</div>`;
   }
+  /** El cambio que más daño le haría a ese plan rival (r: { plan, a }), con lo que se gana, en palabras. */
+  function advice(S, r, mine, myTr) {
+    const P = mine || get(S), a = myTr || myTraits(S), rod = v => rodOf(S, v), now = net(P, a, r.plan, r.a, rod, AI_ROD);
+    let best = null;
+    for (const k of KEYS) for (const v in OPT[k].o) {
+      if (P[k] === v) continue;
+      const x = net(Object.assign({}, P, { [k]: v }), a, r.plan, r.a, rod, AI_ROD) - now;
+      if (!best || x > best.x) best = { x, k, v };
+    }
+    if (!best || best.x < 0.4) return 'Con el plan que llevas les haces todo el daño posible: no toques nada.';
+    const o = OPT[best.k].o[best.v];
+    return `Lo que más daño les haría: ${OPT[best.k].n.toLowerCase()}, «${o.n}». ${(S.gender === 'F' && o.gainF) || o.gain}`;
+  }
+  /** Durante el partido: a qué juegan ellos (con «Lectura del partido»; el primer nivel necesita un cuarto de hora). */
+  function rivalHtml(M, i) {
+    const S = M.S, l = TL.Oficio ? TL.Oficio.lv(S, 'tac2') : 0, t = M.teams[1 - i];
+    if (!l || !t.plan) return '';
+    if (l < 2 && M.min < 15) return `<p class="pl-warn info">${TL.ic('eye')}<span>Todavía los estás midiendo. En el minuto 15 sabrás a qué juegan.</span></p>`;
+    const r = { plan: t.plan, a: traits(S, xiOf(M, 1 - i), t.formation) };
+    return `<p class="pl-warn info">${TL.ic('eye')}<span><b>${U.esc(S.clubs[t.club].name)} juega ${describe(t.plan)}.</b>${l >= 3 ? ' ' + advice(S, r, M.teams[i].plan, traits(S, xiOf(M, i), M.teams[i].formation)) : ''}</span></p>`;
+  }
   /** En pleno partido (hoja de Táctica). */
-  function liveHtml(M, i) { return rows(M.S, M.teams[i].plan || DEF, traits(M.S, xiOf(M, i), M.teams[i].formation), 'mv-plan'); }
+  function liveHtml(M, i) { return rivalHtml(M, i) + rows(M.S, M.teams[i].plan || DEF, traits(M.S, xiOf(M, i), M.teams[i].formation), 'mv-plan'); }
 
   function set(S, k, v) {
     if (!OPT[k] || !OPT[k].o[v]) return;
@@ -388,5 +413,5 @@
   }
 
   TL.Plan = { OPT, DEF, KEYS, ALL, get, set, traits, myTraits, effect, net, aiPlan, setup, match, answer, change, react, tireK, foulK, originK, week, played, rodOf, rodWord,
-    card, liveHtml, clashNote, describe, review, lines };
+    seenBy, advice, card, liveHtml, clashNote, describe, review, lines };
 })();

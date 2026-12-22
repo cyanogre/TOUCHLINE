@@ -134,7 +134,7 @@
   }
 
   // ------------------------------------------------------------ Agenda
-  function agendaMax(S) { return 2 + ((TL.Staff ? TL.Staff.lv(S, 'assistant') : 0) >= 2 ? 1 : 0); }
+  function agendaMax(S) { return 2 + ((TL.Staff ? TL.Staff.lv(S, 'assistant') : 0) >= 2 ? 1 : 0) + (TL.Manager.lvl(S, 'mot2') ? 1 : 0); }
   function agendaUsed(S) { const a = st(S).agenda; return a && a.s === S.season && a.w === S.week ? a.n : 0; }
   function agendaLeft(S) { return Math.max(0, agendaMax(S) - agendaUsed(S)); }
   function useAgenda(S) { const L = st(S); L.agenda = { s: S.season, w: S.week, n: agendaUsed(S) + 1 }; }
@@ -316,6 +316,10 @@
     const pick = cands.sort((a, b) => b[0] - a[0])[0];
     if (!pick) return;
     const [, k, pid, d, extra] = pick;
+    if (k === 'feud' && TL.Oficio && TL.Oficio.captain(S, `${extra[0].short} y ${extra[1].short} no se hablan`)) {   // lo arregla el capitán
+      LK().bond(S, extra[0].id, extra[1].id, 60);
+      return;
+    }
     if (add(S, k, pid, d)) {
       if (k === 'slump') setConf(S, S.players[pid], 0.95, 2);
       if (k === 'feud') { setConf(S, S.players[pid], 0.98, 3); setConf(S, S.players[d.q], 0.98, 3); }

@@ -186,7 +186,8 @@
       const T = this.teamInfo(def), tm = P.m.teams[def];
       // Tras una charla que cala, los primeros minutos de la segunda parte se aprieta más (y menos si no ha gustado)
       const fire = tm.fire && P.m.min >= 46 && P.m.min < 56 ? tm.fire * 0.3 : 0;
-      const pressK = T.press + (tm.mentality - 1) * 0.25 + (tm.desperate ? 0.35 : 0) + fire;
+      const push = tm.push && P.m.min <= tm.push ? 0.35 : 0;   // un grito, un arreón, una prima… (js/oficio.js, js/eco.js)
+      const pressK = T.press + (tm.mentality - 1) * 0.25 + (tm.desperate ? 0.35 : 0) + fire + push;
       if (t - this.lost[def] < 4.2) pd = 'counterpress';
       else if (this._unbalanced(def, 4) && P.depth(def, P.ball.x) < 62) pd = 'recover';
       else if (bd < 30 && pressK > 0.55) pd = 'press';

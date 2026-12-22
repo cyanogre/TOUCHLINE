@@ -82,11 +82,13 @@
         const ov = xi.filter(id => T.xi.includes(id)).length;
         d += ov >= 10 ? 1.2 : ov >= 9 ? 0.9 : ov >= 7 ? 0.3 : ov >= 5 ? -0.8 : -2;
       }
-      if (T.form) d += form === T.form ? 0.3 : -2;
+      // Estrenar sistema desordena… salvo con «Pizarra» 2
+      if (T.form) d += form === T.form ? 0.3 : TL.Manager.lvl(S, 'tac1') >= 2 ? 0 : -2;
       d += INT[T.i].coh + FOC[T.f].coh;
       if (d > 0) d *= U.clamp((100 - T.coh) / 40, 0.1, 1);   // cuanto mejor se entienden, más cuesta subir
-      for (const id of xi) if (T.known[id] && now - T.known[id] < NEW_W) d -= 0.9;   // un nuevo en el once
-      T.coh = U.clamp(T.coh + d, 15, 100);
+      const nw = TL.Eco ? TL.Eco.adapt(S, NEW_W) : NEW_W;   // con campos nuevos, antes (js/eco.js)
+      for (const id of xi) if (T.known[id] && now - T.known[id] < nw) d -= 0.9;   // un nuevo en el once
+      T.coh = U.clamp(T.coh + d, TL.Eco ? TL.Eco.cohFloor(S) : 15, 100);
       T.xi = xi; T.form = form;
       lateGrowth(S, T, mine);
     }
@@ -94,7 +96,7 @@
     const pInj = 0.0015 * INT[T.i].inj;
     for (const p of sq) {
       if (p.inj > 0 || Math.random() >= pInj) continue;
-      const w = U.int(1, T.i === 2 ? 4 : 2);
+      const w = TL.Oficio ? TL.Oficio.weeks(S, p, U.int(1, T.i === 2 ? 4 : 2)) : U.int(1, T.i === 2 ? 4 : 2);
       p.inj = w;
       TL.Game.mail(S, 'Parte médico', `${p.name} se ha lesionado en el entrenamiento: ${w} semana${w > 1 ? 's' : ''} de baja.${T.i === 2 ? ' Se está entrenando muy fuerte.' : ''}`, 'med');
     }

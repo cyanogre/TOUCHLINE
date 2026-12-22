@@ -34,6 +34,66 @@ En **Mercado → Buscar** (y Libres):
 - Por defecto solo salen **los que vendrían a tu club**, así que la lista ya no empieza por estrellas que nunca firmarían. El último desplegable deja verlos todos; entonces, quien no vendría lo pone en su fila.
 - **«Lo que puedo pagar»** enseña este mismo presupuesto (el del cartel de arriba) y compara con él lo que te costaría de entrada cada uno: el traspaso que pide su club (con la rebaja si está en venta) o la prima si es libre. Antes comparaba el valor con el saldo, y salían jugadores por los que luego pedían más.
 
+## En qué se gasta: decisiones con nombre y precio (`js/eco.js`)
+
+Todo se mide en **semanas de sueldos** del club, así que cuesta lo mismo, en proporción, a un grande que a un pequeño. En pantalla se ve siempre en euros. No existe en el modo torneo.
+
+### El plan del año
+
+En verano, desde la segunda temporada y hasta que cierra el mercado. Se elige una vez:
+
+| Plan | Qué da | Qué pide | Si sale mal |
+|---|---|---|---|
+| A por todas | 8 semanas de sueldos ahora | Acabar dos puestos más arriba. Si ya te pedían la liga, también la final de copa | Ese dinero sale de la caja en verano y baja mucho la confianza |
+| Como hasta ahora | Nada | Lo de siempre | Lo de siempre |
+| Apretarse el cinturón | 4 semanas al acabar | Acabar con más caja de la que apunta el ritmo de ahora | Baja la confianza |
+
+### Fichar a plazos
+
+En 2 pagos (+5 %) o en 3 (+10 %): una parte ahora y el resto los próximos veranos. No se puede deber más de 30 semanas de sueldos. Los plazos salen en «Lo que viene».
+
+### Ciudad deportiva
+
+Cinco obras con tres niveles (5, 10 y 18 semanas de sueldos; 5, 8 y 12 semanas de grúas), de una en una. Cada nivel cuesta después un 0,5 % de una semana de sueldos.
+
+| Obra | Nivel 1 | Nivel 2 | Nivel 3 |
+|---|---|---|---|
+| Clínica | Cámara hiperbárica: 2 semanas menos de baja, cada 8 jornadas | Cada 5 | Cada 3 |
+| Gimnasio | Tu mejor veterano no pierde media en verano | Los dos mejores | Los tres |
+| Residencia de la cantera | Un canterano más cada verano | En el filial crecen hasta el 88 % de su techo (no el 80 %) | Otro canterano más |
+| Campos de entrenamiento | Los fichajes se adaptan en 3 semanas, no en 5 | La conjunción no baja de «Se entienden» | Concentración: toda la plantilla al 100 %, una vez por temporada |
+| Red de ojeadores | Un chollo por mercado: mejora tu once y cuesta un 25 % menos | Dos | Tres |
+
+Son del club: si cambias de equipo, se quedan.
+
+### Prima por ganar
+
+Antes de un partido prometes 0,4 semanas de sueldos. El equipo aprieta la primera media hora y **solo se paga si ganas**. Una cada 4 jornadas.
+
+### Campañas
+
+Cada una hace una cosa, y antes de lanzarla se ve **cuánta gente y cuánto dinero** traerá. Al acabar, un correo con las cuentas.
+
+| Campaña | Para qué |
+|---|---|
+| Camiseta nueva | Dinero. Mejor en buena racha; una por temporada |
+| Redes | Aficionados que se quedan |
+| Anuncio con las estrellas | Algo de cada, y cuatro jugadores hartos de rodar |
+| Media temporada de abono | Socios que pagan ya lo que queda; una por temporada |
+| Colegios y hospitales | +4 de confianza, y los escándalos hacen la mitad de daño |
+| Gira de verano | Dinero ahora, piernas cargadas en agosto |
+
+Debajo de la afición se dice lo que valen 1.000 aficionados más: tantos socios y tantos euros al año.
+
+### Obras del estadio y préstamos
+
+- **Ampliar** dice cuánta gente más irá, cuánto dejará al año y en cuántas temporadas se paga (de 2 a 8, casi siempre). Antes costaba el doble y tardaba 12 o más.
+- **Los préstamos** se cuentan en euros: cuánto pagas a la semana y cuánto te acaban costando.
+
+### Lo que viene
+
+En la hoja Dinero: obras que acaban, campañas, plazos, premio de liga y carnés, con su fecha.
+
 ## Fichar para revender: ya no es dinero gratis (`js/market.js`)
 
 Antes se podía fichar a un agente libre (o una ganga de «En venta») y revenderlo en el acto con la venta rápida: en una sola jornada, un club de la Liga Española 2 con 2,5 M sacaba unos 17 M. Ahora:

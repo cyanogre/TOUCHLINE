@@ -13,13 +13,13 @@
   const { F, U } = TL;
 
   const ROLES = {
-    physio: { name: 'Fisioterapeuta', icon: '🩺', desc: lv => `Lesiones un ${lv * 5}% menos probables y un ${lv * 7}% más cortas; acelera las recuperaciones.` },
-    fitness: { name: 'Preparador físico', icon: '🏃', desc: lv => `Los jugadores se cansan un ${Math.round(lv * 3.5)}% menos en los partidos y recuperan antes.` },
-    coach: { name: 'Entrenador técnico', icon: '📈', desc: lv => `Los jugadores de hasta 27 años progresan un ${lv * 5}% más rápido.` },
-    assistant: { name: 'Segundo entrenador', icon: '🗣️', desc: lv => `Mejor ambiente cada semana y charlas un ${lv * 6}% más eficaces.` },
-    gk: { name: 'Entrenador de porteros', icon: '🧤', desc: lv => `Los porteros progresan un ${lv * 8}% más rápido.` },
-    youth: { name: 'Entrenador de juveniles', icon: '🌱', desc: lv => `Los menores de 22 crecen un ${lv * 5}% más y los canteranos llegan con +${lv} de potencial.` },
-    scout: { name: 'Ojeador jefe', icon: '🔭', desc: lv => `Más informes de promesas y potencial de otros jugadores más preciso (±${Math.max(0, 3 - Math.floor(lv / 2))}).` }
+    physio: { name: 'Fisioterapeuta', icon: '🩺', desc: lv => `De cada 20 lesiones, evita ${lv === 1 ? 'una' : lv}. Y una baja de 10 semanas se queda en ${Math.round(10 * (1 - 0.07 * lv))}.` },
+    fitness: { name: 'Preparador físico', icon: '🏃', desc: lv => `Quien acabaría un partido con el 60 % de las fuerzas lo acaba con el ${Math.round(100 - 40 * (1 - 0.035 * lv))} %. Y llega mejor al siguiente.` },
+    coach: { name: 'Entrenador técnico', icon: '📈', desc: lv => `Quien tardaría cinco años en llegar a su techo llega ${Math.round(60 - 60 / (1 + 0.05 * lv))} meses antes. Hasta los 27 años.` },
+    assistant: { name: 'Segundo entrenador', icon: '🗣️', desc: lv => `Cada semana sube un poco el ánimo de toda la plantilla${lv >= 2 ? ' y te consigue una charla más por semana' : ''}.` },
+    gk: { name: 'Entrenador de porteros', icon: '🧤', desc: lv => `La portería que tardaría cinco años en llegar a su techo llega ${Math.round(60 - 60 / (1 + 0.08 * lv))} meses antes.` },
+    youth: { name: 'Entrenador de juveniles', icon: '🌱', desc: lv => `Cada verano, los canteranos llegan con ${lv === 1 ? '1 punto' : `${lv} puntos`} más de techo, y hasta los 21 años crecen más deprisa: llegan ${Math.round(60 - 60 / (1 + 0.05 * lv))} meses antes.` },
+    scout: { name: 'Ojeador jefe', icon: '🔭', desc: lv => { const m = Math.max(0, 3 - Math.floor(lv / 2)); return `Te trae más informes de promesas, y el techo de los de fuera lo clava${m ? ` con ${m === 1 ? '1 punto' : `${m} puntos`} de margen` : ''}.`; } }
   };
   const NAMES_F = ['Elena', 'Carmen', 'Lucía', 'Marta', 'Sara', 'Ana', 'Inés', 'Julia', 'Nuria', 'Paula'];
   const NAMES_M = ['Javier', 'Andrés', 'Rubén', 'Óscar', 'Iván', 'Raúl', 'Miguel', 'Víctor', 'Jorge', 'Luis', 'Manuel', 'David'];

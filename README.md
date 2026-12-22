@@ -67,6 +67,7 @@ Después entra en <http://localhost:8000>.
   - **Patrocinios** (camiseta, proveedor técnico, manga y nombre del estadio). Cada espacio lo quieren varias marcas con su logo, su carácter (sólida, por objetivos o arriesgada) y una condición (objetivo deportivo, estrellas en sus anuncios, exclusividad, cláusula de imagen o primas de copa). Firmas su oferta o **negocias** (fijo, años y condición) con una paciencia que se ve en palabras; puedes hacer que **pujen**. Firmada, cada marca tiene una **relación** contigo que decide si renueva. La camiseta se dibuja con tus marcas.
   - Merchandising, **precio de entradas**, **campañas de marketing** y **gira de pretemporada**.
   - **Préstamos** con interés según tu deuda y **ampliación del estadio**.
+- **Economía de decisiones:** el plan del año con la directiva, fichajes a plazos, la ciudad deportiva, la prima por ganar y campañas con sus cuentas. Detalle en `docs/DINERO.md`.
 - **Carrera de mánager:**
   - Tienes una reputación que sube y baja con tus resultados.
   - Al acabar cada temporada pueden llegarte **ofertas de otros clubes**: aceptas y cambias de club conservando tu nivel y tus habilidades.
@@ -111,6 +112,8 @@ js/formulas.js           Fórmulas compartidas juego/Node: valor, salario, poten
 js/util.js               Azar, formato de dinero/fechas, escudos y colores de club
 js/events-data.js        Probabilidades de incidentes y polémicas (calibradas)
 js/manager.js            Experiencia, niveles y habilidades del mánager (el grafo y sus efectos)
+js/oficio.js             Lo que hace cada habilidad: órdenes, usos, avisos y lo que te ha dado
+js/eco.js                Plan del año, plazos, ciudad deportiva, prima por ganar y «Lo que viene»
 js/skilltree.js          El grafo de habilidades en pantalla (arrastrar, acercar, desplegar)
 js/sponsors.js           Patrocinios: marcas, condiciones, negociación, relación y la camiseta
 js/setup.js              Pretemporada guiada (antes del primer partido) y tareas pendientes

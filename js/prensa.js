@@ -52,7 +52,7 @@
     const subs = evs.filter(e => e.type === 'sub' && mine(e));
     const subScorer = subs.map(e => e.pid).find(pid => byP[pid]) || null;
     const noSubs = !subs.length && diff < 0;
-    const tactic = evs.some(e => e.type === 'tactic' && mine(e));
+    const tactic = evs.some(e => e.type === 'tactic' && !e.orden && mine(e));
     const penMiss = evs.filter(e => e.type === 'penmiss' && mine(e)).map(e => e.pid).find(p => p != null && P(p)) || null;
     const bigMiss = evs.filter(e => e.type === 'miss' && mine(e) && (e.xgv || 0) >= 0.3).length;
     const bolt = m.bolt && m.bolt.team === me && P(m.bolt.pid) ? m.bolt.pid : null;
@@ -379,7 +379,7 @@
     const a = S.affair, r = S.romance, club = S.clubs[S.user];
     const p = S.players[a.pid], q = r && S.players[r.pid];
     a.done = true;
-    const calm = lv(S, 'pre1') * 0.08 + lv(S, 'dis3') * 0.05;
+    const calm = lv(S, 'pre1') * 0.08;
     if (Math.random() < Math.max(0.05, a.risk + dr - calm)) {
       a.exposed = true;
       if (TL.Persona) TL.Persona.signal(S, 'lio');
@@ -1055,10 +1055,11 @@
     const low = sq.filter(p => notes[p.id] != null).sort((a, b) => notes[a.id] - notes[b.id])[0];
     if (c.diff < 0 && low) add(low, 'tuvo un mal día');
     add(sq.slice().sort((a, b) => (b.age - a.age) || (b.ovr - a.ovr))[0], S.gender === 'F' ? 'la veterana' : 'el veterano');
-    for (let i = 0; i < 6 && cand.length < 3; i++) add(pick(sq), 'le apetecía venir');
+    const top = lv(S, 'pre3') ? 4 : 3;   // «Rotación mediática»: alguien más donde elegir
+    for (let i = 0; i < 9 && cand.length < top; i++) add(pick(sq), 'le apetecía venir');
     const H = S.pressComp || (S.pressComp = {}), now = S.season * 60 + S.week;
     const tired = p => { const h = H[p.id]; return h ? Math.max(0, h.n - Math.floor((now - h.last) / 2)) : 0; };
-    R.cand = cand.slice(0, 3).map(x => ({ ...x, pers: persOf(S, x.p), times: tired(x.p) }));
+    R.cand = cand.slice(0, top).map(x => ({ ...x, pers: persOf(S, x.p), times: tired(x.p) }));
     R.candLim = 3 + lv(S, 'pre3');
     return R.cand;
   }
@@ -1070,7 +1071,7 @@
     const as = $('.pr-as');
     as.innerHTML = R.cand.map((x, k) => {
       const no = x.times >= lim, kn = persKnown(S, x.p.id), P = persInfo(S, x.pers);
-      const d = no ? `Se niega a volver: está ${F ? 'harta' : 'harto'} de micrófonos.` : x.times >= lim - 1 ? `Ya ha venido mucho: saldrá ${F ? 'quemada' : 'quemado'}.` : kn ? P.d : 'Aún no sabes cómo se maneja ante los micros.';
+      const d = no ? `Se niega a volver: está ${F ? 'harta' : 'harto'} de micrófonos.` : x.times >= 1 + lv(S, 'pre3') ? `Ya ha venido mucho: saldrá ${F ? 'quemada' : 'quemado'}.` : kn ? P.d : 'Aún no sabes cómo se maneja ante los micros.';
       return `<button class="btn block pr-comp" data-act="pr-comp" data-k="${k}" ${no ? 'disabled' : ''}>${faceHtml(x.p.id, 'sm')}<span><b>${esc(x.p.short)}</b> <em>${esc(x.why)}${kn ? ` · ${esc(P.n)}` : ''}</em><small>${esc(d)}</small></span></button>`;
     }).join('') + `<button class="btn block ghost pr-comp solo" data-act="pr-comp" data-k="-1"><span><b>Voy ${S.mgrG === 'F' ? 'sola' : 'solo'}</b><small>Sin nadie a quien pasarle el micro, pero a la grada le gusta que des la cara.</small></span></button>`;
     mountFaces(as);
@@ -1914,13 +1915,21 @@
     const hot = R.t >= R.tMax - 1;
     if (R.comp && S.players[R.comp.p.id]) {
       const p = S.players[R.comp.p.id], N = TL.News && TL.News.fx;
-      const wear = Math.round((13 + R.heads.filter(h => h.hecha).length * 1.6 + (hot ? 7 : 0) + (R.micUsed ? 5 : 0) + (R.comp.pers === 'timido' ? 5 : 0)) * (1 + 0.6 * (R.comp.times || 0)) * (1 - 0.15 * lv(S, 'pre3')) * (lv(S, 'se_familia') ? 0.5 : 1));
-      if (R.comp.times >= 1 && N) N.mor(p, -Math.round(3 * R.comp.times * (1 - 0.25 * lv(S, 'pre3'))));
+      const burn = Math.max(0, (R.comp.times || 0) - lv(S, 'pre3'));   // «Rotación mediática»: las primeras ruedas seguidas no cuentan
+      const wear = Math.round((13 + R.heads.filter(h => h.hecha).length * 1.6 + (hot ? 7 : 0) + (R.micUsed ? 5 : 0) + (R.comp.pers === 'timido' ? 5 : 0)) * (1 + 0.6 * burn) * (lv(S, 'se_familia') ? 0.5 : 1));
+      if (burn && N) N.mor(p, -3 * burn);
       p.fit = Math.max(35, (p.fit == null ? 100 : p.fit) - wear);
       if (hot && N) N.mor(p, -4);
       fame.push(wear >= 22 ? `${p.short} sale de la sala exprimido: le costará rendir en los próximos días.` : `${p.short} acaba cansado de tanto micrófono.`);
     }
     if (R.log.merch) fame.push(`Las camisetas con tu frase vuelan: +${U.money(R.log.merch)}.`);
+    // «Estrella mediática»: si sales con dos contentos o más, una marca paga por la imagen
+    if (v.con >= 2 && !R.walk && !S.fired && lv(S, 'ks_pre') && S.com && TL.Commerce) {
+      const eur = TL.F.roundMoney(TL.Commerce.base(S) * 0.15);
+      S.clubs[S.user].cash += eur; S.fin.imagen = (S.fin.imagen || 0) + eur;
+      if (TL.Oficio) TL.Oficio.note(S, 'ks_pre', eur, `Una marca pagó ${U.money(eur)} por salir en la foto.`);
+      fame.push(`Una marca paga ${U.money(eur)} por salir detrás de ti en la foto.`);
+    }
     const lp = R.comp && learnPers(S, R.comp);
     if (lp) fame.push(lp);
     if (R.pre && !S.fired) fame.push(...preSettle(S, v));

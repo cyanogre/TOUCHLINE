@@ -784,7 +784,7 @@
       const rateF = r == null ? 1 : r >= 7.5 ? 1.45 : r >= 7 ? 1.2 : r >= 6.4 ? 1 : r >= 6 ? 0.75 : 0.5;
       const m = p.mor == null ? 70 : p.mor;
       const morF = m >= 75 ? 1.15 : m >= 55 ? 1 : m >= 40 ? 0.8 : 0.6;
-      const gain = room * 0.016 * ageF * minF * rateF * morF * growth(S, p) * (p.age <= 23 ? youthSkill : 1) * (away ? 1 : trG);
+      const gain = room * 0.016 * ageF * minF * rateF * morF * growth(S, p) * (p.age <= 23 ? youthSkill : 1) * (away ? 1 : trG) * (TL.Oficio ? TL.Oficio.growK(S, p) : 1);
       L.dp[p.id] = (L.dp[p.id] || 0) + gain;
       // Para mal: sin minutos y triste, el techo baja; para bien, partidazos que lo suben
       if (!away && !on && p.age <= 23 && m < 50 && S.week > 6 && Math.random() < 0.05) { p.pot = Math.max(p.ovr, p.pot - 1); (L.wkd = L.wkd || []).push(p.id); }
@@ -798,7 +798,7 @@
       const ageF = p.age <= 19 ? 1 : p.age <= 21 ? 0.85 : 0.65;
       const m = p.mor == null ? 70 : p.mor;
       const morF = m >= 75 ? 1.15 : m >= 55 ? 1 : m >= 40 ? 0.8 : 0.6;
-      L.dp[p.id] = (L.dp[p.id] || 0) + TL.Academy.grow(S, p, ageF, morF, growth(S, p), youthSkill);
+      L.dp[p.id] = (L.dp[p.id] || 0) + TL.Academy.grow(S, p, ageF, morF, growth(S, p), youthSkill) * (TL.Oficio ? TL.Oficio.growK(S, p) : 1);
     }
     // Sin calendario por días no hay miércoles: se nota al momento y llega por correo
     if (!wedMode(S)) { const r = trainDay(S); if (r) mailTrain(S, r); }
