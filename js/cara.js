@@ -89,7 +89,7 @@
       if (age > 48 && rnd(k, 'arrugas') < 0.45) face = 6;
     }
     if (AGED.includes(face) && age < 33) face = 13;
-    return { g, skin, hair, dye, iris, cut, face, long: LONG[g].includes(cut) };
+    return { g, scoop: g === 'F' && o.age >= 18, skin, hair, dye, iris, cut, face, long: LONG[g].includes(cut) };
   }
 
   // ------------------------------------------------------------ Quién es quién
@@ -184,6 +184,25 @@
       const i = py * D + px, v = top ? h : f;
       val[i] = v; MAT[i] = (v >> 4) + (top ? 16 : 0); ON[i] = 0;
     }
+    // Cuello abierto: desplazar el ribete original sin mover el pelo ni los hombros.
+    if (d.scoop) {
+      for (let px = 45; px <= 82; px++) {
+        const dx = Math.abs(px - 63.5), drop = Math.round(10 * (1 - (dx / 19) ** 2));
+        for (let py = 109; py < D; py++) {
+          const i = py * D + px;
+          if (MAT[i] >= 16) continue;
+          let v = col(fc, px, Math.max(109, py - drop));
+          if (isSkin(v >> 4) && py >= 112 && py < 114 + drop) {
+            // Luz lateral y una sombra corta que se estrecha hacia el centro.
+            const ridge = Math.max(0, 122 - py) ** 2 / 9;
+            const shade = py < 115 ? 0 : Math.max(0, Math.min(5, py - 114) - Math.floor(Math.abs(dx - ridge) * 1.8));
+            v = (SK << 4) + 2 + (px < 64 ? 4 : 5) + shade;
+          }
+          val[i] = v;
+          MAT[i] = v >> 4;
+        }
+      }
+    }
     const mat = (px, py) => (px < 0 || py < 0 || px >= D || py >= D ? 0 : MAT[py * D + px] & 15), over = (px, py) => py >= 0 && px >= 0 && px < D && MAT[py * D + px] >= 16 && ((MAT[py * D + px] & 15) === HR || (MAT[py * D + px] & 15) === BA);
     // 2. Color, con la sombra que el pelo echa sobre la piel y la camiseta
     for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
@@ -240,7 +259,7 @@
     }
     x.putImageData(im, ox || 0, 0);
   }
-  const keyOf = d => [d.g, d.skin, d.hair, d.dye, d.iris, d.cut, d.face, d.shirt.join('.'), d.stripe ? d.stripe.join('.') : ''].join('_');
+  const keyOf = d => [d.g, d.scoop ? 1 : 0, d.skin, d.hair, d.dye, d.iris, d.cut, d.face, d.shirt.join('.'), d.stripe ? d.stripe.join('.') : ''].join('_');
   const urls = new Map(), strips = new Map(), known = new Map();
   function url(d, head) {
     const k = keyOf(d) + (head ? 'h' : '');
