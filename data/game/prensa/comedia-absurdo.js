@@ -195,11 +195,11 @@
         'He puesto pilas nuevas en la grabadora, que las viejas se asustan. ¿Está acusando directamente al árbitro?'
       ],
       dur: [
-        'He visto tres cabezas asomarse a la puerta del vestuario al oír eso. ¿Está diciendo que alguno no tiene nivel para este equipo?',
-        'Se lo traduzco a mis lectores, que me leen en el autobús y se marean con los matices. ¿Está diciendo que alguno no tiene nivel para este equipo?',
-        'En el periódico llevamos una lista desde 1979 y nos falta un renglón para cerrarla. ¿Está diciendo que alguno no tiene nivel para este equipo?',
-        'Con todo el respeto, y con la lista de convocados en la mano, por si acaso. ¿Está diciendo que alguno no tiene nivel para este equipo?',
-        'Lo pregunto con la voz que usaba mi profesor de gimnasia para leer las notas. ¿Está diciendo que alguno no tiene nivel para este equipo?'
+        'He visto tres cabezas asomarse a la puerta del vestuario al oír eso. ¿Eso va por alguien en concreto?',
+        'Se lo traduzco a mis lectores, que me leen en el autobús y se marean con los matices. ¿Eso va por alguien en concreto?',
+        'En el periódico llevamos una lista desde 1979 y nos falta un renglón para cerrarla. ¿Eso va por alguien en concreto?',
+        'Con todo el respeto, y con la lista de convocados en la mano, por si acaso. ¿Eso va por alguien en concreto?',
+        'Lo pregunto con la voz que usaba mi profesor de gimnasia para leer las notas. ¿Eso va por alguien en concreto?'
       ],
       amb: [
         'Lo apunto en el calendario de la cocina, al lado del dentista. ¿Y si no lo consigue? ¿Se iría?',

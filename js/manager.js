@@ -36,11 +36,11 @@
       { id: 'ks_neg', name: 'Tiburón de los despachos', max: 1, cost: 2, ks: true, desc: '-5% en traspasos y salarios, +8% en patrocinios y +3% de presupuesto salarial.' }
     ] },
     { id: 'pre', name: 'Medios', icon: '🎤', ic: 'mic', col: '#c38bff', ang: 180, nodes: [
-      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'En rueda de prensa tienes más tiempo para contestar y, desde el nivel 2, una carta más en la mano.' },
+      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'En rueda de prensa, la sala aguanta un susto más. En el nivel 2 se te ocurre una respuesta más por pregunta y en el 3 ningún periodista te guarda rencor.' },
       { id: 'pre2', name: 'Portavoz', max: 1, desc: 'Puedes mandar al jefe de prensa a la rueda de prensa y saltártela sin consecuencias.' },
       { id: 'pre3', name: 'Rotación mediática', max: 3, desc: 'Los jugadores que te acompañan a la prensa se desgastan menos y se hartan más despacio de repetir, por nivel.' },
-      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'Tus cartas de prensa se gastan menos: llegan menos vistas a cada rueda de prensa (niveles 1 y 3) y aguantan una respuesta más (nivel 2).' },
-      { id: 'pre5', name: 'Discurso renovado', max: 2, desc: 'La prensa tarda más en cansarse de tus estilos de siempre entre una rueda de prensa y otra, por nivel.' },
+      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'Cuando te aprietan, se te ilumina el dato del acta que importa. En el nivel 2, la primera vez que cortas no tensa la sala y en el 3 rectificas a tiempo la primera vez que te iban a pillar.' },
+      { id: 'pre5', name: 'Discurso renovado', max: 2, desc: 'En cada rueda de prensa puedes pensártelo mejor y cambiar las respuestas que se te ocurren: una vez por nivel.' },
       { id: 'ks_pre', name: 'Estrella mediática', max: 1, cost: 2, ks: true, desc: '+15% de efecto del marketing y +4% en patrocinios: las marcas te quieren en la foto.' }
     ] },
     { id: 'arb', name: 'Árbitros', icon: '⚖️', ic: 'scales', col: '#7fd3e6', ang: 270, nodes: [
@@ -70,21 +70,21 @@
     // Ninguna pide la anterior. Si cambias de personalidad, la que compraste se queda dormida hasta que vuelvas a serlo.
     { id: 'sel', name: 'Tu sello', icon: '🎭', ic: 'starglow', col: '#ff7ab6', free: true, nodes: [
       { id: 'se_show', name: 'Showman', max: 1, persona: ['gracioso', 'chulo', 'bocazas'], pista: 'Para quien convierte cada rueda de prensa en un monólogo.',
-        desc: 'Tus cartas de Humor y Ambiciosa aguantan una respuesta más, y tu muletilla se hace famosa el doble de rápido.' },
+        desc: 'Tus respuestas con humor o con ambición entusiasman más a la grada, y tu muletilla se hace famosa el doble de rápido.' },
       { id: 'se_goma', name: 'Muro de goma', max: 1, persona: ['tibio', 'timido', 'pasota'], pista: 'Para quien no se moja ni bajo la lluvia.',
-        desc: 'Las respuestas evasivas ya no enfadan a la sala: rebotan.' },
+        desc: 'Cortar una pregunta ya no tensa la sala: rebota.' },
       { id: 'se_puno', name: 'Puño de hierro', max: 1, persona: ['despota', 'profesor'], pista: 'Para quien manda con la pizarra… o con el látigo.',
-        desc: 'Las respuestas exigentes solo restan la mitad de moral al vestuario y a quien señalas.' },
+        desc: 'Las respuestas exigentes sientan la mitad de mal en el vestuario.' },
       { id: 'se_familia', name: 'Familia', max: 1, persona: ['padre', 'pandillero', 'curante'], pista: 'Para quien trata al vestuario como a su casa.',
-        desc: 'Tu acompañante en la prensa se desgasta la mitad y su comodín se puede usar dos veces.' },
+        desc: 'Quien te acompaña a la prensa se desgasta la mitad y le puedes pasar el micro dos veces.' },
       { id: 'se_aura', name: 'Aura de leyenda', max: 1, persona: ['leyenda'], pista: 'Para quien ya tiene sitio en la historia del club.',
         desc: 'Las derrotas restan la mitad de confianza a la directiva.' },
       { id: 'se_trinchera', name: 'Trinchera', max: 1, persona: ['lloron', 'conspiranoico', 'polemista'], pista: 'Para quien ve enemigos en cada esquina… y lo dice.',
         desc: 'Cuando reclamas al árbitro, la grada se viene arriba y empuja al equipo un rato.' },
       { id: 'se_causa', name: 'La causa', max: 1, persona: ['progre', 'comunista'], pista: 'Para quien lleva una pancarta en el bolsillo.',
-        desc: 'Las preguntas de sociedad te suman el doble de afición y nunca calientan la sala.' },
+        desc: 'Las preguntas de sociedad te suman el doble de afición y nunca te dejan mal en los titulares.' },
       { id: 'se_encanto', name: 'Encanto', max: 1, persona: ['ligon'], pista: 'Para quien conquista hasta a los periodistas.',
-        desc: 'Los titulares retorcidos se desinflan mucho más a menudo.' },
+        desc: 'Los titulares retorcidos se desinflan más de la mitad de las veces.' },
       { id: 'se_sincomplejos', name: 'Sin complejos', max: 1, persona: ['facha', 'machista'], pista: 'Para quien vive en otro siglo y presume de ello.',
         desc: 'Las respuestas polémicas y duras te ganan a los tuyos en la grada. A cambio, las marcas huyen: −15% en patrocinios.' }
     ] }

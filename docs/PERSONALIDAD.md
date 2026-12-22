@@ -75,7 +75,7 @@ Ver `docs/PRENSA.md`. En resumen:
 
 - un uso por rueda de prensa;
 - tres temas al azar: con unas copas de más, paternalista, contra el rival, contra el árbitro o contra el palco;
-- a los sensacionalistas les encanta y al resto, no;
+- va a portada seguro, y al presidente le sienta fatal;
 - se paga (directiva, multas, patrocinadores), pero ganando te lo perdonan bastante más.
 
 ## Límites

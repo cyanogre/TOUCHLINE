@@ -1798,54 +1798,15 @@ body.shake-s { animation: shake-s .35s; }
 .pr-ad b.pr-ad-n { font-size: clamp(10px, 2.4vw, 22px); margin-top: 2%; }
 .pr-ad.in { animation: prAd .45s ease-out; }
 @keyframes prAd { from { opacity: 0; filter: brightness(3) blur(2px); } to { opacity: 1; filter: none; } }
-.pr-dot { position: absolute; top: 57.5%; width: 11.5%; aspect-ratio: 1; transform: translate(-50%, -50%); }
-.pr-dot i { position: absolute; inset: 0; border-radius: 50%; background: var(--c2); box-shadow: 0 0 0 3px var(--c1), 0 4px 10px rgb(0 0 0 / .45); }
-.pr-dot.me i { background: var(--c1); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--accent), 0 4px 10px rgb(0 0 0 / .45); }
-.pr-dot b { position: absolute; left: 50%; bottom: 104%; transform: translateX(-50%); font: 800 clamp(9px, 1.5vw, 14px) var(--font-c), sans-serif; color: #fff;
-  background: rgb(10 13 12 / .72); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
-.pr-dot.talk i { animation: prTalk .9s ease-in-out 2; }
-@keyframes prTalk { 0%, 100% { transform: none; } 25% { transform: scale(1.06, .95); } 50% { transform: scale(.97, 1.04); } 75% { transform: scale(1.05, .96); } }
-.pr-l { left: 32%; } .pr-c { left: 50%; } .pr-r { left: 67.6%; }
 .pr-table { position: absolute; left: 12.35%; top: 53.3%; width: 75.8%; pointer-events: none; }
-.pr-say { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 6px); max-width: 62%; padding: 6px 10px; border-radius: var(--radius-sm); background: #fff; color: #111;
-  font-size: clamp(10px, 1.7vw, 15px); line-height: 1.25; text-align: center; opacity: 0; box-shadow: 0 6px 18px rgb(0 0 0 / .35); pointer-events: none; }
-.pr-say::after { content: ''; position: absolute; left: 50%; bottom: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; transform: translateX(-50%); }
-.pr-say.on { animation: prSay 2.2s ease-out forwards; }
-@keyframes prSay { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 .pr-flash { position: absolute; bottom: 4%; width: 14%; aspect-ratio: 1; border-radius: 50%; opacity: 0; pointer-events: none;
   background: radial-gradient(circle, #fff 0%, rgb(255 255 255 / .6) 25%, rgb(255 255 255 / 0) 70%); }
 .pr-flash.on { animation: prFlash .25s ease-out; }
 @keyframes prFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
-.pr-panel { width: min(100%, 980px); padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 10px; }
-.pr-q { font: 800 clamp(16px, 2.6vw, 22px)/1.25 var(--font-c), sans-serif; }
-.pr-q small { display: block; font: 700 11px var(--font-b, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
-.pr-as { display: flex; flex-direction: column; gap: 8px; }
-.pr-a { text-align: left; white-space: normal; line-height: 1.3; text-transform: none; font: 600 15px/1.3 var(--font-b, 'Barlow', sans-serif); letter-spacing: 0; padding: 11px 14px; }
-.pr-a:disabled { opacity: .45; }
-.pr-n { float: right; color: var(--faint); }
-.pr-dot.happy i { animation: prHappy .5s ease-out 3; } .pr-dot.sad i { animation: prSad 1.6s ease-in-out forwards; } .pr-dot.nod i { animation: prNod .5s ease-in-out 2; }
-@keyframes prHappy { 50% { transform: translateY(-14%); } }
-@keyframes prSad { 30%, 80% { transform: translateY(10%) scale(.96); } 100% { transform: none; } }
-@keyframes prNod { 50% { transform: translateY(5%); } }
-.pr-sum { margin: 0 0 6px; padding-left: 18px; color: var(--text, #e8f0ea); }
-.pr-sum li { margin: 4px 0; }
 .pr-live { position: absolute; right: 2%; top: 3%; display: flex; align-items: center; gap: 5px; font: 800 clamp(9px, 1.4vw, 13px) var(--font-c), sans-serif; letter-spacing: .08em;
   color: #fff; background: rgb(0 0 0 / .55); padding: 3px 8px; border-radius: 6px; }
 .pr-live i { width: 7px; height: 7px; border-radius: 50%; background: #ff3b3b; animation: prBlink 1.2s steps(2) infinite; }
-.pr-demo { position: absolute; right: 2%; top: calc(3% + clamp(22px, 3.4vw, 30px)); display: flex; align-items: center; gap: 5px; z-index: 6;
-  font: 700 clamp(10px, 1.4vw, 13px) var(--font-c), sans-serif; color: #10140a; background: var(--accent, #b8f53d); padding: 3px 8px 3px 6px; border-radius: 6px; }
-.pr-demo .ic { width: 14px; height: 14px; }
-.prensa.demo .pr-as .pr-card, .prensa.demo .pr-as .pr-chip, .prensa.demo .pr-as .pr-comp, .prensa.demo .pr-as .pr-tip-go { cursor: default; }
 @keyframes prBlink { 50% { opacity: .2; } }
-.pr-l i { background: #2b3540; box-shadow: 0 0 0 3px #11181f, 0 4px 10px rgb(0 0 0 / .45); }
-.pr-meter{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;min-height:12px}
-.pr-st i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;border:1.5px solid var(--accent,#b8f53d);opacity:.6;transition:.3s}
-.pr-st i.on{background:var(--accent,#b8f53d);opacity:1;transform:scale(1.15)}
-.pr-mk b{display:inline-block;width:6px;height:6px;border-radius:2px;margin-left:3px}
-.pr-mk b.g2{background:#4ade80}.pr-mk b.g1{background:#facc15}.pr-mk b.g0{background:#f87171}
-.pr-a.locked{opacity:.42;filter:grayscale(1);display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:not-allowed}
-.pr-a.locked small{font-size:.72em;opacity:.9}
-.pr-v{font-weight:700}.pr-v.win{color:#4ade80}.pr-v.lose{color:#f87171}
 .pr-offer{display:flex;gap:6px;margin-bottom:8px}.pr-offer .btn{flex:1}
 .pr-wait { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-align: center; text-wrap: balance; }
 .pr-alt { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -1855,11 +1816,6 @@ body.shake-s { animation: shake-s .35s; }
 .btn.pr-leave:hover { border-color: var(--danger); }
 .pr-stage.murmur{animation:prMur .5s ease 2}
 @keyframes prMur{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
-.pr-a.mule{border-color:#facc15;color:#fde68a;font-style:italic;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-.pr-a.mule small{font-style:normal;font-size:.72em;opacity:.75}
-.pr-react{display:block;font-size:.8em;font-weight:400;opacity:.75;margin-top:4px;font-style:italic}
-.pr-fame{color:#fde68a}
-.pr-head{display:block;color:#fca5a5;font-style:italic;margin:2px 0 4px}
 /* ---------- TOUCHLINE//OS (panel de control) ---------- */
 .hud{contain:paint;isolation:isolate;--cy:#3ef0ff;--mono:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;position:relative;margin:-4px -4px 0;padding:14px 12px 18px;border-radius:var(--radius);
   background:radial-gradient(120% 60% at 50% 0%,rgba(62,240,255,.14),transparent 60%),linear-gradient(180deg,#050c14,#03070c);
@@ -2008,7 +1964,6 @@ body.shake-s { animation: shake-s .35s; }
 .soul-pop.out{animation:soulOut .35s forwards}
 @keyframes soulIn{to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes soulOut{to{opacity:0;transform:translate(-50%,-20px) scale(.9)}}
-.pr-gif{width:40px;height:40px;image-rendering:pixelated;float:right;margin-left:6px}
 /* Ambiente de la sala de prensa */
 .pr-crowd{position:absolute;left:0;right:0;bottom:-3%;height:20%;pointer-events:none;z-index:3}
 .pr-crowd i{position:absolute;bottom:0;left:var(--x);width:9%;aspect-ratio:1;border-radius:50% 50% 40% 40%;transform:scale(var(--s));transform-origin:50% 100%;
@@ -2026,53 +1981,18 @@ body.shake-s { animation: shake-s .35s; }
 @keyframes prFl{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
 
 .hud-back{position:relative;z-index:1;background:none;border:1px solid rgba(62,240,255,.35);color:#9ff6ff;border-radius:var(--radius-sm);font:700 12px var(--font-c);padding:5px 10px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
-/* Rueda de prensa: minijuego */
-.pr-meter{display:block;margin-bottom:8px}
-.pr-bars{display:flex;gap:10px;align-items:center}
-.pr-bars label{flex:1;display:flex;flex-direction:column;gap:3px;font:700 11px var(--font-c);text-transform:uppercase;letter-spacing:.06em;opacity:.85}
-.pr-bar{height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
-.pr-bar i{display:block;height:100%;transition:width .5s}
-.pr-bar.gl i{background:linear-gradient(90deg,var(--accent),#7dd3fc)}
-.pr-bar.gl.done i{background:var(--accent2);box-shadow:0 0 10px var(--accent2)}
-.pr-obj{color:var(--text)}
-.pr-bars label > span:first-child{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.pr-card .pc-pips.lost { animation: prLost .6s ease both; }
-@keyframes prLost { 0% { transform: scale(1.5); color: #b91c1c; } 100% { transform: none; } }
-.pr-streak{font-size:18px;line-height:1;animation:prLearn .4s ease both}
-.pr-bar.tp i{background:linear-gradient(90deg,#facc15,#fb923c,#ef4444)}
-.pr-bar.tp.hot{animation:hudBlink 1s infinite}
-.pr-tmr{background:none;border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--muted);padding:3px 7px;font-size:14px;opacity:.5}
-.pr-tmr.on{opacity:1;border-color:var(--accent)}
-.pr-clock{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
-.pr-clock i{display:block;height:100%;width:100%;background:#f97316;transition:width .1s linear}
-.pr-a{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
-.pr-cat{font:700 10.5px var(--font-c);text-transform:uppercase;letter-spacing:.05em;opacity:.8}
 .c-hum{color:#93c5fd}.c-pro{color:#86efac}.c-dur{color:#fdba74}.c-pol{color:#f87171}.c-eva{color:#cbd5e1}.c-tec{color:#c4b5fd}.c-amb{color:#fde68a}.c-hu{color:#f9a8d4}
-.pr-a.tired{opacity:.38;filter:grayscale(.8)}
-.pr-a.joker{border-color:#a78bfa;color:#ddd6fe}
-.pr-comp span b{font-size:15px}.pr-pers{font-style:normal;color:var(--accent)}
-.pr-prio{display:block;font:400 13px var(--font);opacity:.85;margin-top:6px}
-.pr-rt{font-style:normal;font-size:10px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.08);text-transform:none;letter-spacing:0}
-.pr-rt.t-sensa{background:rgba(248,113,113,.2);color:#fca5a5}.pr-rt.t-serio{background:rgba(196,181,253,.15);color:#ddd6fe}.pr-rt.t-local{background:rgba(134,239,172,.15);color:#bbf7d0}.pr-rt.t-rival{background:rgba(253,186,116,.18);color:#fed7aa}
-.pr-grudge{font-style:normal;color:#f87171;font-weight:700}
-.pr-grudge.pr-scoop{color:#fbbf24;white-space:nowrap}
-.pr-grudge .ic{width:12px;height:12px;vertical-align:-2px}
-.pr-tip-hint .pr-turn{display:block;margin-bottom:2px;font:800 11px/1.2 var(--font-c),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent,#b8f53d)}
 .pr-crowd i.mic::after{content:'';width:min(4.2vw,27px);height:min(4.2vw,27px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8e8e8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2.8' width='6' height='11.2' rx='3' fill='%233a3f46'/%3E%3Cpath d='M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7'/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:50%;top:-55%;transform:translateX(-50%);animation:prMic .4s ease-out}
 @keyframes prMic{from{transform:translate(-50%,40%) scale(.5);opacity:0}}
-.pr-stage{transition:transform .6s ease}
-.pr-stage.tense{transform:scale(1.05)}
-.pr-paper{background:#f4efe3;color:#1a1a1a;border-radius:6px;padding:12px 14px;margin:4px 0 10px;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:rotate(-1deg);animation:ppIn .6s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes ppIn{from{transform:rotate(-12deg) scale(.6);opacity:0}}
 .pp-mast{font:900 26px/1 Georgia,'Times New Roman',serif;text-align:center;border-bottom:3px double #1a1a1a;padding-bottom:4px;text-transform:uppercase;letter-spacing:.02em}
-.pp-date{font:11px Georgia,serif;text-align:center;text-transform:capitalize;opacity:.7;margin:3px 0 8px}
+.pp-date{font:11px Georgia,serif;text-align:center;opacity:.7;margin:3px 0 8px}
+.pp-date::first-letter{text-transform:uppercase}
 .pp-body{display:flex;gap:10px;align-items:center}
-.pp-photo{flex:none;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--c),#111);filter:grayscale(1) contrast(1.3);box-shadow:inset 0 0 0 3px #1a1a1a}
 .pp-body h3{font:900 18px/1.15 Georgia,serif;margin:0 0 4px}
 .pp-body p{margin:0;font:13px Georgia,serif}
 .pp-cols{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:8px;border-top:1px solid #1a1a1a;padding-top:6px;font:11px Georgia,serif}
 .pp-cols .up{color:#166534;font-weight:700}.pp-cols .dn{color:#991b1b;font-weight:700}
-.pr-dot.me.happy i{filter:brightness(1.2)}.pr-dot.me.sad i{filter:brightness(.7) saturate(.6)}
 .pr-stage.fired{filter:grayscale(.85) brightness(.8)}
 .bio{margin-top:12px}.bio small{font-weight:400;opacity:.6;text-transform:none;letter-spacing:0}
 .bio ol{list-style:none;margin:6px 0 0;padding:0;border-left:2px solid rgba(253,230,138,.35)}
@@ -2145,10 +2065,6 @@ body.shake-s { animation: shake-s .35s; }
 .staff-cand.p-joven .sc-prof{background:rgba(120,220,160,.18);color:#9fe8b8}
 .staff-cand.p-top .sc-prof{background:rgba(140,170,255,.2);color:#b8c8ff}
 .sc-buy{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.pr-cat.c-unk{color:#9aa5b1;opacity:.85;letter-spacing:.04em}
-.pr-pers.unk{opacity:.7;font-style:italic}
-.pr-learn{display:block;margin-top:6px;font-style:normal;font-size:12px;color:#fde68a;animation:prLearn .6s ease both}
-@keyframes prLearn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .gar-learn{font:italic 13px Georgia,serif;color:#7a5a12;margin:-4px 0 10px}
 
 /* ---- Panel v2: radar holográfico, inteligencia, plan, operaciones y rumores */
@@ -2344,98 +2260,8 @@ body.shake-s { animation: shake-s .35s; }
   .card-head .link { padding: 8px 0 8px 12px; margin: -8px 0; }
 }
 
-/* ================================================================ Rueda de prensa: juego de cartas
-   Todo en una pantalla (sin scroll en el móvil): la sala arriba, la pregunta y lo que dices en medio y tu mano abajo.
-   Las cartas enseñan el estilo y el esfuerzo; la frase se oye al jugarla. */
-.prensa { overflow-y: auto; }
-.prensa .pr-stage { width: min(100%, 980px, calc((100dvh - 330px) * 1376 / 768)); }
-.prensa .pr-panel { flex: 1 0 auto; min-height: 0; }
-.prensa .pr-as { margin-top: auto; }
-.prensa .pr-as:has(> .pr-comp) { margin-top: 0; }   /* al elegir acompañante, las opciones van debajo de las reglas (sin hueco en medio en el móvil) */
-.pr-hand { display: flex; justify-content: center; align-items: flex-end; padding: 18px 4px 6px; min-height: calc(var(--w, 86px) * 1.4 + 24px); }
-/* Naipe: cara clara con marco del color del estilo, icono en las esquinas y en grande en el centro */
-.pr-card { --ci: #475569; --ct: #eef1f4; position: relative; flex: none; width: var(--w, 86px); aspect-ratio: 5 / 7; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer;
-  margin-left: calc(-1 * var(--ov, 0px)); transform: translateY(var(--y, 0)) rotate(var(--r, 0deg)); transform-origin: 50% 120%;
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / .45)); transition: transform .2s cubic-bezier(.2, .9, .3, 1.2), opacity .25s, filter .25s; }
-.pr-card:first-child { margin-left: 0; }
-.pc-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 14px 6px 12px; border-radius: var(--radius-sm); overflow: hidden;
-  background: radial-gradient(110% 70% at 50% 35%, var(--ct), #fbf8f1 75%); color: var(--ci); text-align: center;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18), inset 0 0 0 4px #fbf8f1, inset 0 0 0 5.5px var(--ci); }
-.pr-card:hover:not(:disabled), .pr-card:focus-visible { transform: translateY(calc(var(--y, 0px) - 14px)) rotate(0deg) scale(1.04); z-index: 20 !important; }
-.pr-card:focus-visible { outline: none; }
-.pr-card:focus-visible .pc-face { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18), inset 0 0 0 4px #fbf8f1, inset 0 0 0 5.5px var(--ci), 0 0 0 3px var(--accent); }
-.pr-card .pc-ic { font-size: calc(var(--w, 86px) * .32); line-height: 1; filter: drop-shadow(0 2px 0 rgb(0 0 0 / .08)); }
-.pr-card .pc-n { font: 800 clamp(9px, calc(var(--w, 86px) * .14), 14px)/1.02 var(--font-c); text-transform: uppercase; letter-spacing: 0; color: var(--ci); max-width: 100%; overflow-wrap: anywhere; }
-.pr-card small { font: 600 clamp(9px, calc(var(--w, 86px) * .12), 11px)/1.12 var(--font); color: #5b5448; max-width: 100%; overflow-wrap: anywhere; }
-.pr-card .pc-pips { font-size: 8px; letter-spacing: 2px; color: var(--ci); line-height: 1; margin-top: 2px; }
-.pr-card .pc-pips s { text-decoration: none; opacity: .22; }
-.pr-card .pc-flag { position: absolute; top: 22%; left: -4px; right: -4px; transform: rotate(-12deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font: 800 9.5px/1 var(--font-c); text-transform: uppercase; letter-spacing: .06em; padding: 3px 0; background: #b91c1c; color: #fff; z-index: 1; }
-.pr-card.c-hum { --ci: #1d4ed8; --ct: #dbeafe; } .pr-card.c-pro { --ci: #15803d; --ct: #dcfce7; } .pr-card.c-dur { --ci: #c2410c; --ct: #ffedd5; }
-.pr-card.c-pol { --ci: #b91c1c; --ct: #fee2e2; } .pr-card.c-eva { --ci: #475569; --ct: #e2e8f0; } .pr-card.c-tec { --ci: #6d28d9; --ct: #ede9fe; }
-.pr-card.c-amb { --ci: #a16207; --ct: #fef3c7; } .pr-card.c-hu { --ci: #be185d; --ct: #fce7f3; }
-.pr-card.mule { --ci: #a16207; --ct: #fef08a; }
-.pr-card.joker { --ci: #7c3aed; --ct: #ddd6fe; }
-.pr-card.nuke .pc-face { background: radial-gradient(110% 70% at 50% 35%, #5b1010, #1a0b0b 75%); color: #ff8a80;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 0 0 4px #1a0b0b, inset 0 0 0 5.5px #ff5d5d; }
-.pr-card.nuke { --ci: #ff8a80; } .pr-card.nuke small { color: #ffb4a8; }
-.pr-card:disabled { cursor: default; }
-/* Carta gastada: el color se apaga y la cinta lo dice (floja en ámbar, gastada en rojo) */
-.pr-card.worn .pc-face { background: radial-gradient(110% 70% at 50% 35%, #ece6da, #f3efe6 75%); }
-.pr-card.worn .pc-ic { filter: grayscale(.55); opacity: .8; }
-.pr-card.worn .pc-flag { background: #b45309; }
-.pr-card.worn.p1 .pc-flag { background: #b91c1c; }
-/* Al jugarla: la carta sale de la mano hacia la mesa y el resto se apaga */
-.pr-hand.spent .pr-card { opacity: .3; filter: grayscale(.7) brightness(.7); transform: translateY(calc(var(--y, 0px) + 10px)) rotate(var(--r, 0deg)) scale(.95); }
-.pr-hand.spent .pr-card.played { opacity: 1; filter: drop-shadow(0 16px 22px rgb(0 0 0 / .55)); transform: translateY(-26px) rotate(0deg) scale(1.1); z-index: 30 !important; }
-.pr-said { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: var(--radius); background: #f4f1ea; color: #15130f;
-  font: 600 15.5px/1.35 var(--font); text-transform: none; letter-spacing: 0; animation: prSaid .35s cubic-bezier(.2, .9, .3, 1.1) both; }
-.pr-said .ps-ic { font-size: 18px; line-height: 1.2; flex: none; }
-.pr-said.comp { background: #ede9fe; }
-@keyframes prSaid { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-@media (prefers-reduced-motion: reduce) { .pr-card, .pr-said { transition: none; animation: none; } }
-/* Prensa · lo justo a la vista: qué le gusta al periodista (sello), lo gastada que está (puntos) y tu objetivo (flecha) */
-.pr-card .pc-obj { font: 900 clamp(9px, calc(var(--w, 86px) * .13), 12px)/1 var(--font); letter-spacing: -.02em; padding: 2px 5px; border-radius: 999px; margin-top: 1px; }
-.pr-card .pc-obj.up { background: #dcfce7; color: #15803d; } .pr-card .pc-obj.dn { background: #fee2e2; color: #b91c1c; }
-/* Fichas: lo que no se gasta (Evasiva) y lo de un solo uso (comodín, muletilla, frase propia, salida de tono) */
-.pr-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; transition: opacity .25s; }
-.pr-chips:empty { display: none; }
-.pr-chips.spent { opacity: .3; pointer-events: none; }
-.pr-chip { --ci: #475569; position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 5px 10px 5px 8px; border: 0; border-radius: var(--radius-sm); cursor: pointer;
-  background: #f4f1ea; color: #15130f; box-shadow: inset 3px 0 0 var(--ci), 0 3px 8px rgb(0 0 0 / .35); font: 800 12.5px/1.1 var(--font); text-align: left; transition: transform .15s; }
-.pr-chip > span { font-size: 16px; line-height: 1; }
-.pr-chip small { font: 600 10.5px/1.1 var(--font); color: #6b6357; }
-.pr-chip:hover:not(:disabled), .pr-chip:focus-visible { transform: translateY(-2px); }
-.pr-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.pr-chip.joker { --ci: #7c3aed; } .pr-chip.mule { --ci: #a16207; } .pr-chip.c-eva { --ci: #475569; } .pr-chip.back { --ci: #6b7280; }
-.pr-chip.nuke { --ci: #ff5d5d; background: #2a1010; color: #ffb4a8; } .pr-chip.nuke small { color: #ff8a80; }
-/* Sin filtro: naranja (lo feo que aún no es una salida de tono) */
-.pr-card.sf .pc-face { background: radial-gradient(110% 70% at 50% 35%, #5a3210, #1a120b 75%); color: #ffb36b;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 0 0 4px #1a120b, inset 0 0 0 5.5px #ff9a3d; }
-.pr-card.sf { --ci: #ffb36b; } .pr-card.sf small { color: #ffd2a6; }
-.pr-chip.sf { --ci: #ff9a3d; background: #2a1a0c; color: #ffd2a6; } .pr-chip.sf small { color: #ffb36b; }
-.pr-chip.love::after, .pr-chip.hate::after { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 900 10px/1 var(--font); color: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / .4); }
-.pr-chip.love::after { content: '♥'; background: #16a34a; } .pr-chip.hate::after { content: '✕'; background: #b91c1c; }
-.pr-next { display: block; margin-top: 8px; font: 600 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
-.pr-next i { font-style: normal; font-size: 13px; margin-left: 1px; }
-/* Le encanta / no soporta al periodista: un sello en la esquina */
-.pr-card.love::after, .pr-card.hate::after { position: absolute; top: -7px; left: -5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-  font: 900 12px/1 var(--font); color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .4); z-index: 2; }
-.pr-card.love::after { content: '♥'; background: #16a34a; }
-.pr-card.hate::after { content: '✕'; background: #b91c1c; }
-.pr-taste { display: block; margin: -2px 0 6px; font: 700 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
-.pr-taste i { font-style: normal; font-size: 14px; margin-left: 2px; }
-.pr-taste .ht { margin-left: 10px; }
-.pr-taste b, .pr-next b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font: 900 9.5px/1 var(--font); color: #fff; vertical-align: 1px; }
-.pr-taste .lv, .pr-next .lv { background: #16a34a; } .pr-taste .ht { background: #b91c1c; }
-.pr-said .ps-how { flex: none; margin-left: auto; align-self: center; font: 800 11px/1 var(--font-c); text-transform: uppercase; letter-spacing: .05em; padding: 4px 7px; border-radius: 999px; color: #fff; }
-.pr-said .ps-how.top { background: #16a34a; } .pr-said .ps-how.ok { background: #2563eb; } .pr-said .ps-how.meh { background: #6b7280; } .pr-said .ps-how.bad { background: #b91c1c; }
-.pr-stars { display: block; font-size: 30px; line-height: 1; letter-spacing: 4px; margin: 2px 0 6px; }
-.pr-stars i { font-style: normal; color: rgb(255 255 255 / .18); }
-.pr-stars i.on { color: var(--gold); text-shadow: 0 0 12px rgb(242 201 76 / .5); }
-.pr-star-why { display: block; margin-top: 6px; font: 600 12px/1.4 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
-/* Antes de salir: una línea de gancho (las reglas las cuenta el Profe con el botón de la interrogación) */
-.pr-hook { display: block; margin-top: 6px; font: italic 500 14px/1.4 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+/* ================================================================ Rueda de prensa: lo que rodea a la sala
+   El juego (caras, encargos, acta, respuestas) está en css/prensa.css. */
 /* El botón de la interrogación: arriba a la izquierda de la sala */
 .pr-help { position: absolute; left: 2%; top: 3%; z-index: 6; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border-radius: 50%;
   border: 1px solid rgb(255 255 255 / .35); background: rgb(0 0 0 / .55); color: #fff; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
@@ -2446,60 +2272,9 @@ body.shake-s { animation: shake-s .35s; }
 @media (prefers-reduced-motion: reduce) { .pr-help.pulse { animation: none; } }
 /* El antetítulo de la portada de mañana */
 .pp-kick { display: block; margin-bottom: 2px; font: italic 700 11px/1.2 Georgia, serif; letter-spacing: .04em; text-transform: uppercase; color: #6b5a3a; }
-/* El pulso: lo que aprieta la sala (rojo) frente a tu aplomo (verde), en segmentos que se apagan uno a uno */
-.pr-seg { display: flex; gap: 3px; }
-.pr-seg i { flex: 1; height: 7px; border-radius: 2px; background: rgb(255 255 255 / .1); transition: background .35s, opacity .35s; }
-.pr-seg.sl i.on { background: linear-gradient(180deg, #fb923c, #dc2626); }
-.pr-seg.ap i.on { background: linear-gradient(180deg, #4ade80, #16a34a); }
-.pr-stage.tense + .pr-panel .pr-seg.ap i.on { background: #f59e0b; animation: hudBlink 1s infinite; }
-.pr-bars label em { font-style: normal; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
-.pr-v.mid { color: #facc15; }
-/* Antes de contestar: la carta elegida se levanta y se explica en palabras */
-.pr-tip { margin: 0 0 8px; padding: 9px 12px; border-radius: var(--radius); background: var(--bg2); border: 1px solid var(--line); font: 500 13.5px/1.42 var(--font); color: var(--text); }
-.pr-tip:empty { display: none; }
-.pr-tip.on { border-color: var(--accent); animation: prSaid .25s ease both; }
-.pr-tip-hint { margin: 0; color: var(--muted); font-size: 12.5px; text-align: center; text-wrap: balance; }
-.pr-tip-h { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font: 800 14px/1.2 var(--font-c); text-transform: uppercase; letter-spacing: .04em; }
-.pr-tip-ic { display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: 18px; line-height: 1; flex: none; }
-.pr-tip-ic svg { width: 20px; height: 20px; }
-.pr-tip p { margin: 3px 0 0; text-wrap: pretty; }
-.pr-tip-go { margin-top: 9px; }
-.pr-card.sel { transform: translateY(calc(var(--y, 0px) - 20px)) rotate(0deg) scale(1.07); z-index: 25 !important; }
-.pr-card.sel .pc-face { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18), inset 0 0 0 4px #fbf8f1, inset 0 0 0 5.5px var(--ci), 0 0 0 3px var(--accent); }
-.pr-chip.sel { transform: translateY(-3px); outline: 3px solid var(--accent); outline-offset: 2px; }
-/* Lo que ha hecho cada respuesta al pulso, en palabras, debajo de cómo ha salido */
-.pr-said { flex-wrap: wrap; }
-.pr-said .ps-t { flex: 1 1 0; min-width: 0; }
-.pr-said .ps-fx { flex-basis: 100%; text-align: right; margin-top: -2px; font: 700 11.5px/1.2 var(--font); color: #5b5448; }
-@media (prefers-reduced-motion: reduce) { .pr-tip.on, .pr-stage.tense + .pr-panel .pr-seg.ap i.on { animation: none; } }
-/* La portada: cada pregunta es un titular de mañana. De ellos (rojo), a medias (ámbar) o tuyo (verde) */
-.pr-bars { flex-wrap: wrap; row-gap: 6px; }
-.pr-heads { order: 3; flex: 1 1 100%; display: flex; gap: 4px; min-width: 0; }
-.pr-heads .ph { --hc: #f87171; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 4px 6px 5px; border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / .05); box-shadow: inset 0 -3px 0 var(--hc); transition: box-shadow .35s, background .35s; }
-.pr-heads .ph b { font: 800 9.5px/1 var(--font-c); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pr-heads .ph em { font: 700 11.5px/1.1 var(--font); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--hc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pr-heads .ph.st1 { --hc: #fbbf24; } .pr-heads .ph.st2 { --hc: #4ade80; }
-.pr-heads .ph.portada b { color: var(--gold); }
-/* Lo que le encanta a quien pregunta cada titular: dos iconos pequeños junto a la etiqueta */
-.pr-heads .ph-lv { display: inline-flex; gap: 1px; margin-left: 4px; vertical-align: -2px; }
-.pr-heads .ph-lv i { font-style: normal; display: inline-grid; place-items: center; width: 11px; height: 11px; font-size: 9px; line-height: 1; }
-.pr-heads .ph-lv svg { width: 11px; height: 11px; }
-.pr-heads .ph.cur { background: rgb(255 255 255 / .12); box-shadow: inset 0 -3px 0 var(--hc), 0 0 0 1.5px var(--accent); }
-.pr-head { --hc: #fca5a5; color: var(--hc); transition: color .35s; text-wrap: balance; }
-.pr-head.st1 { --hc: #fde68a; } .pr-head.st2 { --hc: #86efac; }
-.pr-head > i { display: inline-block; margin-right: 7px; padding: 2px 6px 3px; border-radius: 4px; vertical-align: 2px; background: var(--hc); color: #15130f;
-  font: 800 10px/1 var(--font-c); font-style: normal; text-transform: uppercase; letter-spacing: .07em; transition: background .35s; }
-.pr-lee { display: block; margin: -2px 0 6px; font: 600 12px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
-/* Cartas de tema: llevan el porqué debajo; «Encaja» en verde cuando van con el titular */
-.pr-card.tema { --ci: #0f766e; --ct: #ccfbf1; }
-.pr-card.tema .pc-flag { background: #15803d; }
-.pr-said.rep { background: #e7e5e4; }
-/* Lo que suelta el periodista cuando ya sabe cómo queda su titular */
-.pr-said.replica { font-style: italic; font-weight: 500; }
 /* Rarezas de la sala: pasan cosas que nadie explica, y la rueda sigue como si nada */
 .pr-raro { margin: 10px 0 0; padding: 9px 12px; border-radius: var(--radius); border: 1px dashed rgb(242 201 76 / .55); background: rgb(242 201 76 / .08);
-  font: italic 500 13.5px/1.42 var(--font); letter-spacing: 0; text-transform: none; color: var(--text); animation: prSaid .3s ease both; }
+  font: italic 500 13.5px/1.42 var(--font); letter-spacing: 0; text-transform: none; color: var(--text); animation: prGo .3s ease both; }
 .pr-raro b { margin-right: 6px; font: 800 10.5px/1 var(--font-c); font-style: normal; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); }
 .pr-stage.raro-apagon { animation: prApagon 4.8s steps(1, end) both; }
 @keyframes prApagon { 0% { filter: none; } 6% { filter: brightness(.12); } 10% { filter: brightness(.85); } 14% { filter: brightness(.1); }
@@ -2542,10 +2317,6 @@ body.shake-s { animation: shake-s .35s; }
 .pr-vit .ic, .pr-vit svg { width: 19px; height: 19px; }
 .pr-vit:hover, .pr-vit:focus-visible { border-color: var(--gold); transform: scale(1.06); }
 /* Lo memorable del resumen final: recuerdos de fijos y rarezas nuevas */
-.pr-sum li.pr-memo { list-style: none; margin-left: -18px; padding: 7px 10px; border-radius: var(--radius-sm); border: 1px solid rgb(242 201 76 / .4); background: rgb(242 201 76 / .07); }
-.pr-sum li.pr-memo b { color: var(--gold); }
-.pr-sum li.pr-memo { display: flex; gap: 8px; align-items: flex-start; }
-.pr-sum li.pr-memo > .ic, .pr-sum li.pr-memo > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
 /* La vitrina de prensa (hoja) */
 .vitrina { display: flex; flex-direction: column; gap: 10px; }
 .vt-h { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font: 800 14px/1.2 var(--font-c); text-transform: uppercase; letter-spacing: .05em; }
@@ -2577,14 +2348,8 @@ body.shake-s { animation: shake-s .35s; }
 .vt-raros li { padding: 5px 10px; border-radius: 999px; border: 1px dashed var(--line); font: 600 12.5px/1.2 var(--font); color: var(--muted); }
 .vt-raros li.on { border-style: solid; color: var(--text); background: var(--bg2); }
 .vt-card .btn { margin-top: 8px; }
-/* Preguntas de postura: frases tal cual, sin cartas */
-.pr-post { display: flex; align-items: flex-start; gap: 10px; margin-top: 6px; }
-.pr-post .pp-ic { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: 18px; line-height: 1; }
-.pr-post .pp-ic svg { width: 20px; height: 20px; }
-.pr-post.played { border-color: var(--accent); opacity: 1; }
-/* En el periódico, el titular de la Portada según cómo ha quedado */
+/* En el periódico, el titular según cómo ha quedado */
 .pp-body h3.st0 { color: #991b1b; } .pp-body h3.st2 { color: #14532d; }
-@media (prefers-reduced-motion: reduce) { .pr-heads .ph, .pr-head, .pr-head > i { transition: none; } }
 
 /* Eventos: diorama de pixel art de la escena, flotando sobre la hoja (sin papel blanco) */
 .ev-art { display: flex; justify-content: center; margin: 4px 0 10px; pointer-events: none; }
@@ -2891,7 +2656,6 @@ body.sk-lock { overflow: hidden; }
 .todo-go { color: var(--muted); font-size: 20px; }
 
 /* Rueda de prensa: cada frase en un solo sitio (el panel), escrita a su ritmo; lo siguiente, cuando pulses */
-.prensa .pr-say { display: none !important; }
 .pr-qt.typing::after, .ps-t.typing::after { content: '▍'; margin-left: 1px; opacity: .7; animation: prCaret .8s steps(1) infinite; }
 @keyframes prCaret { 50% { opacity: 0; } }
 .pr-go { position: relative; z-index: 6; margin: 10px 0 14px; animation: prGo .3s ease-out; }

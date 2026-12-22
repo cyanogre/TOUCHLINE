@@ -31,7 +31,7 @@
   const STEPS = [
     { id: 'm1', at: 1, feats: ['prensa'], lines: [
       { sel: '[data-act="qp-press"], [data-act="mv-press-now"], [data-act="mv-press"]', text: 'Primer partido en el bolsillo. Y ahora viene lo que nadie te cuenta: cuando un partido da que hablar, al pitido final te espera la **sala de prensa**. Empieza hoy mismo.', emo: 'thinking' },
-      { text: 'Entra y te enseño cómo va: contestas con cartas, cada periodista tiene sus gustos y no conviene escaquearse.', emo: 'laugh' }] },
+      { text: 'Entra y te enseño cómo va: te escuchan tres, cada uno quiere oír una cosa distinta y no conviene escaquearse.', emo: 'laugh' }] },
     { id: 'm2', at: 2, feats: ['eventos'], lines: [
       { text: 'El club no se acaba en el césped. Entre partido y partido te irán pasando **cosas**: líos de jugadores, la directiva, la afición…', emo: 'neutral' }],
       tour: [
@@ -176,18 +176,25 @@
   /** Las que solo existen en un momento (la sala de prensa, los asuntos del club, la previa): la primera vez, el
    *  Profe lo explica ahí mismo. Devuelve una promesa que se resuelve al acabar (o en el acto si ya lo viste). */
   const FIRST = {
-    // La rueda de prensa, en bocadillos cortos: una idea cada uno. El botón de la interrogación de la sala los repite.
-    acomp: [
-      { sel: '#prensa .pr-as', text: 'Tu primera rueda de prensa, míster. Antes de salir: ¿te llevas a alguien? Su **testimonio** puede salvarte un titular.', emo: 'laugh' }],
-    prensa: [
-      { sel: '#prensa .pr-heads', text: 'Esto es la jaula de los leones. Cada pregunta es un **titular** de mañana: sale **de ellos**, **a medias** o **tuyo**.', emo: 'laugh' },
-      { sel: '#prensa .pr-apl', text: 'Esas son tus **fichas de aplomo**. Si te quedas sin ninguna, pierdes los papeles. Aguanta de pie, como en las de boxeo.', emo: 'thinking' },
-      { sel: '#prensa .pr-q', text: 'Mira quién pregunta: **♥** lo que le encanta, **✕** lo que no soporta.', emo: 'neutral' },
-      { sel: '#prensa .pr-hand', text: 'Toca una carta para ver qué hará; tócala otra vez para contestar. El **tono** que le gusta deja el titular **a medias**.', emo: 'thinking' },
-      { sel: '#prensa .pr-hand', text: 'Para hacerlo **tuyo**, remata con un **tema**, el **testimonio** o tu **muletilla**. Dar cera, pulir titular.', emo: 'laugh' },
-      { sel: '#prensa .pr-tip-hint', text: 'Cada titular, **dos respuestas**: contestas y, si aún no es tuyo, **rematas** o lo dejas. La **evasiva** lo cierra sin moverlo.', emo: 'neutral' },
-      { sel: '#prensa .pr-q small', text: 'Y al **sensacionalista** no le dejes nada **a medias**: saca una **exclusiva**, el titular baja y contestas otra vez.', emo: 'worried' },
-      { sel: '#prensa .pr-help', text: '¿Se te olvida? Toca la **interrogación** y te lo repito.', emo: 'happy' }],
+    // La rueda de prensa, paso a paso: cada cosa se cuenta cuando toca. El botón de la interrogación de la sala repite
+    // lo del momento en que estés.
+    pr_acomp: [
+      { sel: '#prensa .pr-ears', text: 'Tu primera rueda de prensa, míster. Hablas para los periodistas, pero **te escuchan tres**: el vestuario, el presidente y la grada.', emo: 'laugh' },
+      { sel: '#prensa .pr-ears', text: 'Cada uno te **pide una cosa**. Contentar a los tres se puede… pero es más raro que un lateral que centre bien.', emo: 'thinking' },
+      { sel: '#prensa .pr-as', text: '¿Te llevas a alguien? Si te aprietan, le **pasas el micro** una vez. Según su carácter, te salva o te hunde.', emo: 'neutral' }],
+    pr_elige: [
+      { sel: '#prensa .pr-as', text: '**Lee** lo que vas a decir y elige. Piensa en lo que te han pedido esos tres.', emo: 'neutral' },
+      { sel: '#prensa .pr-acta', text: 'Esto es **el acta**: lo que pasó de verdad. Si presumes de lo que no pone aquí, te pueden **pillar**.', emo: 'thinking' },
+      { sel: '#prensa .pr-rule', text: 'Mira **quién pregunta**. Unos comprueban los datos, otros retuercen lo que dices y otros te dejan hablar.', emo: 'neutral' }],
+    pr_aprieta: [
+      { sel: '#prensa .pr-ears', text: 'Ya ves **cómo les ha sentado**. Verde, bien; rojo, mal. Pero aún no cuenta: ahora te aprietan.', emo: 'thinking' },
+      { sel: '#prensa .pr-as', text: 'Si lo **mantienes**, cuenta entero. Si lo **matizas**, la mitad. Si **cortas**, nada… y la sala se tensa.', emo: 'neutral' },
+      { sel: '#prensa .pr-temp', text: 'Con la sala **en llamas**, te levantas y te vas. Y eso no le gusta a nadie. Bueno, a la tele sí.', emo: 'laugh' }],
+    pr_postura: [
+      { sel: '#prensa .pr-as', text: 'Esta va de **ti**, no del partido. Aquí nadie te aprieta: di lo que piensas. Eso sí, se acordarán.', emo: 'thinking' }],
+    pr_fin: [
+      { sel: '#prensa .pr-stars', text: 'Una **estrella** por cada uno que se va contento.', emo: 'happy' },
+      { sel: '#prensa .pr-paper', text: 'Y la **portada** de mañana: lo más gordo que hayas mantenido. Si no mantienes nada, la escriben ellos.', emo: 'laugh' }],
     eventos: [
       { sel: '.sheet .ev-body', text: 'Primer **asunto del club**. Lee bien qué ha pasado y quién está metido.', emo: 'thinking' },
       { sel: '.sheet .ev-opts', text: 'Elige una respuesta. Cada una tiene **consecuencias**: moral, directiva, afición o dinero. No hay respuesta perfecta.', emo: 'neutral' }],

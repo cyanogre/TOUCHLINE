@@ -1,118 +1,153 @@
-# Rueda de prensa: la portada
+# Rueda de prensa: te escuchan tres
 
 ## Por qué se rehízo
 
-El pulso de antes (la sala contra tu aplomo) se ganaba casi siempre jugando lo que «le encanta» al periodista. En los simuladores, leer las cartas daba un 93 % de victorias: no había que pensar, solo mirar el corazón. Además, las cartas no hablaban de lo que había pasado en el partido.
+La versión de las cartas tenía cuatro fallos de base:
 
-Ahora te juegas **los titulares de mañana**. Lo que pasó en el partido te da las cartas, y cada respuesta tiene un porqué.
+1. **La respuesta buena venía marcada.** Un corazón, una cruz o la palabra «encaja» decían qué carta tocar.
+2. **Elegías una etiqueta y luego leías la frase.** No decidías qué decir, sino qué icono pulsar.
+3. **No había dilema.** Una respuesta era buena o mala; casi nunca buena para uno y mala para otro.
+4. **Había demasiadas piezas** (fichas, cartas de tono, de tema, comodines, remates) y no cabían en un móvil.
+
+Ahora hablas para los periodistas, pero **te escuchan tres**, y cada uno quiere oír otra cosa. Lo que eliges son frases enteras.
 
 ## Las reglas
 
-1. **Cada pregunta es un titular.** Llega «de ellos» (lo que la prensa traía pensado) y puede acabar **de ellos**, **a medias** o **tuyo**. Uno de los titulares es la **Portada**: la primera pregunta que no es de postura. Pesa más.
-2. **Cada titular lo lee alguien:** el vestuario, la directiva, la afición o el jugador del que se habla. Cuando sale publicado, a ese le afecta:
+1. **Te escuchan tres:** quien manda en el vestuario, el presidente (Don Evaristo) y la grada (Rocío). Se ven sus caras y cómo van: furioso, molesto, a la espera, contento o encantado.
+2. **Cada uno te pide una cosa antes de salir** (su **encargo**). Hay tres clases:
 
-   | Cómo queda | Efecto en quien lo lee |
-   |---|---|
-   | Tuyo | Sube |
-   | A medias | Sube un poco |
-   | De ellos | Baja |
-   | De ellos y empeorado (contestaste algo que no soportan) | Baja más |
-
-   La Portada cuenta una vez y media.
-3. **Fichas de aplomo:** empiezas con 3 (4 con Don de gentes y una más si vas solo, sin acompañante). Lo que el periodista no soporta cuesta una ficha (dos si le sienta fatal). Si te quedas sin fichas, **pierdes los papeles** y te levantas.
-4. **Dos tipos de cartas:**
-   - **De tono** (tu manera de ser): Humilde, Técnica, Exigente, Protectora, Ambiciosa, Humor, Polémica. Si al periodista le encanta, el titular pasa de «de ellos» a **a medias**. Nunca más: el tono solo no da titular.
-   - **De tema** (lo que pasó): solo salen si pasó algo y cada una dice por qué la tienes. Si **encaja** con el titular, lo sube **un paso, también de «a medias» a «tuyo»**, salvo que el periodista no la soporte. Si no encaja pero le encanta, hace lo que una de tono.
-
-   **Para que un titular sea tuyo hace falta algo que imprimir:** una carta de tema que encaje, el testimonio de quien lo vivió, la muletilla o sin filtro. Ninguna jugada sube dos pasos de golpe (salvo sin filtro), así que cada titular tuyo pide dos buenas jugadas.
-
-   | Carta de tema | Cuándo sale | Encaja con |
+   | Encargo | Ejemplo | Cómo se cumple |
    |---|---|---|
-   | Dar la cara | Derrota, un error con nombre o un mal final | Errores, derrotas, palizas, táctica |
-   | Señalar (sucia) | Alguien la lió | Errores, derrotas, palizas |
-   | Los datos | Tiraste más que ellos o cambiaste el dibujo | Resultado, errores, táctica |
-   | El árbitro (sucia) | Polémica arbitral | Árbitro, derrota, empate, errores |
-   | Poner en alto | Alguien se salió | Figuras, victoria, club |
-   | Mirar al domingo | Hay partido pronto y no perdiste | Resultado, club, grada |
-   | La racha (previa) | Llegas en racha o de favorito | La previa |
-   | El pique (previa, sucia) | Hay cuentas pendientes | La previa |
-   | Respeto al rival (previa) | El rival impone o es eliminatoria | La previa |
-   | La grada (previa) | Juegas en casa | La previa |
+   | Di algo | «Defiéndenos. Hoy nos hace falta.» | Mantienes una respuesta de ese tono |
+   | No digas algo | «Nada de incendios.» | No mantienes ninguna de ese tono en toda la rueda |
+   | No hagas algo | «No te calles ninguna.» / «Que no te pillen.» | No cortas / no te pillan |
 
-   Las **sucias** ganan titulares, pero alguien lo paga (la moral del señalado, una multa, un rival que sale a morder) y quitan la estrella de juego limpio.
-5. **La mano:** cuatro cartas (cinco con Don de gentes nivel 2): hasta dos de tema y el resto de tono. Cada carta vale una vez. Tu **estilo natural** llega con dos copias y nunca cansa; lo que **no va contigo** se puede jugar, pero cuesta una ficha. Si usas mucho un estilo semana tras semana, llega **muy visto** y mueve un paso menos.
-6. **Rematar:** si el titular se queda a medias, puedes insistir con otra carta. Cuesta una ficha (con la última no se puede) y como mucho son dos jugadas por titular. La **muletilla** remata gratis una vez por rueda de prensa. O lo **dejas así** y pasas a la siguiente. Si no tienes nada que lo mueva, el periodista ni insiste y pasa a la siguiente pregunta.
-7. **Las especiales:**
+   Los encargos salen de lo que ha pasado: con una derrota no te piden lo mismo que tras una goleada.
+3. **Eliges leyendo.** Cada pregunta trae tres respuestas escritas enteras, de tonos distintos. El nombre del tono solo aparece cuando ya lo has usado alguna vez.
+4. **El acta:** marcador, tiros, quién tuvo un mal día, si hubo polémica arbitral y la racha. Es lo que de verdad pasó, y lo que dices tiene que casar con ello (tabla más abajo).
+5. **Te aprietan.** Ves cómo les ha sentado a los tres y el periodista insiste. Decides:
 
-   | Especial | Para qué sirve |
+   | Qué haces | Qué pasa |
    |---|---|
-   | Evasiva | Salir del paso. Gratis, pero nunca mueve el titular; al sensacionalista no le vale (una ficha) |
-   | Testimonio | Habla quien te acompaña. Si es el protagonista del titular, lo sube un paso (aunque al periodista le dé igual); si jugó, un paso si al periodista le gusta; si no jugó, como una carta de tono. El líder te devuelve una ficha. El tímido solo habla de lo suyo |
-   | Muletilla o frase propia | Remate gratis, una vez por rueda de prensa: sube un paso. Si la soltaste en la rueda de prensa anterior, ya se la saben y no hace nada: guardarla para la semana difícil es parte del juego |
-   | Sin filtro | El titular es tuyo a lo bruto. Cuesta dos fichas, solo con más de dos, y sale su propia noticia en la portada. Lo pagas fuera |
-   | Salida de tono | Solo con el aplomo al límite (una ficha o ninguna). Revientas y se acaba la rueda de prensa |
+   | **Mantenerlo** | Cuenta entero, cumple encargos y puede ir a portada. Si el periodista comprueba y no casa con el acta, **te pillan** |
+   | **Matizar** | Cuenta la mitad. No cumple encargos, pero tampoco rompe los de «no digas» |
+   | **Cortar** | No cuenta, y la sala se tensa |
 
-8. **El sensacionalista retuerce lo que dices** (una vez de cada cinco; los demás, una de cada veinte), solo si el titular ya estaba a medias o mejor. El titular baja un paso y contestas con una carta, sin coste de remate. Si lo vuelves a subir, no cuela; si no, mañana sale retorcido. Con tu sello Encanto, a veces se desinfla igual.
-9. **Preguntas de postura** (sociedad, tu mote, tu carácter, tu vida privada): no hay cartas. Eliges lo que dices tal cual y el titular sale según lo que digas. Es donde decides quién eres.
-10. **Final:**
-    - **Te has ganado a la sala:** la Portada es tuya y otro titular más.
-    - **Sales airoso:** un titular tuyo con la Portada al menos a medias, o dos tuyos.
-    - **La sala gana:** lo demás.
-    - **Has perdido los papeles:** sin fichas, o con la salida de tono.
-11. **Estrellas:** ganas, ningún titular sale «de ellos» y juegas limpio (sin cartas sucias, sin filtro ni salida de tono).
+6. **Cada tipo de periodista castiga una de las tres** (sale junto a su nombre):
+
+   | Tipo | Qué hace |
+   |---|---|
+   | Serio | Comprueba los datos. Si lo que mantienes es verdad, además calma la sala |
+   | Sensacionalista | Retuerce lo que matizas: mañana sale otra cosa, y el vestuario y la directiva lo notan |
+   | Del rival | Comprueba los datos y, si cortas, dice que huyes |
+   | De la casa | Te deja hablar, pero sus titulares hacen menos ruido |
+
+   Quien te guarda rencor (le has cortado varias veces) también comprueba los datos. En cada rueda hay al menos uno que comprueba.
+7. **La sala aguanta tres sustos.** Cortar o que te pillen suma uno; decir la verdad ante quien comprueba quita uno. Si llega al tope, **pierdes los papeles**: te levantas y te vas.
+8. **Una vez por rueda, cuando te aprietan:**
+
+   | Recurso | Qué hace |
+   |---|---|
+   | Pasar el micro | Remata quien te acompaña, según su carácter: el líder suma en el vestuario; el profesional calma la sala; el bromista cierra el tema con un chiste; el bocazas gana a la grada y enfada a la directiva; el tímido solo sirve si la pregunta va de él |
+   | Tu muletilla | Cierra la pregunta sin tensar la sala. Tras una paliza, o si la soltaste la última vez, sale mal |
+
+   Si vas solo no tienes a quién pasar el micro, pero la grada empieza un punto mejor contigo.
+9. **Preguntas de postura** (sociedad, tu mote, tu carácter, tu vida privada): van aparte de las tres normales. Dices lo que piensas de una vez, nadie te aprieta, y ahí decides quién eres.
+10. **Final.** Una estrella por cada uno que se va contento. Con dos o tres, ganas la rueda; con uno, sales airoso; con ninguno, la pierdes.
+11. **La portada de mañana** es lo más gordo que hayas mantenido (una polémica hace más ruido que una explicación táctica). Si te pillaron o te retorcieron una frase, eso va delante. Si no mantienes nada, la escriben ellos.
+
+## Las promesas
+
+Si mantienes una respuesta ambiciosa y hay partido a la vista, queda como **promesa** para ese rival. Se cobra el día que se juega:
+
+- **ganas:** la grada sube, Rocío te aprecia más y sale la noticia;
+- **pierdes:** lo contrario, y la frase te persigue;
+- **empatas:** no pasa nada.
+
+En la siguiente rueda de prensa, la primera pregunta empieza recordándotela. A las tres semanas se olvida.
+
+## Cuándo se sostiene lo que dices
+
+Solo en las preguntas del partido. En las del club casi todo son opiniones y no te pueden pillar.
+
+| Tono | Casa con el acta si… |
+|---|---|
+| Humilde | Siempre |
+| Protectora | Nadie la lió (si defiendes a todo el equipo) |
+| Exigente | No ganaste, o alguien la lió |
+| Polémica | Hubo errores arbitrales en contra |
+| Técnica | Tiraste tanto o más que ellos, o el cambio de dibujo no te costó perder |
+| Ambiciosa | La racha acompaña |
+| Humor | No perdiste |
+
+En la previa solo se comprueba la racha.
+
+## Los números
+
+**Lo que oye cada uno** (`OYE` en `js/prensa.js`), de −2 a 2, cambia según el día: victoria, empate, derrota, paliza, preguntas del club o previa. Tras una victoria (vestuario / directiva / grada):
+
+| Tono | Vestuario | Directiva | Grada |
+|---|---|---|---|
+| Humilde | 0 | +2 | 0 |
+| Protectora | +2 | 0 | +1 |
+| Exigente | −2 | +1 | −1 |
+| Polémica | +1 | −2 | +1 |
+| Técnica | +1 | +1 | 0 |
+| Ambiciosa | +1 | −1 | +2 |
+| Humor | +1 | −1 | +2 |
+
+A eso se suma lo que esa frase concreta trae escrito (moral, directiva o afición).
+
+**El ánimo final** de cada uno (`PT`): la suma de lo que ha oído, más 2 si cumpliste su encargo, más 1 si respetaste un «no digas», menos 1 si te lo dejaste sin hacer y menos 2 si lo rompiste. Con 3 o más se va contento; con −2 o menos, enfadado.
+
+**El reparto** (`reparte`): antes de empezar se sortean encargos y respuestas hasta 48 veces (120 si hace falta) y se cuentan todas las maneras de jugar esa rueda. Se queda el reparto en el que contentar a los tres es posible, pero raro (alrededor del 0,4 % de las combinaciones), y en el que ninguna respuesta es la mejor para los tres a la vez.
+
+Simulado con partidos de verdad (160 ruedas, 30 partidas por cada forma de jugar):
+
+| Cómo juegas | Nadie contento | Uno | Dos | Los tres |
+|---|---|---|---|---|
+| Al azar | 58 % | 28 % | 8 % | 0-1 % |
+| Mantener todo sin leer | 21 % | 44 % | 30 % | 5 % |
+| Matizar todo | 87 % | 13 % | 0 % | 0 % |
+| Leer encargos y acta | 0 % | 9 % | 59 % | 32 % |
+
+El resto hasta el 100 % son las veces que se pierden los papeles (un 5 % al azar). Cortarlo todo acaba siempre así.
+
+**Fuera de la sala:** quien se va contento o enfadado mueve lo suyo (moral de la plantilla ±1,5, confianza de la directiva ±1,5, afición ±0,4 %) y su relación contigo. Además, lo que mantienes hace el efecto que traía escrito; lo que matizas, la mitad.
 
 ## Tu personalidad se hace jugando
 
-Todo lo que juegas deja rastro en tu personalidad (`TL.Persona`), así que con el tiempo puedes acabar siendo bueno, malo, mediocre, muy técnico, machista o progre:
-
-- cada carta de tono marca su estilo (`estilo:hum`, `estilo:tec`…);
-- las de tema, el suyo (Dar la cara es humilde; Señalar, exigente; Los datos, técnica; El árbitro, polémica y protesta);
-- el testimonio marca que dejas hablar a los tuyos;
-- las preguntas de postura, lo que dices tal cual (por ejemplo, `soc:machista` o `soc:progre`);
-- sin filtro, la salida de tono y quedarte callado, como siempre.
-
-Lo que va contigo sale más barato y lo que no, más caro, pero nada está prohibido: si cambias de forma de jugar, tu personalidad cambia contigo.
-
-## Valores
-
-| Valor | Cantidad |
-|---|---|
-| Preguntas | 3 (más una repregunta como mucho) |
-| Fichas de aplomo | 3 (4 con Don de gentes; +1 si vas solo) |
-| Mano | 4 cartas (5 con Don de gentes nivel 2), hasta 2 de tema |
-| Jugadas por titular | 2 como mucho (el remate cuesta una ficha) |
-
-## Números
-
-Antes de este ajuste, quien jugaba mirando los corazones se ganaba la sala en el 83 % de las ruedas de prensa y nunca perdía: bastaba una carta de tema que encajara y le encantara al periodista para llevarse un titular de golpe, y la muletilla y el testimonio remataban casi siempre.
-
-Ahora (16 ruedas de prensa jugadas en el navegador por cada caso, eligiendo siempre lo que más sube):
-
-| Caso | Gana | Sale airoso | La sala gana |
-|---|---|---|---|
-| Primera rueda de prensa (con frase propia) | 12 | 4 | 0 |
-| Con la muletilla lista | 9 | 7 | 0 |
-| Con la muletilla descansando | 2 | 11 | 3 |
-
-En el simulador (30.000 ruedas), al azar se gana el 2 % y se pierden los papeles el 20 %. Jugando con cuidado, el 44 % de los titulares acaban siendo tuyos (antes, el 73 %).
+Lo que mantienes marca su tono en tu personalidad (`TL.Persona`); lo que matizas, menos; cortar te hace evasivo. Las preguntas de postura marcan lo que dices tal cual (por ejemplo, `soc:progre`). A cambio, los tonos que van contigo se te ocurren más a menudo y los que no, menos. Nada está prohibido.
 
 ## Habilidades del mánager (rama Medios)
 
 | Habilidad | Efecto |
 |---|---|
-| Don de gentes | Una ficha más y más tiempo; desde el nivel 2, una carta más en la mano |
-| Mente fría | Las cartas llegan menos vistas |
-| Discurso renovado | La prensa olvida antes tus estilos de siempre |
-| Tu sello: Showman | Humor en la mano |
-| Tu sello: Puño de hierro | Exigente en la mano |
-| Tu sello: Encanto | A veces desinfla el titular retorcido aunque no lo subas |
+| Don de gentes | 1: la sala aguanta un susto más. 2: una respuesta más por pregunta. 3: nadie te guarda rencor |
+| Portavoz | El jefe de prensa puede ir por ti, sin consecuencias |
+| Rotación mediática | Quien te acompaña se cansa y se harta menos |
+| Mente fría | 1: se ilumina el dato del acta que importa. 2: el primer corte no tensa. 3: la primera vez que te iban a pillar, rectificas |
+| Discurso renovado | «Pensarlo mejor»: cambias las respuestas, una vez por nivel |
+| Tu sello: Showman | Humor y ambición gustan más a la grada; la muletilla se hace famosa el doble |
+| Tu sello: Muro de goma | Cortar no tensa la sala |
+| Tu sello: Puño de hierro | Exigir sienta la mitad de mal en el vestuario |
+| Tu sello: Familia | Pasas el micro dos veces |
+| Tu sello: La causa | Las de sociedad, el doble de afición y nunca un mal titular |
+| Tu sello: Encanto | Lo retorcido se desinfla más de la mitad de las veces |
 
 ## Pantalla
 
-- **Arriba:** tus fichas de aplomo, con una palabra («entero», «tocado», «al límite»), y una fila con los titulares: Portada o Columna y cómo van (de ellos, a medias, tuyo).
-- **Pregunta:** quién pregunta, lo que le encanta y lo que no soporta, el titular que traen (en rojo, ámbar o verde según cómo va) y quién lo lee. En pequeño, quién viene después.
-- **Carta:** icono, nombre y, si es de tema, el jugador del que habla y si encaja. Corazón si sube el titular; aspa si no lo soporta. El primer toque explica qué hará; el segundo contesta.
-- **Al final:** la portada del periódico, con el titular de la Portada en grande y los demás como columnas.
+En el móvil todo cabe sin desplazar, de arriba abajo:
+
+- **La sala:** el jefe de prensa, tú y quien te acompaña, con cara y moviendo la boca al hablar. Abajo a la izquierda, cuántos sustos lleva la sala.
+- **Los tres:** cara, ánimo y encargo. Cuando dices algo, su hueco cambia a lo que sueltan, en verde o en rojo.
+- **El acta.**
+- **Quien pregunta:** cara, medio y lo que castiga. Si se anda por las ramas, el rodeo va en pequeño y la pregunta en grande.
+- **Las respuestas**, y luego las tres maneras de aguantar el apretón.
+
+En pantalla ancha, la sala y los tres van a la izquierda y la pregunta, a la derecha.
+
+Los estilos están en `css/prensa.css` y los textos nuevos (encargos, reacciones, apretones, pilladas y promesas), en `data/game/prensa/oidos.js`.
 
 ## Ritmo y voces
 
@@ -125,27 +160,27 @@ En el simulador (30.000 ruedas), al azar se gana el 2 % y se pierden los papeles
   - el estreno y el cierre de la liga.
 
   Tras los demás partidos no hay rueda de prensa, y no pasa nada por no ir.
-- **Más corta:** tres preguntas (la de tu personalidad o la de sociedad entra en lugar de una), tres en la previa y como mucho una repregunta. Para ganarte a la sala bastan dos titulares tuyos.
+- **Corta:** tres preguntas, cada una con su apretón, y a veces una más de postura, que se contesta de una vez.
 - **Texto más rápido:** cada letra tarda 20 ms (antes 32) y las pausas de los puntos y las comas son más cortas. Un toque en el panel lo muestra entero.
-- **Un solo sitio:** cada frase sale debajo de la pregunta, en el panel. Esto vale para la pregunta del periodista, tu respuesta y lo que dice tu acompañante. El bocadillo de la escena ya no repite el texto.
+- **Un solo sitio:** cada frase sale en el panel: la pregunta, tu respuesta y lo que dice quien te acompaña. En la sala solo hay bocadillos cuando alguien se arranca por su cuenta.
 - **Voces:** las frases se escriben letra a letra con la voz de quien habla (animalés):
   - cada periodista tiene su tono, más agudo si es mujer;
   - tú tienes una voz grave;
   - el jugador o la jugadora que te acompaña tiene la suya.
 - **Tocar el panel** termina de escribir la frase de golpe.
-- **El reloj** de respuesta empieza cuando la pregunta acaba de escribirse.
-- **Lo siguiente llega cuando pulsas:** la siguiente pregunta, el titular retorcido, la repregunta o el final. Ya no pasa solo a los dos segundos.
-- **Primera rueda de prensa:** se ofrece desde el primer partido. El Profe la presenta sobre el resultado, señalando el botón de la sala.
+- **Sin reloj:** hay que leer, así que nadie te mete prisa.
+- **Lo siguiente llega cuando pulsas.**
+- **Primera rueda de prensa:** se ofrece desde el primer partido. El Profe la presenta sobre el resultado, señalando el botón de la sala, y dentro explica cada paso cuando toca. El botón de la interrogación repite lo del momento en que estés.
 
 ## Carisma: respuestas con voz propia
 
 - **Fuera las coletillas.** Antes se pegaban al azar trozos delante y detrás de las preguntas y de las respuestas («A ver…», «Mira, te digo una cosa…»). Juntaban frases que no pegaban entre sí y se han quitado.
 - **La base de siempre manda; el carisma la aliña.** Ya no hay una capa aparte que pise las respuestas de la base:
-  - cada respuesta de `data/game/prensa/partido.js` lleva su estilo escrito (`cat`), así la carta que juegas y lo que dices casan siempre (antes se adivinaba por el texto y a veces fallaba: «Día random» salía como Protectora);
+  - cada respuesta de `data/game/prensa/partido.js` lleva su estilo escrito (`cat`), así el tono y lo que dices casan siempre;
   - para cada respuesta se junta en una bolsa la frase de la base, sus variantes del banco antiguo (`TL_PRENSA`) y las frases de carisma de esa pregunta y ese estilo (`DB.carisma.q[id][estilo]`, en `data/game/prensa/carisma.js`); sale una sin repetir hasta agotar la bolsa;
-  - si juegas un estilo que la pregunta no trae preparado, se usa la frase de carisma de esa pregunta y ese estilo; si no hay, una suelta del estilo (`DB.carisma.estilos`) que encaje con el tema (partido, árbitro, victoria, derrota…);
+  - si sale un tono que la pregunta no trae preparado, se usa la frase de carisma de esa pregunta y ese estilo; si no hay, una suelta del estilo (`DB.carisma.estilos`) que encaje con el tema (partido, árbitro, victoria, derrota…);
   - las 32 preguntas con carisma tienen frase para los ocho estilos, también la previa.
-- **Cuando juegas un estilo que la pregunta no traía preparado**, la frase sale del carisma y el estilo también cuenta fuera de la sala:
+- **Cuando el tono no venía preparado en la pregunta**, la frase sale del carisma y también cuenta fuera de la sala:
 
   | Estilo | Efecto pequeño |
   |---|---|
@@ -165,9 +200,9 @@ En el simulador (30.000 ruedas), al azar se gana el 2 % y se pierden los papeles
 
 ## Sin filtro
 
-Una ficha naranja, debajo de la mano, para decir lo que nadie diría. Sale más a menudo que la salida de tono: no hace falta estar al límite.
+Un botón debajo de las respuestas para decir lo que nadie diría. No hace falta estar al límite, como con la salida de tono.
 
-- **Un uso por rueda de prensa**, y solo con más de dos fichas: cuesta dos. Al tocarla salen tres cartas con temas al azar:
+- **Un uso por rueda de prensa**, y solo si la sala no está ya al límite. Al tocarlo salen tres temas al azar:
 
   | Tema | Qué dices | Lo que pasa |
   |---|---|---|
@@ -177,8 +212,10 @@ Una ficha naranja, debajo de la mano, para decir lo que nadie diría. Sale más 
   | Contra el árbitro | Que les dan el silbato en una tómbola | Afición sube, directiva −1,5 y posible multa |
   | Contra el palco | Que el presidente ficha lo que está de oferta | Directiva −5, afición sube |
 
-- **En la sala:** con cualquier periodista, el titular es tuyo. Pero sale otra noticia, la de lo que has dicho, como columna en la portada.
+- **En la sala:** nadie te aprieta y la portada es tuya. A cambio, el presidente se lo toma fatal, la sala se tensa y la noticia de lo que has dicho sale también en columna.
 - **Fuera de la sala:** sale la noticia al día siguiente y queda en tu personalidad (copas → Juerguista; paternalista → Machirulo; el resto → Bocazas, Polemista o Chulo).
 - **Los resultados mandan:** si vas ganando, lo que le resta a la directiva se queda en una cuarta parte y el riesgo de patrocinador baja a la mitad. Si vas perdiendo, todo pesa más. La sala lo dice al momento.
+
+**La salida de tono** solo aparece con la sala al límite: cargas contra el presidente, tiras el micro o vas a por el árbitro. Se acaba la rueda de prensa, y puede costarte el puesto.
 
 Ver también `docs/PERSONALIDAD.md`.
