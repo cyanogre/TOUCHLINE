@@ -171,7 +171,8 @@
     com.auct[slot] = S.season;
     const out = [];
     for (const o of list.slice()) {
-      if (list.length > 1 && Math.random() < 0.28) { com.offers[slot] = com.offers[slot].filter(x => x !== o); out.push(`${o.brand} se retira`); continue; }
+      if (list.length > 1 && TL.Manager.lvl(S, 'neg2') < 3 && Math.random() < 0.28) {   // «Imagen pública» 3: nadie se levanta
+        com.offers[slot] = com.offers[slot].filter(x => x !== o); out.push(`${o.brand} se retira`); continue; }
       o.weekly = F.roundMoney(o.weekly * U.rand(1.03, 1.11));
       o.pat = Math.max(1, o.pat - 1);
       out.push(`${o.brand} sube a ${U.money(o.weekly)}`);
@@ -257,7 +258,7 @@
     } else {
       const list = S.com.offers[slot] || (S.com.offers[slot] = []);
       list.unshift(o);
-      if (list.length > 3) list.pop();
+      if (list.length > (TL.Manager.lvl(S, 'neg2') ? 4 : 3)) list.pop();
       G().mail(S, `${o.brand} llama a tu puerta`, `Con cómo va el equipo, quiere ${WANT[slot]}: ${U.money(o.weekly)} a la semana. La oferta dura cuatro semanas. La tienes en Club, Comercial.`, 'good');
     }
   }
@@ -386,13 +387,14 @@
       const i = list.findIndex(x => x.brand === o.brand);
       if (i >= 0) list.splice(i, 1);
       list.unshift(o);
-      if (list.length > 3) list.pop();
+      if (list.length > (TL.Manager.lvl(S, 'neg2') ? 4 : 3)) list.pop();
     }
   }
   /** Escándalo gordo en el club: todas las marcas se mosquean; las de cláusula de imagen pueden irse. */
   function scandal(S, severity) {
     const com = S.com;
     if (!com || !com.sponsors.length) return '';
+    if (TL.Manager.lvl(S, 'br_danos')) { if (TL.Oficio) TL.Oficio.note(S, 'br_danos', 0, 'Hubo escándalo y ninguna marca movió un papel.'); return ''; }   // «Control de daños»
     const shield = CM().fx(S, 'shield'), crisis = TL.Manager.B(S).crisis, k = severity * (1 - shield) * crisis;
     let txt = '';
     for (const s of com.sponsors.slice()) {
@@ -459,6 +461,12 @@
   const SHORT = { shirt: 'Camiseta', kit: 'Proveedor técnico', sleeve: 'Manga', stadium: 'Nombre del estadio' };
   const MINI = { shirt: 'Camiseta', kit: 'Proveedor', sleeve: 'Manga', stadium: 'Estadio' };
   const NEED = ['shirt', 'kit', 'sleeve'];
+  /** Con «Imagen pública» 2 sabes hasta dónde puede subir cada marca. */
+  function topHtml(S, o, terms) {
+    if (TL.Manager.lvl(S, 'neg2') < 2 || !(o.cap > 0)) return '';
+    const cap = capFor(o, terms ? terms.len : o.len, terms && terms.drop), v = F.roundMoney(o.weekly * Math.floor(cap * 100) / 100);
+    return `<div class="spn-o-top2">${TL.ic('eye')}<span>${v > o.weekly ? `Puede llegar a <b>${U.money(v)}</b> a la semana` : 'No va a subir más'}</span></div>`;
+  }
   function offerCard(S, slot, o) {
     const d = DEM[o.dem || 'none'];
     const prima = o.winBonus ? `${U.money(o.winBonus)}<small>/victoria</small>` : o.dem === 'cup' ? `${U.money(o.cupBonus)}<small>/copa</small>` : '—';
@@ -467,7 +475,7 @@
         <span class="spn-char c-${o.hot ? 'hot' : o.style}">${o.renew ? 'Quiere renovar' : o.hot ? 'Te busca' : CHAR[o.style]}</span></div>
       <div class="spn-o-terms"><div><small>Fijo</small><b>${U.money(o.weekly)}<small>/sem</small></b></div><div><small>Prima</small><b>${prima}</b></div><div><small>Duración</small><b>${o.len} temp.</b></div></div>
       <div class="spn-o-dem"><span>${d.ic}</span><span><b>${esc(d.n)}.</b> ${esc(demandText(S, o))}</span></div>
-      ${o.risk ? '<div class="spn-o-risk">⚠️ Puede quebrar y dejar de pagar. A parte de la afición no le gusta.</div>' : ''}
+      ${topHtml(S, o)}${o.risk ? '<div class="spn-o-risk">⚠️ Puede quebrar y dejar de pagar. A parte de la afición no le gusta.</div>' : ''}
       <div class="spn-o-foot"><span class="spn-mood p-${U.clamp(o.pat, 0, 5)}">${esc(patWord(o))}</span>
         <button class="btn sm" data-act="sp-sign" data-slot="${slot}" data-id="${o.id}">Firmar</button>
         <button class="btn sm primary" data-act="sp-nego" data-slot="${slot}" data-id="${o.id}">Negociar</button></div></div>`;
@@ -514,7 +522,7 @@
     return `<div class="sheet-head spn-n-head">${logo(o, 44)}<div class="grow"><h2>${esc(o.brand)}</h2><small class="muted">${esc(SHORT[N.slot])} · ${esc(CM().SECTOR_NAME[o.sector])}</small></div><button class="icon-btn" data-act="close-sheet" aria-label="Cerrar">${TL.ic ? TL.ic('x') : '×'}</button></div>
       <div class="spn-n-mood"><span>Su ánimo</span><b class="spn-mood p-${U.clamp(o.pat, 0, 5)}">${esc(patWord(o))}</b><span class="spn-pat">${Array.from({ length: o.pat0 || 3 }, (_, k) => `<i class="${k < o.pat ? 'on' : ''}"></i>`).join('')}</span></div>
       ${N.say ? `<div class="spn-n-say ${N.tone || ''}"><span>${logo(o, 26)}</span><p>«${esc(N.say)}»</p></div>` : ''}
-      <div class="spn-n-offer"><small>Su oferta</small><b>${U.money(o.weekly)}/sem · ${o.len} temp.</b><small>${esc(d.n)}</small></div>
+      <div class="spn-n-offer"><small>Su oferta</small><b>${U.money(o.weekly)}/sem · ${o.len} temp.</b><small>${esc(d.n)}</small></div>${topHtml(S, o, N)}
       <div class="spn-n-row"><div class="grow"><b>Fijo por semana</b><small>${pct > 0 ? `Pides un ${pct}% más` : pct < 0 ? `Un ${-pct}% menos` : 'Lo que ofrecen'}</small></div>
         <div class="stepper"><button class="btn sm" data-act="sp-adj" data-k="mult" data-d="-0.05" aria-label="Menos">−</button><b class="num">${U.money(wk)}</b><button class="btn sm" data-act="sp-adj" data-k="mult" data-d="0.05" aria-label="Más">+</button></div></div>
       <div class="spn-n-row"><div class="grow"><b>Duración</b><small>${N.len === o.len ? 'La que prefieren' : `Prefieren ${o.len} temporada${o.len > 1 ? 's' : ''}`}</small></div>

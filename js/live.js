@@ -127,7 +127,7 @@
   /** Le llega un centro: si está bien colocada, remata (de cabeza o al primer toque); si no, controla. */
   PP.liveHeaderAt = function (a, kind) {
     const b = this.ball;
-    if (!a || hyp(a.x - b.x, a.y - b.y) > 2.8) return false;
+    if (!a || hyp(a.x - b.x, a.y - b.y) > (kind === 'ens' ? 6 : 2.8)) return false;
     const head = kind !== 'back';
     const s = situation(this, a.team, a.x, a.y, head);
     if (s.d > (head ? 16 : 22)) return false;
@@ -137,6 +137,8 @@
   /** Córner en vivo: lo gana quien mejor ataca el balón (las defensas marcan; la portera sale si puede). */
   PP._liveCornerWin = function (i) {
     const b = this.ball;
+    // La jugada ensayada: llega el tuyo que estaba previsto
+    if (TL.Oficio && TL.Oficio.rehearsing(this.m, i)) { const a = this.nearest(this.team(i).filter(x => !this.isGK(x) && x.state !== 'down' && x.pid !== this.cornerTaker), b); if (a) return a; }
     const g = this.gkOf(1 - i);
     if (g && hyp(g.x - b.x, g.y - b.y) < 5 && Math.random() < 0.45) return g;
     const near = Object.values(this.A).filter(a => a.state !== 'down' && !this.isGK(a) && hyp(a.x - b.x, a.y - b.y) < 5.5);

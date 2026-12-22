@@ -36,13 +36,14 @@
   // Las casas de apuestas no pueden patrocinar camisetas en España (2021) ni en Italia (2018)
   const BETTING_BANNED = ['España', 'Italia'];
 
+  // Lo que da cada una en TU club (gente, euros) lo calcula campaignEst: aquí solo va lo que hace. once: una por temporada.
   const CAMPAIGNS = [
-    { id: 'social', name: 'Campaña en redes sociales', cost: 0.5, weeks: 8, desc: 'Afición +0,4%/sem y merchandising +10% durante 8 semanas.', fx: { fans: 0.004, merch: 0.10 } },
-    { id: 'season', name: 'Campaña de abonados', cost: 0.6, weeks: 99, desc: 'Capta socios nuevos ahora (pagan lo que queda de temporada) y +8% de asistencia en las entradas sueltas hasta final de temporada.', fx: { att: 0.08 } },
-    { id: 'kit', name: 'Lanzamiento de nueva equipación', cost: 1.0, weeks: 10, desc: 'Merchandising +35% durante 10 semanas.', fx: { merch: 0.35 } },
-    { id: 'stars', name: 'Anuncios con las estrellas', cost: 0.7, weeks: 6, desc: 'Merchandising +20% y afición +0,3%/sem, pero las estrellas pierden algo de moral por la agenda.', fx: { merch: 0.2, fans: 0.003 } },
-    { id: 'community', name: 'Programa social de la fundación', cost: 0.4, weeks: 12, desc: 'Afición +0,15%/sem, +4 de confianza de la directiva y amortigua el daño de los escándalos.', fx: { fans: 0.0015, shield: 0.3 } },
-    { id: 'tour', name: 'Gira de pretemporada (Asia/EE. UU.)', cost: 0, weeks: 0, preseason: true, desc: 'Ingreso inmediato y +2% de afición, pero la plantilla empieza cansada (-12 de forma física).' }
+    { id: 'kit', name: 'Camiseta nueva', ic: 'shirt', cost: 1.1, weeks: 10, once: true, desc: 'Da dinero. Se vende más cuando el equipo gana: lánzala en buena racha. Una por temporada.', fx: { merch: 0.75 } },
+    { id: 'social', name: 'Contratar a quien lleva las redes', ic: 'phone', cost: 0.5, weeks: 8, desc: 'Trae gente nueva, y la gente se queda cuando acaba.', fx: { fans: 0.006, merch: 0.10 } },
+    { id: 'stars', name: 'Anuncio con las estrellas', ic: 'star', cost: 0.7, weeks: 6, desc: 'Camisetas y gente nueva a la vez. A cambio, a tus cuatro mejores les baja la moral por tanto rodaje.', fx: { merch: 0.6, fans: 0.006 } },
+    { id: 'season', name: 'Media temporada de abono', ic: 'people', cost: 0.9, weeks: 99, once: true, desc: 'Socios nuevos que pagan ahora lo que queda de temporada, y más gente en las taquillas hasta el final. Cuanto antes, mejor.', fx: { att: 0.08 } },
+    { id: 'community', name: 'Colegios y hospitales', ic: 'heart', cost: 0.4, weeks: 12, desc: 'La directiva lo agradece (+4 de confianza) y, mientras dura, un escándalo hace la mitad de daño.', fx: { fans: 0.0015, shield: 0.5 } },
+    { id: 'tour', name: 'Gira de verano', ic: 'plane', cost: 0, weeks: 0, preseason: true, desc: 'Dinero ahora. A cambio, la plantilla empieza la liga con las piernas cargadas: 12 puntos menos de forma.' }
   ];
 
   // ------------------------------------------------------------ Entradas
@@ -238,7 +239,11 @@
 
   function offersFor(S, slot) {
     makeOffer._batch = [];
-    const out = ['safe', 'perf', 'risky'].map(st => makeOffer(S, slot, st));
+    // «Imagen pública»: una marca más en la mesa. «Sin complejos»: una menos
+    const kinds = ['safe', 'perf', 'risky'];
+    if (TL.Manager.lvl(S, 'neg2')) kinds.splice(1, 0, U.pick(['safe', 'perf']));
+    if (TL.Manager.lvl(S, 'se_sincomplejos')) kinds.shift();
+    const out = kinds.map(st => makeOffer(S, slot, st));
     makeOffer._batch = null;
     return out;
   }
@@ -273,6 +278,38 @@
 
   // ------------------------------------------------------------ Marketing
   function campaignCost(S, c) { return F.roundMoney(base(S) * c.cost); }
+  const freeCamp = S => !!(TL.Oficio && TL.Oficio.left(S, 'rrpp'));   // «Relaciones públicas»: la primera de cada temporada
+  /** Lo que se vende cada semana en camisetas y tienda, sin campañas. */
+  const shopWeek = S => S.com.fans * S.com.merchPerFan * shopHype(S);
+  /** Socios que se apuntan a mitad de temporada y lo que pagan. */
+  function lateMembers(S) {
+    const n = Math.max(0, Math.min(Math.round(S.clubs[S.user].capacity * 0.8) - sociosNow(S), Math.round(sociosTarget(S) * 0.08 / 10) * 10));
+    return { n, eur: Math.round(n * carnet(S) * Math.max(0, nWeeks(S) - S.week) / nWeeks(S)) };
+  }
+  /** Gente y dinero de más en las taquillas de un partido en casa por una campaña (d: matchday). */
+  function gateExtra(S, d, k) {
+    const room = Math.max(0, S.clubs[S.user].capacity - d.socios), fill = room ? d.loose / room : 1;
+    const ppl = room * Math.min(k, Math.max(0, 1 - fill + k));
+    return { ppl, eur: ppl * (d.price + avgPrice(S) * 0.15) };
+  }
+  /** Lo que daría una campaña en tu club, en gente y en euros: { eur, fans, socios, gate, weeks }. */
+  function campaignEst(S, def) {
+    init(S);
+    if (def.preseason) return { eur: tourIncome(S), fans: Math.round(S.com.fans * 0.02), weeks: 0 };
+    const w = def.weeks === 99 ? Math.max(0, nWeeks(S) - S.week) : def.weeks, f = def.fx, o = { eur: 0, fans: 0, weeks: w };
+    if (f.fans) o.fans = Math.round(S.com.fans * (Math.pow(1 + f.fans, w) - 1));
+    if (f.merch) o.eur += shopWeek(S) * f.merch * w;
+    if (f.att) { const L = lateMembers(S), g = gateExtra(S, matchday(S, null, 1), f.att); o.socios = L.n; o.gate = Math.round(g.ppl); o.eur += L.eur + g.eur * w / 2; }
+    o.eur = o.eur < 500 ? 0 : F.roundMoney(o.eur);
+    return o;
+  }
+  /** Lo que valen mil aficionados más: socios nuevos (si queda sitio) y euros al año. */
+  function fansWorth(S) {
+    const com = init(S), n = nWeeks(S), room = sociosTarget(S) < S.clubs[S.user].capacity * 0.8 - 10;
+    const soc = room ? Math.round(330 / 10) * 10 : 0;
+    return { socios: soc, eur: F.roundMoney(1000 * (com.merchPerFan * n + tourWeekly(S) / com.fans * n) + soc * carnet(S)) };
+  }
+  const tourIncome = S => F.roundMoney(base(S) * 2.2 * TL.Manager.B(S).marketing * (0.8 + Math.max(0, S.clubs[S.user].rep - 65) / 25));
 
   function launch(S, id) {
     const def = CAMPAIGNS.find(c => c.id === id);
@@ -281,7 +318,7 @@
     if (def.preseason) {
       if (S.week > 0) return { ok: false, msg: 'La gira solo se puede hacer en pretemporada.' };
       if (S.com.tour === S.season) return { ok: false, msg: 'Ya has hecho la gira este verano.' };
-      const income = F.roundMoney(base(S) * 2.2 * TL.Manager.B(S).marketing * (0.8 + Math.max(0, club.rep - 65) / 25));
+      const income = tourIncome(S);
       club.cash += income;
       S.fin.tour = (S.fin.tour || 0) + income;
       S.com.fans = Math.round(S.com.fans * 1.02);
@@ -294,24 +331,46 @@
       return { ok: true, msg: `Gira completada: +${U.money(income)}` };
     }
     if (S.com.campaigns.some(c => c.id === id)) return { ok: false, msg: 'Esa campaña ya está en marcha.' };
-    const cost = campaignCost(S, def);
+    if (def.once && (S.com.camp1 || {})[id] === S.season) return { ok: false, msg: 'Esa solo se hace una vez por temporada.' };
+    const free = freeCamp(S), full = campaignCost(S, def), cost = free ? 0 : full;
     if (club.cash < cost) return { ok: false, msg: 'No tienes saldo suficiente.' };
+    if (free) TL.Oficio.use(S, 'rrpp', full, `«${def.name}» te salió gratis: ${U.money(full)} que no pagaste.`);
+    if (def.once) (S.com.camp1 || (S.com.camp1 = {}))[id] = S.season;
     club.cash -= cost;
     S.fin.marketing = (S.fin.marketing || 0) + cost;
-    S.com.campaigns.push({ id, weeksLeft: def.weeks === 99 ? S.fixtures.length - S.week : def.weeks });
+    S.com.campaigns.push({ id, weeksLeft: def.weeks === 99 ? S.fixtures.length - S.week : def.weeks, cost, eur: 0, fans: 0, ppl: 0 });
     (S.prensaFeed || (S.prensaFeed = [])).push({ kind: 'campaign', week: S.week, season: S.season, id, name: def.name }); if (S.prensaFeed.length > 8) S.prensaFeed.shift();   // para la rueda de prensa
     if (id === 'community') S.board.conf = U.clamp(S.board.conf + 4, 0, 100);
     if (id === 'season') {   // socios nuevos a mitad de temporada: pagan la parte que queda
-      const nuevos = Math.max(0, Math.min(Math.round(club.capacity * 0.8) - sociosNow(S), Math.round(sociosTarget(S) * 0.08 / 10) * 10));
-      const pay = Math.round(nuevos * carnet(S) * Math.max(0, nWeeks(S) - S.week) / nWeeks(S));
+      const L = lateMembers(S), nuevos = L.n, pay = L.eur, K = S.com.campaigns[S.com.campaigns.length - 1];
       S.com.socios = sociosNow(S) + nuevos; club.cash += pay; S.fin.socios = (S.fin.socios || 0) + pay;
-      return { ok: true, msg: `Campaña lanzada (${U.money(cost)}): ${U.num(nuevos)} socios nuevos, +${U.money(pay)}` };
+      K.eur += pay; K.soc = nuevos;
+      return { ok: true, msg: nuevos ? `${U.num(nuevos)} socios nuevos: ${U.money(pay)} ahora mismo.` : 'Campaña en marcha: no caben más socios, pero vendrá más gente a las taquillas.' };
     }
     if (id === 'stars') {
       W.squad(S, S.user).sort((a, b) => b.ovr - a.ovr).slice(0, 4).forEach(p => { p.mor = U.clamp((p.mor || 70) - 4, 0, 100); });
     }
     if (TL.Persona) TL.Persona.signal(S, 'campana');
-    return { ok: true, msg: `Campaña lanzada (${U.money(cost)})` };
+    return { ok: true, msg: cost ? `Campaña en marcha: ${U.money(cost)}` : 'Campaña en marcha. Esta te sale gratis' };
+  }
+
+  /** Cada semana, lo que ha dejado cada campaña; al acabar, las cuentas claras. */
+  function tallyCampaigns(S, shop, d) {
+    const com = S.com;
+    for (const k of com.campaigns) {
+      const def = CAMPAIGNS.find(x => x.id === k.id);
+      if (!def || k.cost == null) continue;   // las de partidas antiguas acaban como siempre
+      if (def.fx.merch) k.eur += shop * def.fx.merch;
+      if (def.fx.fans) k.fans += com.fans * def.fx.fans;
+      if (def.fx.att && d) { const g = gateExtra(S, d, def.fx.att); k.eur += g.eur; k.ppl += g.ppl; }
+      if (k.weeksLeft > 1) continue;
+      const got = [], eur = Math.round(k.eur), fans = Math.round(k.fans);
+      if (eur >= 500) got.push(`${U.money(eur)} de más`);
+      if (k.soc) got.push(`${U.num(k.soc)} socios nuevos`);
+      if (fans) got.push(`${U.num(fans)} aficionados nuevos`);
+      const end = !k.cost ? 'Y no te costó nada.' : eur >= k.cost ? `Costó ${U.money(k.cost)}: has ganado ${U.money(eur - k.cost)}.` : fans ? `Costó ${U.money(k.cost)}. No se ha pagado sola, pero esa gente se queda.` : `Costó ${U.money(k.cost)}: has perdido ${U.money(k.cost - eur)}.`;
+      TL.Game.mail(S, `Acaba la campaña: ${def.name}`, `${got.length ? 'Ha dejado ' + (got.length > 1 ? got.slice(0, -1).join(', ') + ' y ' + got[got.length - 1] : got[0]) + '.' : 'No ha dejado gran cosa.'} ${end}`, eur >= k.cost || fans ? 'good' : 'club');
+    }
   }
 
   function fx(S, key) {
@@ -325,10 +384,11 @@
   }
 
   // ------------------------------------------------------------ Préstamos
-  function maxDebt(S) { return F.roundMoney(base(S) * 30 * (1 + TL.Manager.lvl(S, 'neg3') * 0.1)); }
+  function maxDebt(S) { return F.roundMoney(base(S) * 30); }
   function debt(S) { return U.sum(S.com.loans, l => l.balance); }
 
   function loanRate(S, extra) {
+    if (TL.Manager.lvl(S, 'neg3') >= 2) return 0;   // «Mano con la directiva» 2: el club avala
     const ratio = (debt(S) + (extra || 0)) / Math.max(1, maxDebt(S));
     const c = S.clubs[S.user];
     const r = 0.045 + 0.08 * ratio + (c.cash < 0 ? 0.03 : 0) + TL.Manager.B(S).loanRate;
@@ -348,9 +408,10 @@
     if (debt(S) + amount > maxDebt(S)) return { ok: false, msg: `El banco no presta más de ${U.money(maxDebt(S) - debt(S))}.` };
     const q = loanQuote(S, amount, seasons);
     S.com.loans.push({ id: S.com.loanId++, principal: amount, balance: q.total, weekly: q.weekly, weeksLeft: q.weeks, rate: q.rate, season: S.season });
+    if (!q.rate && TL.Oficio) { const r = 0.045 + 0.08 * debt(S) / Math.max(1, maxDebt(S)), sv = amount * r * seasons; TL.Oficio.note(S, 'neg3', sv, `Un préstamo de ${U.money(amount)} sin intereses.`); }
     S.clubs[S.user].cash += amount;
     if (debt(S) > maxDebt(S) * 0.6) S.board.conf = U.clamp(S.board.conf - 3, 0, 100);
-    TL.Game.mail(S, 'Préstamo concedido', `Recibes ${U.money(amount)} al ${(q.rate * 100).toFixed(1)}% anual. Cuota: ${U.money(q.weekly)}/sem durante ${q.weeks} semanas.`, 'club');
+    TL.Game.mail(S, 'Préstamo concedido', `Recibes ${U.money(amount)} ${q.rate ? `y devuelves ${U.money(q.total)}` : 'y devuelves lo mismo, sin intereses'}: ${U.money(q.weekly)} cada semana durante ${q.weeks} semanas.`, 'club');
     return { ok: true, msg: `Préstamo de ${U.money(amount)} concedido` };
   }
 
@@ -369,14 +430,28 @@
   // ------------------------------------------------------------ Estadio
   function seatCost(S) {
     const w = S.leagues[S.clubs[S.user].league].wealth;
-    return S.gender === 'F' ? 300 : Math.round(2600 * Math.sqrt(w));
+    return S.gender === 'F' ? 300 : Math.round(1300 * Math.sqrt(w));
   }
   function expansionOptions(S) {
     const c = S.clubs[S.user];
     return [[0.05, 10], [0.1, 16], [0.2, 26]].map(([pct, weeks]) => {
-      const seats = Math.max(500, Math.round(c.capacity * pct / 100) * 100);
+      const seats = Math.max(200, Math.round(c.capacity * pct / 100) * 100);
       return { seats, weeks, cost: F.roundMoney(seats * seatCost(S)) };
-    }).filter(o => c.capacity + o.seats <= 110000);
+    }).filter((o, i, a) => c.capacity + o.seats <= 110000 && a.findIndex(x => x.seats === o.seats) === i);
+  }
+  /** Lo que dejan al año los partidos en casa y los carnés con este aforo y estos palcos. */
+  function stadiumYear(S, seats, vip) {
+    const c = S.clubs[S.user], com = init(S), cap = c.capacity, v = com.vip, so = com.socios;
+    c.capacity = cap + (seats || 0); if (vip != null) com.vip = vip;
+    com.socios = sociosTarget(S);
+    const d = matchday(S, null, 1), r = { eur: homeGames(S) * (d.tickets + d.vip + d.bar) + com.socios * carnet(S), ppl: d.att };
+    c.capacity = cap; com.vip = v; com.socios = so;
+    return r;
+  }
+  /** ¿Sale a cuenta? Gente y euros de más por temporada, y en cuántas se paga. */
+  function worksGain(S, seats, vip, cost) {
+    const a = stadiumYear(S), b = stadiumYear(S, seats, vip), eur = F.roundMoney(Math.max(0, b.eur - a.eur)), yrs = eur > 0 ? cost / eur : 99;
+    return { ppl: Math.round(b.ppl - a.ppl), eur, yrs, txt: yrs <= 1 ? 'Se paga en una temporada.' : yrs <= 12 ? `Se paga en ${Math.ceil(yrs)} temporadas.` : 'Tardará muchísimo en pagarse: te falta afición para llenarlo.' };
   }
   function expand(S, idx) {
     if (S.com.expansion) return { ok: false, msg: 'Ya hay una ampliación en obras.' };
@@ -401,7 +476,7 @@
     const c = S.clubs[S.user];
     const n = S.fixtures ? S.fixtures.length : 38;
     const e = estimate(S);
-    const recurring = incomeOf(e) - e.loans - e.staff;
+    const recurring = incomeOf(e) - e.loans - e.staff - e.obras;
     const savings = Math.max(0, c.cash) / (n * 4);   // gastar ahorros: repartidos en cuatro temporadas
     return Math.round(Math.max(0, recurring * TL.Manager.B(S).wageBudget + savings) / 1000) * 1000;
   }
@@ -439,11 +514,11 @@
     for (const s of com.sponsors) spons += s.weekly + (result === 'V' ? s.winBonus : 0);
     const top = W.squad(S, S.user).reduce((m, p) => Math.max(m, p.ovr), 0);
     const merch = com.fans * com.merchPerFan * (1 + Math.max(0, top - c.rep) / 40) * (1 + fx(S, 'merch')) * shopHype(S);
-    let tickets = 0, vip = 0, bar = 0;
+    let tickets = 0, vip = 0, bar = 0, home = null;
     const m = round.find(m => m[0] === S.user);
     if (m) {
       // Contra un rival grande la entrada es más cara pero viene más gente; tu ajuste de precio sí espanta
-      const opp = S.clubs[m[1]], d = matchday(S, opp, 1);
+      const opp = S.clubs[m[1]], d = home = matchday(S, opp, 1);
       let r = 1 + U.rand(-0.06, 0.06);
       if (com.closure > 0) { r *= 0.5; com.closure--; }
       tickets = Math.round(d.tickets * r); vip = Math.round(d.vip * r); bar = Math.round(d.bar * r);
@@ -458,7 +533,9 @@
     }
     com.loans = com.loans.filter(l => l.balance > 0 && l.weeksLeft > 0);
     const staff = TL.Staff ? TL.Staff.weeklyCost(S) : 0;
-    c.cash += tv + spons + merch + tickets + vip + bar + museo + shops - wages - loans - staff;
+    const obras = TL.Eco ? TL.Eco.upkeep(S) : 0;   // tener lo que has construido también cuesta (js/eco.js)
+    c.cash += tv + spons + merch + tickets + vip + bar + museo + shops - wages - loans - staff - obras;
+    if (obras) S.fin.ciudad = (S.fin.ciudad || 0) + obras;
     S.fin.staff = (S.fin.staff || 0) + staff;
     Object.assign(S.fin, {
       tv: (S.fin.tv || 0) + tv, sponsors: (S.fin.sponsors || 0) + spons, merch: (S.fin.merch || 0) + merch,
@@ -471,6 +548,7 @@
     if (com.ticketMult > 1.3) g -= 0.001;
     com.fans = Math.max(Math.round(c.capacity * 0.5), Math.round(com.fans * (1 + g)));
     // Campañas y obras
+    tallyCampaigns(S, com.fans * com.merchPerFan * (1 + Math.max(0, top - c.rep) / 40) * shopHype(S), home);
     for (const k of com.campaigns) k.weeksLeft--;
     com.campaigns = com.campaigns.filter(k => k.weeksLeft > 0);
     if (com.vipWork && --com.vipWork.weeksLeft <= 0) {
@@ -526,11 +604,11 @@
     const merch = com.fans * com.merchPerFan * (1 + fx(S, 'merch')) * shopHype(S);
     const st = stadiumWeekly(S), shops = TL.Tiendas ? TL.Tiendas.expected(S) : 0;
     return { tv: C * 0.45 * tvShare(S), spons, merch, tickets: st.tickets, socios: st.socios, vip: st.vip, bar: st.bar, museo: st.museo, shops,
-      prize: prizeWeekly(S), loans: U.sum(com.loans, l => l.weekly), wages: W.wageBill(S, S.user), staff: TL.Staff ? TL.Staff.weeklyCost(S) : 0 };
+      prize: prizeWeekly(S), loans: U.sum(com.loans, l => l.weekly), wages: W.wageBill(S, S.user), staff: TL.Staff ? TL.Staff.weeklyCost(S) : 0, obras: TL.Eco ? TL.Eco.upkeep(S) : 0 };
   }
   const incomeOf = e => e.tv + e.spons + e.merch + e.tickets + e.socios + e.vip + e.bar + e.museo + e.shops + e.prize;
   /** Lo que ganas o pierdes por semana con lo que hay ahora (ingresos medios menos sueldos, cuerpo técnico y préstamos). */
-  function projection(S) { const e = estimate(S); return Math.round(incomeOf(e) - e.wages - e.staff - e.loans); }
+  function projection(S) { const e = estimate(S); return Math.round(incomeOf(e) - e.wages - e.staff - e.loans - e.obras); }
 
   // ------------------------------------------------------------ El dinero, contado claro
   // Los carnés se cobran de golpe en verano y los premios al acabar la liga. Por eso, durante la temporada, casi todas
@@ -539,7 +617,7 @@
   /** Lo que entra y sale de verdad cada semana (de media): sin los carnés del verano ni los premios del final. */
   function weeklyFlow(S) {
     const e = estimate(S);
-    return Math.round(e.tv + e.spons + e.merch + e.tickets + e.vip + e.bar + e.museo + e.shops - e.wages - e.staff - e.loans);
+    return Math.round(e.tv + e.spons + e.merch + e.tickets + e.vip + e.bar + e.museo + e.shops - e.wages - e.staff - e.loans - e.obras);
   }
   /** El premio de liga que te toca al acabar, según el puesto de ahora (o el esperado, si aún no se ha jugado). */
   function prizeNow(S) {
@@ -578,9 +656,10 @@
     socios: 'Carnés de socio', tickets: 'Taquilla', vip: 'Palcos', bar: 'Bar', tv: 'Tele', sponsors: 'Patrocinios', merch: 'Camisetas y tienda',
     museo: 'Tour y museo', tiendas: 'Tiendas por el mundo', tour: 'Gira de pretemporada', prizes: 'Premios', sales: 'Ventas de jugadores',
     formacion: 'Derechos de formación', terrenos: 'Venta de terrenos', fondo: 'Dinero de un fondo', raro: 'Ingresos sin explicar', wages: 'Sueldos', staff: 'Cuerpo técnico', buys: 'Fichajes',
-    loans: 'Préstamos', marketing: 'Marketing', fines: 'Multas', other: 'Obras y rescisiones', negro: 'Sin factura'
+    loans: 'Préstamos', marketing: 'Marketing', fines: 'Multas', other: 'Obras y rescisiones', negro: 'Sin factura',
+    junta: 'Dinero de la directiva', internas: 'Multas internas', imagen: 'Tu imagen en la prensa', plazos: 'Plazos de fichajes', ciudad: 'Ciudad deportiva', primas: 'Primas por ganar'
   };
-  const OUT = new Set(['wages', 'staff', 'buys', 'loans', 'marketing', 'fines', 'other', 'negro']);
+  const OUT = new Set(['wages', 'staff', 'buys', 'loans', 'marketing', 'fines', 'other', 'negro', 'plazos', 'ciudad', 'primas']);
   /** Al acabar cada jornada: lo que ha entrado y salido desde la anterior, partida a partida. */
   function markWeek(S, w) {
     if (S.user == null || !S.fin) return;
@@ -611,7 +690,7 @@
 
   TL.Commerce = {
     weeklyFlow, prizeNow, seasonEnd, missedSponsors, moneyWord, markWeek, finCarry, FIN,
-    SLOTS, CAMPAIGNS, SECTOR_NAME, init, base, sponsor, signSponsor, endSponsor, offersFor, makeOne, campaignCost, launch, fx,
+    SLOTS, CAMPAIGNS, SECTOR_NAME, init, base, sponsor, signSponsor, endSponsor, offersFor, makeOne, campaignCost, campaignEst, freeCamp, fansWorth, worksGain, launch, fx,
     maxDebt, debt, loanRate, loanQuote, takeLoan, repayLoan, expansionOptions, expand, weekly, newSeason, estimate,
     weeksLeft, boardWageBudget, wageBudget, transferBudget, refreshBudget, setWageShift, avgPrice, matchPrice, rivalFactor, nextHome, projection,
     carnet, carnetBase, sociosTarget, sociosNow, setCarne, matchday, vipSeats, vipQuote, upgradeVip, tourWeekly, tvShare, cupGate, titles, country: c => country(c)

@@ -1176,7 +1176,7 @@
     const e = CM.estimate(S), wf = CM.weeklyFlow(S), mw = CM.moneyWord(S), prize = S.over ? 0 : CM.prizeNow(S), wl = S.over ? 0 : Math.max(0, S.fixtures.length - S.week);
     const row = (a, b, cls) => `<div class="why-row"><span>${a}</span><b class="${cls || ''}">${b}</b></div>`;
     const ins = [['Tele', e.tv], ['Patrocinios', e.spons], ['Camisetas y tienda', e.merch], ['Taquilla, palcos y bar', e.tickets + e.vip + e.bar], ['Tour y museo', e.museo], ['Tiendas por el mundo', e.shops]].filter(x => Math.abs(x[1]) >= 500);
-    const outs = [['Sueldos de la plantilla', e.wages], ['Cuerpo técnico', e.staff], ['Préstamos', e.loans]].filter(x => x[1] >= 500);
+    const outs = [['Sueldos de la plantilla', e.wages], ['Cuerpo técnico', e.staff], ['Préstamos', e.loans], ['Mantener la ciudad deportiva', e.obras]].filter(x => x[1] >= 500);
     const missed = CM.missedSponsors(S), miss = missed.reduce((t, x) => t + x.weekly, 0);
     const tips = [];
     if (missed.length) tips.push(`<button class="nmb" data-act="res-go" data-tab="club" data-sub="commercial"><span class="nmb-ic">${TL.ic('coins')}</span><span class="grow"><b>${missed.length === 1 ? 'Un patrocinio sin firmar' : `${missed.length} patrocinios sin firmar`}</b><small>${esc(missed.map(x => x.name).join(', '))}: dejas de ingresar unos ${U.money(miss)} cada semana.</small></span><span class="go" aria-hidden="true">›</span></button>`);
@@ -1186,13 +1186,12 @@
     const body = `<div class="why"><div class="why-head">${TL.ic('coins')}<b class="feel ${mw.cls}">${esc(mw.w)}</b></div>
       ${row('Saldo ahora', U.money(c.cash), c.cash < 0 ? 'dn' : '')}
       ${row('Al acabar la temporada', `unos ${U.money(mw.end)}`, mw.end < 0 ? 'dn' : '')}
+      ${TL.Eco ? TL.Eco.actsHtml(S) : ''}
       ${weekMoney(S, null)}
       <h3 class="why-h">Cada semana, de media</h3>
       ${ins.map(x => row(x[0], sgn(x[1]), 'up')).join('')}${outs.map(x => row(x[0], sgn(-x[1]), 'dn')).join('')}
       ${row('<b>Lo que queda cada semana</b>', sgn(wf), wf < 0 ? 'dn' : 'up')}
-      <h3 class="why-h">De golpe</h3>
-      ${row('Carnés de socio', S.fin.socios ? `Cobrados: ${U.money(S.fin.socios)}` : 'En verano')}
-      ${S.over ? '' : row('Premio de liga, al acabar', `Unos ${U.money(prize)}`, 'up')}
+      ${TL.Eco ? TL.Eco.vieneHtml(S) : `<h3 class="why-h">De golpe</h3>${row('Carnés de socio', S.fin.socios ? `Cobrados: ${U.money(S.fin.socios)}` : 'En verano')}${S.over ? '' : row('Premio de liga, al acabar', `Unos ${U.money(prize)}`, 'up')}`}
       <p class="why-p">${wf < 0 && mw.end >= 0 ? `Cada semana gastas más de lo que entra, pero los carnés del verano y el premio del final lo cubren: la caja baja durante la liga y la temporada cuadra.` : wf < 0 ? `Cada semana gastas más de lo que entra y ni los carnés ni el premio lo cubren: al ritmo de ahora, acabas en números rojos. Firma patrocinios, vende a alguien o recorta sueldos.` : 'Lo que entra cada semana paga los sueldos: lo de los carnés y el premio es dinero que se queda.'}${wl ? ` Quedan ${wl} ${wl === 1 ? 'semana' : 'semanas'} de liga.` : ''}</p>
       ${tips.join('')}</div>`;
     sheet(sheetHead('Dinero') + body + `<button class="btn block mt" data-act="res-go" data-tab="club" data-sub="summary">Ver las cuentas enteras</button>`);
@@ -1713,8 +1712,9 @@
     if (resTab) {
       const bill = U.sum(sq, p => p.wage), cap = sq.filter(p => AC.atCap(p)).length;
       return pageTitle('Plantilla', `Filial · ${sq.length}/${AC.MAX_RES} ${fem(S) ? 'jugadoras' : 'jugadores'}`) + seg + (TL.Deleg ? TL.Deleg.one(S, 'can') : '') +
-        `<section class="card res-intro"><p>${S.gender === 'F' ? 'Las canteranas nuevas llegan aquí cada verano.' : 'Los canteranos nuevos llegan aquí cada verano.'} El filial juega su propia liga cada semana: crece quien juega (y más si juega bien y en una categoría exigente); quien no juega, se estanca. Aun así, el filial se les queda pequeño a partir de cierto punto. ${S.gender === 'F' ? 'Para que lleguen a su techo, súbelas al primer equipo o cédelas.' : 'Para que lleguen a su techo, súbelos al primer equipo o cédelos.'} A los ${AC.PROMOTE_AGE} años suben obligatoriamente.</p>
+        `<section class="card res-intro"><p>${S.gender === 'F' ? 'Las canteranas nuevas llegan aquí cada verano.' : 'Los canteranos nuevos llegan aquí cada verano.'} El filial juega su propia liga cada semana: crece quien juega (y más si juega bien y en una categoría exigente); quien no juega, se estanca. Aun así, en el filial solo llegan al ${Math.round((TL.Eco ? TL.Eco.resCap(S, AC.CAP) : AC.CAP) * 100)} % de su techo. ${S.gender === 'F' ? 'Para que lleguen a su techo, súbelas al primer equipo o cédelas.' : 'Para que lleguen a su techo, súbelos al primer equipo o cédelos.'} A los ${AC.PROMOTE_AGE} años suben obligatoriamente.</p>
           <p class="note">Cobran ${U.money(AC.RES_WAGE)}/sem hasta que les renuevas. ${S.gender === 'F' ? `Desde la ficha de cada jugadora puedes subirla o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarla.` : `Desde la ficha de cada jugador puedes subirle o, si tiene ${AC.DEMOTE_MAX_AGE} años o menos, bajarle.`}</p></section>
+        ${lineaCard(S)}
         ${filialLeague(S)}
         <div class="kpis" style="margin:12px 0">
           <div class="kpi"><div class="k">Media</div><div class="v">${d1(avg)}</div></div>
@@ -1832,6 +1832,8 @@
             <label class="row between mt" style="font-size:14px"><span>Cambios automáticos (cansancio y lesiones)</span>
               <input type="checkbox" style="width:22px;min-height:22px" data-change="tac-auto" ${T.autoSubs ? 'checked' : ''}></label>
           </div>
+          ${TL.Oficio ? TL.Oficio.previa(S) : ''}
+          ${TL.Eco ? TL.Eco.primaCard(S) : ''}
           ${TL.Plan ? TL.Plan.card(S) : ''}
           ${TL.Train ? TL.Train.card(S) : ''}
           <div class="card" style="padding:6px 8px"><div class="group-title">Suplentes y reservas · ${rest.length}</div>
@@ -2184,7 +2186,7 @@
       <div class="note">${open ? (S.week <= 3 ? 'Cierra tras la jornada 3' : `Cierra tras la jornada ${mid + 2}`) : (S.week < mid ? `Reabre en la jornada ${mid}` : 'Reabre en verano')} · Los agentes libres se pueden fichar siempre.</div></div>
       <div class="num" style="text-align:right;margin-left:auto"><div style="font-size:20px;font-weight:700">${U.money(TL.Commerce.transferBudget(S))}</div><div class="note" style="text-align:right">para fichajes · salarios ${U.money(W.wageBill(S, S.user))} / ${U.money(c.wageBudget)}</div></div></div></div>`;
     const seg0 = `<div class="seg tabs">${segItems(S, mkItems, UI.market.tab, 'mk-tab', 'market')}</div>`;
-    const seg = seg0;
+    const seg = seg0 + (TL.Eco && ['search', 'sale'].includes(t) ? TL.Eco.gangHtml(S) : '');   // lo que traen los ojeadores
     let body;
     if (t === 'log') body = transferLog(S);
     else if (t === 'loans') body = loansView(S);
@@ -2262,7 +2264,7 @@
 
   // ------------------------------------------------------------ Club
   VIEWS.club = S => {
-    const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', null, S.mgr.points ? '<i class="new-dot" aria-label="puntos por gastar"></i>' : '']];
+    const clubItems = [['summary', 'Resumen'], ['staff', 'Técnicos', 'tecnicos'], ['commercial', 'Comercial'], ['ciudad', 'Ciudad deportiva', 'ciudad'], ['tiendas', 'Tiendas', 'tiendas'], ['manager', 'Mánager', null, S.mgr.points ? '<i class="new-dot" aria-label="puntos por gastar"></i>' : '']];
     // Las cloacas no se anuncian: la pestaña aparece cuando llega el sobre (y nunca en el modo torneo)
     if (TL.Cloacas && S.mode !== 'tour' && has(S, 'cloacas')) clubItems.push(['cloacas', 'Cloacas', 'cloacas']);
     const t = okTab(S, clubItems, UI.clubTab || 'summary', 'summary');
@@ -2271,7 +2273,7 @@
     const seg = `<div class="seg tabs">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
     if (t === 'tiendas' && TL.Tiendas) setTimeout(() => TL.Tiendas.mount(G.S), 0);   // el mapa se pinta al montar la pestaña
     if (t === 'manager' && TL.SkillTree) setTimeout(() => TL.SkillTree.mount(G.S), 0);   // el grafo necesita su tamaño real
-    const body = t === 'cloacas' ? TL.Cloacas.view(S) : t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
+    const body = t === 'cloacas' ? TL.Cloacas.view(S) : t === 'commercial' ? clubCommercial(S) : t === 'ciudad' && TL.Eco ? TL.Eco.view(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
     return pageTitle('Club', esc(S.manager) + ' · ' + esc(S.clubs[S.user].name)) + seg + body;
   };
   A['club-tab'] = el => { UI.clubTab = el.dataset.k; UI.refresh(); };
@@ -2322,6 +2324,14 @@
             <button class="btn sm ghost" data-act="staff-hire" data-id="${c.id}" data-m="haggle" title="Puede aceptar una rebaja… u ofenderse">Regatear</button>
             <button class="btn sm ghost" data-act="staff-hire" data-id="${c.id}" data-m="raise" title="Pagas un 15 % más y llega encantado">Pagar más</button></div></div>`).join('') : '<div class="empty">No quedan candidatos para este puesto. Vuelve en unas jornadas.</div>'}
         <p class="note mt">La calidad se paga: una promesa sale barata y mejora con los años; una estrella cuesta un dineral. Despedir a alguien cuesta lo que le queda de contrato. Al acabar el contrato te pedirá renovar según lo que valga entonces, y si es muy bueno otros clubes intentarán llevárselo.</p></section></div>`;
+  }
+  /** «Ojeadores juveniles»: qué línea necesitas para el próximo verano. */
+  function lineaCard(S) {
+    if (!TL.Oficio || S.mode === 'tour' || !TL.Manager.lvl(S, 'can1')) return '';
+    const v = TL.Oficio.st(S).linea, N = ['Portería', 'Defensa', 'Medio', 'Ataque'];
+    return `<section class="card mt"><div class="card-head"><h2>¿Qué te hace falta?</h2></div>
+      <div class="seg" role="radiogroup" aria-label="Línea para el próximo verano">${N.map((t, i) => `<button role="radio" aria-checked="${v === i}" class="${v === i ? 'on' : ''}" data-act="of-linea" data-v="${i}">${t}</button>`).join('')}</div>
+      <p class="note mt">${v == null ? `Elige una línea: ${fem(S) ? 'la mejor canterana' : 'el mejor canterano'} del próximo verano llegará para ese puesto.` : `${fem(S) ? 'La mejor canterana' : 'El mejor canterano'} del próximo verano llegará para ${['la portería', 'la defensa', 'el medio campo', 'el ataque'][v]}. Puedes cambiar de idea hasta entonces.`}</p></section>`;
   }
   /** La liga del filial: categoría, puesto, resultados, clasificación y sus goleadores. */
   function filialLeague(S) {
@@ -2379,8 +2389,8 @@
     const bill = W.wageBill(S, S.user);
     const fin = S.fin;
     const inc = fin.tickets + fin.tv + fin.sponsors + fin.merch + fin.tour + fin.prizes + fin.sales + (fin.commercial || 0)
-      + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0) + (fin.terrenos || 0) + (fin.fondo || 0) + (fin.raro || 0);
-    const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0) + Math.max(0, -(fin.tiendas || 0)) + (fin.negro || 0);
+      + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0) + (fin.terrenos || 0) + (fin.fondo || 0) + (fin.raro || 0) + (fin.junta || 0) + (fin.internas || 0) + (fin.imagen || 0);
+    const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0) + Math.max(0, -(fin.tiendas || 0)) + (fin.negro || 0) + (fin.plazos || 0) + (fin.ciudad || 0) + (fin.primas || 0);
     const line = (k, v, cls) => `<tr><td class="l" style="text-align:left;width:auto">${k}</td><td class="${cls || ''}">${U.money(v)}</td></tr>`;
     const total = U.sum(W.squad(S, S.user), p => W.value(S, p));
     const debt = TL.Commerce.debt(S);
@@ -2403,11 +2413,11 @@
           <table class="table"><thead><tr><th class="l" style="text-align:left">Ingresos</th><th></th></tr></thead><tbody>
             ${line('Socios (carnés)', fin.socios || 0)}${line('Taquilla (entradas sueltas)', fin.tickets)}${line('Palcos VIP', fin.vip || 0)}${line('Bar y restauración', fin.bar || 0)}
             ${line('Derechos de TV', fin.tv)}${line('Patrocinios', fin.sponsors)}${line('Merchandising', fin.merch)}${(fin.tiendas || 0) > 0 ? line('Tiendas por el mundo', fin.tiendas) : ''}
-            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line(fem(S) ? 'Ventas de jugadoras' : 'Ventas de jugadores', fin.sales)}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}${fin.terrenos ? line('Venta de terrenos', fin.terrenos) : ''}${fin.fondo ? line('Dinero de un fondo', fin.fondo) : ''}${fin.raro ? line('Ingresos sin explicar', fin.raro) : ''}
+            ${line('Tour del estadio y museo', fin.museo || 0)}${fin.tour ? line('Gira de pretemporada', fin.tour) : ''}${line('Premios', fin.prizes)}${line(fem(S) ? 'Ventas de jugadoras' : 'Ventas de jugadores', fin.sales)}${['junta', 'internas', 'imagen'].map(k => (fin[k] ? line(TL.Commerce.FIN[k], fin[k]) : '')).join('')}${fin.formacion ? line('Derechos de formación', fin.formacion) : ''}${fin.terrenos ? line('Venta de terrenos', fin.terrenos) : ''}${fin.fondo ? line('Dinero de un fondo', fin.fondo) : ''}${fin.raro ? line('Ingresos sin explicar', fin.raro) : ''}
             <tr><td class="l" style="text-align:left"><b>Total</b></td><td><b>${U.money(inc)}</b></td></tr></tbody></table>
           <table class="table"><thead><tr><th class="l" style="text-align:left">Gastos</th><th></th></tr></thead><tbody>
             ${line('Salarios', fin.wages)}${line('Fichajes', fin.buys)}${line('Préstamos', fin.loans)}${line('Marketing', fin.marketing)}
-            ${line('Multas', fin.fines)}${line('Rescisiones y obras', fin.other)}${fin.staff ? line('Cuerpo técnico', fin.staff) : ''}${(fin.tiendas || 0) < 0 ? line('Tiendas por el mundo (pérdidas)', -fin.tiendas) : ''}${fin.negro ? line('Sin factura', fin.negro) : ''}
+            ${line('Multas', fin.fines)}${line('Rescisiones y obras', fin.other)}${fin.staff ? line('Cuerpo técnico', fin.staff) : ''}${(fin.tiendas || 0) < 0 ? line('Tiendas por el mundo (pérdidas)', -fin.tiendas) : ''}${['plazos', 'ciudad', 'primas'].map(k => (fin[k] ? line(TL.Commerce.FIN[k], fin[k]) : '')).join('')}${fin.negro ? line('Sin factura', fin.negro) : ''}
             <tr><td class="l" style="text-align:left"><b>Balance</b></td><td class="${inc - exp < 0 ? 'neg' : 'pos-ok'}"><b>${U.money(inc - exp)}</b></td></tr></tbody></table>
         </div><p class="note mt">Valor de la plantilla: ${U.money(total)}. Gestiona socios, patrocinios, marketing, entradas y préstamos en Comercial, y las tiendas por el mundo en Tiendas.</p></section>
       ${budgetCard(S)}
@@ -2419,10 +2429,11 @@
       <section class="card"><div class="card-head"><h2>Directiva</h2><span class="feel ${TL.Feel.board(S.board.conf).cls}">${TL.Feel.board(S.board.conf).word}</span></div>
         <div style="font-weight:700;font-size:16px">${esc(S.board.text)}</div>
         <div class="bar mt ${S.board.conf < 30 ? 'bad' : S.board.conf < 50 ? 'warn' : ''}"><i style="width:${S.board.conf}%"></i></div>
+        ${TL.Eco ? TL.Eco.planLine(S) : ''}
         <p class="note mt">Si la directiva pierde la confianza en ti, o llega muy tocada al final de la temporada, te destituirá. Los escándalos, la deuda y las derrotas la erosionan.</p></section>
       <section class="card span2"><div class="card-head"><h2>Ambiente alrededor del club</h2><span class="muted">esta temporada</span></div>
         <div class="kpis">${riskK('Vestuario y prensa', R.any)}${riskK('Líos graves', R.anyGrave * 2.5)}${riskK('Tu grada', R.match.crowd)}</div>
-        <p class="note mt">Cuanto más revuelto, más fácil que salte una polémica. Lo calman un vestuario contento, tus habilidades de disciplina y el programa social del club.</p></section>
+        <p class="note mt">Cuanto más revuelto, más fácil que salte una polémica. Lo calma un vestuario contento.</p></section>
       <section class="card span2"><div class="card-head"><h2>Historial</h2></div>${hist}</section>
       <section class="card span2"><div class="card-head"><h2>Partida</h2></div>
         <div class="btn-grid"><button class="btn" data-act="save">💾 Guardar</button><button class="btn" data-act="export">📤 Exportar</button>
@@ -2490,20 +2501,33 @@
       <p class="note">Carné a <b>${U.money(next)}</b>: unos ${U.num(target)} querrían ser socios (${U.money(target * next)} en verano). Más caro, menos socios; más barato, más gente fija en la grada y más dinero seguro aunque el equipo vaya mal. Se cobra en la campaña de abonados de cada verano.</p>
       <div class="group-title">Un partido en casa</div>
       <p class="note">Unas ${U.num(Math.round(md.att))} personas, ${U.num(Math.round(md.socios * 0.88))} de ellas socios. Entradas sueltas ${U.money(md.tickets)} · palcos VIP ${U.money(md.vip)} (${U.num(CM.vipSeats(S))} plazas) · bar y restauración ${U.money(md.bar)}. Fuera de los partidos, el tour del estadio y el museo dejan ${U.money(CM.tourWeekly(S))} a la semana${CM.titles(S) ? ' (más con cada título)' : ''}. En copa y en Europa la entrada es más cara.</p>
-      ${!has(S, 'estadio') ? '' : com.vipWork ? `<p class="note ok">Obras de los palcos: faltan ${com.vipWork.weeksLeft} semanas.</p>` : q ? `<div class="offer"><div class="grow"><b>Ampliar la zona VIP</b><div class="note">+${U.num(q.seats)} plazas · ${q.weeks} semanas de obras</div></div><button class="btn sm" data-act="vip-up">${U.money(q.cost)}</button></div>` : '<p class="note">La zona VIP ya está al máximo.</p>'}</section>`;
+      ${!has(S, 'estadio') ? '' : com.vipWork ? `<p class="note ok">Obras de los palcos: faltan ${com.vipWork.weeksLeft} semanas.</p>` : q ? `<div class="offer"><div class="grow"><b>Ampliar la zona VIP</b><div class="note">+${U.num(q.seats)} plazas, ${q.weeks} semanas de obras. ${gainTxt(CM.worksGain(S, 0, q.lv, q.cost))}</div></div><button class="btn sm" data-act="vip-up">${U.money(q.cost)}</button></div>` : '<p class="note">La zona VIP ya está al máximo.</p>'}</section>`;
   }
   C.carne = el => { TL.Commerce.setCarne(G.S, +el.value / 100); G.save(); UI.refresh(); };
   A['vip-up'] = () => { const r = TL.Commerce.upgradeVip(G.S); toast(r.msg, !r.ok); if (r.ok) TL.SFX.coin(); G.save(); UI.refresh(); };
+  /** Cuánta gente viene y cuánto dejan las entradas sueltas con el precio puesto, y con el normal. */
+  function gateTxt(S) {
+    const CM = TL.Commerce, com = S.com, t = com.ticketMult, d = CM.matchday(S, null, 1);
+    com.ticketMult = 1; const n = CM.matchday(S, null, 1); com.ticketMult = t;
+    const a = `Cada partido, unas ${U.num(Math.round(d.att / 10) * 10)} personas y <b>${U.money(d.tickets)}</b> en entradas sueltas.`;
+    return Math.abs(t - 1) < 0.01 ? a : `${a} Al precio normal serían ${U.num(Math.round(n.att / 10) * 10)} y ${U.money(n.tickets)}.`;
+  }
+  /** Lo que da una obra del estadio y cuándo se paga. */
+  const gainTxt = g => (g.eur > 0 ? `${g.ppl > 0 ? `Unas ${U.num(Math.round(g.ppl / 10) * 10)} personas más por partido y ` : ''}<b>${U.money(g.eur)}</b> más por temporada. ${g.txt}` : 'Ahora mismo no la llenarías: no daría ni un euro más.');
   function clubCommercial(S) {
     const CM = TL.Commerce, com = S.com, c = S.clubs[S.user];
     const est = CM.estimate(S);
+    const freeC = CM.freeCamp(S), cash = c.cash;
     const camps = CM.CAMPAIGNS.map(k => {
-      const active = com.campaigns.find(x => x.id === k.id);
-      const disabled = active || (k.preseason && (S.week > 0 || com.tour === S.season));
-      const cost = k.preseason ? 'Ingreso' : U.money(CM.campaignCost(S, k));
-      return `<div class="offer"><div class="grow"><b>${esc(k.name)}</b><div class="note">${esc(k.desc)}</div>
-        ${active ? `<div class="note ok">En marcha · ${active.weeksLeft} semanas</div>` : ''}</div>
-        <button class="btn sm" data-act="campaign" data-id="${k.id}" ${disabled ? 'disabled' : ''}>${k.preseason ? 'Hacer gira' : 'Lanzar · ' + cost}</button></div>`;
+      const active = com.campaigns.find(x => x.id === k.id), used = k.once && (com.camp1 || {})[k.id] === S.season;
+      const off = active || used || (k.preseason && (S.week > 0 || com.tour === S.season)), cost = CM.campaignCost(S, k), e = CM.campaignEst(S, k);
+      const bits = [e.socios ? `${U.num(e.socios)} socios nuevos` : '', e.gate ? `${U.num(e.gate)} personas más por partido` : '', e.fans ? `${U.num(e.fans)} aficionados más` : '', e.eur ? U.money(e.eur) : ''].filter(Boolean);
+      const now = active && active.cost != null ? [active.eur >= 500 ? U.money(active.eur) : '', active.fans >= 1 ? `${U.num(Math.round(active.fans))} aficionados` : ''].filter(Boolean) : [];
+      return `<div class="offer camp"><span class="ob-ic">${TL.ic(k.ic)}</span><div class="grow"><b>${esc(k.name)}</b><div class="note">${esc(k.desc)}</div>
+        ${active ? `<div class="note ok">En marcha: ${active.weeksLeft === 1 ? 'queda 1 semana' : `quedan ${active.weeksLeft} semanas`}.${now.length ? ` De momento ha dejado ${now.join(' y ')}.` : ''}</div>`
+          : used ? '<div class="note">Hecha. La próxima, otra temporada.</div>'
+          : bits.length && !(k.preseason && off) ? `<div class="camp-e">${k.preseason ? 'Ahora' : e.weeks ? `En ${e.weeks} semanas` : ''}: <b>${bits.join(' · ')}</b></div>` : ''}</div>
+        <button class="btn sm" data-act="campaign" data-id="${k.id}" ${off || (!k.preseason && !freeC && cash < cost) ? 'disabled' : ''}>${k.preseason ? 'Hacer gira' : freeC ? 'Gratis' : U.money(cost)}</button></div>`;
     }).join('');
     const tm = Math.round(com.ticketMult * 100);
     const debt = CM.debt(S), maxD = CM.maxDebt(S);
@@ -2511,7 +2535,7 @@
     const amount = F.roundMoney(Math.max(0, maxD - debt) * UI.loan.pct);
     const q = amount > 0 ? CM.loanQuote(S, amount, UI.loan.seasons) : null;
     const loans = com.loans.map(l => `<div class="offer"><div class="grow"><b>Préstamo de ${U.money(l.principal)}</b>
-      <div class="note">${d1(l.rate * 100)} % · pendiente ${U.money(l.balance)} · ${U.money(l.weekly)}/sem · ${l.weeksLeft} semanas</div></div>
+      <div class="note">Pendiente ${U.money(l.balance)}: ${U.money(l.weekly)} cada semana, ${l.weeksLeft} semanas más${l.rate ? '' : '. Sin intereses'}</div></div>
       <button class="btn sm" data-act="repay" data-id="${l.id}">Cancelar</button></div>`).join('');
     const exp = CM.expansionOptions(S);
     return `<div class="grid two">
@@ -2520,12 +2544,12 @@
         <div class="kpi"><div class="k">TV</div><div class="v">${U.money(est.tv)}</div></div>
         <div class="kpi"><div class="k">Patrocinios</div><div class="v">${U.money(est.spons)}</div></div>
         <div class="kpi"><div class="k">Merchandising</div><div class="v">${U.money(est.merch)}</div></div></div>
-        <p class="note mt">La afición crece con las victorias, los fichajes estrella y el marketing, y cae con las derrotas, las entradas caras y los escándalos. Más afición = más taquilla y merchandising.</p></section>
+        <p class="note mt">${(() => { const f = CM.fansWorth(S); return `Mil aficionados más son ${f.socios ? `unos ${U.num(f.socios)} socios nuevos y ` : ''}<b>${U.money(f.eur)}</b> al año${f.socios ? '' : '. Ya no caben más socios en el estadio'}.`; })()} Llegan con las victorias, los fichajes estrella y las campañas; se van con las derrotas, las entradas caras y los escándalos.</p></section>
       ${has(S, 'taquilla') ? sociosCard(S) : ''}
       ${TL.Deleg ? `<div class="span2">${TL.Deleg.one(S, 'spn')}</div>` : ''}${TL.Sponsors.card(S)}
       ${has(S, 'taquilla') ? `<section class="card" data-tour="entradas"><div class="card-head"><h2>Precio de las entradas</h2><b class="num">${tm}%</b></div>
         <input type="range" min="50" max="200" step="5" value="${tm}" data-change="ticket" aria-label="Precio de las entradas">
-        ${(() => { const nh = CM.nextHome(S), ap = CM.avgPrice(S); return `<p class="note">Entrada media: <b>€${Math.round(ap * com.ticketMult)}</b> (base €${ap}, según la categoría y la talla del club).${nh ? ` Próximo partido en casa, contra ${esc(nh.name)}: <b>€${CM.matchPrice(S, nh)}</b>.` : ''} Contra los rivales grandes la entrada es más cara; contra los pequeños, más barata. Más caro = más ingresos por espectador pero menos asistencia${tm > 130 ? '; la afición empieza a protestar' : ''}.</p>`; })()}</section>` : ''}
+        ${(() => { const nh = CM.nextHome(S), ap = CM.avgPrice(S); return `<p class="note">Entrada media: <b>€${Math.round(ap * com.ticketMult)}</b>. ${gateTxt(S)}${nh ? ` Próximo partido en casa, contra ${esc(nh.name)}: <b>€${CM.matchPrice(S, nh)}</b>.` : ''}${tm > 130 ? ' A este precio la afición protesta: cada semana pierdes gente.' : ''}</p>`; })()}</section>` : ''}
       ${has(S, 'prestamos') ? `<section class="card" data-tour="prestamos"><div class="card-head"><h2>Préstamos</h2><span class="muted">Deuda ${U.money(debt)} / ${U.money(maxD)}</span></div>
         ${loans || '<p class="note">Sin préstamos activos.</p>'}
         <div class="row wrap mt" style="gap:8px">
@@ -2533,12 +2557,12 @@
             `<option value="${v}" ${UI.loan.pct === v ? 'selected' : ''}>${U.money(F.roundMoney(Math.max(0, maxD - debt) * v))}</option>`).join('')}</select>
           <select data-change="loan" data-k="seasons" style="flex:1 1 120px" aria-label="Plazo">${[1, 2, 3, 5].map(v =>
             `<option value="${v}" ${UI.loan.seasons === v ? 'selected' : ''}>${v} temporada${v > 1 ? 's' : ''}</option>`).join('')}</select></div>
-        ${q ? `<p class="note">Interés ${d1(q.rate * 100)} % anual · cuota ${U.money(q.weekly)}/sem · total a devolver ${U.money(q.total)}</p>
+        ${q ? `<p class="note">Pagas <b>${U.money(q.weekly)}</b> cada semana durante ${q.weeks} semanas. ${q.rate ? `Acabas devolviendo ${U.money(q.total)}: ${U.money(q.total - amount)} son del banco.` : 'El club avala: ni un euro de intereses.'}</p>
           <button class="btn sm primary" data-act="loan-take">Solicitar préstamo</button>` : '<p class="note bad">Has alcanzado el límite de endeudamiento.</p>'}</section>` : ''}
       ${has(S, 'marketing') ? `<section class="card span2" data-tour="marketing"><div class="card-head"><h2>Marketing</h2></div>${camps}</section>` : ''}
       ${has(S, 'estadio') ? `<section class="card span2" data-tour="estadio"><div class="card-head"><h2>Ampliar el estadio</h2><span class="muted">${U.num(c.capacity)} localidades</span></div>
         ${com.expansion ? `<p class="note ok">Obras en marcha: +${U.num(com.expansion.seats)} localidades, faltan ${com.expansion.weeksLeft} semanas.</p>` :
-          exp.map((o, i) => `<div class="offer"><div class="grow"><b>+${U.num(o.seats)} localidades</b><div class="note">${o.weeks} semanas de obras</div></div>
+          exp.map((o, i) => `<div class="offer"><div class="grow"><b>+${U.num(o.seats)} localidades</b><div class="note">${o.weeks} semanas de obras. ${gainTxt(CM.worksGain(S, o.seats, null, o.cost))}</div></div>
           <button class="btn sm" data-act="expand" data-i="${i}">${U.money(o.cost)}</button></div>`).join('') || '<p class="note">El estadio ya está en su capacidad máxima.</p>'}</section>` : ''}
       ${soonCard(S, ['taquilla', 'marketing', 'prestamos', 'estadio'])}
     </div>`;
@@ -2651,7 +2675,7 @@
       <div><div class="k">Goles</div><div class="v">${st[1]}</div></div><div><div class="k">Asistencias</div><div class="v">${st[2]}</div></div>
       <div><div class="k">Nota media</div><div class="v">${(st[3] / st[0]).toFixed(2)}</div></div><div><div class="k">MVP</div><div class="v">${st[6]}</div></div>
       <div><div class="k">Tarjetas</div><div class="v">🟨 ${st[4]} · 🟥 ${st[5]}</div></div>
-      <div><div class="k">Faltas</div><div class="v">${st[7] || 0}</div></div><div><div class="k">Ciclo amarillas</div><div class="v">${st[4] % 5}/5</div></div></div>` : '';
+      <div><div class="k">Faltas</div><div class="v">${st[7] || 0}</div></div><div><div class="k">Ciclo amarillas</div><div class="v">${st[4] % TL.Engine.yellowCycle(S, p.club)}/${TL.Engine.yellowCycle(S, p.club)}</div></div></div>` : '';
     const head = `<div class="sheet-head" style="margin-bottom:6px"><div class="grow"></div><button class="icon-btn" data-act="close-sheet" aria-label="Cerrar">${icon('close')}</button></div>
       <div class="phead" style="${p.club >= 0 ? duelVars(S.clubs[p.club], S.clubs[p.club]) : ''}">${pgf(p, 'lg')}<div class="big-ovr ovr ${ovrCls(p.ovr)}">${p.ovr}<small>${F.POS_ES[p.pos]}</small></div>
       <div class="grow"><h2>${esc(p.name)}</h2>
@@ -2683,7 +2707,7 @@
     } else if (mine) actions = ownActions(S, p);
     else if (!retired) actions = transferPanel(S, p);
     const locker = mine || (loan && loan.from === S.user) ? lockerSection(S, p) : '';
-    actions = locker + gearSection(S, p) + actions;
+    actions = (TL.Oficio ? TL.Oficio.playerBox(S, p) : '') + locker + gearSection(S, p) + actions;
     const sh = sheet(head + playerCharts(S, p, labels, stats6) + info + season + actions + newsBox, { keepScroll: UI.nego && UI.nego.pid === id });
     if (UI.nego && UI.nego.pid === id && UI.nego.focus) {
       UI.nego.focus = false;
@@ -2773,6 +2797,28 @@
       ${open ? `<button class="btn block mt" data-act="loan-in" data-id="${p.id}">🔁 ${S.gender === 'F' ? 'Pedirla cedida' : 'Pedirlo cedido'}</button>` : '<p class="note">Podrás pedir la cesión cuando abra el mercado.</p>'}</div>`;
   }
 
+  /** Antes de ofertar: lo que dicen tus ojeadores y, con «Negociador», lo mínimo que aceptan y el sueldo que va a pedir. */
+  function askTxt(S, p) {
+    const g = TL.Eco ? TL.Eco.gangFee(S, p) : 0, n1 = TL.Manager.lvl(S, 'neg1');
+    if (!g && !n1) return '';
+    return `<p class="note sale-note">${TL.ic(g ? 'binoculars' : 'briefcase')} ${g ? `<b>Lo han encontrado tus ojeadores:</b> su club lo suelta por ${U.money(M.askingPrice(S, p, S.user))}.`.replace('Lo han', fem(S) ? 'La han' : 'Lo han').replace('lo suelta', fem(S) ? 'la suelta' : 'lo suelta') : `<b>Aceptan desde ${U.money(M.askingPrice(S, p, S.user))}.</b>`}${n1 ? ` ${esc(p.short)} pedirá ${U.money(M.wageDemand(S, p, S.user))} a la semana.` : ''}</p>`;
+  }
+  /** «Negociador» 2: regatear el extra que pide por cambiar de club. */
+  function regateoBtn(S, p) {
+    const OF = TL.Oficio;
+    if (!OF || !OF.max(S, 'regateo')) return '';
+    if (S.of.reg === p.id) return `<p class="note ok">${fem(S) ? 'Regateada' : 'Regateado'}: firma sin el extra.</p>`;
+    const now = M.wageDemand(S, p, S.user); S.of.reg = p.id; const then = M.wageDemand(S, p, S.user); S.of.reg = null;
+    if (then >= now) return '';
+    return `<button class="btn sm block mt" data-act="nego-reg" data-id="${p.id}" data-eur="${(now - then) * 52}" ${OF.left(S, 'regateo') ? '' : 'disabled'}>${OF.left(S, 'regateo') ? `Regatear: ${U.money(then)} a la semana, no ${U.money(now)}` : 'Regatear: ya lo has hecho en este mercado'}</button>`;
+  }
+  A['nego-reg'] = el => {
+    const S = G.S, p = S.players[+el.dataset.id], y = (UI.nego && UI.nego.years) || 1;
+    if (!TL.Oficio.use(S, 'regateo', +el.dataset.eur * y, `${p.short} firmó sin el extra: ${U.money(+el.dataset.eur)} menos al año.`)) return;
+    S.of.reg = p.id;
+    if (TL.SFX && TL.SFX.success) TL.SFX.success();
+    toast(`${p.short} acepta firmar sin el extra.`); G.save(); openPlayer(p.id);
+  };
   function transferPanel(S, p) {
     const free = p.club === -1;
     const open = M.windowOpen(S);
@@ -2782,25 +2828,27 @@
     if (!free && W.squad(S, p.club).length <= 18) return `<div class="nego"><p class="note">${esc(S.clubs[p.club].name)} no vende: tiene la plantilla corta.</p></div>`;
     let n = UI.nego && UI.nego.pid === p.id ? UI.nego : null;
     if (!n) {
-      n = UI.nego = { pid: p.id, stage: free ? 'contract' : 'offer', fee: free ? 0 : p.sale ? M.askingPrice(S, p, S.user) : F.roundMoney(W.value(S, p)), years: Math.min(3, M.maxYears(p)) };
+      n = UI.nego = { pid: p.id, stage: free ? 'contract' : 'offer', fee: free ? 0 : p.sale || (TL.Eco && TL.Eco.gangFee(S, p)) || TL.Manager.lvl(S, 'neg1') ? M.askingPrice(S, p, S.user) : F.roundMoney(W.value(S, p)), years: Math.min(3, M.maxYears(p)) };
     }
     if (n.stage === 'offer') {
       const step = F.roundMoney(Math.max(W.value(S, p) * 0.05, 10000 * S.econ.value));
       const sale = p.sale ? `<p class="note sale-note">🏷️ <b>En venta:</b> ${esc(M.SALE[p.sale.r].t)}. Su club acepta un ${Math.round(p.sale.d * 100)}\u00a0% menos: pide unos ${U.money(M.askingPrice(S, p, S.user))}.</p>` : '';
-      return `<div class="nego"><div class="row between"><b>Hacer oferta</b><span class="note">Valor ${U.money(W.value(S, p))}</span></div>${sale}
+      return `<div class="nego"><div class="row between"><b>Hacer oferta</b><span class="note">Valor ${U.money(W.value(S, p))}</span></div>${sale}${askTxt(S, p)}
         <div class="stepper mt"><button class="btn" data-act="fee" data-d="${-step}" aria-label="Bajar">−</button>
         <input class="num" value="${U.money(n.fee)}" readonly aria-label="Oferta"><button class="btn" data-act="fee" data-d="${step}" aria-label="Subir">+</button></div>
         <button class="btn primary block mt" data-act="bid" data-id="${p.id}">Ofertar ${U.money(n.fee)}</button>
         ${n.msg ? `<p class="note ${n.ok ? 'ok' : 'bad'}">${esc(n.msg)}</p>` : ''}</div>${loanBox(S, p)}`;
     }
     const wage = M.wageDemand(S, p, S.user);
-    const bonus = M.signingBonus(S, p), pay = (n.fee || 0) + bonus;
-    const err = M.canAfford(S, pay, wage);
+    const EC = TL.Eco, q = EC && EC.canPlazos(S) && n.fee > 0 && n.pl > 1 ? EC.plazos(S, n.fee)[n.pl - 1] : null;   // a plazos: ahora solo cuenta el primer pago
+    const bonus = M.signingBonus(S, p), pay = (q ? q.now : n.fee || 0) + bonus;
+    const err = M.canAfford(S, pay, wage) || (q ? EC.fia(S, q) : '');
     // Cómo quedan las cuentas con su sueldo: si pasas a perder dinero cada semana, se dice antes de firmar
     const endNow = TL.Commerce.seasonEnd(S), endWith = TL.Commerce.seasonEnd(S, wage, pay);
-    const what = n.fee ? 'el traspaso y ' : bonus ? 'la prima y ' : '';
+    const what = q ? 'el primer pago y ' : n.fee ? 'el traspaso y ' : bonus ? 'la prima y ' : '';
     return `<div class="nego"><b>${free ? 'Fichar agente libre' : 'Contrato'}</b>
       <p class="note">${n.fee ? `Traspaso acordado: ${U.money(n.fee)}. ` : ''}${bonus ? `Sin traspaso, pero pide una prima de fichaje de ${U.money(bonus)}: lo que no cobra ningún club se lo quiere llevar él. ` : ''}${esc(p.short)} pide ${U.money(wage)}/sem.</p>
+      ${regateoBtn(S, p)}${EC ? EC.plazosHtml(S, n) : ''}
       <p class="note ${endWith < 0 ? 'warn-note' : ''}">${endWith < 0 ? `Con ${what}su sueldo, acabarías la temporada en números rojos (${U.money(endWith)}).` : `Con ${what}su sueldo, acabarías la temporada con unos ${U.money(endWith)} en caja (ahora, unos ${U.money(endNow)}).`}</p>
       <p class="note">Si firma, no se podrá traspasar hasta ${M.sellableWhen(S)}.</p>
       <div class="row"><select data-change="nego-years" aria-label="Años">${Array.from({ length: M.maxYears(p) }, (_, i) => i + 1).map(y =>
@@ -2865,7 +2913,7 @@
   }
   A.sign = el => {
     const S = G.S, p = S.players[+el.dataset.id], n = UI.nego;
-    const r = M.sign(S, p, n.fee, M.wageDemand(S, p, S.user), n.years);
+    const r = M.sign(S, p, n.fee, M.wageDemand(S, p, S.user), n.years, n.pl);
     if (r.ok) {
       G.save(); closeSheet(); toast(`¡${p.short} es ${fem(S) ? 'nueva jugadora' : 'nuevo jugador'} del club!`); UI.refresh();
       TL.FX.confetti(); TL.SFX.signing();

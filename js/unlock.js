@@ -21,6 +21,9 @@
     presupuestos: { n: 'Ampliar el presupuesto salarial', tab: 'club', sub: 'summary' },
     prestamos: { n: 'Préstamos', tab: 'club', sub: 'commercial' },
     cesiones: { n: 'Cesiones', tab: 'market', sub: 'loans' },
+    prima: { n: 'Primas por ganar' },
+    ciudad: { n: 'Ciudad deportiva', tab: 'club', sub: 'ciudad' },
+    planes: { n: 'El plan del año', tab: 'club', sub: 'summary' },
     estadio: { n: 'Estadio y palcos', tab: 'club', sub: 'commercial' },
     tiendas: { n: 'Tiendas por el mundo', tab: 'club', sub: 'tiendas' },
     // Secreta: no sale en «Tu camino» ni como pestaña bloqueada. No llega sola: se abre si te dejas untar (js/cloacas.js, knock).
@@ -66,11 +69,20 @@
         { go: ['home'], sel: '.ntc[data-tab="stats"]', text: 'El **Panel TOUCHLINE//OS**: pregúntale lo que quieras (hasta con la voz), mira al rival por dentro, tu vestuario como una constelación y la temporada jugada cientos de veces.', emo: 'proud' },
         { go: ['club', 'summary'], sel: '[data-tour="presupuestos"]', text: 'Aquí puedes **mover dinero** entre fichajes y salarios: más sueldo para retener a los buenos, a costa de fichar menos.', emo: 'thinking' },
         { go: ['club', 'commercial'], sel: '[data-tour="prestamos"]', text: 'Y los **préstamos**: dinero ya, que devuelves cada semana con intereses. Pide lo justo, que a la directiva no le gustan las deudas.', emo: 'worried' }] },
+    { id: 'm5b', at: 8, feats: ['prima'], lines: [
+      { text: 'Truco de perro viejo: en **Tácticas** puedes prometer una **prima por ganar**. Salen mordiendo la primera media hora y solo la pagas si ganáis. Guárdala para un partido que importe.', emo: 'laugh' }] },
+    { id: 'm7b', at: 14, feats: ['ciudad'], lines: [
+      { text: 'Los fichajes se van. Los ladrillos se quedan. Te enseño la **ciudad deportiva**.', emo: 'proud' }],
+      tour: [
+        { go: ['club', 'ciudad'], sel: '.ob-card', text: 'Cinco **obras**, y cada una hace una cosa: curar antes a un lesionado, traerte un chollo en cada mercado… Lee qué hace el siguiente nivel antes de pagar.', emo: 'thinking' },
+        { sel: '.ob-card .btn', text: 'Se paga al empezar, tarda unas **semanas** y después cuesta algo cada semana. De una en una: empieza por lo que más te duela.', emo: 'neutral' }] },
     { id: 'm8', at: S => half(S), feats: ['cesiones'], lines: [
       { text: 'Media temporada. Te enseño las **cesiones**.', emo: 'thinking' }],
       tour: [
         { go: ['market', 'loans'], sel: '[data-tour="cedidos"]', text: 'Presta a quien no juega para que coja minutos en otro club y vuelva mejor.', emo: 'thinking' },
         { sel: '[data-tour="pedir-cedidos"]', text: 'Y al revés: **pide cedido** a alguien que no cuenta en su club. Te tapa un hueco sin pagar traspaso.', emo: 'happy' }] },
+    { id: 'm8b', season: 2, feats: ['planes'], lines: [
+      { text: 'Verano nuevo, cuentas nuevas. La directiva te propone un **plan del año**: más dinero a cambio de quedar más arriba, o ahorrar y que te lo premien. Lo tienes en el **buzón** y en **Club, Resumen**, hasta que cierre el mercado.', emo: 'thinking' }] },
     { id: 'm9', season: 2, feats: ['estadio', 'tiendas'], lines: [
       { text: 'Segunda temporada, míster. El club confía en ti para crecer **fuera del campo**.', emo: 'proud' }],
       tour: [
@@ -134,6 +146,7 @@
       u.done[s.id] = 1;
       if (!nuevo.length) continue;
       for (const id of nuevo) { if (!u.got[id]) u.got[id] = [S.season, S.week]; delete early[id]; if (FEAT[id].tab) u.fresh[id] = 1; }
+      if (nuevo.includes('planes') && TL.Eco) TL.Eco.planMail(S);
       announce(S, s, nuevo);
       return true;
     }

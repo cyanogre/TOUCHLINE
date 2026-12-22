@@ -27,7 +27,7 @@
   const on = S => !!(S && S.user != null && S.mode !== 'tour');
   const reserve = S => (on(S) ? W().reserve(S) : []);
   /** Hasta dónde puede crecer en el filial. */
-  const capOf = p => Math.max(1, Math.floor(p.pot * CAP));
+  const capOf = p => Math.max(1, Math.floor(p.pot * (TL.Eco ? TL.Eco.resCap(TL.Game.S, CAP) : CAP)));
   const atCap = p => p.ovr >= capOf(p);
 
   /** Un canterano nuevo para el filial. */
@@ -56,10 +56,18 @@
     if (!on(S)) return [];
     const n = reserve(S).length;
     const yb = TL.Manager.bonus(S, S.user);
-    let k = (n < 8 ? 6 : n < 14 ? 4 : n < 20 ? 3 : n < MAX_RES ? 1 : 0) + (n < MAX_RES - 2 ? yb.youthExtra : 0);
+    let k = (n < 8 ? 6 : n < 14 ? 4 : n < 20 ? 3 : n < MAX_RES ? 1 : 0) + (n < MAX_RES - 2 ? yb.youthExtra + (TL.Eco ? TL.Eco.youthExtra(S) : 0) : 0);
     k = Math.min(k, MAX_RES - n);
     const out = [];
-    for (let i = 0; i < k; i++) out.push(makeYouth(S).id);
+    const OF = TL.Oficio, line = OF && OF.lv(S, 'can1') && S.of && S.of.linea != null ? S.of.linea : null, star = OF && OF.lv(S, 'ks_can');
+    for (let i = 0; i < k; i++) out.push(makeYouth(S, i === 0 && line != null ? { line } : null).id);
+    if (out.length && (line != null || star)) {   // el primero es el mejor de la hornada (y, con «Fábrica de talento», con techo de titular)
+      const p = S.players[out[0]], top = Math.max(...out.map(id => S.players[id].pot));
+      p.pot = U.clamp(Math.max(p.pot, top + (line != null && out.length > 1 ? 1 : 0), star ? Math.round(S.clubs[S.user].rep) + 3 : 0), 50, 93);
+      if (line != null) OF.note(S, 'can1', 0, `${p.short} llegó para ${['la portería', 'la defensa', 'el medio', 'el ataque'][line]}, como pediste.`);
+      if (star) OF.note(S, 'ks_can', 0, `${p.short} llegó con techo de titular.`);
+      S.of.linea = null;
+    }
     W().dirty(S);
     if (out.length) TL.Game.mail(S, gx(S, `Llegan ${out.length} canteranos al filial`, `Llegan ${out.length} canteranas al filial`), `${out.map(id => S.players[id].short).join(', ')} se incorporan al filial. Cobran ${U.money(RES_WAGE)}/sem. ` +
       gx(S, 'Allí crecen hasta el 80 % de su potencial; para llegar más arriba, súbelos al primer equipo o cédelos.', 'Allí crecen hasta el 80 % de su potencial; para llegar más arriba, súbelas al primer equipo o cédelas.'), 'club');

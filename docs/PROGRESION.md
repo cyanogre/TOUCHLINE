@@ -51,9 +51,12 @@ Las jornadas cuentan en liga, sumando todas las temporadas.
 | Jornada 3 | Vestuario (momentos, charlas, pesos pesados) y jugadores en venta de otros clubes | Plantilla · Mercado |
 | Jornada 5 | Socios y taquilla (carné, entradas, día de partido) y marketing | Club → Comercial |
 | Jornada 7 | Cuerpo técnico e historial de traspasos | Club → Técnicos · Mercado |
+| Jornada 8 | Prima por ganar | Tácticas |
 | Jornada 9 | Filial y cantera, y previa de los partidos grandes | Plantilla · Antes del partido |
-| Jornada 11 | Panel TOUCHLINE//OS, ampliar presupuesto salarial y préstamos | Inicio · Club |
+| Jornada 11 | Panel TOUCHLINE//OS, ampliar presupuesto salarial, fichar a plazos y préstamos | Inicio · Club |
 | Mitad de temporada (desde la jornada 12) | Cesiones | Mercado |
+| Jornada 14 | Ciudad deportiva | Club → Ciudad deportiva |
+| Segunda temporada | El plan del año | Buzón · hoja Dinero |
 | Segunda temporada | Ampliar el estadio y los palcos, y tiendas por el mundo | Club → Comercial · Club → Tiendas |
 | Desde la segunda temporada, jornada 8, si te dejas untar | Las cloacas: la corrupción (secreta: no sale en «Tu camino» ni como pestaña bloqueada; alguien intenta untarte y solo se abre si aceptas). Ver `docs/CLOACAS.md` | Club → Cloacas |
 

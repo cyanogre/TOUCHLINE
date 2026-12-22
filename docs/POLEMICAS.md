@@ -126,12 +126,12 @@ patrocinadores.
 
 Formas de reducir el riesgo:
 - **Habilidades del mánager:**
-  - Código de conducta: −15% de escándalos por nivel.
-  - Gestión de egos: −15% de conflictos de vestuario por nivel.
-  - Gabinete de crisis: −20% de impacto por nivel.
-  - Juego limpio: −8% de tarjetas por nivel.
-- **Programa social de la fundación (marketing):** amortigua el daño de los escándalos y reduce un poco su probabilidad.
+  - Código de conducta: el primer escándalo de cada temporada (hasta los tres primeros) no llega a la prensa.
+  - Gestión de egos: con tres niveles, la primera bronca de cada temporada la arregla el capitán.
+  - Gabinete de crisis: la primera multa de cada temporada (hasta las tres primeras) no la pagas.
+  - Tolerancia cero: quien la lía devuelve dos semanas de sueldo.
+- **Colegios y hospitales (marketing):** mientras dura, un escándalo hace la mitad de daño.
 - **Moral alta:** los jugadores contentos protagonizan menos peticiones de salida, choques con el entrenador e indisciplinas.
 
 En el juego, **Club → Resumen → Riesgo de polémicas** muestra las
-probabilidades de la temporada actual ya ajustadas por tus habilidades.
+probabilidades de la temporada actual de tu club.

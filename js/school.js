@@ -96,7 +96,7 @@
       id: 'progress', icon: '🚀', title: 'Cómo progresar', sum: 'Objetivos, experiencia, habilidades, reputación y un plan a tres años.',
       lines: [
         'La **directiva** te juzga por su objetivo. Cúmplelo y su confianza sube; fállalo y baja. A cero, te despiden.',
-        'Cada partido te da **experiencia**. Al subir de nivel ganas **puntos de habilidad** (Club → Mánager). Para empezar: **Pizarra** (rendimiento), **Charla de vestuario** y **Prevención** (menos lesiones).',
+        'Cada partido te da **experiencia**. Al subir de nivel ganas **puntos de habilidad** (Club → Mánager). Cada una te da algo que hacer: **Pizarra** para cambiar de sistema sin líos, **Charla de vestuario** para saber qué decir en el descanso y **Recuperación** para tener a tu gente fresca.',
         'Tu **reputación** sube con buenas temporadas, y con ella llegan **ofertas de clubes mejores** al final de cada año.',
         { text: 'Plan a tres años: el **primero**, cumplir y aprender; el **segundo**, vender bien y fichar con cabeza; el **tercero**, pelear arriba. Y mima la **cantera**: los chavales crecen si juegan.', emo: 'proud' }
       ],

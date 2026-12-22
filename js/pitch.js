@@ -1740,8 +1740,13 @@
     _cornerPlay(i) {
       return [
         { d: 0.1, ball: true, start: () => {
-          const [tx, ty] = this.world(i, U.rand(93, 99), Wd / 2 + U.rand(-6, 6));
+          let [tx, ty] = this.world(i, U.rand(93, 99), Wd / 2 + U.rand(-6, 6));
           const taker = this.cornerTaker;
+          // Jugada ensayada: el balón va directo a quien mejor remata
+          if (this.live && TL.Oficio && TL.Oficio.rehearsing(this.m, i)) {
+            const a = this.team(i).filter(x => !this.isGK(x) && x.pid !== taker && this.depth(i, x.x) > 86).sort((x, y) => this.P(y.pid).st[1] + this.P(y.pid).st[5] - this.P(x.pid).st[1] - this.P(x.pid).st[5])[0];
+            if (a) { tx = a.x; ty = a.y; }
+          }
           this.brain.say('pass', { team: i, p: taker, q: null, type: 'cross' });
           this._kick(tx, ty, { h: 6, T: 1.15, by: taker != null ? taker : undefined, team: i, done: () => {} });
         } },
@@ -1750,7 +1755,7 @@
           const b = this.ball;
           if (this.live) {
             const lw = this._liveCornerWin(i);
-            if (lw && lw.team === i) { this._cornerLive = true; if (this.liveHeaderAt(lw, 'near')) return; this._cornerLive = false; }
+            if (lw && lw.team === i) { this._cornerLive = true; if (this.liveHeaderAt(lw, TL.Oficio && TL.Oficio.rehearsing(this.m, i) ? 'ens' : 'near')) return; this._cornerLive = false; }
             if (lw && lw.team === i) { this._receive(lw.pid, true); return; }
           }
           const g = this.gkOf(1 - i);

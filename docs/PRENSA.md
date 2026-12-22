@@ -125,9 +125,10 @@ Lo que mantienes marca su tono en tu personalidad (`TL.Persona`); lo que matizas
 |---|---|
 | Don de gentes | 1: la sala aguanta un susto más. 2: una respuesta más por pregunta. 3: nadie te guarda rencor |
 | Portavoz | El jefe de prensa puede ir por ti, sin consecuencias |
-| Rotación mediática | Quien te acompaña se cansa y se harta menos |
+| Rotación mediática | La misma persona te acompaña 2, 3 o 4 ruedas seguidas sin hartarse, y tienes una más donde elegir |
 | Mente fría | 1: se ilumina el dato del acta que importa. 2: el primer corte no tensa. 3: la primera vez que te iban a pillar, rectificas |
 | Discurso renovado | «Pensarlo mejor»: cambias las respuestas, una vez por nivel |
+| Estrella mediática | Si sales con dos contentos o más, una marca paga por la imagen |
 | Tu sello: Showman | Humor y ambición gustan más a la grada; la muletilla se hace famosa el doble |
 | Tu sello: Muro de goma | Cortar no tensa la sala |
 | Tu sello: Puño de hierro | Exigir sienta la mitad de mal en el vestuario |

@@ -69,17 +69,25 @@
     return out;
   }
   function ultStart(S) {
-    const z = st(S), opp = nextOpp(S, ULT_N);
+    const z = st(S), opp = nextOpp(S, ULT_N), OF = TL.Oficio;
     if (opp.length < ULT_N) return;
+    if (OF && OF.use(S, 'aura', 0, 'El presidente iba a darte un ultimátum y se lo pensó mejor.')) {   // Tu sello: Aura de leyenda
+      z.ultEnd = S.week; z.ultS = S.season;
+      G().mail(S, 'El presidente se lo piensa', 'Había una carta en su mesa con tu nombre y un número de partidos. Miró la foto del pasillo, la de aquella final, y la guardó en un cajón. Hoy no.', 'board');
+      return;
+    }
     const me = S.clubs[S.user].rep;
     const exp = opp.reduce((t, id) => t + U.clamp(1.35 + (me - S.clubs[id].rep) / 14, 0.5, 2.4), 0);
     // Si la gente te quiere, el presidente no se atreve a pedir tanto: un punto menos
     const loved = TL.Persona && TL.Persona.beloved(S);
     const need = U.clamp(Math.round(exp) - (loved ? 1 : 0), loved ? 2 : 3, 8);
-    z.ult = { s: S.season, w: S.week, n: ULT_N, left: ULT_N, need, got: 0, loved: !!loved };
+    // «Líder del vestuario»: un partido más para llegar a los mismos puntos
+    const n1 = ULT_N + (OF && OF.lv(S, 'mot3') >= 2 && nextOpp(S, ULT_N + 1).length > ULT_N ? 1 : 0);
+    if (n1 > ULT_N) OF.note(S, 'mot3', 0, 'El ultimátum llegó con un partido más de margen.');
+    z.ult = { s: S.season, w: S.week, n: n1, left: n1, need, got: 0, loved: !!loved };
     const c = S.clubs[S.user];
-    G().mail(S, 'Ultimátum de la directiva', `El presidente te cita en su despacho y no te ofrece ni café. Tienes ${ULT_N} partidos para sumar ${need} puntos. Si no llegas, te vas a la calle.${loved ? ' La grada está contigo y el presidente lo sabe: por eso te pide un punto menos.' : ''}`, 'board');
-    if (TL.News) TL.News.add(S, 'polemica', `${S.manager}, en la cuerda floja`, `La directiva de ${c.name} da un ultimátum a su ${S.gender === 'F' ? 'entrenadora' : 'entrenador'}: ${need} puntos en ${ULT_N} partidos o se busca a otro.`, S.user, null, 'neg');
+    G().mail(S, 'Ultimátum de la directiva', `El presidente te cita en su despacho y no te ofrece ni café. Tienes ${n1} partidos para sumar ${need} puntos. Si no llegas, te vas a la calle.${loved ? ' La grada está contigo y el presidente lo sabe: por eso te pide un punto menos.' : ''}`, 'board');
+    if (TL.News) TL.News.add(S, 'polemica', `${S.manager}, en la cuerda floja`, `La directiva de ${c.name} da un ultimátum a su ${S.gender === 'F' ? 'entrenadora' : 'entrenador'}: ${need} puntos en ${n1} partidos o se busca a otro.`, S.user, null, 'neg');
   }
   function ultStep(S, pts) {
     const z = st(S), u = z.ult;
@@ -139,6 +147,10 @@
     // Vestuario roto: motín
     const mood = TL.Hud ? TL.Hud.squadMood(S) : 60;
     z.mut = mood < MUTINY_AT ? (z.mut || 0) + 1 : 0;
+    if (z.mut >= STREAK && TL.Oficio && TL.Oficio.use(S, 'motin', 0, 'Los capitanes vinieron a verte a ti y no al presidente.')) {
+      z.mut = 0;
+      G().mail(S, 'Los capitanes quieren hablar', 'Han venido a tu despacho y no al del presidente. El vestuario está roto y te lo dicen a la cara, por respeto. La próxima vez irán arriba.', 'board');
+    }
     if (z.mut >= STREAK) {
       z.mut = 0;
       B(-6, 'Motín: los capitanes van al presidente');

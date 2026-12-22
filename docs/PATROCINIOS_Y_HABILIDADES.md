@@ -31,31 +31,73 @@ Al aprender un nodo, sus vecinos aparecen con una animación: así se despliegan
 - Al tocar un nodo se abre su ficha: qué hace, cuánto cuesta y el botón para aprenderlo.
 - Debajo hay una **lista** con lo mismo, para quien prefiera leer.
 
-### Nodos nuevos
+### Qué hace cada una
 
-| Nodo | Tipo | Efecto |
+Ninguna habilidad es «un X % más» de algo que no se ve. Cada nivel es una de estas cosas:
+
+- **Una acción:** un botón con usos contados (Órdenes en el partido, la ficha de cada persona, la hoja Dinero).
+- **Una información** que antes no tenías.
+- **Una garantía:** algo que ya no te puede pasar.
+
+La ficha enseña los tres niveles, dónde se usa, cuántas veces te queda y **qué te ha dado ya** (con euros si los hay). Las reglas están en `js/oficio.js`; los textos, en `js/manager.js`.
+
+| Rama | Habilidad | Niveles |
 |---|---|---|
-| Genio de la pizarra | Maestría de Táctica | +1,5 % de rendimiento y +1 % contra los grandes |
-| Vestuario de hierro | Maestría de Motivación | La moral cae un 15 % menos; +3 de moral base |
-| Ciencia del deporte | Maestría de Física | −8 % de cansancio, −10 % de lesiones y −10 % de duración de las lesiones |
-| Fábrica de talento | Maestría de Cantera | +3 de potencial, +10 % de progresión y un canterano más |
-| Tiburón de los despachos | Maestría de Negocios | −5 % en traspasos y salarios, +8 % en patrocinios y +3 % de presupuesto |
-| Estrella mediática | Maestría de Medios | +15 % de marketing y +4 % en patrocinios |
-| Tolerancia cero | Maestría de Disciplina | −10 % de tarjetas y −15 % de escándalos |
-| Respeto arbitral | Maestría de Árbitros | Un nivel más de Ojo arbitral y de Mano izquierda |
-| Manías del árbitro | Árbitros (nivel 2) | −5 % de tarjetas por nivel |
-| Presión alta | Puente Táctica ↔ Física | Aprieta mejor cuando pierde; −5 % de cansancio |
-| Cuidar a los chavales | Puente Física ↔ Cantera | +8 % de progresión de los jóvenes; sus lesiones duran un 8 % menos |
-| Escaparate | Puente Cantera ↔ Negocios | +2 de potencial en los canteranos; −3 % en traspasos y salarios |
-| Relaciones públicas | Puente Negocios ↔ Medios | +6 % en patrocinios y +10 % de marketing |
-| Control de daños | Puente Medios ↔ Disciplina | −15 % de impacto de las polémicas y −8 % de escándalos |
-| Guante blanco | Puente Disciplina ↔ Árbitros | −6 % de tarjetas y −5 % de conflictos |
-| Carácter | Puente Árbitros ↔ Motivación | Charlas del descanso un 20 % mejores y −10 % de conflictos |
-| Mentalidad ganadora | Puente Motivación ↔ Táctica | La mentalidad rinde un 2 % más; +2 de moral base |
+| Táctica | Pizarra | Cambiar de sistema en juego sin desorden · estrenar sistema no baja la conjunción · una jugada ensayada por partido (el siguiente córner; uno de cada cinco acaba en gol) |
+| | Lectura del partido | Desde el minuto 15 sabes a qué juega el rival · lo sabes antes · te marcan el cambio que más daño le haría |
+| | Echar el candado | 8 minutos sin que te puedan marcar (salvo penalti), sin atacar · 12 minutos · dos veces |
+| | Genio de la pizarra | Los rivales no estudian tus planes anteriores, y una jugada ensayada más |
+| Motivación | Charla de vestuario | Ves cómo va a sentar cada charla · palabra a solas en el descanso (+6 de media a uno) · grito desde la banda (10 minutos) |
+| | Gestión de egos | Una charla más por semana · puerta cerrada cada 4 jornadas · la primera bronca la arregla el capitán |
+| | Líder del vestuario | Cortar una racha no baja la moral · un partido más en el ultimátum · el primer motín te avisa a ti |
+| | Vestuario de hierro | Nadie baja de «Normal» de moral |
+| Física | Recuperación | Los 2, 4 o 6 titulares más cansados llegan al 100 % |
+| | Aviso del fisio | 2, 4 o 6 lesiones por temporada se quedan en susto si cambias en 5 minutos |
+| | Fisioterapia | Cada lesión dura 1, 2 o 3 semanas menos |
+| | Infiltrar | Juega quien tenga una o dos semanas de baja; uno de cada cuatro recae |
+| Cantera | Ojeadores juveniles | Pides una línea para el próximo verano · marca a los jóvenes con recorrido · ves el techo exacto |
+| | Proyecto personal | 1, 2 o 3 jóvenes que crecen el doble de rápido |
+| | Academia de élite | 1 o 2 canteranos más cada verano |
+| | Fábrica de talento | Uno con techo de titular cada verano, y el doble por derechos de formación |
+| Negocios | Negociador | Ves el mínimo del club y el sueldo · regatear el sueldo una vez por mercado · los libres no cobran prima |
+| | Imagen pública | Una marca más por espacio · ves su techo · ninguna se va al pujar |
+| | Mano con la directiva | Un extra para fichar por temporada · préstamos sin intereses · el presidente tapa el primer rojo |
+| | Tiburón de los despachos | Una venta por mercado al 130 % de su valor |
+| Medios | Ver `docs/PRENSA.md` | |
+| Disciplina | Recursos | 1, 2 o 3 sanciones recurridas por temporada |
+| | Código de conducta | Los 1, 2 o 3 primeros escándalos no llegan a la prensa |
+| | Gabinete de crisis | Las 1, 2 o 3 primeras multas no las pagas |
+| | Tolerancia cero | Roja o escándalo: devuelve dos semanas de sueldo |
+| Árbitros | Ojo arbitral | Tu impresión falla menos · casi nunca · lo sabes seguro |
+| | Mano izquierda | La primera protesta (o las tres primeras) sin tarjeta |
+| | Manías del árbitro | Sabes quién pita y cómo es · perdona una segunda amarilla por partido |
+| | Respeto arbitral | Si reclamas con razón, tu siguiente tarjeta se queda en el bolsillo |
 
-Las habilidades de siempre conservan sus nombres y efectos. Los efectos se suman, con topes para que nada se dispare (por ejemplo, el cansancio no baja del 55 %).
+| Puente | Une | Qué hace |
+|---|---|---|
+| Último arreón | Táctica y Física | Desde el minuto 75, apretar hasta el final sin cansarse |
+| Cuidar a los chavales | Física y Cantera | Nadie de 21 o menos pasa más de 3 semanas de baja |
+| Escaparate | Cantera y Negocios | En cada mercado, un club ofrece un 40 % más por un joven |
+| Relaciones públicas | Negocios y Medios | La primera campaña de cada temporada, gratis |
+| Control de daños | Medios y Disciplina | Ninguna marca rompe ni recorta por un escándalo |
+| Guante blanco | Disciplina y Árbitros | La sanción por ciclo llega a las 7 amarillas, no a las 5 |
+| Carácter | Árbitros y Motivación | Con uno menos, 15 minutos como si no faltara nadie |
+| Mentalidad ganadora | Motivación y Táctica | 5 minutos sin encajar después de marcar |
 
-Las partidas antiguas conservan lo aprendido. Lo que antes iba en fila ahora cuelga de la base de su rama, así que se abren caminos nuevos.
+### Órdenes en el partido
+
+- El botón **Órdenes** está junto a la mentalidad, con el número de órdenes que puedes dar ya. Con el candado echado, enseña los minutos que quedan.
+- Con el candado no se puede gritar ni arrear: nadie sube.
+- **Resultado rápido, o saltar hasta el final:** las da tu ayudante cuando toca (grito desde el 60 si no ganas, candado si ganas por uno al final, arreón desde el 76). Si solo saltas unos minutos, siguen siendo tuyas.
+- **Aviso del fisio:** el partido se para y te deja cambiar con un toque.
+
+### Equilibrio
+
+Con **todas** las habilidades a la vez, unas tres décimas de punto más por partido (1.200 partidos simulados: de 1,30 a 1,60 en un club masculino y de 1,93 a 2,27 en uno femenino). Ninguna suelta decide la liga: como mucho, algo más de una décima.
+
+### Partidas antiguas
+
+Conservan lo aprendido, con los efectos nuevos, y pueden **repartir los puntos otra vez** (una vez, desde el árbol).
 
 ## Patrocinios
 

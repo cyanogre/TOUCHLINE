@@ -2,91 +2,185 @@
 (function () {
   'use strict';
   const TL = window.TL;
-  const U = { clamp: (v, a, b) => Math.max(a, Math.min(b, v)) };
 
+  /*
+   * Cada habilidad te da algo que se ve: una orden que dar, un dato que saber o una garantía. Nada de «+X %».
+   *   desc  para qué sirve, en una frase
+   *   niv   lo que da cada nivel (se suman)
+   *   donde en qué pantalla se usa (si hay que hacer algo)
+   * {a|b} elige el texto según la plantilla sea masculina o femenina. Lo que hace cada una vive en js/oficio.js.
+   */
   const TREE = [
-    { id: 'tac', name: 'Táctica', icon: '🧠', ic: 'bulb', col: '#5ab0ff', ang: 0, nodes: [
-      { id: 'tac1', name: 'Pizarra', max: 3, desc: '+1% de rendimiento del equipo por nivel.' },
-      { id: 'tac2', name: 'Lectura del partido', max: 3, desc: 'La mentalidad rinde un 4% más por nivel y el equipo aprieta mejor cuando pierde.' },
-      { id: 'tac3', name: 'Maestro táctico', max: 3, desc: '+1% de rendimiento por nivel contra rivales de más nivel.' },
-      { id: 'ks_tac', name: 'Genio de la pizarra', max: 1, cost: 2, ks: true, desc: '+1,5% de rendimiento del equipo y +1% más contra los grandes.' }
+    { id: 'tac', name: 'Táctica', icon: 'bulb', ic: 'bulb', col: '#5ab0ff', ang: 0, nodes: [
+      { id: 'tac1', name: 'Pizarra', max: 3, desc: 'Cambiar de idea sin que el equipo se pierda.', niv: [
+        'Si cambias de sistema con el partido en juego, el equipo no se desordena. Lo normal son 5 minutos de lío.',
+        'Estrenar sistema ya no baja la conjunción.',
+        'Jugada ensayada: una vez por partido, el siguiente córner a favor sale como en el entrenamiento. Una de cada cinco acaba en gol.'], donde: 'En el partido, botón Órdenes.' },
+      { id: 'tac2', name: 'Lectura del partido', max: 3, desc: 'Saber a qué juega el otro banquillo.', niv: [
+        'A partir del minuto 15 sabes a qué juega el rival: cómo ataca, dónde aprieta y dónde defiende.',
+        'Lo sabes antes de empezar.',
+        'Y te marcan el cambio de plan que más daño le haría.'], donde: 'En Tácticas y en el botón Táctica del partido.' },
+      { id: 'tac3', name: 'Echar el candado', max: 3, desc: 'Cerrar el partido cuando toca sufrir.', niv: [
+        'Una vez por partido, 8 minutos en los que no te pueden marcar, salvo de penalti. A cambio, los tuyos no atacan.',
+        'El candado aguanta 12 minutos.',
+        'Puedes echarlo dos veces por partido.'], donde: 'En el partido, botón Órdenes.' },
+      { id: 'ks_tac', name: 'Genio de la pizarra', max: 1, cost: 2, ks: true, desc: 'Nadie sabe por dónde vas a salir.', niv: [
+        'Los rivales dejan de preparar el partido mirando tus planes anteriores. Y tienes una jugada ensayada más por partido.'] }
     ] },
-    { id: 'mot', name: 'Motivación', icon: '🔥', ic: 'fire', col: '#ff7a45', ang: 315, nodes: [
-      { id: 'mot1', name: 'Charla de vestuario', max: 3, desc: 'Las charlas del descanso tienen un 35% más de efecto por nivel.' },
-      { id: 'mot2', name: 'Gestión de egos', max: 3, desc: 'La moral cae un 15% menos y hay un 15% menos de conflictos por nivel.' },
-      { id: 'mot3', name: 'Líder del vestuario', max: 3, desc: '+4 de moral base y la directiva pierde la paciencia un 10% más despacio por nivel.' },
-      { id: 'ks_mot', name: 'Vestuario de hierro', max: 1, cost: 2, ks: true, desc: 'La moral cae un 15% menos y +3 de moral base.' }
+    { id: 'mot', name: 'Motivación', icon: 'fire', ic: 'fire', col: '#ff7a45', ang: 315, nodes: [
+      { id: 'mot1', name: 'Charla de vestuario', max: 3, desc: 'Que lo que dices se note en el campo.', niv: [
+        'En el descanso ves cómo va a sentar cada charla antes de elegirla.',
+        'Palabra a solas: en el descanso te llevas aparte a {uno|una} y juega la segunda parte como si tuviera 6 puntos más de media.',
+        'Grito desde la banda: una vez en la segunda parte, el equipo aprieta 10 minutos como {recién salidos|recién salidas} del vestuario.'], donde: 'En el descanso y en el botón Órdenes.' },
+      { id: 'mot2', name: 'Gestión de egos', max: 3, desc: 'Apagar incendios antes de que quemen.', niv: [
+        'Una charla más por semana con la plantilla.',
+        'Puerta cerrada: cada 4 jornadas llamas a alguien descontento y sale de tu despacho contento. Seguro.',
+        'La primera bronca de cada temporada entre {compañeros|compañeras} la arregla el capitán sin que llegue a tu mesa.'], donde: 'En la ficha de cada {jugador|jugadora}.' },
+      { id: 'mot3', name: 'Líder del vestuario', max: 3, desc: 'Que un mal día no se convierta en una mala racha.', niv: [
+        'La derrota que corta una buena racha no baja la moral de nadie.',
+        'Si la directiva te da un ultimátum, tienes un partido más para salvarte.',
+        'Una vez por temporada, si hay motín, los capitanes te lo dicen a ti y no al presidente.'] },
+      { id: 'ks_mot', name: 'Vestuario de hierro', max: 1, cost: 2, ks: true, desc: 'Aquí nadie se borra.', niv: [
+        'Nadie de tu plantilla baja de «Normal» de moral, pase lo que pase.'] }
     ] },
-    { id: 'fis', name: 'Preparación física', icon: '💪', ic: 'dumbbell', col: '#3fd18a', ang: 45, nodes: [
-      { id: 'fis1', name: 'Pretemporada', max: 3, desc: '-10% de cansancio por partido por nivel.' },
-      { id: 'fis2', name: 'Prevención', max: 3, desc: '-15% de probabilidad de lesión por nivel.' },
-      { id: 'fis3', name: 'Fisioterapia', max: 3, desc: '-15% de duración de las lesiones por nivel.' },
-      { id: 'ks_fis', name: 'Ciencia del deporte', max: 1, cost: 2, ks: true, desc: '-8% de cansancio, -10% de lesiones y -10% de duración de las lesiones.' }
+    { id: 'fis', name: 'Preparación física', icon: 'dumbbell', ic: 'dumbbell', col: '#3fd18a', ang: 45, nodes: [
+      { id: 'fis1', name: 'Recuperación', max: 3, desc: 'Que lleguen con piernas al siguiente partido.', niv: [
+        'Cada semana, {los dos titulares más cansados llegan|las dos titulares más cansadas llegan} al partido al 100 %.',
+        '{Los|Las} cuatro más {cansados|cansadas}.',
+        '{Los|Las} seis más {cansados|cansadas}.'] },
+      { id: 'fis2', name: 'Aviso del fisio', max: 3, desc: 'Lesiones que se quedan en un susto.', niv: [
+        'Dos veces por temporada, el fisio ve venir una lesión: si cambias {al jugador|a la jugadora} en 5 minutos, no se lesiona.',
+        'Cuatro veces por temporada.',
+        'Seis veces por temporada.'], donde: 'En el partido. En los resultados rápidos, el cambio se hace solo.' },
+      { id: 'fis3', name: 'Fisioterapia', max: 3, desc: 'Volver antes.', niv: [
+        'Cada lesión dura una semana menos (como poco, una).',
+        'Dos semanas menos.',
+        'Tres semanas menos.'] },
+      { id: 'ks_fis', name: 'Infiltrar', max: 1, cost: 2, ks: true, desc: 'Jugársela por un partido grande.', niv: [
+        'A quien le queden una o dos semanas de baja puede jugar el próximo partido. Si juega, una de cada cuatro veces recae: tres semanas más.'], donde: 'En la ficha de quien esté de baja.' }
     ] },
-    { id: 'can', name: 'Cantera', icon: '🌱', ic: 'sprout', col: '#9be15d', ang: 90, nodes: [
-      { id: 'can1', name: 'Ojeadores juveniles', max: 3, desc: '+3 de potencial en los canteranos por nivel. Además te afinan el ojo: la horquilla del potencial se estrecha (tuyos y de fuera) y en las listas un brote marca a los jóvenes con mucho recorrido. Con el nivel 3, el techo de los tuyos se ve claro.' },
-      { id: 'can2', name: 'Desarrollo', max: 3, desc: '+12% de progresión de los jugadores de 23 años o menos por nivel.' },
-      { id: 'can3', name: 'Academia de élite', max: 2, desc: '+1 canterano por temporada por nivel.' },
-      { id: 'ks_can', name: 'Fábrica de talento', max: 1, cost: 2, ks: true, desc: '+3 de potencial en los canteranos, +10% de progresión de los jóvenes y un canterano más por temporada.' }
+    { id: 'can', name: 'Cantera', icon: 'sprout', ic: 'sprout', col: '#9be15d', ang: 90, nodes: [
+      { id: 'can1', name: 'Ojeadores juveniles', max: 3, desc: 'Pedir lo que necesitas y saber qué te traen.', niv: [
+        'Eliges una línea: {el mejor canterano|la mejor canterana} del próximo verano llega para ese puesto. Y calculas mejor el techo de los jóvenes.',
+        'Un brote marca en las listas a los jóvenes con mucho recorrido, y afinas todavía más.',
+        'El techo de los tuyos se ve claro, sin horquilla.'], donde: 'En Plantilla, Filial.' },
+      { id: 'can2', name: 'Proyecto personal', max: 3, desc: 'Hacerte cargo tú de quien más promete.', niv: [
+        'Eliges a {un jugador|una jugadora} de 23 años o menos: crece el doble de rápido.',
+        'Puedes llevar dos proyectos a la vez.',
+        'Tres.'], donde: 'En la ficha de cada joven.' },
+      { id: 'can3', name: 'Academia de élite', max: 2, desc: 'Más chavalería cada verano.', niv: [
+        '{Un canterano|Una canterana} más cada verano.',
+        '{Dos canteranos más|Dos canteranas más} cada verano.'] },
+      { id: 'ks_can', name: 'Fábrica de talento', max: 1, cost: 2, ks: true, desc: 'De tu filial salen titulares.', niv: [
+        'Cada verano, {uno de los canteranos|una de las canteranas} llega con techo para ser titular en tu equipo. Y cobras el doble cuando otro club traspasa a alguien formado aquí.'] }
     ] },
-    { id: 'neg', name: 'Negocios', icon: '💼', ic: 'briefcase', col: '#f2c94c', ang: 135, nodes: [
-      { id: 'neg1', name: 'Negociador', max: 3, desc: '-5% en traspasos y en los salarios que piden los jugadores por nivel.' },
-      { id: 'neg2', name: 'Imagen pública', max: 3, bloq: ['machista', 'facha'], desc: '+8% en ofertas de patrocinio y +10% de efecto del marketing por nivel.' },
-      { id: 'neg3', name: 'Mano con la directiva', max: 3, desc: '+5% de presupuesto salarial y -0,5 puntos de interés en préstamos por nivel.' },
-      { id: 'ks_neg', name: 'Tiburón de los despachos', max: 1, cost: 2, ks: true, desc: '-5% en traspasos y salarios, +8% en patrocinios y +3% de presupuesto salarial.' }
+    { id: 'neg', name: 'Negocios', icon: 'briefcase', ic: 'briefcase', col: '#f2c94c', ang: 135, nodes: [
+      { id: 'neg1', name: 'Negociador', max: 3, desc: 'Fichar sin pagar de más.', niv: [
+        'Antes de ofertar ves lo mínimo que acepta el club y el sueldo que va a pedir.',
+        'Regatear: una vez por mercado, quien ficha por ti firma sin el extra que pide por cambiar de club.',
+        '{Los|Las} agentes libres no te cobran prima de fichaje.'], donde: 'Al fichar.' },
+      { id: 'neg2', name: 'Imagen pública', max: 3, bloq: ['machista', 'facha'], desc: 'Que las marcas hagan cola.', niv: [
+        'Cada espacio de patrocinio tiene una marca más en la mesa.',
+        'Ves hasta cuánto puede subir cada marca antes de negociar.',
+        'Cuando las haces pujar, ninguna se levanta de la mesa.'], donde: 'En Club, Comercial.' },
+      { id: 'neg3', name: 'Mano con la directiva', max: 3, desc: 'Que el presidente saque la cartera.', niv: [
+        'Una vez por temporada le pides un extra para fichar. Si confía en ti, te lo da.',
+        'El club avala tus préstamos: pides sin intereses.',
+        'La primera vez de cada temporada que la caja se quede en rojo, el presidente pone lo que falta.'], donde: 'En la hoja de Dinero.' },
+      { id: 'ks_neg', name: 'Tiburón de los despachos', max: 1, cost: 2, ks: true, desc: 'Vender caro, y hoy.', niv: [
+        'Una vez por mercado colocas a quien tú digas: un club paga un 30 % más de lo que vale, en el acto.'], donde: 'En la ficha de cada {jugador|jugadora}.' }
     ] },
-    { id: 'pre', name: 'Medios', icon: '🎤', ic: 'mic', col: '#c38bff', ang: 180, nodes: [
-      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'En rueda de prensa, la sala aguanta un susto más. En el nivel 2 se te ocurre una respuesta más por pregunta y en el 3 ningún periodista te guarda rencor.' },
-      { id: 'pre2', name: 'Portavoz', max: 1, desc: 'Puedes mandar al jefe de prensa a la rueda de prensa y saltártela sin consecuencias.' },
-      { id: 'pre3', name: 'Rotación mediática', max: 3, desc: 'Los jugadores que te acompañan a la prensa se desgastan menos y se hartan más despacio de repetir, por nivel.' },
-      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'Cuando te aprietan, se te ilumina el dato del acta que importa. En el nivel 2, la primera vez que cortas no tensa la sala y en el 3 rectificas a tiempo la primera vez que te iban a pillar.' },
-      { id: 'pre5', name: 'Discurso renovado', max: 2, desc: 'En cada rueda de prensa puedes pensártelo mejor y cambiar las respuestas que se te ocurren: una vez por nivel.' },
-      { id: 'ks_pre', name: 'Estrella mediática', max: 1, cost: 2, ks: true, desc: '+15% de efecto del marketing y +4% en patrocinios: las marcas te quieren en la foto.' }
+    { id: 'pre', name: 'Medios', icon: 'mic', ic: 'mic', col: '#c38bff', ang: 180, nodes: [
+      { id: 'pre1', name: 'Don de gentes', max: 3, desc: 'Aguantar la sala de prensa.', niv: [
+        'La sala aguanta un susto más.',
+        'Se te ocurre una respuesta más por pregunta.',
+        'Ningún periodista te guarda rencor.'] },
+      { id: 'pre2', name: 'Portavoz', max: 1, desc: 'Escaquearte sin que se note.', niv: [
+        'Puedes mandar al jefe de prensa y saltarte la rueda sin consecuencias.'] },
+      { id: 'pre3', name: 'Rotación mediática', max: 3, desc: 'Que quien te acompaña no acabe harto.', niv: [
+        'Puedes llevarte a la misma persona a la prensa dos ruedas seguidas sin que se harte, y tienes a alguien más donde elegir.',
+        'Tres ruedas seguidas.',
+        'Cuatro ruedas seguidas.'] },
+      { id: 'pre4', name: 'Mente fría', max: 3, desc: 'No caer en la trampa.', niv: [
+        'Cuando te aprietan, se te ilumina el dato del acta que importa.',
+        'La primera vez que cortas a un periodista no tensa la sala.',
+        'La primera vez que te iban a pillar, rectificas a tiempo.'] },
+      { id: 'pre5', name: 'Discurso renovado', max: 2, desc: 'Pensártelo dos veces.', niv: [
+        'Una vez por rueda cambias las respuestas que se te ocurren.',
+        'Dos veces.'] },
+      { id: 'ks_pre', name: 'Estrella mediática', max: 1, cost: 2, ks: true, desc: 'Las marcas te quieren en la foto.', niv: [
+        'Cada vez que sales de la sala con al menos dos contentos, una marca te paga por la imagen.'] }
     ] },
-    { id: 'arb', name: 'Árbitros', icon: '⚖️', ic: 'scales', col: '#7fd3e6', ang: 270, nodes: [
-      { id: 'arb1', name: 'Ojo arbitral', max: 3, desc: 'Tu impresión de las decisiones del árbitro acierta más por nivel (nunca del todo).' },
-      { id: 'arb2', name: 'Mano izquierda', max: 2, bloq: ['conspiranoico'], desc: 'Reclamar te cuesta menos tarjetas y el árbitro pierde la paciencia más despacio, por nivel.' },
-      { id: 'arb3', name: 'Manías del árbitro', max: 2, desc: 'Estudias a cada colegiado: tus jugadores ven un 5% menos de tarjetas por nivel.' },
-      { id: 'ks_arb', name: 'Respeto arbitral', max: 1, cost: 2, ks: true, desc: 'Un nivel más de Ojo arbitral y de Mano izquierda (aunque ya estén al máximo).' }
+    { id: 'arb', name: 'Árbitros', icon: 'scales', ic: 'scales', col: '#7fd3e6', ang: 270, nodes: [
+      { id: 'arb1', name: 'Ojo arbitral', max: 3, desc: 'Saber si te están robando.', niv: [
+        'Tu impresión de cada decisión falla menos.',
+        'Casi nunca te equivocas.',
+        'Lo sabes seguro: si el árbitro ha fallado, te avisan desde el monitor.'], donde: 'En el partido, al lado de cada decisión.' },
+      { id: 'arb2', name: 'Mano izquierda', max: 2, bloq: ['conspiranoico'], desc: 'Protestar gratis.', niv: [
+        'La primera vez que reclamas en un partido no te cuesta tarjeta.',
+        'Las tres primeras.'], donde: 'En el partido, al reclamar.' },
+      { id: 'arb3', name: 'Manías del árbitro', max: 2, desc: 'Conocer a quien pita.', niv: [
+        'Antes del partido sabes quién pita y si es de sacar tarjetas.',
+        'Una vez por partido, el árbitro perdona la segunda amarilla a {uno de los tuyos|una de las tuyas}.'], donde: 'En Tácticas.' },
+      { id: 'ks_arb', name: 'Respeto arbitral', max: 1, cost: 2, ks: true, desc: 'Los árbitros te escuchan.', niv: [
+        'Si reclamas con razón, la siguiente tarjeta que iba a ver {uno de los tuyos|una de las tuyas} se queda en el bolsillo.'] }
     ] },
-    { id: 'dis', name: 'Disciplina', icon: '🟨', ic: 'flag', col: '#ffd23f', ang: 225, nodes: [
-      { id: 'dis1', name: 'Juego limpio', max: 3, desc: '-8% de tarjetas por nivel.' },
-      { id: 'dis2', name: 'Código de conducta', max: 3, desc: '-15% de escándalos extradeportivos por nivel.' },
-      { id: 'dis3', name: 'Gabinete de crisis', max: 3, desc: '-20% de impacto de las polémicas (multas, moral, afición) por nivel.' },
-      { id: 'ks_dis', name: 'Tolerancia cero', max: 1, cost: 2, ks: true, desc: '-10% de tarjetas y -15% de escándalos.' }
+    { id: 'dis', name: 'Disciplina', icon: 'flag', ic: 'flag', col: '#ffd23f', ang: 225, nodes: [
+      { id: 'dis1', name: 'Recursos', max: 3, desc: 'Ganar en el comité.', niv: [
+        'Una vez por temporada recurres una sanción y {el jugador queda libre|la jugadora queda libre} para jugar. Las de más de 4 partidos se quedan en la mitad.',
+        'Dos recursos por temporada.',
+        'Tres.'], donde: 'En la ficha de quien esté {sancionado|sancionada}.' },
+      { id: 'dis2', name: 'Código de conducta', max: 3, desc: 'Lo que pasa aquí se queda aquí.', niv: [
+        'El primer escándalo de cada temporada no llega a la prensa.',
+        'Los dos primeros.',
+        'Los tres primeros.'] },
+      { id: 'dis3', name: 'Gabinete de crisis', max: 3, desc: 'Que las multas las pague otro.', niv: [
+        'La primera multa de cada temporada no la pagas.',
+        'Las dos primeras.',
+        'Las tres primeras.'] },
+      { id: 'ks_dis', name: 'Tolerancia cero', max: 1, cost: 2, ks: true, desc: 'Quien la lía, paga.', niv: [
+        'Quien vea una roja o salga en un escándalo devuelve al club dos semanas de sueldo.'] }
     ] },
     // Puentes: unen dos ramas vecinas y se alcanzan desde cualquiera de las dos
-    { id: 'br', name: 'Puentes', icon: '🧩', ic: 'puzzle', col: '#e8e8e0', bridge: true, nodes: [
-      { id: 'br_presion', name: 'Presión alta', max: 1, desc: 'Tácticas que se aguantan con piernas: el equipo aprieta mejor cuando pierde y se cansa un 5% menos.' },
-      { id: 'br_chavales', name: 'Cuidar a los chavales', max: 1, desc: '+8% de progresión de los jóvenes y sus lesiones duran un 8% menos.' },
-      { id: 'br_escaparate', name: 'Escaparate', max: 1, desc: 'La cantera vende: +2 de potencial en los canteranos y -3% en traspasos y salarios.' },
-      { id: 'br_rrpp', name: 'Relaciones públicas', max: 1, desc: '+6% en patrocinios y +10% de efecto del marketing.' },
-      { id: 'br_danos', name: 'Control de daños', max: 1, desc: '-15% de impacto de las polémicas y -8% de escándalos.' },
-      { id: 'br_guante', name: 'Guante blanco', max: 1, desc: '-6% de tarjetas y -5% de conflictos en el vestuario.' },
-      { id: 'br_caracter', name: 'Carácter', max: 1, desc: 'Las charlas del descanso rinden un 20% más y hay un 10% menos de conflictos.' },
-      { id: 'br_ganadora', name: 'Mentalidad ganadora', max: 1, desc: 'La mentalidad rinde un 2% más y +2 de moral base.' }
+    { id: 'br', name: 'Puentes', icon: 'puzzle', ic: 'puzzle', col: '#e8e8e0', bridge: true, nodes: [
+      { id: 'br_presion', name: 'Último arreón', max: 1, desc: 'Guardar un cartucho para el final.', niv: [
+        'Una vez por partido, desde el minuto 75: el equipo aprieta hasta el final sin cansarse.'], donde: 'En el partido, botón Órdenes.' },
+      { id: 'br_chavales', name: 'Cuidar a los chavales', max: 1, desc: 'Con la gente joven no se juega.', niv: [
+        'Nadie de 21 años o menos pasa más de 3 semanas de baja.'] },
+      { id: 'br_escaparate', name: 'Escaparate', max: 1, desc: 'La cantera también se vende.', niv: [
+        'En cada mercado, un club ofrece un 40 % más de lo que vale {uno de tus jóvenes|una de tus jóvenes}. Tú decides.'] },
+      { id: 'br_rrpp', name: 'Relaciones públicas', max: 1, desc: 'Un favor de una agencia amiga.', niv: [
+        'La primera campaña de marketing de cada temporada sale gratis.'], donde: 'En Club, Comercial.' },
+      { id: 'br_danos', name: 'Control de daños', max: 1, desc: 'Las marcas no se asustan.', niv: [
+        'Ningún patrocinador rompe ni recorta su contrato por un escándalo.'] },
+      { id: 'br_guante', name: 'Guante blanco', max: 1, desc: 'Un equipo que sabe hacer faltas.', niv: [
+        'A los tuyos les cae el partido de sanción a las siete amarillas, no a las cinco.'] },
+      { id: 'br_caracter', name: 'Carácter', max: 1, desc: 'Crecerse con uno menos.', niv: [
+        'Si te quedas con {uno|una} menos, el resto juega 15 minutos como si no faltara nadie.'] },
+      { id: 'br_ganadora', name: 'Mentalidad ganadora', max: 1, desc: 'Marcar y no relajarse.', niv: [
+        'En los 5 minutos después de marcar no te pueden meter gol, salvo de penalti.'] }
     ] },
     // Tu sello: habilidades que solo existen para quien eres de verdad (tu personalidad, ya con mote: js/persona.js).
     // Ninguna pide la anterior. Si cambias de personalidad, la que compraste se queda dormida hasta que vuelvas a serlo.
-    { id: 'sel', name: 'Tu sello', icon: '🎭', ic: 'starglow', col: '#ff7ab6', free: true, nodes: [
+    { id: 'sel', name: 'Tu sello', icon: 'starglow', ic: 'starglow', col: '#ff7ab6', free: true, nodes: [
       { id: 'se_show', name: 'Showman', max: 1, persona: ['gracioso', 'chulo', 'bocazas'], pista: 'Para quien convierte cada rueda de prensa en un monólogo.',
-        desc: 'Tus respuestas con humor o con ambición entusiasman más a la grada, y tu muletilla se hace famosa el doble de rápido.' },
+        desc: 'La grada viene a verte a ti.', niv: ['Tus respuestas con humor o con ambición gustan más a la grada, y tu muletilla se hace famosa el doble de rápido.'] },
       { id: 'se_goma', name: 'Muro de goma', max: 1, persona: ['tibio', 'timido', 'pasota'], pista: 'Para quien no se moja ni bajo la lluvia.',
-        desc: 'Cortar una pregunta ya no tensa la sala: rebota.' },
+        desc: 'Todo rebota.', niv: ['Cortar una pregunta ya no tensa la sala.'] },
       { id: 'se_puno', name: 'Puño de hierro', max: 1, persona: ['despota', 'profesor'], pista: 'Para quien manda con la pizarra… o con el látigo.',
-        desc: 'Las respuestas exigentes sientan la mitad de mal en el vestuario.' },
+        desc: 'Ya saben cómo eres.', niv: ['Las respuestas exigentes sientan la mitad de mal en el vestuario.'] },
       { id: 'se_familia', name: 'Familia', max: 1, persona: ['padre', 'pandillero', 'curante'], pista: 'Para quien trata al vestuario como a su casa.',
-        desc: 'Quien te acompaña a la prensa se desgasta la mitad y le puedes pasar el micro dos veces.' },
+        desc: 'Se tiran al barro por ti.', niv: ['Quien te acompaña a la prensa se desgasta la mitad y le puedes pasar el micro dos veces.'] },
       { id: 'se_aura', name: 'Aura de leyenda', max: 1, persona: ['leyenda'], pista: 'Para quien ya tiene sitio en la historia del club.',
-        desc: 'Las derrotas restan la mitad de confianza a la directiva.' },
+        desc: 'A ti no se te echa así como así.', niv: ['El primer ultimátum de cada temporada no llega: el presidente se lo piensa mejor.'] },
       { id: 'se_trinchera', name: 'Trinchera', max: 1, persona: ['lloron', 'conspiranoico', 'polemista'], pista: 'Para quien ve enemigos en cada esquina… y lo dice.',
-        desc: 'Cuando reclamas al árbitro, la grada se viene arriba y empuja al equipo un rato.' },
+        desc: 'Contra todos.', niv: ['Cuando reclamas al árbitro, la grada se viene arriba y el equipo aprieta 8 minutos.'] },
       { id: 'se_causa', name: 'La causa', max: 1, persona: ['progre', 'comunista'], pista: 'Para quien lleva una pancarta en el bolsillo.',
-        desc: 'Las preguntas de sociedad te suman el doble de afición y nunca te dejan mal en los titulares.' },
+        desc: 'Tu gente te sigue.', niv: ['Las preguntas de sociedad te suman el doble de afición y nunca te dejan mal en los titulares.'] },
       { id: 'se_encanto', name: 'Encanto', max: 1, persona: ['ligon'], pista: 'Para quien conquista hasta a los periodistas.',
-        desc: 'Los titulares retorcidos se desinflan más de la mitad de las veces.' },
+        desc: 'No pueden enfadarse contigo.', niv: ['Los titulares retorcidos se desinflan más de la mitad de las veces.'] },
       { id: 'se_sincomplejos', name: 'Sin complejos', max: 1, persona: ['facha', 'machista'], pista: 'Para quien vive en otro siglo y presume de ello.',
-        desc: 'Las respuestas polémicas y duras te ganan a los tuyos en la grada. A cambio, las marcas huyen: −15% en patrocinios.' }
+        desc: 'Los tuyos te aplauden; las marcas, no.', niv: ['Las respuestas polémicas y duras te ganan a los tuyos en la grada. A cambio, cada espacio de patrocinio tiene una marca menos interesada.'] }
     ] }
   ];
   // ------------------------------------------------------------ El grafo
@@ -128,10 +222,24 @@
   for (const id in NODE) if (id !== 'root' && NODE[id].links.includes('root')) NODE.root.links.push(id);
 
 
+  const VER = 2;   // 2: las habilidades son cosas concretas (antes, porcentajes)
   function init(S) {
-    if (!S.mgr) S.mgr = { xp: 0, level: 1, points: 2, skills: {}, total: 0 };
+    if (!S.mgr) S.mgr = { xp: 0, level: 1, points: 2, skills: {}, total: 0, v: VER };
+    // Partidas de cuando las habilidades eran porcentajes: puedes repartir los puntos de nuevo, una vez
+    if (S.mgr.v !== VER) { S.mgr.v = VER; if (spent(S)) S.mgr.redo = 1; }
     return S.mgr;
   }
+  /** Puntos gastados en el árbol. */
+  function spent(S) { let n = 0; for (const id in (S.mgr && S.mgr.skills) || {}) if (NODE[id]) n += S.mgr.skills[id] * NODE[id].cost; return n; }
+  /** Repartir los puntos de nuevo (se ofrece una vez, cuando el árbol cambia). */
+  function redo(S) {
+    if (!S.mgr || !S.mgr.redo) return { ok: false, msg: 'Ya no se puede.' };
+    const n = spent(S);
+    S.mgr.points += n; S.mgr.skills = {}; S.mgr.redo = 0;
+    return { ok: true, msg: `Recuperas ${n} ${n === 1 ? 'punto' : 'puntos'}: repártelos como quieras.` };
+  }
+  /** Un texto del árbol: {a|b} según la plantilla sea masculina o femenina. */
+  const tx = (S, t) => String(t || '').replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (_, m, f) => (S && S.gender === 'F' ? f : m));
 
   const PE = () => TL.Persona;
   /** Nivel comprado, aunque ahora no funcione. */
@@ -142,8 +250,7 @@
   function fits(S, id) { const n = NODE[id]; return !n || !n.persona || !!(PE() && PE().is(S, n.persona, 2)); }
   /** Nivel que funciona: las de tu sello se duermen si dejas de ser así y las cerradas por tu imagen no rinden. */
   function lvl(S, id) {
-    let l = raw(S, id);
-    if ((id === 'arb1' || id === 'arb2') && raw(S, 'ks_arb')) l += 1;   // «Respeto arbitral»: un nivel más
+    const l = raw(S, id);
     if (!l) return 0;
     const n = NODE[id];
     if (n && (n.persona || n.bloq) && (!fits(S, id) || closed(S, id))) return 0;
@@ -200,33 +307,17 @@
     return ups;
   }
 
-  /** Bonificaciones derivadas de las habilidades (multiplicadores y sumandos). */
+  /**
+   * Los multiplicadores con los que juega cualquier equipo. Las habilidades ya no tocan casi ninguno (cada una hace algo
+   * concreto: js/oficio.js); aquí se suma lo que aporta el cuerpo técnico (js/staff.js envuelve esta función).
+   */
   function B(S) {
-    const l = id => lvl(S, id), C = U.clamp;
+    const l = id => lvl(S, id);
     return {
-      teamBoost: 1 + 0.01 * l('tac1') + 0.015 * l('ks_tac'),
-      mentBonus: 0.04 * l('tac2') + 0.02 * l('br_ganadora'),
-      chase: 0.02 * l('tac2') + 0.02 * l('br_presion'),
-      bigGame: 0.01 * l('tac3') + 0.01 * l('ks_tac'),
-      talk: 1 + 0.35 * l('mot1') + 0.2 * l('br_caracter'),
-      moraleDrop: C(1 - 0.15 * l('mot2') - 0.15 * l('ks_mot'), 0.4, 1),
-      conflict: C(1 - 0.15 * l('mot2') - 0.1 * l('br_caracter') - 0.05 * l('br_guante'), 0.4, 1),
-      moraleBase: 4 * l('mot3') + 3 * l('ks_mot') + 2 * l('br_ganadora'),
-      boardLoss: (1 - 0.1 * l('mot3')) * (l('se_aura') ? 0.5 : 1),
-      fatigue: C(1 - 0.1 * l('fis1') - 0.08 * l('ks_fis') - 0.05 * l('br_presion'), 0.55, 1),
-      injury: C(1 - 0.15 * l('fis2') - 0.1 * l('ks_fis'), 0.4, 1),
-      injDur: C(1 - 0.15 * l('fis3') - 0.1 * l('ks_fis') - 0.08 * l('br_chavales'), 0.4, 1),
-      youthPot: 3 * l('can1') + 3 * l('ks_can') + 2 * l('br_escaparate'),
-      youthGrowth: 1 + 0.12 * l('can2') + 0.1 * l('ks_can') + 0.08 * l('br_chavales'),
-      youthExtra: l('can3') + l('ks_can'),
-      neg: C(1 - 0.05 * l('neg1') - 0.05 * l('ks_neg') - 0.03 * l('br_escaparate'), 0.75, 1),
-      sponsor: (1 + 0.08 * l('neg2') + 0.08 * l('ks_neg') + 0.06 * l('br_rrpp') + 0.04 * l('ks_pre')) * (l('se_sincomplejos') ? 0.85 : 1),
-      marketing: 1 + 0.1 * l('neg2') + 0.1 * l('br_rrpp') + 0.15 * l('ks_pre'),
-      wageBudget: 1 + 0.05 * l('neg3') + 0.03 * l('ks_neg'),
-      loanRate: -0.005 * l('neg3'),
-      cards: C(1 - 0.08 * l('dis1') - 0.05 * l('arb3') - 0.1 * l('ks_dis') - 0.06 * l('br_guante'), 0.5, 1),
-      scandal: C(1 - 0.15 * l('dis2') - 0.15 * l('ks_dis') - 0.08 * l('br_danos'), 0.35, 1),
-      crisis: C(1 - 0.2 * l('dis3') - 0.15 * l('br_danos'), 0.3, 1)
+      teamBoost: 1, mentBonus: 0, chase: 0, bigGame: 0, talk: 1, moraleDrop: 1, conflict: 1, moraleBase: 0, boardLoss: 1,
+      fatigue: 1, injury: 1, injDur: 1, youthPot: 0, youthGrowth: 1, youthExtra: l('can3'), neg: 1, sponsor: 1, marketing: 1,
+      wageBudget: 1, loanRate: 0, cards: 1, scandal: 1, crisis: 1,
+      injLess: l('fis3'), injCap: l('br_chavales') ? 3 : 0   // semanas menos por lesión y tope para los de 21 o menos
     };
   }
 
@@ -234,5 +325,5 @@
   /** Bonus para un club concreto: solo el del usuario tiene habilidades. */
   function bonus(S, clubId) { return clubId === S.user ? B(S) : NEUTRAL; }
 
-  TL.Manager = { TREE, NODE, BR, init, lvl, raw, fits, closed, can, buy, addXp, xpToNext, B, bonus, NEUTRAL, view, reach, owned };
+  TL.Manager = { TREE, NODE, BR, init, lvl, raw, fits, closed, can, buy, addXp, xpToNext, B, bonus, NEUTRAL, view, reach, owned, spent, redo, tx };
 })();

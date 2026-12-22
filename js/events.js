@@ -270,7 +270,7 @@
         }
         const vs = variants(S, def, p, ctx);
         if (!vs.length) continue;
-        return fire(S, make(S, def, p, null, pickVar(def, vs)));
+        return go(S, make(S, def, p, null, pickVar(def, vs)));
       }
       for (const p of U.shuffle(ctx.sq.slice())) {
         if (!cond(S, def.if, p, ctx) || cooling(S, def.id + ':' + p.id) || cooling(S, 'p:' + p.id)) continue;
@@ -283,11 +283,23 @@
           q = mates.length ? U.pick(mates) : null;
           if (!q) continue;
         }
-        return fire(S, make(S, def, p, q, pickVar(def, vs)));
+        return go(S, make(S, def, p, q, pickVar(def, vs)));
       }
     }
     return null;
   }
+  // Escándalos que tapas con dos llamadas («Código de conducta») y broncas que arregla el capitán («Gestión de egos»)
+  function quiet(S, inst) {
+    const OF = TL.Oficio, def = byId(inst.id);
+    if (!OF || !def || def.tone !== 'neg' || def.fixed) return false;
+    const esc1 = def.cat === 'escandalo' && OF.left(S, 'escandalo') > 0, br = def.who === 'pp' && def.cat === 'vestuario' && OF.left(S, 'capitan') > 0;
+    if (!esc1 && !br) return false;
+    const D = full(def, inst), t = fill(S, pick(S, D, 't'), inst), E = st(S), now = ABS(S, E.d);
+    E.cd[def.id] = now + (def.cd != null ? def.cd : 200);
+    if (inst.pid != null) E.cd['p:' + inst.pid] = now + 21;
+    return esc1 ? OF.hush(S, t, inst.pid) : OF.captain(S, t);
+  }
+  const go = (S, inst) => (quiet(S, inst) ? null : fire(S, inst));
   const pickVar = (def, vs) => (def.var ? U.weighted(vs, i => def.var[i].w || 1) : null);
 
   /** Crea la instancia: quién, qué variante y las partes variables del texto. */
@@ -314,6 +326,7 @@
       E.cd['p:' + inst.pid] = now + 21;   // que no sea siempre el mismo
     }
     if (def.once || def.gap) E.seen[def.id] = S.season;
+    if (def.cat === 'escandalo' && def.tone === 'neg' && inst.pid != null && TL.Oficio && TL.Oficio.lv(S, 'ks_dis')) TL.Oficio.payBack(S, S.players[inst.pid], 'el escándalo');   // quien la lía, paga
     const out = { chips: [] };
     if (D.now) apply(S, D.now, inst, out);
     if (def.id === 'limit_break') inst.lb = limitBreak(S, S.players[inst.pid]);
@@ -437,7 +450,7 @@
     if (fx.board) { const b0 = S.board.conf; S.board.conf = U.clamp(Math.round((S.board.conf + fx.board) * 10) / 10, 0, 100); chip(`Directiva ${ar(fx.board, 5)}`, fx.board > 0); if (TL.Presion) TL.Presion.log(S, S.board.conf - b0, 'Una decisión entre semana'); }
     if (fx.fit && p) { p.fit = U.clamp(p.fit + fx.fit, 30, 100); chip(`Forma de ${p.short} ${ar(fx.fit, 8)}`, fx.fit > 0); }
     if (fx.teamFit) { for (const x of sq) x.fit = U.clamp(x.fit + fx.teamFit, 30, 100); chip(`Forma del equipo ${ar(fx.teamFit, 6)}`, fx.teamFit > 0); }
-    if (fx.inj && p) { const w = Array.isArray(fx.inj) ? U.int(fx.inj[0], fx.inj[1]) : fx.inj; p.inj = Math.max(p.inj, w); chip(`${p.short}: baja ${w} sem.`, false); }
+    if (fx.inj && p) { const w0 = Array.isArray(fx.inj) ? U.int(fx.inj[0], fx.inj[1]) : fx.inj, w = TL.Oficio ? TL.Oficio.weeks(S, p, w0) : w0; p.inj = Math.max(p.inj, w); chip(`${p.short}: baja ${w} sem.`, false); }
     if (fx.sus && p) { p.sus = Math.max(p.sus, fx.sus); chip(`${p.short}: ${fx.sus} partido${fx.sus > 1 ? 's' : ''} sin jugar`, false); }
     if (fx.away && p) { sendAway(S, p, fx.away); chip(`${p.short}: fuera ${fx.away} días`, null); }
     if (fx.conf && p && TL.Social) { TL.Social.setConf(S, p, fx.conf[0], fx.conf[1]); chip(`${p.short}: ${fx.conf[0] > 1 ? 'subidón' : 'bajón'}`, fx.conf[0] > 1); }

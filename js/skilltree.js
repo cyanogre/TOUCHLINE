@@ -124,12 +124,28 @@
   }
 
   // ------------------------------------------------------------ Panel de detalle
+  /** Los niveles de una habilidad: lo que ya haces y lo que harías. */
+  function nivHtml(S, n, raw) {
+    const M = MG();
+    if (!n.niv || !n.niv.length) return '';
+    if (n.max === 1) return `<p class="sk-what">${M.tx(S, n.niv[0])}</p>`;
+    return `<ol class="niv">${n.niv.map((t, i) => `<li class="${i < raw ? 'own' : i === raw ? 'next' : ''}"><i>${i < raw ? TL.ic('check') : i + 1}</i><span>${M.tx(S, t)}</span></li>`).join('')}</ol>`;
+  }
+  /** Lo que queda por usar y lo que te ha dado hasta hoy. */
+  function usoHtml(S, id, raw) {
+    const OF = TL.Oficio;
+    if (!OF || !raw) return '';
+    const L = OF.status(S, id), g = OF.given(S, id);
+    return (L.length ? `<p class="sk-left">${L.map(esc).join('<br>')}</p>` : '') +
+      (g ? `<p class="sk-gave"><b>${g.n === 1 ? 'Te ha servido una vez' : `Te ha servido ${g.n} veces`}${g.eur > 0 ? `: ${TL.U.money(g.eur)}` : ''}.</b>${g.t ? ` La última: ${esc(g.t)}` : ''}</p>` : '');
+  }
   function panel(S) {
     const M = MG(), m = S.mgr, id = st.sel;
     if (!id || id === 'root') {
       const owned = Object.keys(m.skills).filter(k => m.skills[k] > 0).length;
       return `<div class="sk-p-row"><div class="grow"><b>${esc(S.manager)}</b><small>Nivel ${m.level} · ${owned ? `${owned} habilidad${owned > 1 ? 'es' : ''} aprendida${owned > 1 ? 's' : ''}` : 'aún sin habilidades'}</small></div>
         ${m.points ? `<span class="sk-pts">${m.points} punto${m.points > 1 ? 's' : ''}</span>` : ''}</div>
+        ${m.redo && M.spent(S) ? `<p class="note">El árbol ha cambiado: ahora cada habilidad hace una cosa concreta. Puedes repartir tus puntos otra vez.</p><button class="btn sm primary block" data-act="of-redo">Repartir los puntos de nuevo</button>` : ''}
         <p class="note">${m.points ? 'Toca un nodo que brille para aprenderlo. Al aprender, se despliegan sus vecinos.' : 'Ganas puntos al subir de nivel: con cada partido, y más con victorias, objetivos y títulos.'}</p>`;
     }
     if (id === 'sel?') return `${close()}<div class="sk-p-row"><div class="grow"><b>Tu sello</b><small>Habilidades secretas</small></div></div>
@@ -147,7 +163,8 @@
     const btn = raw >= n.max ? '' : `<button class="btn sm ${can.ok ? 'primary' : ''}" data-act="skill" data-id="${id}" ${can.ok ? '' : 'disabled'}>${raw ? 'Mejorar' : 'Aprender'}</button>`;
     return `${close()}<div class="sk-p-row" style="--c:${color(n)}"><span class="sk-p-ic">${TL.ic ? TL.ic(n.branch === 'br' ? 'puzzle' : br.ic) : ''}</span>
       <div class="grow"><b>${esc(n.name)}</b><small>${esc(where)}</small></div>${pips}</div>
-      <p class="sk-desc">${esc(n.desc)}</p>
+      <p class="sk-desc">${esc(M.tx(S, n.desc))}</p>
+      ${nivHtml(S, n, raw)}${n.donde && !n.hidden ? `<p class="sk-donde">${TL.ic('pin')}<span>${esc(M.tx(S, n.donde))}</span></p>` : ''}${usoHtml(S, id, M.lvl(S, id))}
       ${n.pista && !raw ? `<p class="note">${esc(n.pista)}</p>` : ''}
       <div class="sk-p-row sk-p-foot"><span class="note grow ${can.closed ? 'closed-why' : ''}">${esc(why || '')}</span>${btn}</div>`;
   }
@@ -158,7 +175,7 @@
     const M = MG();
     const rows = nodes(S).filter(x => x.n && x.v !== 'fog').sort((a, b) => (a.v === 'own' ? 0 : 1) - (b.v === 'own' ? 0 : 1)).map(x => {
       const n = x.n, raw = M.raw(S, x.id), can = M.can(S, x.id);
-      return `<li><span class="grow"><b>${esc(n.name)}</b> <small class="muted">${raw ? `nivel ${raw}/${n.max}` : 'por aprender'}</small><br><small>${esc(n.desc)}</small></span>
+      return `<li><span class="grow"><b>${esc(n.name)}</b> <small class="muted">${raw ? `nivel ${raw}/${n.max}` : 'por aprender'}</small><br><small>${esc(M.tx(S, n.desc))}</small>${nivHtml(S, n, raw)}</span>
         ${raw >= n.max ? '' : `<button class="btn sm ${can.ok ? 'primary' : ''}" data-act="skill" data-id="${x.id}" ${can.ok ? '' : 'disabled'}>${raw ? 'Mejorar' : 'Aprender'}</button>`}</li>`;
     }).join('');
     return `<details class="sk-list"><summary>Ver como lista</summary><ul>${rows}</ul></details>`;

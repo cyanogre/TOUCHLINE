@@ -12,7 +12,7 @@
   const MV = { m: null, timer: null, paused: false, tab: 'feed', me: 0, htDone: false, finished: false, subOut: null, skip: null, prompt: null };
 
   const EV_ICON = {
-    tech: TL.ic ? TL.ic('bolt') : '•',
+    tech: TL.ic ? TL.ic('bolt') : '•', aviso: TL.ic ? TL.ic('stetho') : '•',
     goal: '⚽', tired: '🔋', save: '🧤', miss: '💨', yellow: '🟨', red: '🟥', inj: '🚑', sub: '🔁', ht: '⏸️', ft: '🏁', ko: '📣',
     foul: '⚠️', pen: '🎯', penmiss: '❌', fk: '🎯', var: '📺', disallowed: '🚫', refmiss: '😡', controversy: '⚖️',
     heated: '🤼', crowd: '📢', talk: '🗣️', tactic: '📋', corner: '🚩', offside: '🚩', late: '🔥', added: '⏱️', ifk: '🧤', retake: '🔁', fair: '🤝', protest: '📣', coachYellow: '🟨', coachRed: '🟥'
@@ -213,6 +213,8 @@
     const staged = MV.pitch && MV.pitch.onEv ? evs.filter(e => MV.pitch.stages(e)) : [];
     evs.forEach(e => { if (!staged.includes(e)) addEvent(e); });
     if (MV.pitch) MV.pitch.push(evs, instant);
+    const av = evs.find(e => e.type === 'aviso' && e.team === MV.me);   // el fisio avisa: decides tú
+    if (av && !MV.skip && !MV.paused) pause('aviso', av);
   }
   /** La frase del narrador, grande, arriba (como en la radio). */
   function call(e) {
@@ -320,6 +322,7 @@
     if (e.type === 'goal' && P.goal) return mine ? 'goalFor' : 'goalAgainst';
     if (e.type === 'red' && P.red) return mine ? 'redMine' : 'redOpp';
     if (e.type === 'inj' && P.inj && mine) return 'injMine';
+    if (e.type === 'aviso' && mine) return 'aviso';
     if (e.type === 'pen' && P.pen) return 'pen';
     if ((e.type === 'refmiss' || e.type === 'disallowed' || e.controversy) && P.var) return 'var';
     if ((e.type === 'crowd' || e.type === 'heated') && P.crowd) return 'crowd';
@@ -395,7 +398,7 @@
     // Saltos: hasta el siguiente evento, el descanso, un minuto o el final
     if (MV.skip) {
       const hit = evs.map(e => [e, pauseReason(e)]).find(([, r]) => r);
-      if (MV.skip.type === 'event' && hit) { MV.skip = null; pause(hit[1], hit[0]); return; }
+      if (hit && (MV.skip.type === 'event' || hit[1] === 'aviso')) { MV.skip = null; pause(hit[1], hit[0]); return; }
       if (MV.skip.type === 'min' && m.min >= MV.skip.min) { MV.skip = null; MV.burst = 0; pause('skip', null); return; }
       // Al saltar, varios minutos de golpe (sin esperar al campo): el salto es casi instantáneo
       MV.burst = (MV.burst || 0) + 1;
@@ -471,10 +474,12 @@
         if (!t.talk && m.coachOff) m.teamTalk(MV.me, 'calm');   // desde la grada no hay charla: la da tu ayudante
         if (t.talk) {
           body = `${m.coachOff ? 'Estás en la grada: la charla la ha dado tu ayudante. ' : ''}Charla: ${E.TALKS[t.talk.kind].name}. ${t.talk.pct >= 1.5 ? 'El equipo sale enchufado.' : t.talk.pct >= 0 ? 'El mensaje cala a medias.' : (G.S.gender === 'F' ? 'A las jugadoras no les ha gustado.' : 'A los jugadores no les ha gustado.')}`;
-          acts = btn('mv-resume', '▶ 2ª parte', '', true) + btn('mv-subs', 'Cambios') + btn('mv-tactic', 'Táctica');
+          const solo = m.of && m.of.solo != null ? S.players[m.of.solo] : null;
+          if (solo) body += ` Has hablado a solas con ${esc(solo.short)}.`;
+          acts = btn('mv-resume', '▶ 2ª parte', '', true) + (m.of && m.of.uno && !m.coachOff ? btn('mv-solo', 'Palabra a solas') : '') + btn('mv-subs', 'Cambios') + btn('mv-tactic', 'Táctica');
         } else {
           body = diff > 0 ? 'Vas ganando. ¿Qué les dices en el vestuario?' : diff < 0 ? 'Vas perdiendo. Es momento de reaccionar.' : 'Empate al descanso. ¿Cómo motivas al equipo?';
-          acts = Object.entries(E.TALKS).map(([k, v]) => btn('mv-talk', v.name, `data-k="${k}"`)).join('');
+          acts = Object.entries(E.TALKS).map(([k, v]) => { const h = TL.Oficio && TL.Oficio.talkHint(m, k); return btn('mv-talk', v.name + (h ? `<small class="talk-h feel ${h[1]}">${h[0]}</small>` : ''), `data-k="${k}"`); }).join('');
         }
         break;
       }
@@ -487,6 +492,13 @@
         const still = p.ev && t.onPitch.some(o => o.pid === p.ev.pid);
         body = still ? (t.onPitch.some(o => o.hurt) ? 'Sigue en el campo mermado. Haz el cambio.' : 'Las asistencias le atienden.') : 'Ya lo has cambiado.';
         acts = (still ? btn('mv-subs', `Cambiar a ${who}`, `data-out="${p.ev.pid}"`, true) : '') + btn('mv-resume', 'Seguir');
+        break;
+      }
+      case 'aviso': {
+        const still = p.ev && t.onPitch.some(o => o.pid === p.ev.pid);
+        title = still ? `Aviso del fisio: ${who}` : `${who}, a salvo`;
+        body = still ? 'Si no sale en 5 minutos, se rompe.' : 'Ha salido a tiempo. No hay lesión.';
+        acts = (still ? btn('mv-subs', `Cambiar a ${who}`, `data-out="${p.ev.pid}"`, true) + btn('mv-resume', 'Que aguante') : cont);
         break;
       }
       case 'pen': title = 'Penalti'; body = p.ev && p.ev.text ? p.ev.text : ''; acts = cont; break;
@@ -518,6 +530,7 @@
       <div class="row" style="gap:6px">
         <div class="seg grow" role="group" aria-label="Mentalidad">${UI.MENT.map((x, i) =>
           `<button class="${t.mentality === i ? 'on' : ''}" data-act="mv-ment" data-m="${i}">${x}</button>`).join('')}</div>
+        ${ordersBtn(m)}
       </div>
       <div class="row" style="gap:6px">
         <div class="seg grow speeds" role="group" aria-label="Velocidad">${SPEEDS.map(v =>
@@ -532,6 +545,37 @@
         <button class="btn sm" data-act="mv-skipmenu">⏭ Saltar</button>
       </div>`;
   }
+
+  // ------------------------------------------------------------ Órdenes (lo que te dan tus habilidades, js/oficio.js)
+  function ordersBtn(m) {
+    const L = TL.Oficio ? TL.Oficio.orders(m) : [];
+    if (!L.length) return '';
+    const n = L.filter(x => !x.why).length, run = m.of && m.of.lock && m.min <= m.of.lock;
+    return `<button class="btn sm of-btn ${run ? 'run' : n ? 'can' : ''}" data-act="mv-orders">${TL.ic(run ? 'lock' : 'megaphone')}${run ? `${m.of.lock - m.min + 1}'` : 'Órdenes'}${!run && n ? `<i>${n}</i>` : ''}</button>`;
+  }
+  A['mv-orders'] = () => {
+    const was = MV.paused;
+    if (!was) pause('manual', null);
+    const L = TL.Oficio.orders(MV.m);
+    UI.sheet(UI.sheetHead('Órdenes') + `<div class="of-acts">${L.map(x => `<div class="of-act">${TL.ic(x.ic)}<span class="grow"><b>${x.n}${x.max > 1 ? ` · ${x.left} de ${x.max}` : ''}</b><small>${x.d}</small>${x.why ? `<em>${x.why}</em>` : ''}</span>
+      <button class="btn sm ${x.why ? '' : 'primary'}" data-act="mv-order" data-k="${x.k}" ${x.why ? 'disabled' : ''}>Ordenar</button></div>`).join('')}</div>`,
+    { onClose: () => { if (!was) resume(); else renderFoot(); } });
+  };
+  A['mv-order'] = b => {
+    const r = TL.Oficio.order(MV.m, b.dataset.k);
+    if (!r.ok) { UI.toast(r.msg, true); return; }
+    if (r.ev) addEvent(r.ev);
+    UI.toast(r.msg);
+    if (TL.SFX && TL.SFX.whistle && b.dataset.k !== 'ens') TL.SFX.whistle(false);
+    UI.closeSheet();
+    renderFoot();
+  };
+  A['mv-solo'] = () => {
+    const m = MV.m, S = G.S, t = m.teams[MV.me];
+    UI.sheet(UI.sheetHead('Palabra a solas') + `<p class="note">${S.gender === 'F' ? '¿A quién te llevas aparte? Jugará la segunda parte como si fuera otra: 6 puntos más de media.' : '¿A quién te llevas aparte? Jugará la segunda parte como si fuera otro: 6 puntos más de media.'}</p>` +
+      t.onPitch.filter(o => o.slot !== 'GK').sort((a, b) => S.players[b.pid].ovr - S.players[a.pid].ovr).map(o => UI.playerRow(S, S.players[o.pid], { act: 'mv-solo-do', right: enBar(m.energy(o.pid), true), sub: F.POS_ES[o.slot] })).join(''), { onClose: () => renderFoot() });
+  };
+  A['mv-solo-do'] = b => { const r = TL.Oficio.alone(MV.m, +b.dataset.id); UI.toast(r.msg, !r.ok); UI.closeSheet(); renderFoot(); };
 
   // ------------------------------------------------------------ Pestañas
   function renderTab() {
@@ -719,7 +763,8 @@
   /** Lo que te parece desde el banquillo: entre lo probable y lo que ha pasado de verdad, con algo de ruido. */
   function perceive(p, truth) {
     const k = TL.Manager ? TL.Manager.lvl(G.S, 'arb1') : 0;
-    const w = 0.3 + 0.15 * k, sd = 0.18 - 0.03 * k;
+    if (k >= 3) return truth ? { v: 0.95, word: 'Bien pitada, seguro', lvl: 4 } : { v: 0.05, word: 'Ha fallado, seguro', lvl: 0 };   // te avisan desde el monitor
+    const w = 0.3 + 0.2 * k, sd = 0.18 - 0.03 * k;
     const g = (Math.random() + Math.random() + Math.random() - 1.5) / 0.5 * sd;   // ruido casi normal
     const v = U.clamp(p + ((truth ? 0.95 : 0.05) - p) * w + g, 0, 1);
     const r = READS.find(x => v >= x[0]);
@@ -754,9 +799,9 @@
     if (!R || R.done || !m || m.coachOff) return;
     R.done = true;
     const dip = TL.Manager ? TL.Manager.lvl(G.S, 'arb2') : 0;
-    // La paciencia del árbitro se recupera poco a poco (y más despacio con «Mano izquierda» se gasta menos)
+    // La paciencia del árbitro se recupera poco a poco
     MV.refAnnoy = Math.max(0, (MV.refAnnoy || 0) - Math.max(0, m.min - (MV.refAnnoyMin || 0)) / 15 * 0.5); MV.refAnnoyMin = m.min;
-    let pc = (R.truth ? 0.28 : 0.07) + 0.12 * MV.refAnnoy - 0.06 * dip;
+    let pc = (R.truth ? 0.28 : 0.07) + 0.12 * MV.refAnnoy;
     if (m.ref && m.ref.strict > 1.1) pc *= 1.2;
     // Los árbitros también leen la prensa: tu fama (la personalidad con mote) llega antes que tú a la banda
     const PE = TL.Persona, S = G.S;
@@ -764,7 +809,10 @@
     const fameGood = PE && PE.is(S, ['curante', 'leyenda'], 2);
     if (fameBad) pc *= 1.35; else if (fameGood) pc *= 0.75;
     pc = U.clamp(pc, 0.02, 0.75);
-    MV.refAnnoy += (R.truth ? 1.5 : 1) * (1 - 0.2 * dip) * (fameBad ? 1.3 : fameGood ? 0.8 : 1);
+    // «Mano izquierda»: las primeras protestas de cada partido no cuestan tarjeta
+    const nP = (m.protests || []).length, free = nP < (dip >= 2 ? 3 : dip);
+    if (free) { pc = 0; if (TL.Oficio) TL.Oficio.note(S, 'arb2', 0, `Reclamaste ${R.what} sin que te costara tarjeta.`); }
+    MV.refAnnoy += (R.truth ? 1.5 : 1) * (free ? 0.5 : 1) * (fameBad ? 1.3 : fameGood ? 0.8 : 1);
     // Tu entrenador sale a la banda a protestar
     const P = MV.pitch, c = P && P.coaches && P.coaches[me];
     if (c) { c.state = 'wave'; c.until = P.t + 2.4; c.goTo = { x: c.base, y: -0.4 }; setTimeout(() => { if (c) c.goTo = null; }, 2600); }
@@ -777,13 +825,16 @@
       } else { card = 'yellow'; text = `Amarilla para ti por protestar ${R.what}.`; }
     } else if (!R.truth) {
       m.owed = { team: me, until: m.min + 15 };
+      if (TL.Manager && TL.Manager.lvl(S, 'ks_arb')) m.pocket = true;   // «Respeto arbitral»: la siguiente tarjeta, en el bolsillo
       text = `Reclamas ${R.what} en la banda. La grada se pone de tu parte y el árbitro toma nota.`;
     } else text = `Reclamas ${R.what}, pero el cuarto árbitro te pide calma.`;
     if (!card && fameBad && Math.random() < 0.5) text += ` El árbitro ni te mira: «${PE.nickname(S) || 'usted'}, otra vez no».`;
     if (!card && fameGood && Math.random() < 0.4) text += ' Viniendo de ti, el árbitro al menos escucha.';
     // Tu sello: Trinchera. Reclamar enciende la grada y el equipo aprieta unos minutos
     if (card !== 'red' && TL.Manager && TL.Manager.lvl(S, 'se_trinchera')) {
-      m.teams[me].surge = { until: m.min + 8, k: 1.03 }; m._str = null;
+      const T = m.teams[me];
+      if (!T.surge || T.surge.until < m.min + 8) T.surge = { until: m.min + 8, k: 1.03 };
+      T.push = Math.max(T.push || 0, m.min + 8); m._str = null;
       text += ' La grada se viene arriba contigo y el equipo aprieta.';
     }
     (m.protests || (m.protests = [])).push({ min: m.min, what: R.what, right: !R.truth, card });   // para la rueda de prensa
@@ -926,7 +977,7 @@
     if (k === 'end') {
       clearTimeout(MV.timer);
       // Lo que queda se juega con el motor por minutos (sin campo): si se quedara en «en vivo», nadie tiraría
-      m.live = false; m.livePoss = null; m.userAway = true;
+      m.live = false; m.livePoss = null; m.userAway = true; m.toEnd = true;
       if (MV.pitch) MV.pitch.live = false;
       MV.ffwd = true;   // a toda velocidad: nadie comenta jugadas que no has visto
       while (!m.done) {
@@ -968,7 +1019,7 @@
     const t = MV.m.teams[MV.me];
     const reorg = t.reorg && MV.m.min < t.reorg;
     UI.sheet(UI.sheetHead('Táctica') + `<div class="group-title">Sistema (${t.onPitch.length} en el campo)</div>
-      <p class="note">${MV.m.atHalfTime() || MV.m.min === 0 ? 'En el descanso hay tiempo de explicarlo: cambiar de sistema no tiene coste.' : `Cambiar de sistema en pleno juego desordena al equipo unos ${E.REORG_MIN} minutos (rinde algo menos mientras se recoloca).`}${reorg ? ` <b>Ahora mismo se están recolocando (hasta el ${t.reorg}').</b>` : ''}</p>
+      <p class="note">${MV.m.atHalfTime() || MV.m.min === 0 ? 'En el descanso hay tiempo de explicarlo: cambiar de sistema no tiene coste.' : TL.Oficio && TL.Oficio.lv(MV.m.S, 'tac1') ? 'Con tu pizarra, cambiar de sistema en pleno juego no desordena al equipo.' : `Cambiar de sistema en pleno juego desordena al equipo unos ${E.REORG_MIN} minutos (rinde algo menos mientras se recoloca).`}${reorg ? ` <b>Ahora mismo se están recolocando (hasta el ${t.reorg}').</b>` : ''}</p>
       <div class="chips wrap" style="flex-wrap:wrap">${Object.keys(E.FORMATIONS).map(f =>
         `<button class="chip ${t.formation === f ? 'on' : ''}" data-act="mv-form" data-f="${f}">${f}</button>`).join('')}</div>
       <div class="group-title">Mentalidad</div>
@@ -1038,7 +1089,7 @@
     const last = m.events[m.events.length - 1];
     if (ok && last && last.type === 'sub') addEvent(last);
     MV.subOut = null;
-    if (MV.prompt && MV.prompt.reason === 'injMine') MV.prompt = { reason: 'manual' };
+    if (MV.prompt && (MV.prompt.reason === 'injMine' || MV.prompt.reason === 'aviso')) MV.prompt = MV.prompt.reason === 'aviso' ? MV.prompt : { reason: 'manual' };
     UI.closeSheet();
     if (MV.tab !== 'feed') renderTab();
   };

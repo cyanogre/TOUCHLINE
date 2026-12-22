@@ -14,9 +14,10 @@
     if (kind !== 'loan') { if (to === S.user) p.arr = sellableFrom(S); else if (from === S.user) delete p.arr; }
     // Derechos de formación: si un jugador formado en tu cantera se traspasa entre otros clubes, te llega un 5 %
     if (fee > 0 && kind !== 'loan' && p.cantera != null && p.cantera === S.user && from !== S.user && to !== S.user && from >= 0 && S.clubs[S.user]) {
-      const share = Math.round(fee * 0.05);
+      const dbl = TL.Manager.lvl(S, 'ks_can') ? 2 : 1, share = Math.round(fee * 0.05 * dbl);
+      if (dbl > 1 && TL.Oficio) TL.Oficio.note(S, 'ks_can', share / 2, `Cobraste el doble por ${p.short}.`);
       S.clubs[S.user].cash += share; S.fin.formacion = (S.fin.formacion || 0) + share;
-      TL.Game.mail(S, `Derechos de formación por ${p.short}`, `${p.name}, ${gx(S, 'formado', 'formada')} en tu cantera, pasa del ${S.clubs[from].name} al ${S.clubs[to].name} por ${U.money(fee)}. Al club le corresponde el 5 %: ${U.money(share)}.`, 'good');
+      TL.Game.mail(S, `Derechos de formación por ${p.short}`, `${p.name}, ${gx(S, 'formado', 'formada')} en tu cantera, pasa del ${S.clubs[from].name} al ${S.clubs[to].name} por ${U.money(fee)}. Al club le ${dbl > 1 ? 'corresponden, por contrato, el doble de lo normal' : 'corresponde el 5 %'}: ${U.money(share)}.`, 'good');
     }
     S.tlog = S.tlog || [];
     S.tlog.push([S.week, p.id, from, to, Math.round(fee || 0), kind || (fee ? 'fee' : 'free')]);
@@ -56,7 +57,7 @@
    * parte de lo que te ahorras. Los veteranos tienen menos pretendientes y piden menos.
    */
   function signingBonus(S, p) {
-    if (p.club !== -1) return 0;
+    if (p.club !== -1 || TL.Manager.lvl(S, 'neg1') >= 3) return 0;   // «Negociador» 3: los libres no cobran por firmar
     return F.roundMoney(W.value(S, p) * (p.age >= 31 ? 0.3 : 0.5) * TL.Manager.B(S).neg);
   }
 
@@ -65,6 +66,9 @@
   function askingPrice(S, p, buyer) {
     const v = W.value(S, p) * (buyer === S.user ? TL.Manager.B(S).neg : 1);
     if (p.club < 0) return 0;
+    // Lo que han encontrado tus ojeadores sale por lo que ellos dijeron (js/eco.js)
+    const gang = buyer === S.user && TL.Eco ? TL.Eco.gangFee(S, p) : 0;
+    if (gang) return F.roundMoney(gang * (1 + (S.neg[p.id] || 0) * 0.05));
     const sq = W.squad(S, p.club).sort((a, b) => b.ovr - a.ovr);
     const rank = sq.findIndex(x => x.id === p.id);
     let f = rank < 11 ? 1.35 : rank < 18 ? 1.15 : 1.0;
@@ -82,9 +86,10 @@
     const base = F.wageFor(p.ovr, p.age, wealthOf(S, clubId), S.econ.wage);
     const from = p.club >= 0 ? S.clubs[p.club] : null;
     const to = S.clubs[clubId];
-    let f = 1.1 + (from ? Math.max(0, from.rep - to.rep) * 0.03 : 0.1);
+    let f = 1.1 + (from ? Math.max(0, from.rep - to.rep) * 0.03 : 0.1), keep = 1.08;
+    if (clubId === S.user && S.of && S.of.reg === p.id) f = keep = 1;   // le has regateado el extra por cambiar de club
     let w = base * f;
-    if (p.club >= 0 && p.club !== clubId) w = Math.max(w, p.wage * 1.08);
+    if (p.club >= 0 && p.club !== clubId) w = Math.max(w, p.wage * keep);
     if (clubId === S.user) w *= TL.Manager.B(S).neg;
     return F.roundMoney(w);
   }
@@ -123,25 +128,28 @@
   }
 
   /** Cierra un fichaje del usuario. */
-  function sign(S, p, fee, wage, years) {
+  /** n: en cuántos pagos (js/eco.js); al club se le paga entero y lo tuyo queda a deber. */
+  function sign(S, p, fee, wage, years, n) {
     const w = willing(S, p, S.user);
     if (!w.ok) return { ok: false, msg: w.reason };
     const bonus = signingBonus(S, p);
-    const err = canAfford(S, fee + bonus, wage);
+    const q = n > 1 && fee > 0 && TL.Eco && TL.Eco.canPlazos(S) ? TL.Eco.plazos(S, fee)[n - 1] : null, now = q ? q.now : fee;
+    const err = canAfford(S, now + bonus, wage) || (q ? TL.Eco.fia(S, q) : '');
     if (err) return { ok: false, msg: err };
     if (p.club >= 0 && !windowOpen(S)) return { ok: false, msg: 'El mercado está cerrado.' };
     const fromName = p.club >= 0 ? S.clubs[p.club].name : 'agente libre';
     logMove(S, p, p.club, S.user, fee);
     if (p.club >= 0) S.clubs[p.club].cash += fee;
-    S.clubs[S.user].cash -= fee + bonus;
-    S.fin.buys += fee + bonus;
+    S.clubs[S.user].cash -= now + bonus;
+    S.fin.buys += now + bonus;
+    if (q) TL.Eco.deuda(S, p.short, q);
     p.club = S.user; p.wage = wage; p.contract = S.season + years; p.listed = false;
     const soul = TL.Events?.recruitSoul(S, p);
     delete S.neg[p.id];
     W.dirty(S);
     TL.Commerce.refreshBudget(S);
     TL.Game.mail(S, 'Fichaje cerrado', `${p.name} (${fromName}) firma hasta ${p.contract}` +
-      (fee ? ` por ${U.money(fee)}` : '') + (bonus ? ` con una prima de fichaje de ${U.money(bonus)}` : '') + ` y un salario de ${U.money(wage)}/sem.` +
+      (fee ? ` por ${U.money(q ? q.total : fee)}${q ? ` en ${q.n} pagos: ${U.money(q.now)} ahora y ${q.later.map(v => U.money(v)).join(' y ')} los próximos veranos` : ''}` : '') + (bonus ? ` con una prima de fichaje de ${U.money(bonus)}` : '') + ` y un salario de ${U.money(wage)}/sem.` +
       ` No se podrá traspasar hasta ${sellableWhen(S, p)}.` +
       (soul ? '\n' + soul.def.name + ' pasa a tu inventario y se queda equipada.' : ''), 'market');
     TL.News.add(S, 'fichajes', `${S.clubs[S.user].name} ficha a ${p.name}`,
@@ -184,14 +192,16 @@
       W.squad(S, c.id).length < MAX_SQUAD - 2 && power(S, c) >= minCash);
   }
 
-  /** Venta rápida a un club cualquiera al 70% del valor. */
-  function quickSell(S, p) {
+  /** Venta rápida a un club cualquiera al 70% del valor (o al precio que se diga). */
+  function quickSell(S, p, fee0) {
     if (!windowOpen(S)) return { ok: false, msg: 'El mercado está cerrado.' };
     if (TL.Locker.onLoan(S, p.id)) return { ok: false, msg: gx(S, 'Está cedido: no puedes venderlo.', 'Está cedida: no puedes venderla.') };
     if (justArrived(S, p)) return { ok: false, msg: arrivedMsg(S, p) };
     if (W.squad(S, S.user).length <= 16) return { ok: false, msg: gx(S, 'No puedes quedarte con menos de 16 jugadores.', 'No puedes quedarte con menos de 16 jugadoras.') };
-    const fee = F.roundMoney(W.value(S, p) * 0.7);
-    const buyers = buyersFor(S, p, fee);
+    const fee = fee0 || F.roundMoney(W.value(S, p) * 0.7);
+    let buyers = buyersFor(S, p, fee, !!fee0);
+    // Con «Tiburón de los despachos» siempre hay alguien al otro lado del teléfono
+    if (fee0 && !buyers.length) buyers = S.clubs.filter(c => c.id !== S.user && W.squad(S, c.id).length < MAX_SQUAD - 2 && Math.abs(c.rep - p.ovr) <= 20).sort((a, b) => power(S, b) - power(S, a)).slice(0, 3);
     if (!buyers.length) return { ok: false, msg: 'Ningún club puede pagarlo ahora mismo.' };
     const b = U.pick(buyers);
     const freed = transferOut(S, p, b.id, fee);
@@ -536,7 +546,7 @@
   }
 
   TL.Market = {
-    MAX_SQUAD, windowOpen, logMove, justArrived, sellableWhen, arrivedMsg, signingBonus, yearsLeft, askingPrice, wageDemand, willing, maxYears, offer, canAfford, sign,
+    MAX_SQUAD, windowOpen, logMove, justArrived, sellableWhen, arrivedMsg, signingBonus, yearsLeft, askingPrice, wageDemand, willing, maxYears, offer, canAfford, sign, buyersFor,
     costFor, quickSell, releaseCost, release, renewDemand, renewOptions, renewEnd, renew, weekly, acceptOffer, search, SALE, onSale, clearSales, aiListings
   };
 })();

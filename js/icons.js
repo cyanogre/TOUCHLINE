@@ -168,6 +168,7 @@
     volcano: `<path d="M2.5 20.5l6-10h7l6 10z"/><path d="M8.5 10.5l2 2 1.5-1.5 1.5 1.5 2-2" stroke="${ORANGE}"/><path d="M10 7.5c-.5-2 .5-3.5 2-4 1.5.5 2.5 2 2 4M7 5l1.5 1M17 5l-1.5 1" stroke="${RED}"/>`,
     masks: `<path d="M3 5c3 1 6 1 9 0v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M5.2 8.4h1.6M8.2 8.4h1.6M5.6 11.4a2.4 2.4 0 0 0 3.8 0"/><path d="M12 9.5c3 1 6 1 9 0V15a4.5 4.5 0 0 1-9 0" fill="${GOLD}" fill-opacity=".25"/><path d="M14.2 12.9h1.6M17.2 12.9h1.6M14.6 17a2.4 2.4 0 0 1 3.8 0"/>`,
     undo: '<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H15a5 5 0 0 1 0 10h-3"/>',
+    plane: '<path d="M10.2 13.8L3 11.6l1.6-1.6 6.6.6 4.6-4.6c1.3-1.3 3-1.8 3.8-1s.3 2.5-1 3.8L14 13.4l.6 6.6-1.6 1.6-2.2-7.2-3 3 .2 2.2-1.2 1.2-1.4-2.6-2.6-1.4L4 15.6l2.2.2z"/>',
     shirt: '<path d="M8.5 3.5L3 6.5l2 4.5 2.5-1.2V20.5h9V9.8L19 11l2-4.5-5.5-3a3.5 3.5 0 0 1-7 0z"/>',
     // Banquillo (el código de silla se usa para «Minutos y rol»): respaldo de listones, asiento y patas
     chair: '<path d="M4 4.5h16M4 8.5h16M6.2 3.5v9M17.8 3.5v9M5.2 15.5v5M18.8 15.5v5"/><rect x="2.5" y="12.5" width="19" height="3" rx="1"/>',
