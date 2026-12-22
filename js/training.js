@@ -73,6 +73,7 @@
     const T = st(S), now = abs(S);
     const mine = (results || []).find(r => r.h === S.user || r.a === S.user);
     const sq = W().squad(S, S.user);
+    if (mine && TL.Plan) TL.Plan.week(S, INT[T.i].coh + FOC[T.f].coh);   // el plan de juego se ensaya jugándolo
     if (mine && mine.starters) {
       const xi = mine.starters.filter(id => S.players[id] && S.players[id].club === S.user);
       const form = S.lastForm && S.lastForm[S.user];

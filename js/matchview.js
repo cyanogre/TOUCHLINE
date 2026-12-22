@@ -36,7 +36,7 @@
     root.className = 'match';
     root.id = 'match';
     root.innerHTML = `
-      <div class="mh">
+      <div class="mh" style="${UI.duelVars(h, a)}">
         <div class="comp">${m.cup ? `${m.cup.cup.icon} ${esc(m.cup.label)}` : `${esc(L.name)} · J${S.week + 1}`} · Árbitro: ${esc(m.ref.name)} (${m.ref.label})</div>
         <div class="score">
           <div class="t">${UI.crest(h)}<b>${esc(h.name)}</b></div>
@@ -53,7 +53,7 @@
         <button class="crt-btn" data-act="mv-crt" aria-label="Filtro CRT" title="Filtro de tele antigua (CRT)">📺</button>${testMode() ? `<button class="crt-btn wx-btn" data-act="mv-wx" title="Prueba: cambiar el tiempo">${TL.Weather.ICON[MV.m.weather || 'despejado']}</button>` : ''}
         <button class="cam-btn" data-act="mv-cam" aria-label="Cámara" title="Cámara: campo entero, TV o cerca"><span id="mv-cam-l">Cámara</span></button>
         <button class="pitch-toggle" data-act="mv-mini" aria-label="Minimizar o ampliar el campo" title="Minimizar / ampliar el campo"><span class="pt-min">▾ Minimizar</span><span class="pt-max">⤢</span></button></div>
-      <div class="mtabs"><div class="seg" id="mv-tabs">
+      <div class="mtabs"><div class="seg tabs" id="mv-tabs">
           <button class="on" data-act="mv-tab" data-k="feed">Narración</button>
           <button data-act="mv-tab" data-k="stats">Estadísticas</button>
           <button data-act="mv-tab" data-k="lineups">Alineaciones</button>
@@ -89,7 +89,7 @@
   }
 
   function addEvent(e, again) {
-    if (!again) { MV.log.push({ kind: 'ev', e }); if (e.type === 'goal') MV.shown[e.team]++; }
+    if (!again) { MV.log.push({ kind: 'ev', e }); if (e.type === 'goal') MV.shown[e.team]++; if (TL.Gente) TL.Gente.live(e, MV); }
     const feed = el('mv-feed');
     if (!feed || !e.text) return;
     if (!again && e.type === 'sub' && e.crowd && !MV.skip && TL.SFX) {
@@ -928,12 +928,13 @@
       // Lo que queda se juega con el motor por minutos (sin campo): si se quedara en «en vivo», nadie tiraría
       m.live = false; m.livePoss = null; m.userAway = true;
       if (MV.pitch) MV.pitch.live = false;
+      MV.ffwd = true;   // a toda velocidad: nadie comenta jugadas que no has visto
       while (!m.done) {
         const evs = m.step();
         stepEvents(evs, true);
         if (m.htDone && !MV.htDone) { MV.htDone = true; m.teamTalk(MV.me, 'calm'); }
       }
-      MV.htDone = true;
+      MV.htDone = true; MV.ffwd = false;
       onFinal();
       if (MV.tab !== 'feed') renderTab();
       return;
@@ -972,6 +973,7 @@
         `<button class="chip ${t.formation === f ? 'on' : ''}" data-act="mv-form" data-f="${f}">${f}</button>`).join('')}</div>
       <div class="group-title">Mentalidad</div>
       <div class="seg">${UI.MENT.map((x, i) => `<button class="${t.mentality === i ? 'on' : ''}" data-act="mv-ment2" data-m="${i}">${x}</button>`).join('')}</div>
+      ${TL.Plan ? `<div class="group-title">Plan de juego</div><div class="pl-card">${TL.Plan.liveHtml(MV.m, MV.me)}</div>` : ''}
       <div class="group-title">En el campo</div>
       ${t.onPitch.map(o => { const p = G.S.players[o.pid]; return `<div class="row" style="padding:5px 0">${UI.posB(o.slot)}<span class="grow">${esc(p.name)}</span><span class="note">${TL.Feel.posFit(G.S, E.fit(p, o.slot)).word}</span></div>`; }).join('')}
       <button class="btn primary block mt" data-act="close-sheet">Listo</button>`,
@@ -986,6 +988,7 @@
     tacticSheet(MV.tacticWasPaused);
     if (MV.tab !== 'feed') renderTab();
   };
+  A['mv-plan'] = b => { if (TL.Plan.change(MV.m, MV.me, b.dataset.k, b.dataset.v)) tacticSheet(MV.tacticWasPaused); };
   A['mv-ment2'] = b => { MV.m.setMentality(MV.me, +b.dataset.m); tacticSheet(MV.tacticWasPaused); };
 
   // Cambios

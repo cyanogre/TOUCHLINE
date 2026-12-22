@@ -369,6 +369,58 @@ Al prometer minutos (en el despacho, en una charla o en un evento), la promesa s
   - La plantilla ya no baja de 20.
 - **Lo que queda:** en el femenino, lo que más hunde a la directiva son los números rojos (−1,5 por semana) y las sanciones de la liga por impagos (−3 puntos y −6 de confianza cada 4 semanas). La caja de los clubes femeninos aguanta pocas semanas de déficit (unas 5 en la Liga Española Femenina 2). Es cosa de la economía (`js/commerce.js`, `js/world.js`).
 
+### Plan de juego (`js/plan.js`)
+
+- **Por qué.** La táctica eran dos decisiones: el sistema y la mentalidad. En el motor por minutos, los atributos casi no contaban: un delantero rápido y uno lento con la misma media rendían igual. Los estilos de los entrenadores rivales apenas cambiaban su sistema y su mentalidad.
+- **Qué hace.** Tres decisiones en Tácticas, que también se cambian en pleno partido:
+  - **Con el balón:** según venga, tocar, por bandas o en largo.
+  - **Sin el balón:** esperar, medio campo o arriba.
+  - **La defensa:** atrás, en su sitio o adelantada.
+- **De qué depende:**
+  - **De tu gente:** velocidad arriba y atrás, pie en el medio, cuerpo del delantero, bandas y piernas. Se compara a cada uno con lo normal en su puesto y a su nivel, para no contar dos veces la media.
+  - **Del plan del rival:** su entrenador elige según su estilo y su plantilla. También mira tu último plan: si repites, te prepara el partido. Con el marcador en contra o a favor, lo cambia.
+  - **Del rodaje:** lo que se juega se aprende; antes, si trabajas Táctica o entrenas fuerte. En un club nuevo se empieza de cero.
+- **Lo que cuesta.** Presionar arriba cansa y trae faltas. Un plan que se contradice (defensa adelantada sin presionar, o al revés) sale caro, y la tarjeta avisa.
+- **Lo que sabes.** Antes del partido, solo si le va a tu plantilla. Después, el Profe cuenta a qué jugó cada uno y qué pesó.
+- **Campo 2D.** El plan mueve la línea defensiva, la presión, la amplitud y la longitud de los pases.
+- **Informe del rival.** «Presiona arriba» y «Adelanta la defensa» comprobaban el dibujo o la mentalidad. Ahora comprueban el plan, y hay dos recomendaciones nuevas.
+- **Equilibrio** (motor por minutos, planes de unos 150 equipos masculinos y unos 60 femeninos):
+  - los goles por partido no cambian de forma apreciable (2,54 con plan y 2,48 sin él, en 300 partidos);
+  - no hay un plan que gane siempre: el mejor de media contra todos ronda el cero, y el mejor para cada plantilla cambia;
+  - acertar con tu gente y con el rival vale en torno a 1,6 puntos de fuerza.
+- **Sin medir:** los goles por partido en el campo 2D, con el partido entero en directo.
+
+### Entrenadores rivales con memoria (`js/rivales.js`)
+
+- **Por qué.** Del rival solo se veían un nombre y un estilo. No te recordaba, y al que echaban desaparecía para siempre.
+- **Manías.** Cada uno tiene dos entre nueve: una conocida y otra que se descubre jugando contra él (la primera vez, el Profe sospecha; la segunda, lo confirma). Cambian lo que hace en el partido y todas se pueden aprovechar. Las que se contradicen no van juntas.
+- **Carácter.** Caliente, frío o vanidoso. Se descubre diciéndole algo antes del partido: elogiarle o picarle, una sola vez. Repetir el mismo truco en dos partidos seguidos no cuela. Si le picas y pierdes, lo pagas con el vestuario y con la directiva.
+- **Memoria.** Guarda el balance contra ti y a qué juegas cuando os veis. Cuantas más veces os cruzáis, más te prepara. La ficha dice qué espera de ti: ahí está la ocasión de sorprenderle.
+- **Trato.** De enemigos íntimos a respeto. Contra un enemigo hay más en juego para la grada y el vestuario; quien te respeta puede contarte la manía del próximo rival, y ese favor se gasta.
+- **Carrera.** El destituido espera y vuelve en otro banquillo con su memoria. En verano, a quien ha hecho mucho más de lo esperado se lo lleva un club mayor. Si le quitas el puesto a alguien, no te lo perdona fácilmente.
+- **Límites.** Las manías actúan sobre el plan y la mentalidad. Lo que toca la fuerza no pasa del 2 %.
+
+### Identidad visual (`css/identidad.css`)
+
+- **Por qué.** Todo era del mismo verde, con cajas dentro de cajas y botones con relieve. Parecía una web, y se veía igual entrenaras a quien entrenaras.
+- **El color lo pone tu club.** La cabecera de cada pantalla, la clasificación, la ficha del jugador y el marcador llevan los colores del club. En el próximo partido se enfrentan los de los dos equipos; si se parecen demasiado, el visitante usa el segundo. La tinta de encima se elige sola para que se lea (`clubTone`, `duelVars` y `dress` en `js/ui.js`).
+- **La lima, solo para actuar.** Botón principal y lo que está encendido. Las notas van en oro, blanco y gris.
+- **Superficies planas.** Separan el tono y el aire, no los bordes. La esquina cortada es la firma.
+- **Portada.** La ilustración de la grada, que ya estaba en el juego.
+
+### Caras y gente del club (`js/cara.js`, `js/gente.js`)
+
+- **Qué es.** Cada jugador, técnico y entrenador rival tiene su cara, y seis personas del club te acompañan toda la carrera.
+- **Por qué.** Hablabas con nombres y números, y todo te lo contaba el Profe. Ahora ves a quien tienes delante y no juegas solo.
+- **Cómo se decide.** Escuchas o no, contestas y eso se recuerda. Con confianza, cada persona te hace un favor por temporada.
+- **Lo que no hace.** No tapa la pantalla, no avisa de lo que va a pasar y no te castiga por ignorarla.
+- **Más detalle.** `docs/CARAS.md` y `docs/GENTE.md`.
+
+### Guardado
+
+- La partida crece cada verano (de 1,6 a 3,4 MB en siete temporadas) y el navegador deja unos 5 MB. Los retirados de la base ahora se guardan con tres datos en vez de doce.
+- Si no se puede guardar, se avisa. Antes fallaba en silencio.
+
 ### Pendiente
 
 - **Fase 3:**

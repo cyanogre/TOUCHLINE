@@ -32,10 +32,12 @@
     try { tr = (TL.Locker && P.m && P.m.S ? TL.Locker.traits(P.m.S, pid) : []) || []; } catch (e) { tr = []; }
     const has = k => tr.includes(k);
     const h = ((pid || 7) * 2654435761 >>> 0) % 1000 / 1000;
+    let sk = null;
+    try { const p = P.m && P.m.S && P.m.S.players[pid]; if (p && TL.Cara) sk = TL.Cara.player(P.m.S, p).skin; } catch (e) { sk = null; }   // la misma piel que en su cara
     return (cache[pid] = {
       leader: has('leader'), hot: has('hothead'), ego: has('ego'), show: has('party') || has('diva') || has('limitBreak'),
       // Un poco de salsa propia para todos: unos gesticulan más que otros
-      talk: 0.6 + h * 0.8, skin: SKIN[Math.floor(((pid || 3) * 0.618 % 1) * SKIN.length)]
+      talk: 0.6 + h * 0.8, skin: SKIN[sk != null ? sk : Math.floor(((pid || 3) * 0.618 % 1) * SKIN.length)]
     });
   };
   /** Confianza: lo que va haciendo en el partido (nota en directo). 1 crecido, -1 tocado. */

@@ -69,13 +69,14 @@
     if (outD >= 2) say.push(`Le faltan ${outD} defensas habituales.`);
     if (outA >= 1) say.push(outA > 1 ? `Sin ${outA} de sus ${S.gender === 'F' ? 'delanteras' : 'delanteros'}.` : (S.gender === 'F' ? 'Le falta una delantera habitual.' : 'Le falta un delantero habitual.'));
     say.push(`Su entrenador juega ${style.name === 'equilibrado' ? 'equilibrado' : 'al estilo ' + style.name}.`);
+    if (TL.Rivales && co) { const RV = TL.Rivales, t = RV.traits(co); say.push(`${co.name}: ${RV.MANIAS[t.pub].d}`); if (RV.X(co).ev >= 2) say.push(RV.MANIAS[t.hid].d); }
     if (key0) say.push(`Peligro: ${key0.short}${key0.fit < 78 ? `, aunque llega ${S.gender === 'F' ? 'justa' : 'justo'} de fuerzas` : ''}.`);
     return { ...nm, club: S.clubs[nm.opp], formation: R.formation, exact: R.exact, ment: R.ment, lines, out, key: key0 ? { id: key0.id, short: key0.short, fit: key0.fit } : null,
       style: style.id, styleName: style.name, form: formOf(S, nm.opp), pos, say };
   }
 
   // ------------------------------------------------------------ Plan de partido
-  const ATT = ['4-3-3', '3-4-3', '4-2-3-1', '4-1-2-1-2'], DEF = ['5-3-2', '4-5-1', '5-4-1', '4-4-2'];
+  const DEF = ['5-3-2', '4-5-1', '5-4-1', '4-4-2'];
   const MENT = ['defensiva', 'equilibrada', 'ofensiva'];
   /** 2-3 recomendaciones sacadas del informe. Cada una lleva su comprobación (mentalidad, formación o rotación). */
   function plan(S) {
@@ -89,8 +90,10 @@
     const wantsCalm = r.style === 'contra' || r.style === 'ofensivo';
     if (wantsAtt && !(wantsCalm && L[1].fit >= 76)) add('ataca', (S.gender === 'F' ? 'Sal a por ellas con mentalidad ofensiva' : 'Sal a por ellos con mentalidad ofensiva'), L[1].fit < 80 ? `Su defensa llega ${L[1].word}.` : r.style === 'defensivo' ? 'Se van a encerrar atrás.' : 'Su defensa está en cuadro.', { ment: [2] });
     else if (wantsCalm) add('calma', 'No te vuelques: mentalidad defensiva', r.style === 'contra' ? 'Viven del contragolpe: si te abres, te matan.' : 'Atacan con mucha gente.', { ment: [0] });
-    if (L[3].fit < 80 && !recs.some(x => x.id === 'calma')) add('adelanta', 'Adelanta líneas: no te metas atrás', `Su ataque llega ${L[3].word}.`, { ment: [1, 2] });
-    if (r.style === 'posesion') add('presiona', 'Presiona arriba con un dibujo ofensivo', 'Les gusta tener el balón: que no respiren.', { form: ATT });
+    if (r.style === 'contra') add('espalda', 'No adelantes la defensa', 'Buscan la espalda en cuanto roban.', { plan: { l: ['media', 'atras'] } });
+    if (L[3].fit < 80 && !recs.some(x => x.id === 'calma')) add('adelanta', 'Adelanta la defensa: no te metas atrás', `Su ataque llega ${L[3].word}.`, { plan: { l: ['alta'] } });
+    if (r.style === 'posesion') add('presiona', 'Presiona arriba', 'Les gusta tener el balón: que no respiren.', { plan: { p: ['arriba'] } });
+    if (r.style === 'defensivo') add('bandas', 'Ataca por las bandas', 'Se cierran por dentro: hay que abrirlos.', { plan: { b: ['bandas'] } });
     if (r.style === 'ofensivo') add('cierra', 'Refuerza atrás con un dibujo más defensivo', 'Atacan con todo lo que tienen.', { form: DEF });
     if (L[2].fit < 80) add('medio', 'Gana el centro del campo con un dibujo de cinco medios o 4-2-3-1', `Su medio llega ${L[2].word}.`, { form: ['4-5-1', '3-5-2', '4-2-3-1', '5-3-2'] });
     // Tu once: si hay titulares muy cansados, rota
@@ -110,6 +113,7 @@
     const c = rec.chk || {};
     if (c.ment && !c.ment.includes(S.tactics.mentality)) return false;
     if (c.form && !c.form.includes(S.tactics.formation)) return false;
+    if (c.plan && TL.Plan) { const P = TL.Plan.get(S); for (const k in c.plan) if (!c.plan[k].includes(P[k])) return false; }
     if (c.fit) { const mine = (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user); if (mine.some(p => p.fit < c.fit)) return false; }
     return true;
   }

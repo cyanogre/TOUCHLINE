@@ -157,7 +157,7 @@
     const so = this.st(o), t = P.m.teams[o.team];
     const lfx = TL.Locker && P.S.lk ? (TL.Locker.fx(P.S, o.pid) || {}) : {};
     const fouled = (TL.Events?.fantasy(P.S) && TL.Locker?.fx(P.S, c.pid)?.fouled) || 1;
-    const pf = LIVE.FOUL * (1.3 - so[4] / 140) * (0.75 + so[5] / 200) * ([0.85, 1, 1.12, 1.25][t.mentality] || 1) *
+    const pf = LIVE.FOUL * (1.3 - so[4] / 140) * (0.75 + so[5] / 200) * ([0.85, 1, 1.12, 1.25][t.mentality] || 1) * (TL.Plan ? TL.Plan.foulK(t.plan) : 1) * (t.foul || 1) *
       (beaten ? 1.6 : 0.6) * (box ? 0.3 : 1) * (P.m.min > 75 ? 1.1 : 1) * (lfx.foul || 1) * fouled;
     if (Math.random() > pf) return false;
     // Cómo llega: por detrás (agarrón, empujón), lanzándose (a destiempo, zancadilla, plancha)…

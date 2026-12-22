@@ -588,7 +588,10 @@
       const flags = (p.listed ? 1 : 0) | (p.res ? 2 : 0) | (p.cantera != null && p.cantera === S.user ? 4 : 0);   // 4: formado en tu cantera
       const mor = p.mor == null ? -1 : Math.round(p.mor);
       const arr = p.arr || 0;   // recién llegado: desde cuándo se puede traspasar (js/market.js)
-      if (!p.gen) {
+      // Los retirados de la base ya no juegan: solo hace falta saber que lo están (cada verano son más, y el navegador
+      // deja unos 5 MB por partida)
+      if (!p.gen && p.club === -2) pb.push([-2, p.age, p.ovr]);
+      else if (!p.gen) {
         pb.push([p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus, flags, mor, arr]);
         // Atributos que ya no son los de la base movidos a la par (el entrenamiento y el crecimiento los mueven uno a uno)
         if (p._b) { const d = p.ovr - p._b[0], st = p.st.join(','); if (p._b[1].map(v => U.clamp(v + d, 15, 99)).join(',') !== st) pst.push([p.id, st]); }
@@ -627,6 +630,7 @@
     if (save.nm) { S.nm = save.nm; for (const i in save.nm) { const p = S.players[+i]; if (p) [p.name, p.short] = save.nm[i]; } }
     save.pb.forEach((r, i) => {
       const p = S.players[i];
+      if (r[0] === -2 && r.length === 3) { [p.club, p.age, p.ovr] = r; p.inj = 0; p.sus = 0; p.contract = 0; p.listed = false; return; }   // retirado
       const d = r[2] - p.ovr;
       [p.club, p.age, p.ovr, p.pot, p.contract, p.wage, p.fit, p.inj, p.sus] = r;
       p.listed = !!(r[9] & 1); p.res = !!(r[9] & 2); if (r[9] & 4) p.cantera = save.user;
@@ -688,7 +692,7 @@
     return S;
   }
 
-  TL.World = {
+  TL.World = { NAMES,
     PYR: window.TL_PYRAMID_V || 0, pyramid,
     migrate,
     create, restore, serialize, makePlayer, maintainSquads, genName, squad, reserve, dirty, value, repOf, wageBill, userLeague,

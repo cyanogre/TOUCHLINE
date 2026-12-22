@@ -127,9 +127,12 @@
           club: S.clubs[S.user].name, season: S.season, week: S.week, gender: S.gender, db: S.db || 'legacy',
           manager: S.manager, savedAt: Date.now(), fired: !!S.fired
         }));
+        Game.saveWarned = false;
         return true;
       } catch (e) {
         console.error(e);
+        // Que nadie juegue horas creyendo que se guarda
+        if (!Game.saveWarned && TL.UI && TL.UI.toast) { Game.saveWarned = true; TL.UI.toast('No se ha podido guardar: el navegador no deja más espacio. Exporta la partida para no perderla.', true); }
         return false;
       }
     },

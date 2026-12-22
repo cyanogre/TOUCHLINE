@@ -57,10 +57,10 @@
   function styleOf(co) { return STYLES[co ? co.style : 1]; }
 
   function serialize(S) {
-    return (S.coaches || []).map(c => (c ? [c.name, c.style, c.pref, c.alt, c.flex, c.prep, c.since] : 0));
+    return (S.coaches || []).map(c => (c ? [c.name, c.style, c.pref, c.alt, c.flex, c.prep, c.since, TL.Rivales ? TL.Rivales.pack(c) : 0] : 0));
   }
   function restore(S, rows) {
-    S.coaches = (rows || []).map(r => (r ? { name: r[0], style: r[1], pref: r[2], alt: r[3], flex: r[4], prep: r[5], since: r[6] } : null));
+    S.coaches = (rows || []).map(r => { const c = r ? { name: r[0], style: r[1], pref: r[2], alt: r[3], flex: r[4], prep: r[5], since: r[6] } : null; return c && TL.Rivales ? TL.Rivales.unpack(c, r[7]) : c; });
   }
 
   // ------------------------------------------------------------ Choque de sistemas
@@ -109,7 +109,7 @@
     const scout = S.lastForm && S.lastForm[oppId];
     let pick = null;
     for (const f of cands) {
-      const ids = En.autoLineup(players, f, true);
+      const ids = En.autoLineup(players, f, !(TL.Rivales && TL.Rivales.has(co, 'fijos')));   // hay quien no rota nunca
       const q = En.lineupScore(players, f, ids) / 11;
       let v = q + (f === co.pref ? 1.6 : f === co.alt ? 0.8 : st.forms.includes(f) ? 0.4 : 0);
       if (scout) {
@@ -215,13 +215,15 @@
       const pressure = (sum <= 2 ? 0.16 : sum <= 4 ? 0.05 : 0) * (pos > exp + 3 ? 1.5 : pos > n * 0.6 ? 1 : 0.25);
       if (!pressure || Math.random() > pressure) continue;
       const old = co;
-      const nu = make(S, id, old.style);
+      const RV = TL.Rivales;
+      if (RV) RV.release(S, old);   // no desaparece: volverá en otro banquillo (js/rivales.js)
+      const nu = (RV && RV.hire(S, id, old.style, old.name)) || make(S, id, old.style);
       nu.week = S.week;
       S.coaches[id] = nu;
       const club = S.clubs[id];
       TL.News.add(S, 'club', `${club.name} destituye a ${old.name}`,
         `Tras ${pts.filter(x => x === 0).length} derrotas en las últimas 6 jornadas, la directiva cesa a ${old.name}. ` +
-        `Llega ${nu.name}, un técnico ${STYLES[nu.style].name} que suele jugar con ${nu.pref}.`, id, null, 'neg');
+        `Llega ${nu.name}, un técnico ${STYLES[nu.style].name} que suele jugar con ${nu.pref}.${RV ? RV.backNote(S, nu) : ''}`, id, null, 'neg');
     }
   }
 
@@ -245,14 +247,16 @@
     const oppStr = En.teamStrength(oppXI, oMult);
     const bo = M.bonus[ui];
     const mine = TL.World.squad(S, S.user);
+    const pr = TL.Plan ? TL.Plan.review(M, ui) : null, pd = pr ? pr.d : [0, 0, 0, 0];
     const ex = (st, f, m) => {
       const c1 = clash(f, th.start.formation), c2 = clash(th.start.formation, f);
       const own = En.MENT_OWN[m];
-      const xf = U.clamp(1.1 * Math.exp(0.042 * (st.attack + c1.attack - oppStr.defense + (home ? 3.5 : 0))) * (own > 1 ? own + bo.mentBonus : own < 1 ? own - bo.mentBonus * 0.3 : 1) * En.MENT_OPP[th.start.mentality], 0.08, 5);
-      const xa = U.clamp(1.1 * Math.exp(0.042 * (oppStr.attack + c2.attack - st.defense + (home ? 0 : 3.5))) * En.MENT_OPP[m] * En.MENT_OWN[th.start.mentality], 0.08, 5);
+      const xf = U.clamp(1.1 * Math.exp(0.042 * (st.attack + c1.attack + pd[0] - oppStr.defense + (home ? 3.5 : 0))) * (own > 1 ? own + bo.mentBonus : own < 1 ? own - bo.mentBonus * 0.3 : 1) * En.MENT_OPP[th.start.mentality], 0.08, 5);
+      const xa = U.clamp(1.1 * Math.exp(0.042 * (oppStr.attack + c2.attack + pd[2] - st.defense + (home ? 0 : 3.5))) * En.MENT_OPP[m] * En.MENT_OWN[th.start.mentality], 0.08, 5);
       const o = En.outcome(xf, xa);
       return 3 * o.w + o.d;
     };
+    // El choque de planes de aquel día pesa igual con cualquier sistema
     const rows = [];
     for (const f of Object.keys(En.FORMATIONS)) {
       const ids = En.autoLineup(mine, f, true), slots = En.FORMATIONS[f];
@@ -273,7 +277,7 @@
       me: { f: me.start.formation, m: me.start.mentality, day: me.day, log: me.log },
       them: { f: th.start.formation, m: th.start.mentality, day: th.day, log: th.log, coach: co ? co.name : '', style: co ? co.style : 1, scouted: !!th.scouted },
       edge: { fwd: [us.fwd, them.fwd], width: [Math.round(us.width * 10) / 10, Math.round(them.width * 10) / 10], centre: us.centre, between: [us.between, them.between] },
-      best: rows.slice(0, 3), actual,
+      best: rows.slice(0, 3), actual, plan: pr,
       reds: [M.stats.red[ui], M.stats.red[1 - ui]]
     };
   }
@@ -296,6 +300,9 @@
     const st = STYLES[r.them.style] || STYLES[1];
     out.push({ k: 'sys', t: `${opp.name} salió con **${r.them.f}** y mentalidad **${MENT[r.them.m]}**. Su entrenador, ${r.them.coach}, tiene fama de técnico **${st.name}**.` +
       (r.them.scouted ? ' Había estudiado tu último partido.' : '') });
+    // A qué jugó cada uno y qué pesó (js/plan.js)
+    if (r.plan && TL.Plan) out.push(...TL.Plan.lines(S, r.plan));
+    if (r.riv && TL.Rivales) out.push(...TL.Rivales.lines(S, r.riv));
     // Sus cambios, diciendo que fueron suyos
     const them = opp.short || opp.name;   // se escapa al pintarlo (UI: bold)
     for (const [min, f, m, why] of r.them.log || []) {

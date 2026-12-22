@@ -87,6 +87,39 @@
     const [c1, c2] = U.clubColors(name);
     return crest({ c1, c2, code: U.clubCode(name), logo: U.crestUrl(gender || (UI.wz && UI.wz.gender) || 'M', name) }, cls);
   }
+  // ------------------------------------------------------------ El juego viste los colores de tu club
+  /** [r, g, b] de un color «#rrggbb» o «hsl(h s% l%)» (los de los clubes). */
+  function rgbOf(c) {
+    const x = /^#?([0-9a-f]{6})$/i.exec(c || '') || (/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c || ''));
+    if (x) { const h = x[2] ? x[1] + x[1] + x[2] + x[2] + x[3] + x[3] : x[1], n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    const m = /hsl\(([\d.]+)[ ,]+([\d.]+)%[ ,]+([\d.]+)%/.exec(c || '');
+    if (!m) return [60, 72, 68];
+    const H = +m[1], s = m[2] / 100, l = m[3] / 100, a = s * Math.min(l, 1 - l);
+    return [0, 8, 4].map(n => { const k = (n + H / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
+  }
+  const lum = c => c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const mixC = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const css = c => `rgb(${c.join(' ')})`;
+  const inkOn = c => (lum(c) > 0.179 ? '#000000' : '#ffffff');   // la tinta que se lee encima
+  /** El color con el que se reconoce al club sobre fondo oscuro: el primero, salvo que sea casi negro. */
+  function clubTone(c) {
+    const [a, b] = U.colorsOf(c).map(rgbOf);
+    if (lum(a) >= 0.02) return [a, b];
+    return lum(b) >= 0.03 && lum(b) < 0.75 ? [b, a] : [mixC(a, [255, 255, 255], 0.16), b];
+  }
+  /** Los colores de un duelo: si se parecen demasiado, el visitante juega con el segundo. */
+  function duelVars(h, a) {
+    const far = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+    const [h1] = clubTone(h), [a1, a2] = clubTone(a);
+    const v = far(h1, a1) > 90 ? a1 : far(h1, a2) > 90 && lum(a2) >= 0.02 ? a2 : mixC(a1, lum(a1) > 0.3 ? [0, 0, 0] : [255, 255, 255], 0.5);
+    return `--h:${css(h1)};--h-ink:${inkOn(h1)};--a:${css(v)};--a-ink:${inkOn(v)}`;
+  }
+  function dress(c) {
+    const [a, b] = clubTone(c), st = document.documentElement.style;
+    let lt = a; for (let i = 0; i < 8 && lum(lt) < 0.24; i++) lt = mixC(lt, [255, 255, 255], 0.18);
+    st.setProperty('--club', css(a)); st.setProperty('--club-ink', inkOn(a)); st.setProperty('--club2', css(b)); st.setProperty('--club-lt', css(lt));
+  }
+  UI.duelVars = duelVars;
   function posB(pos) { return `<span class="pos l${F.LINE[pos]}">${F.POS_ES[pos]}</span>`; }
   function ovrCls(v) { return v >= 85 ? 't1' : v >= 75 ? 't2' : v >= 65 ? 't3' : 't4'; }
   function ovrB(v) { return `<span class="ovr ${ovrCls(v)}">${v}</span>`; }
@@ -145,11 +178,15 @@
 
   /** Un decimal, con coma (como se escribe en castellano). */
   const d1 = v => (+v).toFixed(1).replace('.', ',');
+  /** La cabeza de un jugador, para listas. */
+  const pface = (S, p) => (TL.Cara ? TL.Cara.html(TL.Cara.player(S, p), 'row', { head: true }) : '');
+  /** Su cara animada (parpadea y habla si el texto lleva su voz). */
+  const pgf = (p, cls) => (TL.Gente ? TL.Gente.face(p.id, cls) : '');
   function playerRow(S, p, o) {
     o = o || {};
     const sub = o.sub != null ? o.sub : `${flag(S, p)} ${p.age} años · ${U.money(W.value(S, p))}`;
     return `<button class="prow ${o.cls || ''}" data-act="${o.act || 'player'}" data-id="${p.id}"${o.attrs || ''}>
-      ${posB(p.pos)}
+      ${posB(p.pos)}${pface(S, p)}
       <span class="pmain"><span class="pname">${esc(p.name)}${o.nameTag || ''}${o.tags === false ? '' : playerTags(S, p)}</span><span class="psub">${sub}</span></span>
       ${o.cols ? `<span class="pcols">${o.cols}</span>` : ''}
       ${o.right || ''}
@@ -182,6 +219,7 @@
     const sh = back.querySelector('.sheet');
     sh.innerHTML = `<div class="grab"></div>${html}`;
     sh.scrollTop = keep;
+    mountFaces(sh);
     UI.onSheetClose = opts.onClose || null;
     return sh;
   }
@@ -408,6 +446,7 @@
   A['opt-crt'] = () => { try { localStorage.setItem('touchline.crt', localStorage.getItem('touchline.crt') !== '0' ? '0' : '1'); } catch (e) { /* nada */ } UI.refresh(); };
   A['opt-campo'] = () => { try { localStorage.setItem('touchline.campo', localStorage.getItem('touchline.campo') !== '0' ? '0' : '1'); } catch (e) { /* nada */ } UI.toast('Se aplicará al recargar la página'); UI.refresh(); };
   A['opt-sfx'] = () => { TL.SFX.setOn(!TL.SFX.on()); TL.SFX.toggle(TL.SFX.on()); UI.refresh(); };
+  A['opt-gente'] = () => { TL.Gente.setOn(!TL.Gente.on()); UI.refresh(); };
   A['opt-mentor'] = () => { TL.Mentor.setOn(!TL.Mentor.on()); UI.refresh(); };
   UI.Music = Music;
 
@@ -422,6 +461,7 @@
 
   function renderTop(S) {
     const c = S.clubs[S.user];
+    dress(c);
     if (S.mode === 'tour') {
       const cup = S.cups[0];
       document.getElementById('topbar').innerHTML = `${crest(c)}
@@ -527,6 +567,7 @@
     view.innerHTML = VIEWS[UI.tab](S);
     if (VIEWS[UI.tab + 'After']) VIEWS[UI.tab + 'After'](S);
     mountFaces(view);
+    if (UI.tab === 'home' && TL.Gente) TL.Gente.mount(view);
     window.scrollTo(0, keepScroll ? y : 0);
     Music.mood(S);
   }
@@ -558,7 +599,8 @@
   A['go-loans'] = () => { closeSheet(); UI.tab = 'market'; UI.market.tab = 'loans'; UI.market.limit = 40; render(false); };
 
   function pageTitle(t, sub, right) {
-    return `<div class="page-title"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${right || ''}</div>`;
+    const S = G.S, c = S && S.clubs && S.clubs[S.user];
+    return `<div class="page-title">${c ? `<span class="pt-crest">${crest(c)}</span>` : ''}<div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${right || ''}</div>`;
   }
 
   // ------------------------------------------------------------ Inicio
@@ -706,12 +748,13 @@
   UI.showEvent = showEvent;
 
   /** Chips de jugador en la cabecera de un evento. */
-  const evWho = (S, id) => { const p = id != null ? S.players[id] : null; return p ? `<button class="ev-who" data-act="player" data-id="${p.id}">${posB(p.pos)}<span>${esc(p.short)}</span>${ovrB(p.ovr)}</button>` : ''; };
+  const evWho = (S, id) => { const p = id != null ? S.players[id] : null; return p ? `<button class="ev-who" data-act="player" data-id="${p.id}">${pgf(p, id === UI._evTalk ? 'sm talk' : 'sm')}${posB(p.pos)}<span>${esc(p.short)}</span>${ovrB(p.ovr)}</button>` : ''; };
   function openEvent(S) {
     const EV = TL.Events, inst = EV.st(S).pend;
     if (!inst) return;
     const v = EV.view(S, inst);
     if (!v) { EV.st(S).pend = null; return; }
+    UI._evTalk = v.pid;
     const chips = v.chips.map(([t, g]) => `<span class="ev-chip ${g > 0 ? 'up' : g < 0 ? 'down' : ''}">${esc(t)}</span>`).join('');
     const lb = v.lb ? `<div class="ev-lb"><b>Potencial ${v.lb.from} ➜ ${v.lb.to}</b><span>Media ${v.lb.o0} ➜ ${v.lb.o1}</span><span>Ahora crecerá a toda velocidad.</span></div>` : '';
     sheet(`<div class="ev-sheet cat-${v.cat} tone-${v.tone}">
@@ -1196,11 +1239,13 @@
       const need = TL.Cups.tieNeed ? TL.Cups.tieNeed(S, cp) : '';
       // En la promoción, cada uno con su puesto en la liga; en las copas, su país
       const info = cl => (po ? `${cp.cup.rank[cl.id]}º de la ${esc(S.leagues[cl.league].name)}` : esc(S.leagues[cl.league].country));
-      next = `<section class="card next-match cup span2" style="--cup:${cp.cup.color}">
+      next = `<section class="card next-match cup span2" style="--cup:${cp.cup.color};${duelVars(h, a)}">
         <div class="nm-meta"><span class="cup-badge">${cp.cup.icon} ${esc(cp.cup.name)}</span><span>${po ? 'Final de temporada' : `Entre semana · J${S.week + 1}`}</span></div>
-        ${calHtml(S)}<div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
+        <div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
         ${need ? `<p class="cmp-need">${esc(need)}</p>` : ''}
         <div class="nm-teams">${[h, a].map(cl => `<div class="nm-team">${crest(cl, 'lg')}<span class="nm-name">${esc(cl.name)}</span><span class="nm-info">${info(cl)}</span></div>`).join('<div class="nm-vs">VS</div>')}</div>
+        ${calHtml(S)}
+        ${TL.Rivales.line(S, cp.home === S.user ? cp.away : cp.home)}
         ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
         <button class="btn" data-act="play-quick">Resultado rápido</button></div>`}</section>`;
@@ -1212,14 +1257,14 @@
           <span class="nm-info">${r && r.pj ? posOf(cl.id) + 'º · ' + r.pts + ' pts' : stars(cl.rep)}</span>
           ${r && r.form.length ? formHtml(r.form) : ''}</div>`;
       };
-      next = `<section class="card next-match span2">
+      next = `<section class="card next-match span2" style="${duelVars(h, a)}">
         <div class="nm-meta"><span>${esc(L.name)} · J${S.week + 1}/${S.fixtures.length}</span><span>${U.fmtDate(U.dateOf(S.season, S.week))}</span></div>
-        ${calHtml(S)}
         <div class="nm-teams">${team(h)}<div class="nm-vs">VS</div>${team(a)}</div>
+        ${calHtml(S)}
         ${(() => {
           const oid = fx[0] === S.user ? fx[1] : fx[0], co = TL.Coach.of(S, oid);
           const pan = has(S, 'panel') ? `<button class="nm-panel" data-act="hud-rival">${TL.ic('chart')}Estudiar al rival en el Panel<span aria-hidden="true">›</span></button>` : '';
-          return co ? `<p class="nm-coach">Banquillo rival: <b>${esc(co.name)}</b> · fama de técnico ${TL.Coach.STYLES[co.style].name}. ${pan ? '' : '<span>Su once y su sistema, al empezar.</span>'}</p>${pan}` : pan;
+          return co ? `${TL.Rivales.line(S, oid)}${pan}` : pan;
         })()}
         ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
@@ -1230,7 +1275,7 @@
     const from = U.clamp(i - 2, 0, Math.max(0, tab.length - 5));
     const mini = `<section class="card home-table span2"><div class="card-head"><h2>Clasificación</h2><button class="link" data-act="tab" data-tab="league">Completa</button></div>
       ${tableHtml(S, tab.slice(from, from + 5), from, true)}</section>`;
-    return `<div class="grid two three home-grid">${resBar(S)}${next}<div class="span2 home-stack">${noticeRow(S)}${pathCard(S)}${headline(S)}</div>${mini}</div>`;
+    return `<div class="grid two three home-grid">${resBar(S)}${next}<div class="span2 home-stack">${noticeRow(S)}${TL.Gente ? TL.Gente.card(S) : ''}${pathCard(S)}${headline(S)}</div>${mini}</div>`;
   };
   /** Tu camino: lo próximo que te enseñará el Profe y cuánto falta. */
   function pathCard(S) {
@@ -1322,7 +1367,12 @@
   // ------------------------------------------------------------ Vestuario
   const face = cls => `<div class="vn-portrait ${cls || 'sm'}"><div class="vn-face" data-face="1"></div></div>`;
   UI.face = face;
-  function mountFaces(root) { if (TL.Mentor && root) root.querySelectorAll('[data-face]').forEach(el => { if (!el.firstChild) new TL.Mentor.Face(el, { head: el.dataset.face === 'head' }); }); }
+  function mountFaces(root) { if (TL.Mentor && root) root.querySelectorAll('[data-face]').forEach(el => {
+    if (el.firstChild) return;
+    const who = el.dataset.who, sheet = who && TL.Gente && G.S ? TL.Gente.sheetFor(G.S, who) : null;
+    if (who && !sheet) { el.remove(); return; }
+    el._face = new TL.Mentor.Face(el, { head: el.dataset.face === 'head', fit: !!el.dataset.fit, sheet });
+  }); }
   /** La cabeza del Profe (a 1:1) para usarla como icono en lugar de un emoji. */
   const profeIc = () => '<span class="vn-face head" data-face="head" aria-hidden="true"></span>';
   UI.profeIc = profeIc;
@@ -1506,7 +1556,7 @@
     if (!m) { toast('Ese momento ya pasó.'); render(false); return; }
     const K = SO.KINDS[m.k], p = S.players[m.pid], pr = SO.profile(S, p), left = SO.agendaLeft(S);
     const ch = m.k === 'crisis' || m.k === 'feud' ? '' : pr.known >= 2 ? `${pr.icon} <b>${esc(pr.name)}</b> · ${esc(pr.desc)}` : pr.known === 1 ? `❔ <span>Intuyes que ${esc(pr.hint)}.</span>` : '❔ <span>Aún no conoces su carácter: lo descubrirás al hablar.</span>';
-    sheet(sheetHead(K.icon + ' ' + K.title(S, p, m.d)) + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;color:var(--text);line-height:1.45">${esc(K.text(S, p, m.d))}</p></div>
+    sheet(sheetHead(K.icon + ' ' + K.title(S, p, m.d)) + `<div class="office"><div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;color:var(--text);line-height:1.45">${esc(K.text(S, p, m.d))}</p></div>
       ${ch ? `<p class="note mo-char">${ch}</p>` : ''}
       ${left ? '' : '<p class="note mo-full">Tu agenda de esta semana está llena. Si no caduca, podrás atenderlo la semana que viene.</p>'}
       <div class="col mt">${SO.options(S, m).map(o => `<button class="btn block office-opt mo-opt" data-act="mo-do" data-id="${m.id}" data-k="${o.key}" ${left ? '' : 'disabled'}><span class="mo-txt"><b>${esc(o.label)}</b>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</span>${o.mark ? `<span class="mo-mark ${o.mark === '✓' ? 'ok' : o.mark === '✗' ? 'ko' : ''}" title="${o.mark === '✓' ? 'Le va' : o.mark === '✗' ? 'No le va' : 'Ni fu ni fa'}">${o.mark}</span>` : ''}</button>`).join('')}</div>
@@ -1525,15 +1575,17 @@
     el.textContent = ''; el.classList.add('saying');
     const voice = who && TL.SFX && TL.SFX.babble && TL.SFX.on && TL.SFX.on() ? TL.SFX.babble.typer(text, who) : null;
     let i = 0, stop = false;
-    const end = () => { if (stop) return; stop = true; el.innerHTML = html; el.classList.remove('saying'); if (done) done(); };
+    const box = who && el.closest('.sheet'), gf = box && box.querySelector('.gf.talk'), mouth = () => gf && gf._face;   // la boca va con la voz
+    const end = () => { if (stop) return; stop = true; el.innerHTML = html; el.classList.remove('saying'); if (mouth()) mouth().stop(); if (done) done(); };
     el.addEventListener('click', end, { once: true });
     el.addEventListener('tl:fin', end, { once: true });   // el Profe lo señala: se completa de golpe
     const tick = () => {
       if (stop || !el.isConnected) return;
-      if (TL.Mentor && TL.Mentor.hold(tick)) return;   // mientras habla el Profe, el texto espera
+      if (TL.Mentor && TL.Mentor.hold(tick)) { if (mouth()) mouth().stop(); return; }   // mientras habla el Profe, el texto espera
       i++; el.textContent = text.slice(0, i);
       if (voice) voice(i - 1);
       const ch = text[i - 1];
+      if (mouth()) mouth().say(ch);
       if (i < text.length) setTimeout(tick, /[.!?…]/.test(ch) ? 260 : /[,;:]/.test(ch) ? 150 : 34); else end();
     };
     setTimeout(tick, delay || 0);
@@ -1555,7 +1607,7 @@
     G.save();
     if (!r.ok) { toast(r.msg, true); return; }
     const p = S.players[r.pid];
-    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>
+    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>
       <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">Cerrar</button></div></div>`);
     TL.Face.mount(document.querySelector('.sheet'), S.face);
     speakEl(document.querySelector('.sheet .office-head p'), { pid: p.id, fem: S.gender === 'F' }, said ? 300 + said.length * 40 : 200);
@@ -1565,7 +1617,7 @@
   A['lk-meet'] = el => {
     const S = G.S, p = S.players[+el.dataset.id];
     const opts = TL.Locker.meetOptions(S, p);
-    sheet(sheetHead('Despacho') + `<div class="office">${meSay(S, 'Pasa, siéntate.')}<div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p class="note" style="margin:0;color:var(--text)">${esc(p.name)} entra en tu despacho y se sienta. ¿De qué quieres hablar?</p></div>
+    sheet(sheetHead('Despacho') + `<div class="office">${meSay(S, 'Pasa, siéntate.')}<div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p class="note" style="margin:0;color:var(--text)">${esc(p.name)} entra en tu despacho y se sienta. ¿De qué quieres hablar?</p></div>
       <div class="col mt">${opts.map(([k, l, d]) => `<button class="btn block office-opt" data-act="lk-meet-do" data-id="${p.id}" data-k="${k}"><b>${esc(l)}</b><small>${esc(d)}</small></button>`).join('')}</div></div>`);
     mountFaces(document.querySelector('.sheet'));
     TL.Face.mount(document.querySelector('.sheet'), S.face);
@@ -1576,7 +1628,7 @@
     const r = TL.Locker.meet(S, p, el.dataset.k);
     G.save();
     const fol = (r.follow || []).length ? `<div class="col mt office-follow"><div class="group-title">¿Qué le dices?</div>${r.follow.map(([k, l]) => `<button class="btn block office-opt" data-act="lk-meet-do" data-id="${p.id}" data-k="${k}"><b>«${esc(l)}»</b></button>`).join('')}</div>` : '';
-    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>${fol}
+    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>${fol}
       <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Volver a su ficha</button><button class="btn primary" data-act="close-sheet">Cerrar</button></div></div>`);
     mountFaces(document.querySelector('.sheet'));
     TL.Face.mount(document.querySelector('.sheet'), S.face);
@@ -1614,7 +1666,7 @@
     if (hasGear) tabs.push(['gear', fan ? '✨ Almas y objetos' : '🎒 Objetos']);
     const tab = okTab(S, tabs, UI.squadTab, 'first');
     if (TL.Unlock) TL.Unlock.seen(S, 'squad', tab);
-    const seg = tabs.length > 1 ? `<div class="seg sq-tabs" style="margin-bottom:12px">${segItems(S, tabs, tab, 'sq-tab', 'squad')}</div>` : '';
+    const seg = tabs.length > 1 ? `<div class="seg tabs sq-tabs" style="margin-bottom:12px">${segItems(S, tabs, tab, 'sq-tab', 'squad')}</div>` : '';
     if (tab === 'gear') return pageTitle('Plantilla', '') + seg + gearCard(S);
     const resTab = hasRes && tab === 'res';
     const sq = resTab ? AC.reserve(S) : W.squad(S, S.user);
@@ -1780,6 +1832,7 @@
             <label class="row between mt" style="font-size:14px"><span>Cambios automáticos (cansancio y lesiones)</span>
               <input type="checkbox" style="width:22px;min-height:22px" data-change="tac-auto" ${T.autoSubs ? 'checked' : ''}></label>
           </div>
+          ${TL.Plan ? TL.Plan.card(S) : ''}
           ${TL.Train ? TL.Train.card(S) : ''}
           <div class="card" style="padding:6px 8px"><div class="group-title">Suplentes y reservas · ${rest.length}</div>
             <div class="plist">${restRows || `<div class="empty">No hay más ${fem(S) ? 'jugadoras' : 'jugadores'}.</div>`}</div></div>
@@ -1934,7 +1987,7 @@
     if (S.mode === 'tour') return pageTitle(`${S.cups[0].icon} ${esc(S.cups[0].name)}`, esc(TL.Tour.stage(S))) + cupsView(S);
     const L = W.userLeague(S);
     const t = UI.league.tab;
-    const seg = `<div class="seg" style="margin-bottom:12px">${[['table', 'Clasificación'], ['rounds', 'Jornadas'], ['scorers', fem(S) ? 'Goleadoras' : 'Goleadores'], ['cups', 'Copas']]
+    const seg = `<div class="seg tabs">${[['table', 'Clasificación'], ['rounds', 'Jornadas'], ['scorers', fem(S) ? 'Goleadoras' : 'Goleadores'], ['cups', 'Copas']]
       .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="lg-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
     let body = '';
     if (t === 'cups') {
@@ -2130,7 +2183,7 @@
       <div class="row between wrap"><div><b style="color:${open ? 'var(--accent2)' : 'var(--warn)'}">${open ? '● Mercado abierto' : '● Mercado cerrado'}</b>
       <div class="note">${open ? (S.week <= 3 ? 'Cierra tras la jornada 3' : `Cierra tras la jornada ${mid + 2}`) : (S.week < mid ? `Reabre en la jornada ${mid}` : 'Reabre en verano')} · Los agentes libres se pueden fichar siempre.</div></div>
       <div class="num" style="text-align:right;margin-left:auto"><div style="font-size:20px;font-weight:700">${U.money(TL.Commerce.transferBudget(S))}</div><div class="note" style="text-align:right">para fichajes · salarios ${U.money(W.wageBill(S, S.user))} / ${U.money(c.wageBudget)}</div></div></div></div>`;
-    const seg0 = `<div class="seg" style="margin-bottom:12px">${segItems(S, mkItems, UI.market.tab, 'mk-tab', 'market')}</div>`;
+    const seg0 = `<div class="seg tabs">${segItems(S, mkItems, UI.market.tab, 'mk-tab', 'market')}</div>`;
     const seg = seg0;
     let body;
     if (t === 'log') body = transferLog(S);
@@ -2215,7 +2268,7 @@
     const t = okTab(S, clubItems, UI.clubTab || 'summary', 'summary');
     UI.clubTab = t;
     if (TL.Unlock) TL.Unlock.seen(S, 'club', t);
-    const seg = `<div class="seg" style="margin-bottom:12px">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
+    const seg = `<div class="seg tabs">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
     if (t === 'tiendas' && TL.Tiendas) setTimeout(() => TL.Tiendas.mount(G.S), 0);   // el mapa se pinta al montar la pestaña
     if (t === 'manager' && TL.SkillTree) setTimeout(() => TL.SkillTree.mount(G.S), 0);   // el grafo necesita su tamaño real
     const body = t === 'cloacas' ? TL.Cloacas.view(S) : t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
@@ -2307,7 +2360,7 @@
       scout: ['Tengo ojos en medio mundo. Si hay un diamante, lo encontraremos.', `Encantad${a('o', 'a')} de estar aquí. Ya tengo una lista de nombres para enseñarte.`]
     }[c.role] || [`Encantad${a('o', 'a')} de llegar al ${club}. Vamos a trabajar.`];
     const q = Q[c.name.length % Q.length];
-    sheet(sheetHead(R.icon + ' ' + R.name) + `<div class="office"><div class="office-head"><p style="margin:0;line-height:1.45"><b>${esc(c.name)}</b> se incorpora al cuerpo técnico y saluda:</p></div>
+    sheet(sheetHead(R.icon + ' ' + R.name) + `<div class="office"><div class="office-head">${TL.Gente ? TL.Gente.face(TL.Gente.other({ name: c.name, g: fem ? 'F' : 'M' }), 'talk') : ''}<p style="margin:0;line-height:1.45"><b>${esc(c.name)}</b> se incorpora al cuerpo técnico y saluda:</p></div>
       <p class="sign-quote">«${esc(q)}»</p>
       <div class="btn-row mt"><button class="btn primary" data-act="close-sheet">¡Bienvenid${a('o', 'a')}!</button></div></div>`);
     let h = 0; for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) % 9973;
@@ -2383,7 +2436,8 @@
           <button data-act="opt-balls">⚽ Balón del partido</button>
           <button data-act="opt-crt">📺 Filtro CRT: <b>${localStorage.getItem('touchline.crt') !== '0' ? 'Sí' : 'No'}</b></button>
           <button data-act="opt-campo">🏟️ Estadio dibujado: <b>${localStorage.getItem('touchline.campo') !== '0' ? 'Sí' : 'No'}</b></button>
-          <button data-act="opt-mentor">${profeIc()} Consejos del Profe: <b>${TL.Mentor.on() ? 'Sí' : 'No'}</b></button></div>
+          <button data-act="opt-mentor">${profeIc()} Consejos del Profe: <b>${TL.Mentor.on() ? 'Sí' : 'No'}</b></button>
+          <button data-act="opt-gente">${TL.ic('people')} Gente del club: <b>${TL.Gente.on() ? 'Sí' : 'No'}</b></button></div>
         <div class="mt">${TL.I18N.picker()}</div>
         <p class="note mt">La partida se guarda automáticamente en este navegador tras cada jornada. Datos de ${fem(S) ? 'jugadoras' : 'jugadores'}: ${esc(S.source)}.</p></section>
     </div>`;
@@ -2599,7 +2653,7 @@
       <div><div class="k">Tarjetas</div><div class="v">🟨 ${st[4]} · 🟥 ${st[5]}</div></div>
       <div><div class="k">Faltas</div><div class="v">${st[7] || 0}</div></div><div><div class="k">Ciclo amarillas</div><div class="v">${st[4] % 5}/5</div></div></div>` : '';
     const head = `<div class="sheet-head" style="margin-bottom:6px"><div class="grow"></div><button class="icon-btn" data-act="close-sheet" aria-label="Cerrar">${icon('close')}</button></div>
-      <div class="phead"><div class="big-ovr ovr ${ovrCls(p.ovr)}">${p.ovr}<small>${F.POS_ES[p.pos]}</small></div>
+      <div class="phead" style="${p.club >= 0 ? duelVars(S.clubs[p.club], S.clubs[p.club]) : ''}">${pgf(p, 'lg')}<div class="big-ovr ovr ${ovrCls(p.ovr)}">${p.ovr}<small>${F.POS_ES[p.pos]}</small></div>
       <div class="grow"><h2>${esc(p.name)}</h2>
         <div class="note" style="margin-top:4px">${flag(S, p)} ${esc(S.nations[p.nat][0])} · ${p.age} años · ${p.alt.length ? 'También ' + p.alt.map(a => F.POS_ES[a]).join(', ') : 'Sin posición secundaria'}</div>
         <div class="row" style="margin-top:6px;gap:6px">${club ? crest(club, 'sm') + `<span style="font-weight:600">${esc(club.name)}</span>` : `<span style="font-weight:600">${clubName(S, p.club)}</span>`}${playerTags(S, p)}</div>
@@ -2801,7 +2855,7 @@
     const arrival = S.gender === 'F' ? 'llega cedida' : 'llega cedido';
     const title = loan ? arrival.charAt(0).toUpperCase() + arrival.slice(1) : 'Presentación';
     const so = TL.Events?.soulOf(S, p.id);
-    const sh = sheet(sheetHead(title, crest(S.clubs[S.user], 'sm')) + TL.Cine.scene('firma') + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? arrival : 'firma el contrato'} y dice unas palabras:</p></div>
+    const sh = sheet(sheetHead(title, crest(S.clubs[S.user], 'sm')) + TL.Cine.scene('firma') + `<div class="office"><div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? arrival : 'firma el contrato'} y dice unas palabras:</p></div>
       <p class="sign-quote sign-quote--typed" data-noi18n><span class="sign-quote-space" aria-hidden="true">${quote}</span><span class="sign-quote-line">${quote}</span></p>
       ${so ? `<div class="gear-it soul on" style="--c1:${so.def.c}"><span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><span class="grow">
         <b>${esc(so.def.name)}</b><small>${loan ? `El alma viaja con ${fem(S) ? 'la jugadora' : 'el jugador'} durante la cesión.` : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}
@@ -3000,8 +3054,8 @@
   // ------------------------------------------------------------ Portada
   function renderTitle() {
     const meta = G.meta();
-    app().innerHTML = `<div class="title-screen">
-      <div class="title-ball" aria-hidden="true">⚽</div>
+    app().innerHTML = `<div class="title-screen front">
+      <div class="front-art" aria-hidden="true"></div>
       <div class="logo"><h1>TOUCH<span>LINE</span></h1><p>Mánager de fútbol</p></div>
       <div class="title-actions">
         ${meta ? `<button class="btn primary continue-card" data-act="continue"><div class="t">▶ Continuar</div>

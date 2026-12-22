@@ -68,6 +68,8 @@
     const oldId = S.user, old = S.clubs[S.user], c = S.clubs[clubId];
     const mid = !S.over;
     const st = cvOpen(S, clubId);
+    // El entrenador al que sustituyes se queda sin equipo: puede volver, y no contento
+    if (TL.Rivales && S.coaches && S.coaches[clubId]) { TL.Rivales.bump(S.coaches[clubId], -20); TL.Rivales.release(S, S.coaches[clubId]); S.coaches[clubId] = null; }
     S.user = clubId;
     TL.Events?.release(S);
     const sq = W.squad(S, clubId);

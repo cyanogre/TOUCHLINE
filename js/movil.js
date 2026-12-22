@@ -83,15 +83,15 @@
   // ------------------------------------------------------------ Contactos y chats
   function contacts(S) {
     const m = me(S), sq = W.squad(S, S.user);
-    const cap = sq.slice().sort((a, b) => (b.age - a.age) || (b.ovr - a.ovr))[0];
+    const cap = TL.Gente ? TL.Gente.captain(S) : sq.slice().sort((a, b) => (b.age - a.age) || (b.ovr - a.ovr))[0], F = TL.Gente ? TL.Gente.face : () => '';
     const star = sq.slice().sort((a, b) => b.ovr - a.ovr)[0];
     const out = [
-      { id: 'pres', name: 'Presidente', icon: '🎩', sub: 'Confianza: ' + (S.board.conf >= 60 ? 'alta' : S.board.conf >= 35 ? 'regular' : 'por los suelos') },
-      cap && { id: 'cap', name: cap.short + ' (capitán)', icon: TL.ic('captain'), pid: cap.id, sub: 'El que manda en el vestuario' },
-      star && star !== cap && { id: 'star', name: star.short, icon: '⭐', pid: star.id, sub: 'Tu estrella' },
-      { id: 'profe', name: 'El Profe', icon: '🧓', sub: 'Siempre tiene un consejo' }
+      { id: 'pres', name: 'Don Evaristo', icon: F('evaristo', 'sm') || '🎩', sub: 'Confianza: ' + (S.board.conf >= 60 ? 'alta' : S.board.conf >= 35 ? 'regular' : 'por los suelos') },
+      cap && { id: 'cap', name: cap.short + (S.gender === 'F' ? ' (capitana)' : ' (capitán)'), icon: F(cap.id, 'sm') || TL.ic('captain'), pid: cap.id, sub: 'El que manda en el vestuario' },
+      star && star !== cap && { id: 'star', name: star.short, icon: F(star.id, 'sm') || '⭐', pid: star.id, sub: 'Tu estrella' },
+      { id: 'profe', name: 'El Profe', icon: '<span class="gf sm" data-face="head" data-fit="1" aria-hidden="true"></span>', sub: 'Siempre tiene un consejo' }
     ];
-    if (TL.Staff) TL.Staff.state(S).forEach((st, k) => { const R = TL.Staff.ROLES[st.role]; if (R) out.push({ id: 'st' + k, name: st.name, icon: R.icon, sub: R.name, staff: st }); });
+    if (TL.Staff) TL.Staff.state(S).forEach((st, k) => { const R = TL.Staff.ROLES[st.role]; if (R) out.push({ id: 'st' + k, name: st.name, icon: TL.Gente ? F(TL.Gente.other({ name: st.name }), 'sm') : R.icon, sub: R.name, staff: st }); });
     if (m.partner) out.push({ id: 'partner', name: m.partner.name + ' ❤️', icon: '💑', sub: m.partner.love >= 70 ? 'Todo va genial' : m.partner.love >= 40 ? 'Bien… creo' : 'Te habla con monosílabos' });
     if (m.lover) out.push({ id: 'lover', name: m.lover.name + ' 🔥', icon: '🤫', sub: 'Chat archivado (por si acaso)' });
     if (m.unknown) out.push({ id: 'unknown', name: 'Número desconocido', icon: '❓', sub: 'Nos vimos en la gala 😏' });
@@ -277,6 +277,7 @@
         <p class="mv-note">Te lo paga ${esc(S.clubs[S.user].name)} cada semana. Las compras, clases y galas salen de aquí, no del club.</p></div>`;
     }
     el.innerHTML = `<div class="mv-phone"><div class="mv-notch"></div><div class="mv-scr">${body}</div><div class="mv-home" data-act="movil-go" data-s="home"></div></div>`;
+    if (UI.mountFaces) UI.mountFaces(el);
     const t = el.querySelector('.mv-thread'); if (t) t.scrollTop = t.scrollHeight;
   }
 

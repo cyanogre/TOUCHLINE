@@ -1,0 +1,44 @@
+# Caras
+
+Cada persona del juego tiene una cara de 64 x 64 píxeles, hecha en el momento y siempre la misma. Habla, mueve la boca y parpadea como el Profe.
+
+## Cómo se hace una cara (`js/cara.js`)
+
+- **Dos capas:** 24 peinados y 24 rostros por género. Encajan todos con todos porque salen de la misma plantilla.
+- **Color y luz por separado:** cada píxel de la lámina guarda qué es (piel, pelo, tela, diadema, iris…) y cómo de iluminado está (12 tonos). La piel (7 tonos base), el pelo, los ojos y la camiseta del club se ponen al dibujar; las sombras, los brillos y las arrugas son los del dibujo.
+- **La sombra del pelo** sobre la frente y el cuello se calcula al combinar, porque depende del peinado.
+- **De 128 a 64:** se pinta a 128 y al final se hace la media de cada cuatro píxeles. Así caben todos los matices en el tamaño del Profe.
+- **Quién es quién:** los rasgos salen del nombre, el país y la edad. No se guarda nada en la partida.
+  - En todos los países hay de todo; lo que cambia es lo frecuente que es cada tono.
+  - Con los años llegan las entradas, las canas y las arrugas. El peinado cambia cada cuatro temporadas.
+- **Cuatro gestos:** boca cerrada, entreabierta, abierta y parpadeo. Se dibujan encima del rostro, en el sitio de su boca y de sus ojos (`marks` en `data/game/caras.js`).
+
+| Para | Se usa |
+|---|---|
+| Una lista | `TL.Cara.html(TL.Cara.player(S, p), clase, { head: true })` |
+| Alguien que habla | `TL.Gente.face(p.id, 'talk')` y después `UI.mountFaces(raíz)`. Las hojas modales ya lo hacen solas. |
+| Un técnico o un entrenador rival | `TL.Gente.face(TL.Gente.other({ name, g }), 'talk')` |
+
+`UI.speakEl` mueve la boca de la cara `.gf.talk` que haya en la misma hoja, a la vez que suena la voz.
+
+## Las láminas
+
+Se encargan a Codex (`docs/IMAGENES.md`) en 1536 x 1024: 24 retratos, 6 por fila. Llevan colores clave: fondo magenta, pelo azul, camiseta verde, piel melocotón y diadema amarilla. **Hay que pedir sombreado rico** (6-7 tonos por material, luz desde arriba a la izquierda, como el Profe): si se piden «tonos planos», las caras salen sin volumen.
+
+1. `python3 tools/caras.py reducir grande.png data/caras/m-pelo.png` la deja a la mitad con un escalado simple. Nada de rejillas ni de «pixel snapper»: se comen los detalles.
+2. `python3 tools/caras.py empaquetar` lo junta todo en `data/game/caras.js`. Va dentro del código, y no como imagen, para que funcione también abriendo el archivo sin servidor.
+
+| Archivo | Qué es |
+|---|---|
+| `m-pelo.png`, `f-pelo.png` | Peinados. De la cara no se usa nada. |
+| `m-cara.png`, `f-cara.png` | Rostros sin pelo. |
+| `reparto.png` | La gente del club, con sus colores: una columna por persona y una fila por gesto. El cuerpo es siempre el del primer gesto; de los demás se toman solo la boca y los ojos, para que no tiemble al hablar. |
+
+Los PNG de `data/caras/` se pueden retocar a mano con cualquier editor. Después hay que volver a empaquetar.
+
+## Lo que se arregla al empaquetar (`tools/caras.py`)
+
+- **`features`** busca los ojos y la boca de cada rostro, pinta el iris y cambia las manchas de los hoyuelos por dos arquitos (`DIMPLES`).
+- **`specks` y `flecks`** quitan motas sueltas y brillos del pelo que parecían piel.
+- **`BANDS`** dice qué peinados llevan diadema. Su color lo elige el juego para que se distinga del pelo.
+- **`SHIFT`** mueve la casilla de quien se sale un poco de la suya (la melena de Rocío).

@@ -480,6 +480,7 @@
       this.wfx = TL.Weather ? TL.Weather.fx(this.weather) : { equal: 1, xg: 1, injury: 1, fatigue: 1 };
       this.bonus = [TL.Manager.bonus(S, homeId), TL.Manager.bonus(S, awayId)];
       this.teams = [this._team(homeId, 0, awayId), this._team(awayId, 1, homeId)];
+      if (TL.Plan) TL.Plan.setup(this);   // a qué juega cada uno (js/plan.js)
       this._str = null;
       this._plan();
       const s0 = this._strength(0), s1 = this._strength(1);
@@ -496,6 +497,7 @@
         }
         t.start.mentality = t.mentality;
       }
+      if (TL.Rivales) TL.Rivales.start(this);   // manías del entrenador rival y lo que le hayas dicho (js/rivales.js)
       this._str = null;
       if (this.detail) {
         this._ev('ko', -1, null, null, `Arranca el partido en el ${U.esc(S.clubs[homeId].stadium)}. Árbitro: ${U.esc(this.ref.name)} (${this.ref.label}).`);
@@ -579,12 +581,15 @@
       // Choque de sistemas: puntas contra centrales, bandas, centro del campo
       const c = TL.Coach.clash(t.formation, this.teams[1 - i].formation);
       st.attack += c.attack + extra.att + extra.mid * 0.3; st.mid += c.mid + extra.mid; st.defense += extra.def + extra.mid * 0.3;
+      // Choque de planes: lo que uno hace contra lo que hace el otro, con la gente que tiene cada uno (js/plan.js)
+      const pl = TL.Plan ? TL.Plan.match(this, i) : null;
+      if (pl) { st.attack += pl.att; st.defense += pl.def; st.mid += pl.mid; }
       // Química del vestuario: amigos que juegan juntos rinden más
       let ch = 0;
       if (t.isUser && LK && this.S.lk) { ch = LK.chem(this.S, t.onPitch.map(o => o.pid)); st.attack += ch; st.defense += ch; this.chem = ch; }
       // Ánimo del equipo (charla, prensa, plan, conjunción, vestuario, sello, sistema recién cambiado…): en el
       // partido completo del campo 2D pesa igual que aquí (liveK)
-      st.k = U.clamp(mult * tm * (1 + ch / 80), 0.85, 1.15);
+      st.k = U.clamp(mult * tm * (1 + (ch + (pl ? (pl.att + pl.def) / 2 : 0)) / 80), 0.85, 1.15);
       return st;
     }
 
@@ -693,7 +698,7 @@
         // El entrenador rival reacciona al partido; el tuyo solo en "resultado
         // rápido" (tu segundo entrenador). En directo decides tú.
         const diff = this.score[i] - this.score[1 - i];
-        if (!t.isUser) TL.Coach.react(this, i);
+        if (!t.isUser) { if (!TL.Rivales || !TL.Rivales.react(this, i)) TL.Coach.react(this, i); if (TL.Plan) TL.Plan.react(this, i); }
         else {
           if (!this.detail && m >= 65) {
             const nm = diff < 0 ? 2 : diff > 0 && m >= 75 ? 0 : t.baseMent;
@@ -708,7 +713,7 @@
         this.stats.xg[i] += xg / 90;
         if (Math.random() < Math.min(0.6, xg / 90 / 0.105)) this._shot(i);
         // Faltas: las comete sobre todo el equipo sin balón
-        const fr = M.foulsPerTeam / 90 * (0.55 + 0.9 * (1 - possI)) * MENT_FOULS[t.mentality] * (m > 75 ? 1.12 : 1);
+        const fr = M.foulsPerTeam / 90 * (0.55 + 0.9 * (1 - possI)) * MENT_FOULS[t.mentality] * (TL.Plan ? TL.Plan.foulK(t.plan) : 1) * (t.foul || 1) * (m > 75 ? 1.12 : 1);
         if (Math.random() < fr) this._foul(i);
         if (Math.random() < M.offsidePerTeam / 90) {
           this.stats.offsides[i]++;
@@ -826,7 +831,7 @@
       const origin = U.weighted(['corner', 'cross', 'counter', 'long', 'open'], k => ({
         corner: desp ? 0.3 : 0.2, cross: desp ? 0.32 : 0.24, counter: this.teams[1 - i].desperate || this.teams[1 - i].mentality === 2 ? 0.2 : 0.1,
         long: line <= 2 ? 0.34 : desp ? 0.16 : 0.08, open: 0.4
-      })[k]);
+      })[k] * (TL.Plan ? TL.Plan.originK(this, i, k) : 1));
       if (origin === 'corner') {
         this.stats.corners[i]++;
         if (this.detail) this._ev('corner', i, null, null, Math.random() < 0.35 ? this._say('corner', { t: this.S.clubs[t.club].name }) : '');
@@ -1532,7 +1537,7 @@
     _tire(i, possI) {
       const t = this.teams[i];
       const press = 0.92 + 0.16 * (1 - (possI == null ? 0.5 : possI));
-      const ment = [0.95, 1, 1.08][t.mentality] * (t.desperate ? 1.08 : 1) * (this.bonus[i].fatigue || 1) * this.wfx.fatigue * press;
+      const ment = [0.95, 1, 1.08][t.mentality] * (t.desperate ? 1.08 : 1) * (this.bonus[i].fatigue || 1) * this.wfx.fatigue * press * (TL.Plan ? TL.Plan.tireK(t.plan) : 1);
       for (const o of t.onPitch) {
         const r = this.pl[o.pid], p = this.P(o.pid);
         if (!r) continue;
@@ -1735,8 +1740,10 @@
       const S = this.S;
       // Repaso a posteriori (antes de aplicar cansancio y bajas) y lo que verán los ojeadores rivales
       const review = this.teams.some(t => t.isUser) ? TL.Coach.review(this) : null;
+      if (TL.Rivales) { const rv = TL.Rivales.after(this); if (review) review.riv = rv; }
       S.lastForm = S.lastForm || {};
       for (const t of this.teams) S.lastForm[t.club] = t.start.formation;
+      if (TL.Plan) TL.Plan.played(S, this);   // los rivales miran tu último plan
       const ratings = this.ratings();
       let mom = null;
       for (const id in ratings) if (mom == null || ratings[id] > ratings[mom]) mom = id;
