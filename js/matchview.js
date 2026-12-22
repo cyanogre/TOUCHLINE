@@ -36,7 +36,7 @@
     root.className = 'match';
     root.id = 'match';
     root.innerHTML = `
-      <div class="mh">
+      <div class="mh" style="${UI.duelVars(h, a)}">
         <div class="comp">${m.cup ? `${m.cup.cup.icon} ${esc(m.cup.label)}` : `${esc(L.name)} · J${S.week + 1}`} · Árbitro: ${esc(m.ref.name)} (${m.ref.label})</div>
         <div class="score">
           <div class="t">${UI.crest(h)}<b>${esc(h.name)}</b></div>
@@ -53,7 +53,7 @@
         <button class="crt-btn" data-act="mv-crt" aria-label="Filtro CRT" title="Filtro de tele antigua (CRT)">📺</button>${testMode() ? `<button class="crt-btn wx-btn" data-act="mv-wx" title="Prueba: cambiar el tiempo">${TL.Weather.ICON[MV.m.weather || 'despejado']}</button>` : ''}
         <button class="cam-btn" data-act="mv-cam" aria-label="Cámara" title="Cámara: campo entero, TV o cerca"><span id="mv-cam-l">Cámara</span></button>
         <button class="pitch-toggle" data-act="mv-mini" aria-label="Minimizar o ampliar el campo" title="Minimizar / ampliar el campo"><span class="pt-min">▾ Minimizar</span><span class="pt-max">⤢</span></button></div>
-      <div class="mtabs"><div class="seg" id="mv-tabs">
+      <div class="mtabs"><div class="seg tabs" id="mv-tabs">
           <button class="on" data-act="mv-tab" data-k="feed">Narración</button>
           <button data-act="mv-tab" data-k="stats">Estadísticas</button>
           <button data-act="mv-tab" data-k="lineups">Alineaciones</button>

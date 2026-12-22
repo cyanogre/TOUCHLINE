@@ -400,6 +400,14 @@ Al prometer minutos (en el despacho, en una charla o en un evento), la promesa s
 - **Carrera.** El destituido espera y vuelve en otro banquillo con su memoria. En verano, a quien ha hecho mucho más de lo esperado se lo lleva un club mayor. Si le quitas el puesto a alguien, no te lo perdona fácilmente.
 - **Límites.** Las manías actúan sobre el plan y la mentalidad. Lo que toca la fuerza no pasa del 2 %.
 
+### Identidad visual (`css/identidad.css`)
+
+- **Por qué.** Todo era del mismo verde, con cajas dentro de cajas y botones con relieve. Parecía una web, y se veía igual entrenaras a quien entrenaras.
+- **El color lo pone tu club.** La cabecera de cada pantalla, la clasificación, la ficha del jugador y el marcador llevan los colores del club. En el próximo partido se enfrentan los de los dos equipos; si se parecen demasiado, el visitante usa el segundo. La tinta de encima se elige sola para que se lea (`clubTone`, `duelVars` y `dress` en `js/ui.js`).
+- **La lima, solo para actuar.** Botón principal y lo que está encendido. Las notas van en oro, blanco y gris.
+- **Superficies planas.** Separan el tono y el aire, no los bordes. La esquina cortada es la firma.
+- **Portada.** La ilustración de la grada, que ya estaba en el juego.
+
 ### Guardado
 
 - La partida crece cada verano (de 1,6 a 3,4 MB en siete temporadas) y el navegador deja unos 5 MB. Los retirados de la base ahora se guardan con tres datos en vez de doce.

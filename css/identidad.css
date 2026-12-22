@@ -1,0 +1,246 @@
+/* TOUCHLINE — identidad visual
+ *
+ * Va después de css/styles.css y manda sobre él en las piezas que se ven en todas las pantallas.
+ * Tres reglas:
+ *  1. El color lo pone tu club. --club, --club-ink y --club-lt los fija dress() en js/ui.js; los duelos usan --h y --a.
+ *  2. La lima es solo para actuar: el botón principal y lo que está encendido. Nunca de adorno.
+ *  3. Superficies planas, sin cajas dentro de cajas: separan el tono y el aire, no los bordes.
+ * La esquina cortada (--cut) es la firma: botón principal, nota del jugador y «VS».
+ */
+:root { --club: #3c4844; --club-ink: #fff; --club2: #fff; --club-lt: #c9d3cf; --cut: 9px; }
+
+/* ---------------------------------------------------------------- Botones */
+.btn { min-height: 46px; border-color: transparent; background: var(--surface2); border-radius: var(--radius-sm); }
+.btn:hover { transform: none; filter: brightness(1.14); }
+.btn:active { transform: scale(0.98); }
+.btn.ghost { border-color: var(--line); background: transparent; }
+.btn.ghost:hover { border-color: #46524e; }
+.btn.danger { border-color: rgb(255 93 93 / 0.4); background: transparent; }
+.btn.primary, .btn.primary:hover {
+  color: var(--accent-ink); font-weight: 800; border: 0;
+  background: linear-gradient(-45deg, transparent var(--cut), var(--accent) calc(var(--cut) + 0.6px));
+}
+.btn.sm { min-height: 36px; --cut: 7px; }
+.icon-btn { border-radius: var(--radius-sm); }
+
+.chip { border-radius: var(--radius-sm); border-color: transparent; background: var(--surface); }
+.chip.on { background: var(--text); color: #0a0d0c; }
+
+/* Opciones: caja con la elegida en claro. Pestañas de pantalla (.tabs): subrayadas, a todo lo ancho */
+.seg { border: 0; background: var(--bg2); border-radius: var(--radius-sm); }
+.card .seg, .next-match .seg { background: var(--bg); }
+.seg button { border-radius: 4px; }
+.seg button.on { background: #323c39; box-shadow: none; }
+.seg.tabs { margin-bottom: 16px; padding: 0; gap: 4px; background: none; border-radius: 0; box-shadow: inset 0 -1px 0 var(--line); }
+.seg.tabs button { flex: 1 0 auto; padding: 11px 10px 12px; border-radius: 0; font: 700 17px/1 var(--font-c); letter-spacing: 0.02em; }
+.seg.tabs button.on { background: none; color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+@media (min-width: 760px) { .seg.tabs { justify-content: flex-start; } .seg.tabs button { flex: 0 0 auto; padding-inline: 16px; } }
+
+/* ---------------------------------------------------------------- Cabecera y navegación */
+.topbar { border-bottom: 0; background: rgb(10 13 12 / 0.92); }
+.topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: linear-gradient(104deg, var(--club) 0 72%, var(--club2) calc(72% + 0.5px));
+}
+.topbar .club-name { font-size: 20px; font-weight: 800; }
+.topbar .cash { font-size: 19px; font-weight: 800; }
+.topbar .help-btn { border-radius: var(--radius-sm); }
+.nav, .nav::after { background: #0d1110; }
+.nav button { color: #93a19b; }
+.nav button.on { color: var(--text); }
+.nav button.on svg { color: var(--accent); }
+.nav button.on::before { border-radius: 0; }
+@media (max-width: 1023px) { .nav button.on::before { left: 18%; right: 18%; } }
+
+/* Cada pantalla se abre con la banda de tu club y su escudo detrás */
+.page-title {
+  position: relative; overflow: hidden; isolation: isolate; align-items: center; min-height: 84px;
+  margin: -14px -16px 14px; padding: 16px; color: var(--club-ink);
+  background: linear-gradient(104deg, transparent 62%, rgb(0 0 0 / 0.16) calc(62% + 0.5px)), var(--club);
+}
+.page-title h1 { font-size: 40px; font-weight: 800; font-style: italic; line-height: 0.95; }
+.page-title .sub { margin-top: 5px; color: inherit; font-size: 13.5px; font-weight: 500; }
+.page-title .sub .muted, .page-title .sub .faint { color: inherit; }
+.pt-crest { position: absolute; z-index: -1; right: 12px; top: 50%; transform: translateY(-50%); opacity: 0.28; pointer-events: none; }
+.pt-crest .crest { --s: 128px; filter: none; }
+.page-title > .btn, .page-title > .btn-row .btn { background: rgb(10 13 12 / 0.86); color: #fff; }
+@media (min-width: 760px) { .page-title { margin: 6px 0 16px; padding: 18px 22px; border-radius: var(--radius); } .page-title h1 { font-size: 48px; } }
+
+/* ---------------------------------------------------------------- Tarjetas y datos */
+.card { border-color: transparent; }
+@media (hover: hover) { .card:hover { border-color: transparent; } }
+.card h2 { font-size: 19px; font-weight: 800; letter-spacing: 0.02em; color: var(--text); }
+.card-head { margin-bottom: 12px; }
+.group-title { padding: 18px 0 8px; font: 700 14px/1 var(--font-c); letter-spacing: 0.06em; color: var(--muted); }
+
+/* Los datos sueltos no necesitan caja: una raya y el número, grande */
+.kpis { gap: 16px 12px; }
+.kpi { padding: 0 0 0 11px; border-radius: 0; background: none; box-shadow: inset 2px 0 0 #3b4643; }
+.kpi .k { font-size: 12px; letter-spacing: 0.02em; text-transform: none; }
+.kpi .v { font-size: 27px; font-weight: 800; line-height: 1.05; margin-top: 2px; }
+.content > .kpis, #view > .kpis { margin: 4px 0 18px; }
+@media (min-width: 760px) { .kpis:not(.four) { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #view > .kpis > .kpi { grid-column: auto !important; } }
+.kpis.four { gap: 10px; }
+.kpis.four .kpi { padding: 0 0 0 8px; background: none; }
+.kpis.four .kpi .k { font-size: 11px; }
+.kpis.four .kpi .v { font-size: 20px; }
+.bar { height: 6px; background: #2b3431; border-radius: 0; }
+.bar > i { border-radius: 0; }
+
+/* Estado del club: una sola tira partida en cuatro */
+.res-bar { gap: 0; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.res-bar .res { padding: 10px 8px 11px 10px; gap: 5px; border: 0; border-radius: 0; background: none; }
+.res-bar .res + .res { box-shadow: inset 1px 0 0 var(--line); }
+.res-bar .res:focus-visible { outline-offset: -2px; }
+.res-n { font-size: 11px; }
+.res-w { font-size: clamp(14px, 23cqi, 20px); font-weight: 800; }
+
+/* ---------------------------------------------------------------- El próximo partido, como en la tele */
+.next-match, .next-match.cup { background: var(--surface); box-shadow: none; padding-top: 0; }
+.next-match .nm-meta { position: relative; padding: 11px 0; font: 700 14px/1 var(--font-c); letter-spacing: 0.04em; }
+.next-match .nm-meta > :first-child { color: var(--text); }
+.nm-teams { position: relative; align-items: start; gap: 0; margin: 0 0 18px; isolation: isolate; }
+.nm-teams::before {
+  content: ''; position: absolute; z-index: -1; top: 0; left: -14px; right: -14px; height: 136px;
+  background:
+    repeating-linear-gradient(104deg, rgb(0 0 0 / 0) 0 26px, rgb(0 0 0 / 0.06) 26px 52px),
+    linear-gradient(104deg, var(--h, #333) calc(50% - 0.3px), var(--a, #555) calc(50% + 0.3px));
+}
+.nm-team { gap: 6px; padding-top: 16px; }
+.nm-team .crest.lg { --s: 92px; margin-bottom: 23px; filter: drop-shadow(0 5px 8px rgb(0 0 0 / 0.45)); }
+.nm-team .nm-name { font-size: 22px; font-weight: 800; line-height: 1; padding: 0 4px; }
+.nm-team .nm-info { font-size: 13px; }
+.nm-vs {
+  width: 46px; margin-top: 54px; padding: 6px 0; text-align: center; color: #fff; font-size: 17px; font-style: italic; line-height: 1;
+  background: #0a0d0c; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+}
+.cup-round { margin: 0 0 10px; }
+.form { gap: 2px; }
+.form i { width: 19px; height: 19px; border-radius: 3px; }
+.form i.E { background: #4d5955; }
+@media (min-width: 760px) {
+  .nm-teams::before { height: 168px; }
+  .nm-team .crest.lg { --s: 116px; margin-bottom: 27px; }
+  .nm-vs { margin-top: 70px; }
+  .nm-team .nm-name { font-size: 28px; }
+}
+
+/* La semana: una tira, no ocho cajas */
+.cal-days { gap: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg2); }
+.cal-d, .cal-d.today, .cal-d.mday, .cal-d.ev { border: 0; border-radius: 0; background: none; transform: none; box-shadow: none; padding: 8px 0 6px; }
+.cal-d.today { background: #323c39; }
+.cal-d.today .wd { color: var(--text); }
+.cal-d.mday { background: var(--text); }
+.cal-d.mday b, .cal-d.mday .wd { color: #0a0d0c; }
+.cal-d.ev { box-shadow: inset 0 -3px 0 var(--warn); }
+
+.riv-line { background: var(--bg2); border: 0; border-radius: var(--radius-sm); }
+.nmb { border: 0; border-radius: var(--radius-sm); background: rgb(255 194 71 / 0.1); }
+.setup-gate { margin: 14px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.sg-head b { font-size: 19px; font-weight: 800; }
+.sg-bar, .sg-bar i { border-radius: 0; }
+.sg-list { gap: 0; }
+.sg-list li, .sg-list li.now { padding: 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.sg-list li + li { border-top: 1px solid var(--line); }
+
+/* ---------------------------------------------------------------- Jugadores */
+.prow { padding: 10px 4px; border-radius: 0; }
+.prow + .prow { border-top-color: var(--line); }
+.prow:hover { background: rgb(255 255 255 / 0.03); }
+.pname { font-size: 16px; }
+.psub { font-size: 13px; }
+.pos { width: 40px; padding: 5px 0; border-radius: 0; background: none; box-shadow: inset 3px 0 0 var(--lc); color: var(--text); font-size: 16px; }
+/* La nota: oro, blanco, gris. El color de la lima no es una nota */
+.ovr {
+  --o: #2f3936; width: 42px; height: 40px; border-radius: 4px; font-size: 22px;
+  background: linear-gradient(-45deg, transparent var(--cut), var(--o) calc(var(--cut) + 0.6px));
+}
+.ovr.t1 { --o: #f2c94c; color: #211700; background: linear-gradient(-45deg, transparent var(--cut), #d9a92f calc(var(--cut) + 0.6px), #f7da78 75%); }
+.ovr.t2 { --o: #e9efec; color: #0a0d0c; background: linear-gradient(-45deg, transparent var(--cut), var(--o) calc(var(--cut) + 0.6px)); }
+.ovr.t3 { --o: #44514c; color: #fff; background: linear-gradient(-45deg, transparent var(--cut), var(--o) calc(var(--cut) + 0.6px)); }
+.ovr.t4 { --o: #262e2b; color: #aab6b0; background: linear-gradient(-45deg, transparent var(--cut), var(--o) calc(var(--cut) + 0.6px)); }
+.tag { border-radius: 3px; }
+
+/* La ficha: el nombre sobre los colores de su club */
+.phead {
+  position: relative; isolation: isolate; gap: 14px; margin: 0 -16px 16px; padding: 16px; color: var(--h-ink, #fff);
+  background: linear-gradient(104deg, transparent 70%, rgb(0 0 0 / 0.16) calc(70% + 0.5px)), var(--h, var(--surface2));
+}
+/* El nombre arriba del todo, con el tirador y la X encima de los colores */
+.sheet-head:has(+ .phead) { position: relative; z-index: 2; height: 0; margin: 0 !important; color: var(--text); }
+.sheet-head:has(+ .phead) .icon-btn { margin: 46px -4px 0 0; color: #fff; background: rgb(10 13 12 / 0.55); }
+.sheet-head + .phead { margin-top: -27px; padding: 34px 60px 18px 16px; border-radius: 12px 12px 0 0; }
+.sheet:has(> .phead) .grab { position: relative; z-index: 2; background: rgb(10 13 12 / 0.4); }
+.phead h2 { font-size: 30px; font-weight: 800; line-height: 0.95; }
+.phead .muted, .phead .psub, .phead .note, .phead .faint { color: inherit; }
+.phead .big-ovr { --cut: 14px; }
+
+/* ---------------------------------------------------------------- Tablas */
+.table { font-size: 15px; }
+.table th { font-size: 12px; text-transform: none; letter-spacing: 0; border-bottom-color: #3b4643; }
+.table td { padding: 9px 6px; border-bottom-color: rgb(255 255 255 / 0.05); }
+.table .pts { font-size: 19px; }
+.table tr.me td { background: color-mix(in srgb, var(--club) 26%, transparent); }
+.table tr.me td:first-child { box-shadow: inset 4px 0 0 var(--club-lt); }
+.table tr.me td.team { color: #fff; font-weight: 700; }
+.fixture .sc { border-radius: 3px; background: var(--bg); }
+.fixture.me { background: color-mix(in srgb, var(--club) 22%, transparent); border-radius: 0; }
+
+/* ---------------------------------------------------------------- Hojas y avisos */
+.sheet { border: 0; border-radius: 12px 12px 0 0; background: #121716; }
+.sheet .grab { width: 36px; height: 4px; background: #46524e; }
+.sheet-head h2 { font-size: 28px; line-height: 1; }
+@media (min-width: 560px) { .sheet { border-radius: var(--radius); } }
+#toast { border-radius: var(--radius-sm); background: var(--text); }
+
+/* ---------------------------------------------------------------- Partido: marcador de retransmisión */
+.mh, .match .mh { background: #0a0d0c; padding: 8px 0 0; border-bottom: 0; }
+.mh .comp { padding: 0 14px; font: 600 13px/1.2 var(--font-c); letter-spacing: 0.03em; }
+.match .score { gap: 0; margin: 7px 0 0; align-items: stretch; }
+.match .score .t { padding: 8px 12px; justify-content: flex-start; background: var(--h); color: var(--h-ink); }
+.match .score .t:last-child { background: var(--a); color: var(--a-ink); }
+.match .score .t b { font-size: 17px; font-weight: 800; line-height: 0.95; }
+.match .score > div:nth-child(2) { display: grid; align-content: center; min-width: 96px; padding: 5px 10px; background: #0a0d0c; }
+.match .score .res { font-size: 36px; text-align: center; letter-spacing: 0.02em; }
+.match .score .min { font-size: 15px; line-height: 1; margin-top: 1px; }
+.mprog { border-radius: 0; margin: 0; }
+
+.decision { border: 0; background: var(--surface); }
+.decision .btn:not(.primary) { background: #323c39; }
+
+/* ---------------------------------------------------------------- Portada */
+.title-screen { background: var(--bg); }
+.title-screen.front { align-items: stretch; justify-content: flex-end; gap: 18px; max-width: none; padding: 38dvh 20px calc(16px + var(--safe-b)); isolation: isolate; }
+.front > * { width: 100%; max-width: 430px; margin-inline: auto; }
+.front-art {
+  position: absolute; z-index: -1; inset: 0 0 auto; max-width: none; height: 60dvh;
+  background: linear-gradient(180deg, rgb(10 13 12 / 0) 45%, var(--bg)), url(../assets/carrera/ascenso.webp) 50% 0 / cover;
+}
+.front .logo { text-align: left; }
+.logo h1 { color: #fff; }
+.front .logo h1 { font-size: clamp(64px, 19vw, 104px); line-height: 0.82; letter-spacing: 0; filter: drop-shadow(0 2px 14px rgb(10 13 12 / 0.6)); }
+.front .logo p { margin-top: 12px; font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text); }
+.front .title-actions { max-width: 430px; }
+.front .continue-card { padding: 15px 16px 16px; }
+.front .continue-card .t { font-size: 26px; line-height: 1; }
+.front .continue-card .s { font-size: 14px; opacity: 1; margin-top: 5px; }
+.front .lang-pick, .front .title-toggles { justify-content: flex-start; gap: 6px; }
+.front .lang-pick button, .front .title-toggles button { border-radius: var(--radius-sm); border-color: transparent; background: var(--surface); }
+.front .lang-pick button.on { box-shadow: inset 0 0 0 2px var(--text); border-color: transparent; }
+.front .lang-pick button.on b { color: var(--text); }
+.front .lang-pick button { padding: 9px 11px; min-height: 36px; align-items: center; }
+@media (max-width: 899px) { .front .lang-pick { flex-wrap: nowrap; } .front .lang-pick button { flex: 1; justify-content: center; font-size: 0; gap: 0; } .front .lang-pick button b { font-size: 15px; } }
+.front .credits { text-align: left; margin-block: 0; }
+@media (min-width: 900px) {
+  .title-screen.front { padding: 40px 64px; justify-content: center; }
+  .front > * { margin-inline: 0; }
+  .front-art { inset: 0; height: auto; background: linear-gradient(90deg, var(--bg) 24%, rgb(10 13 12 / 0.55) 48%, rgb(10 13 12 / 0) 70%), url(../assets/carrera/ascenso.webp) 100% 40% / cover; }
+}
+
+/* Asistente de nueva partida */
+.wizard-head h1 { font-size: 38px; font-style: italic; line-height: 0.95; }
+.steps i { height: 3px; border-radius: 0; }
+.pick { border-color: transparent; }
+.pick:hover { transform: none; box-shadow: none; border-color: #46524e; }
+
+@media (max-width: 380px) { .page-title h1 { font-size: 34px; } .nm-team .crest.lg { --s: 80px; margin-bottom: 36px; } }

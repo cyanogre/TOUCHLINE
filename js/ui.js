@@ -87,6 +87,39 @@
     const [c1, c2] = U.clubColors(name);
     return crest({ c1, c2, code: U.clubCode(name), logo: U.crestUrl(gender || (UI.wz && UI.wz.gender) || 'M', name) }, cls);
   }
+  // ------------------------------------------------------------ El juego viste los colores de tu club
+  /** [r, g, b] de un color «#rrggbb» o «hsl(h s% l%)» (los de los clubes). */
+  function rgbOf(c) {
+    const x = /^#?([0-9a-f]{6})$/i.exec(c || '') || (/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c || ''));
+    if (x) { const h = x[2] ? x[1] + x[1] + x[2] + x[2] + x[3] + x[3] : x[1], n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    const m = /hsl\(([\d.]+)[ ,]+([\d.]+)%[ ,]+([\d.]+)%/.exec(c || '');
+    if (!m) return [60, 72, 68];
+    const H = +m[1], s = m[2] / 100, l = m[3] / 100, a = s * Math.min(l, 1 - l);
+    return [0, 8, 4].map(n => { const k = (n + H / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
+  }
+  const lum = c => c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const mixC = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const css = c => `rgb(${c.join(' ')})`;
+  const inkOn = c => (lum(c) > 0.179 ? '#000000' : '#ffffff');   // la tinta que se lee encima
+  /** El color con el que se reconoce al club sobre fondo oscuro: el primero, salvo que sea casi negro. */
+  function clubTone(c) {
+    const [a, b] = U.colorsOf(c).map(rgbOf);
+    if (lum(a) >= 0.02) return [a, b];
+    return lum(b) >= 0.03 && lum(b) < 0.75 ? [b, a] : [mixC(a, [255, 255, 255], 0.16), b];
+  }
+  /** Los colores de un duelo: si se parecen demasiado, el visitante juega con el segundo. */
+  function duelVars(h, a) {
+    const far = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+    const [h1] = clubTone(h), [a1, a2] = clubTone(a);
+    const v = far(h1, a1) > 90 ? a1 : far(h1, a2) > 90 && lum(a2) >= 0.02 ? a2 : mixC(a1, lum(a1) > 0.3 ? [0, 0, 0] : [255, 255, 255], 0.5);
+    return `--h:${css(h1)};--h-ink:${inkOn(h1)};--a:${css(v)};--a-ink:${inkOn(v)}`;
+  }
+  function dress(c) {
+    const [a, b] = clubTone(c), st = document.documentElement.style;
+    let lt = a; for (let i = 0; i < 8 && lum(lt) < 0.24; i++) lt = mixC(lt, [255, 255, 255], 0.18);
+    st.setProperty('--club', css(a)); st.setProperty('--club-ink', inkOn(a)); st.setProperty('--club2', css(b)); st.setProperty('--club-lt', css(lt));
+  }
+  UI.duelVars = duelVars;
   function posB(pos) { return `<span class="pos l${F.LINE[pos]}">${F.POS_ES[pos]}</span>`; }
   function ovrCls(v) { return v >= 85 ? 't1' : v >= 75 ? 't2' : v >= 65 ? 't3' : 't4'; }
   function ovrB(v) { return `<span class="ovr ${ovrCls(v)}">${v}</span>`; }
@@ -422,6 +455,7 @@
 
   function renderTop(S) {
     const c = S.clubs[S.user];
+    dress(c);
     if (S.mode === 'tour') {
       const cup = S.cups[0];
       document.getElementById('topbar').innerHTML = `${crest(c)}
@@ -558,7 +592,8 @@
   A['go-loans'] = () => { closeSheet(); UI.tab = 'market'; UI.market.tab = 'loans'; UI.market.limit = 40; render(false); };
 
   function pageTitle(t, sub, right) {
-    return `<div class="page-title"><div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${right || ''}</div>`;
+    const S = G.S, c = S && S.clubs && S.clubs[S.user];
+    return `<div class="page-title">${c ? `<span class="pt-crest">${crest(c)}</span>` : ''}<div><h1>${t}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${right || ''}</div>`;
   }
 
   // ------------------------------------------------------------ Inicio
@@ -1196,11 +1231,12 @@
       const need = TL.Cups.tieNeed ? TL.Cups.tieNeed(S, cp) : '';
       // En la promoción, cada uno con su puesto en la liga; en las copas, su país
       const info = cl => (po ? `${cp.cup.rank[cl.id]}º de la ${esc(S.leagues[cl.league].name)}` : esc(S.leagues[cl.league].country));
-      next = `<section class="card next-match cup span2" style="--cup:${cp.cup.color}">
+      next = `<section class="card next-match cup span2" style="--cup:${cp.cup.color};${duelVars(h, a)}">
         <div class="nm-meta"><span class="cup-badge">${cp.cup.icon} ${esc(cp.cup.name)}</span><span>${po ? 'Final de temporada' : `Entre semana · J${S.week + 1}`}</span></div>
-        ${calHtml(S)}<div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
+        <div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
         ${need ? `<p class="cmp-need">${esc(need)}</p>` : ''}
         <div class="nm-teams">${[h, a].map(cl => `<div class="nm-team">${crest(cl, 'lg')}<span class="nm-name">${esc(cl.name)}</span><span class="nm-info">${info(cl)}</span></div>`).join('<div class="nm-vs">VS</div>')}</div>
+        ${calHtml(S)}
         ${TL.Rivales.line(S, cp.home === S.user ? cp.away : cp.home)}
         ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
@@ -1213,10 +1249,10 @@
           <span class="nm-info">${r && r.pj ? posOf(cl.id) + 'º · ' + r.pts + ' pts' : stars(cl.rep)}</span>
           ${r && r.form.length ? formHtml(r.form) : ''}</div>`;
       };
-      next = `<section class="card next-match span2">
+      next = `<section class="card next-match span2" style="${duelVars(h, a)}">
         <div class="nm-meta"><span>${esc(L.name)} · J${S.week + 1}/${S.fixtures.length}</span><span>${U.fmtDate(U.dateOf(S.season, S.week))}</span></div>
-        ${calHtml(S)}
         <div class="nm-teams">${team(h)}<div class="nm-vs">VS</div>${team(a)}</div>
+        ${calHtml(S)}
         ${(() => {
           const oid = fx[0] === S.user ? fx[1] : fx[0], co = TL.Coach.of(S, oid);
           const pan = has(S, 'panel') ? `<button class="nm-panel" data-act="hud-rival">${TL.ic('chart')}Estudiar al rival en el Panel<span aria-hidden="true">›</span></button>` : '';
@@ -1615,7 +1651,7 @@
     if (hasGear) tabs.push(['gear', fan ? '✨ Almas y objetos' : '🎒 Objetos']);
     const tab = okTab(S, tabs, UI.squadTab, 'first');
     if (TL.Unlock) TL.Unlock.seen(S, 'squad', tab);
-    const seg = tabs.length > 1 ? `<div class="seg sq-tabs" style="margin-bottom:12px">${segItems(S, tabs, tab, 'sq-tab', 'squad')}</div>` : '';
+    const seg = tabs.length > 1 ? `<div class="seg tabs sq-tabs" style="margin-bottom:12px">${segItems(S, tabs, tab, 'sq-tab', 'squad')}</div>` : '';
     if (tab === 'gear') return pageTitle('Plantilla', '') + seg + gearCard(S);
     const resTab = hasRes && tab === 'res';
     const sq = resTab ? AC.reserve(S) : W.squad(S, S.user);
@@ -1936,7 +1972,7 @@
     if (S.mode === 'tour') return pageTitle(`${S.cups[0].icon} ${esc(S.cups[0].name)}`, esc(TL.Tour.stage(S))) + cupsView(S);
     const L = W.userLeague(S);
     const t = UI.league.tab;
-    const seg = `<div class="seg" style="margin-bottom:12px">${[['table', 'Clasificación'], ['rounds', 'Jornadas'], ['scorers', fem(S) ? 'Goleadoras' : 'Goleadores'], ['cups', 'Copas']]
+    const seg = `<div class="seg tabs">${[['table', 'Clasificación'], ['rounds', 'Jornadas'], ['scorers', fem(S) ? 'Goleadoras' : 'Goleadores'], ['cups', 'Copas']]
       .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="lg-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
     let body = '';
     if (t === 'cups') {
@@ -2132,7 +2168,7 @@
       <div class="row between wrap"><div><b style="color:${open ? 'var(--accent2)' : 'var(--warn)'}">${open ? '● Mercado abierto' : '● Mercado cerrado'}</b>
       <div class="note">${open ? (S.week <= 3 ? 'Cierra tras la jornada 3' : `Cierra tras la jornada ${mid + 2}`) : (S.week < mid ? `Reabre en la jornada ${mid}` : 'Reabre en verano')} · Los agentes libres se pueden fichar siempre.</div></div>
       <div class="num" style="text-align:right;margin-left:auto"><div style="font-size:20px;font-weight:700">${U.money(TL.Commerce.transferBudget(S))}</div><div class="note" style="text-align:right">para fichajes · salarios ${U.money(W.wageBill(S, S.user))} / ${U.money(c.wageBudget)}</div></div></div></div>`;
-    const seg0 = `<div class="seg" style="margin-bottom:12px">${segItems(S, mkItems, UI.market.tab, 'mk-tab', 'market')}</div>`;
+    const seg0 = `<div class="seg tabs">${segItems(S, mkItems, UI.market.tab, 'mk-tab', 'market')}</div>`;
     const seg = seg0;
     let body;
     if (t === 'log') body = transferLog(S);
@@ -2217,7 +2253,7 @@
     const t = okTab(S, clubItems, UI.clubTab || 'summary', 'summary');
     UI.clubTab = t;
     if (TL.Unlock) TL.Unlock.seen(S, 'club', t);
-    const seg = `<div class="seg" style="margin-bottom:12px">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
+    const seg = `<div class="seg tabs">${segItems(S, clubItems, t, 'club-tab', 'club')}</div>`;
     if (t === 'tiendas' && TL.Tiendas) setTimeout(() => TL.Tiendas.mount(G.S), 0);   // el mapa se pinta al montar la pestaña
     if (t === 'manager' && TL.SkillTree) setTimeout(() => TL.SkillTree.mount(G.S), 0);   // el grafo necesita su tamaño real
     const body = t === 'cloacas' ? TL.Cloacas.view(S) : t === 'commercial' ? clubCommercial(S) : t === 'manager' ? clubManager(S) : t === 'staff' ? clubStaff(S) : t === 'tiendas' ? '<div id="td-root" class="grid two"><p class="note">Cargando el mapa…</p></div>' : clubSummary(S);
@@ -2601,7 +2637,7 @@
       <div><div class="k">Tarjetas</div><div class="v">🟨 ${st[4]} · 🟥 ${st[5]}</div></div>
       <div><div class="k">Faltas</div><div class="v">${st[7] || 0}</div></div><div><div class="k">Ciclo amarillas</div><div class="v">${st[4] % 5}/5</div></div></div>` : '';
     const head = `<div class="sheet-head" style="margin-bottom:6px"><div class="grow"></div><button class="icon-btn" data-act="close-sheet" aria-label="Cerrar">${icon('close')}</button></div>
-      <div class="phead"><div class="big-ovr ovr ${ovrCls(p.ovr)}">${p.ovr}<small>${F.POS_ES[p.pos]}</small></div>
+      <div class="phead" style="${p.club >= 0 ? duelVars(S.clubs[p.club], S.clubs[p.club]) : ''}"><div class="big-ovr ovr ${ovrCls(p.ovr)}">${p.ovr}<small>${F.POS_ES[p.pos]}</small></div>
       <div class="grow"><h2>${esc(p.name)}</h2>
         <div class="note" style="margin-top:4px">${flag(S, p)} ${esc(S.nations[p.nat][0])} · ${p.age} años · ${p.alt.length ? 'También ' + p.alt.map(a => F.POS_ES[a]).join(', ') : 'Sin posición secundaria'}</div>
         <div class="row" style="margin-top:6px;gap:6px">${club ? crest(club, 'sm') + `<span style="font-weight:600">${esc(club.name)}</span>` : `<span style="font-weight:600">${clubName(S, p.club)}</span>`}${playerTags(S, p)}</div>
@@ -3002,8 +3038,8 @@
   // ------------------------------------------------------------ Portada
   function renderTitle() {
     const meta = G.meta();
-    app().innerHTML = `<div class="title-screen">
-      <div class="title-ball" aria-hidden="true">⚽</div>
+    app().innerHTML = `<div class="title-screen front">
+      <div class="front-art" aria-hidden="true"></div>
       <div class="logo"><h1>TOUCH<span>LINE</span></h1><p>Mánager de fútbol</p></div>
       <div class="title-actions">
         ${meta ? `<button class="btn primary continue-card" data-act="continue"><div class="t">▶ Continuar</div>
