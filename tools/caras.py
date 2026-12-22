@@ -1,41 +1,29 @@
 #!/usr/bin/env python3
 """Láminas de rostros -> data/game/caras.js (docs/CARAS.md).
 
-  python3 tools/caras.py muestrear lamina-grande.png data/caras/m-pelo.png   # 1536x1024 -> 384x256, un píxel por píxel
-  python3 tools/caras.py reparto lamina-grande.png data/caras/reparto.png     # personajes: una columna cada uno, 4 gestos
-  python3 tools/caras.py empaquetar                                         # data/caras/*.png -> data/game/caras.js
+  python3 tools/caras.py reducir lamina-grande.png data/caras/m-pelo.png     # 1536x1024 -> 768x512, escalado simple
+  python3 tools/caras.py empaquetar                                          # data/caras/*.png -> data/game/caras.js
 
-Cada lámina tiene 24 retratos de 64x64 (6 x 4) con colores clave: fondo magenta, pelo azul, camiseta verde, piel melocotón.
-Al empaquetar, cada píxel pasa a ser un código de 0 a 15 y el juego (js/cara.js) lo pinta con los colores de cada persona.
-Necesita Pillow y numpy.
+Cada lámina tiene 24 retratos de 128x128 (6 x 4). Las de pelo y cara llevan colores clave: fondo magenta, pelo azul,
+camiseta verde, piel melocotón, diadema amarilla. Al empaquetar, cada píxel pasa a ser «qué es» (piel, pelo, tela…) y
+«cómo de iluminado está» (12 tonos): el juego (js/cara.js) pone los colores de cada persona y la luz se conserva.
+En pantalla cada cara mide 64x64, como el Profe: se pinta a 128 y se hace la media de cada cuatro píxeles.
+La del reparto (una columna por personaje, una fila por gesto) guarda sus propios colores. Necesita Pillow y numpy.
 """
 import base64, colorsys, io, os, sys
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-N, COLS, ROWS = 64, 6, 4
-LINE, SK, HAIR, SHIRT, WHITE, STUB = 1, 2, 7, 11, 14, 15      # piel 2-6, pelo 7-10, camiseta 11-13 (de claro a oscuro)
-BROW = {'m': 23, 'f': 24}                                      # por encima manda la capa del pelo
-STUBBLE = {'m': (16, 17, 18), 'f': ()}
-WISPS = {'m': (), 'f': (3,)}                                  # peinados con mechones de solo trazo: no se afinan
+N, COLS, ROWS, T = 128, 6, 4, 12
+LINE, SKIN, WARM, HAIR, SHIRT, WHITE, BAND, EYE, IRIS, STUB = range(1, 11)     # qué es cada píxel
+BROW = {'m': 46, 'f': 48}                                      # por encima manda la capa del pelo
+FACE_X = (40, 88)                                              # por debajo de las cejas, la cara manda entre estas columnas
+BANDS = {('f', 20)}                                            # peinados con diadema
+DIMPLES = {('m', 4), ('f', 4)}                                 # hoyuelos: dos arquitos, no dos manchas
 CAST = ('paca', 'evaristo', 'noa', 'anselmo', 'samu', 'rocio')   # columnas de data/caras/reparto.png
-FACE_X = (20, 44)                                              # por debajo de las cejas, la cara manda entre estas columnas
-
-
-def sample(cell, colors=24):
-    """Rejilla fija: en cada celda gana el color que más la ocupa (el centro cuenta más; el trazo oscuro, un poco más)."""
-    q = cell.convert('RGB').quantize(colors, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE)
-    pal = np.array((q.getpalette() + [0] * 768)[:colors * 3]).reshape(-1, 3)
-    a, s = np.asarray(q), cell.width // N
-    dark = np.where(pal @ np.array([.3, .59, .11]) < 40, 1.25, 1)
-    w = np.ones((s, s)); w[1:-1, 1:-1] = 2.2
-    out = np.zeros((N, N, 3), np.uint8)
-    for y in range(N):
-        for x in range(N):
-            b = a[y * s:y * s + s, x * s:x * s + s]
-            out[y, x] = pal[(np.bincount(b.ravel(), w.ravel(), minlength=len(pal)) * dark).argmax()]
-    return Image.fromarray(out)
+SHIFT = {'rocio': -3}                                          # su melena se sale un poco de la casilla
+LUM = np.array([.3, .59, .11])
 
 
 def cells(im):
@@ -43,259 +31,224 @@ def cells(im):
     return [im.crop((c * w, r * h, c * w + w, r * h + h)) for r in range(ROWS) for c in range(COLS)]
 
 
-def codes(cell):
-    """Color clave -> código. Los tonos de piel se miden respecto al tono base de ese retrato."""
+def reduce(im):
+    """Escalado simple a la mitad: la media de cada cuatro píxeles, sin mezclar los que no se parecen (borde y fondo)."""
+    a = np.asarray(im.convert('RGB').resize((COLS * N * 2, ROWS * N * 2), Image.NEAREST)).astype(int)
+    q = np.stack([a[y::2, x::2] for y in (0, 1) for x in (0, 1)]); ref = q[3]
+    w = (np.abs(q - ref).sum(-1) < 70)[..., None]
+    a = ((q * w).sum(0) / w.sum(0)).round().astype(np.uint8)
+    return Image.fromarray(a).quantize(256, method=Image.Quantize.MEDIANCUT, kmeans=6, dither=Image.Dither.NONE)
+
+
+def hsv(a):
+    v = a.max(-1); d = v - a.min(-1); s = np.where(v > 0, d / np.maximum(v, 1), 0)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]; k = np.maximum(d, 1e-6)
+    h = np.where(v == r, ((g - b) / k) % 6, np.where(v == g, (b - r) / k + 2, (r - g) / k + 4)) * 60
+    return np.where(d == 0, 0, h), s, v / 255
+
+
+def scale(x, xs):
+    """Luz -> tono de 0 (brillo) a 11 (sombra más honda), por tramos."""
+    return np.clip(np.rint(np.interp(x, xs[::-1], [11, 9, 7, 5, 3, 1.5, 0])), 0, T - 1).astype(int)
+
+
+def codes(cell, band=False):
+    """Color clave -> (qué es, tono). La piel se mide respecto a la luz media de ese retrato."""
     a = np.asarray(cell.convert('RGB')).astype(float)
-    lum = a @ np.array([.3, .59, .11])
-    out = np.zeros((N, N), np.uint8)
-    skin = []
-    for y in range(N):
-        for x in range(N):
-            r, g, b = a[y, x]
-            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            h *= 360; l = lum[y, x]
-            if 285 <= h <= 330 and s > .45 and v > .35: c = 0
-            elif 205 <= h <= 262 and s > .38 and b > 42: c = HAIR + (0 if l > 118 else 1 if l > 88 else 2 if l > 55 else 3)
-            elif 95 <= h <= 165 and s > .4 and v > .25: c = SHIRT + (0 if l > 150 else 1 if l > 95 else 2)
-            elif l < 48: c = LINE
-            elif s < .14 and l > 170: c = WHITE
-            elif s < .30 and l < 200: c = STUB
-            else: c = SK; skin.append((y, x))
-            out[y, x] = c
-    if skin:
-        L = np.array([lum[p] for p in skin])
-        hist, edges = np.histogram(L[L > 110], 40)
-        base = edges[hist.argmax()] + (edges[1] - edges[0]) / 2
-        for p in skin:
-            k = lum[p] / base
-            out[p] = SK + (0 if k > 1.05 else 1 if k > .93 else 2 if k > .80 else 3 if k > .62 else 4)
+    h, s, v = hsv(a); L = a @ LUM
+    m = np.full((N, N), SKIN)
+    m[(s < .30) & (L < 190) & (L > 46)] = STUB
+    m[(L < 46)] = LINE
+    m[(h >= 95) & (h <= 172) & (s > .4) & (v > .17)] = SHIRT
+    m[(h >= 205) & (h <= 264) & (s > .36) & (a[..., 2] > 50)] = HAIR
+    if band: m[(h >= 30) & (h <= 62) & (s > .62) & (v > .5)] = BAND
+    m[(h >= 272) & (h <= 335) & (s > .4)] = 0
+    m[(m == 0) & (v < .42)] = LINE                             # el borde se mezcla con el fondo: es trazo
+    y, x = np.mgrid[:N, :N]
+    eyes = (y > 50) & (y < 76) & (x > 40) & (x < 88)
+    m[eyes & (s < .22) & (L > 150)] = WHITE
+    skin = m == SKIN
+    base = np.median(L[skin & (y > 30) & (y < 90)]); hue = np.median(h[skin & (L > base * .9)])
+    m[skin & (h < hue - 6) & (L > base * .5)] = WARM           # mejillas, labios, punta de la nariz
+    tone = np.zeros((N, N), int)
+    q = (m == SKIN) | (m == WARM); tone[q] = scale(L / base, [1.2, 1.1, 1.0, .88, .74, .58, .40])[q]
+    tone[m == HAIR] = scale(L, [165, 135, 108, 84, 62, 42, 24])[m == HAIR]
+    q = m == SHIRT; tone[q] = scale(L / np.median(L[q]), [1.6, 1.35, 1.06, .86, .68, .5, .34])[q]
+    tone[m == BAND] = scale(L, [235, 215, 190, 165, 140, 110, 80])[m == BAND]
+    tone[m == STUB] = scale(L / base, [1.2, 1.1, 1.0, .88, .74, .58, .40])[m == STUB]
+    return m, tone
+
+
+def blobs(mask):
+    lab = np.zeros((N, N), int); out = []
+    for y, x in zip(*np.nonzero(mask)):
+        if lab[y, x]: continue
+        k = len(out) + 1; lab[y, x] = k; st = [(y, x)]; comp = []
+        while st:
+            p = st.pop(); comp.append(p)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    q = (p[0] + dy, p[1] + dx)
+                    if 0 <= q[0] < N and 0 <= q[1] < N and mask[q] and not lab[q]: lab[q] = k; st.append(q)
+        out.append(comp)
     return out
 
 
-def cast(im):
-    """Cada columna, un personaje; filas: cerrada, entreabierta, abierta, parpadeo. El dibujo base no se mueve: de las otras
-    filas solo se toman la boca o los ojos, alineados al píxel con la primera."""
-    s = im.width // COLS
-    out = Image.new('RGBA', (COLS * N, ROWS * N))
-    for c in range(COLS):
-        col = im.crop((c * s, 0, c * s + s, im.height)).convert('RGB').quantize(30, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE).convert('RGB')
-        A = [np.asarray(col.crop((0, r * s, s, r * s + s))).astype(int) for r in range(ROWS)]
-        fr = []
-        for r in range(ROWS):
-            top = A[0][8:80, 8:-8]
-            dy, dx = min(((dy, dx) for dy in range(-6, 7) for dx in range(-6, 7)), key=lambda d: np.abs(np.roll(A[r], d, (0, 1))[8:80, 8:-8] - top).sum())
-            fr.append(np.asarray(sample(Image.fromarray(np.roll(A[r], (dy, dx), (0, 1)).astype(np.uint8)), 30)))
-        base = fr[0].copy(); base[61:] = base[60]
-        b = base.astype(int); solid = ~((b[..., 0] > 150) & (b[..., 2] > 150) & (b[..., 1] < 90))
-        fringe = solid & (np.minimum(b[..., 0], b[..., 2]) > 40) & (b[..., 1] < np.minimum(b[..., 0], b[..., 2]) * .42)
-        dark = b @ np.array([.3, .59, .11]) < 46
-        solid, line = outline(solid, solid & (dark | fringe), CAST[c] in ('noa', 'samu'))   # pelo y barba negros: no se afinan
-        base[line] = (14, 12, 16); base[~solid] = (255, 0, 255)
-        edge = np.zeros_like(solid)                            # el contorno de fuera no cambia con los gestos
-        edge[1:-1, 1:-1] = solid[1:-1, 1:-1] & ~(solid[:-2, 1:-1] & solid[2:, 1:-1] & solid[1:-1, :-2] & solid[1:-1, 2:])
-        for r in range(ROWS):
-            f = base.copy()
-            y0, y1 = ((36, 50) if r in (1, 2) else (20, 36) if r == 3 else (0, 0))
-            f[y0:y1, 19:46] = np.where((solid & ~edge)[y0:y1, 19:46, None], fr[r][y0:y1, 19:46], base[y0:y1, 19:46])
-            a = f.astype(int); clear = (a[..., 0] > 150) & (a[..., 2] > 150) & (a[..., 1] < 90)
-            out.paste(Image.fromarray(np.dstack([f, np.where(clear, 0, 255).astype(np.uint8)]), 'RGBA'), (c * N, r * N))
-    return out
+def specks(m, t):
+    """Fuera las motas sueltas del fondo y los agujeritos de fondo dentro del dibujo."""
+    for b in blobs(m > 0):
+        if len(b) < 30:
+            for p in b: m[p] = 0
+    for b in blobs(m == 0):
+        if len(b) < 14:
+            for p in b: m[p] = LINE; t[p] = 0
 
 
-def hair_layer(c, brow, g):
+def flecks(m, t, L):
+    """Brillos del pelo tan claros que parecían piel: son pelo."""
+    for b in blobs(np.isin(m, (SKIN, WARM, STUB))):
+        if len(b) > 24: continue
+        ring = {(p[0] + dy, p[1] + dx) for p in b for dy in (-1, 0, 1) for dx in (-1, 0, 1)} - set(b)
+        ring = [m[q] for q in ring if 0 <= q[0] < N and 0 <= q[1] < N]
+        if sum(v in (HAIR, LINE) for v in ring) > .8 * len(ring) and HAIR in ring:
+            for p in b: m[p] = HAIR; t[p] = 1 if L[p] > 140 else 3 if L[p] > 100 else 6
+
+
+def inpaint(m, t, hole):
+    """Rellena con la piel de alrededor."""
+    hole = hole.copy(); ok = np.isin(m, (SKIN, WARM)) & ~hole
+    while hole.any():
+        done = []
+        for y, x in zip(*np.nonzero(hole)):
+            w = np.s_[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
+            if ok[w].any(): done.append((y, x, int(np.rint(t[w][ok[w]].mean()))))
+        if not done: break
+        for y, x, k in done: m[y, x] = SKIN; t[y, x] = k; ok[y, x] = True; hole[y, x] = False
+
+
+def features(m, t, g, i):
+    """Dónde están los ojos y la boca (para hablar y parpadear); de paso, iris y hoyuelos."""
+    y, x = np.mgrid[:N, :N]
+    zone = (y >= 52) & (y <= 72) & (((x >= 43) & (x <= 61)) | ((x >= 66) & (x <= 84)))
+    W = zone & (m == WHITE)
+    if W.sum() < 8: W = zone & (m == LINE) & (y > 57) & (y < 68)      # ojos casi cerrados: sin blanco
+    ys = np.nonzero(W)[0]; top, bot = int(np.percentile(ys, 4)), int(np.percentile(ys, 96))      # los dos ojos, a la misma altura
+    eyes = []
+    for x0, x1 in ((43, 61), (66, 84)):
+        side = (x >= x0) & (x <= x1); w = W & side
+        xs = np.nonzero(w)[1]; a, c = int(xs.min()), int(xs.max())
+        near = side & (m == LINE) & (x >= a - 4) & (x <= c + 4) & (y >= top - 4) & (y <= bot + 2)
+        m[near] = EYE
+        xs = np.nonzero(near | w)[1]
+        P = near & (x > a) & (x < c) & (y >= top + 1) & (y <= bot + 1)      # la pupila: negro entre los blancos
+        if P.sum() > 14:
+            qy, qx = np.nonzero(P); cx, cy = (qx.min() + qx.max()) / 2, (qy.min() + qy.max()) / 2; rx, ry = max(2, (np.ptp(qx) + 1) / 2), max(2, (np.ptp(qy) + 1) / 2)
+            r = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            ring = P & (r > .34) & (r < 1.25) & (y > qy.min() + (1 if ry > 2.5 else 0)); m[ring] = IRIS; t[ring] = np.where(y > cy, 3, 8)[ring]
+            if ry > 3: a1, b1 = int(cy - ry * .4) // 2 * 2, int(cx - rx * .3) // 2 * 2; m[a1:a1 + 2, b1:b1 + 2] = WHITE      # el brillo, un píxel justo de los de pantalla
+        eyes.append([int(xs.min()), top - 3, int(xs.max()), bot + 1])
+    zone = (x >= 50) & (x <= 78) & (y >= 77) & (y <= 90) & np.isin(m, (LINE, SKIN, WARM)) & ((m == LINE) | (t >= 9))
+    def score(b): xs = [p[1] for p in b]; return (max(xs) - min(xs)) - 2.5 * abs((max(xs) + min(xs)) / 2 - 63.5)
+    best = max(blobs(zone) or [[(82, 58), (82, 69)]], key=score)
+    xs = [p[1] for p in best]; mid = (min(xs) + max(xs)) // 2; row = [p[0] for p in best if abs(p[1] - mid) < 3] or [best[0][0]]
+    a, b = min(xs), max(xs)
+    if b - a < 9: a, b = 58, 69
+    if (g, i) in DIMPLES:
+        spot = (((x >= 38) & (x <= 53)) | ((x >= 75) & (x <= 90))) & (y > 70) & (y < 90) & np.isin(m, (SKIN, WARM, STUB, LINE)) & ((t > 4) | (m == STUB) | (m == LINE)) & (np.roll(m > 0, 4, 1) & np.roll(m > 0, -4, 1))
+        inpaint(m, t, spot)
+        for k, dx in ((-3, 1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 1)):
+            for px in (a - 5 + dx, b + 5 - dx): t[min(row) - 1 + k, px] = 6; m[min(row) - 1 + k, px] = WARM
+    return {'o': eyes, 'b': [int(a), int(b), int(min(row))]}
+
+
+def hair_layer(m, t, brow, g):
     """Solo el peinado: por encima de las cejas, todo; por debajo, el pelo que cae por los lados y su trazo."""
-    hair = (c >= HAIR) & (c < HAIR + 4)
-    x0, x1 = FACE_X
-    lab = np.zeros((N, N), int); comps = []                    # manchas de pelo unidas
-    for y in range(N):
-        for x in range(N):
-            if not hair[y, x] or lab[y, x]: continue
-            k = len(comps) + 1; lab[y, x] = k; st = [(y, x)]; comp = []
-            while st:
-                p = st.pop(); comp.append(p)
-                for dy in (-1, 0, 1):
-                    for dx in (-1, 0, 1):
-                        q = (p[0] + dy, p[1] + dx)
-                        if 0 <= q[0] < N and 0 <= q[1] < N and hair[q] and not lab[q]: lab[q] = k; st.append(q)
-            comps.append(comp)
+    hair = np.isin(m, (HAIR, BAND)); x0, x1 = FACE_X
     keep = np.zeros_like(hair)
-    for comp in comps:
+    for comp in blobs(hair):
         ys, xs = [p[0] for p in comp], [p[1] for p in comp]
-        top, inside = min(ys), x0 <= min(xs) and max(xs) < x1
-        if top >= brow - 5 and inside: continue                # cejas, barba, bigote
+        if min(ys) >= brow - 10 and x0 <= min(xs) and max(xs) < x1: continue      # cejas, barba, bigote
         for p in comp:
-            if g == 'm' and p[0] > brow and x0 - 1 <= p[1] <= x1: continue      # la barba no es peinado
-            if g == 'f' and brow <= p[0] <= 31 and x0 + 1 <= p[1] < x1 - 1: continue
+            if g == 'm' and p[0] > brow and x0 - 2 <= p[1] <= x1 + 1: continue    # la barba no es peinado
+            if g == 'f' and brow <= p[0] <= 63 and x0 + 2 <= p[1] < x1 - 2: continue
             keep[p] = True
-    out = c.copy()
+    grow = keep.copy()
+    for _ in range(3):
+        g2 = grow.copy(); g2[1:] |= grow[:-1]; g2[:-1] |= grow[1:]; g2[:, 1:] |= grow[:, :-1]; g2[:, :-1] |= grow[:, 1:]; grow = keep | (g2 & (m == LINE)) | grow
+    out = m.copy()
     for y in range(N):
         for x in range(N):
             if keep[y, x]: continue
-            near = keep[max(0, y - 1):y + 2, max(0, x - 1):x + 2].any()
-            face = x0 <= x < x1 and (y < 50 or g == 'm')
+            face = x0 <= x < x1 and (y < 100 or g == 'm')
             if y < brow:
-                if y >= brow - 5 and x0 < x < x1 - 1 and not near and c[y, x] != 0: out[y, x] = SK + 1
-            else: out[y, x] = LINE if c[y, x] == LINE and near and not face else STUB if c[y, x] == STUB and y < brow + 6 and not (x0 <= x < x1) else 0
-    return out
-
-
-# ---------------------------------------------------------------- Retoque a mano
-# Ojos (7 columnas, de fuera a dentro; el otro se dibuja en espejo) y bocas (10 columnas, centradas).
-# L trazo · W blanco · s sombra · d sombra honda · x línea de piel · punto: piel · espacio: lo que haya
-EYES = {
-    'normal':  ['.LLLLL.', 'LWPPWL.', '.WPPW..', '..ss...'],
-    'redondo': ['.LLLL..', 'LWPPWL.', 'LWPPWL.', '.WPPW..', '..ss...'],
-    'serio':   ['LLLLLLL', '.WPPWL.', '..PPs..', '.......'],
-    'rasgado': ['.......', '.LLLLLL', 'LWPPW..', '..ss...'],
-    'caido':   ['.ssss..', 'LLLLLL.', '.WPPWL.', '..ss...'],
-    'abierto': ['.LLLLL.', 'LWWWWWL', 'LWWPPWL', 'LWWPPWL', '.LWWWL.', '..sss..'],
-    'cansado': ['.LLLLL.', 'LWPPWL.', '.WPPW..', '.dssd..', '..dd...'],
-}
-MOUTHS = {
-    'recta':   ['.LLLLLLLL.', '..........', '...ssss...'],
-    'corta':   ['..LLLLLL..', '..........', '...ssss...'],
-    'sonrisa': ['L........L', '.LLLLLLLL.', '...ssss...'],
-    'seria':   ['..LLLLLL..', '.L......L.', '...ssss...'],
-    'gruesa':  ['..dd..dd..', '.LLLLLLLL.', '..dddddd..', '...ssss...'],
-    'media':   ['........L.', '.......L..', '.LLLLLL...', '...sss....'],
-    'morro':   ['...d..d...', '..LLLLLL..', '...dddd...'],
-}
-# Por cada cara: ojos, boca y fila de la boca. None: se queda como está dibujado
-RETOUCH = {
-    'm': [('redondo', 'sonrisa', 40), ('serio', 'seria', 42), ('caido', 'gruesa', 39), ('normal', 'media', 39), ('normal', 'sonrisa', 39), ('serio', 'recta', 40),
-          ('cansado', 'seria', 42), ('abierto', 'corta', 41), ('rasgado', 'recta', 40), ('serio', 'seria', 40), ('normal', 'corta', 42), ('normal', 'sonrisa', 39),
-          ('serio', 'recta', 40), ('redondo', 'corta', 40), ('normal', 'corta', 41), ('normal', 'corta', 42), ('normal', 'recta', 40), ('caido', 'recta', 40),
-          ('normal', 'recta', 40), ('normal', None, 41), ('caido', None, 41), ('normal', None, 40), ('normal', None, 41), ('serio', 'recta', 40)],
-    'f': [('redondo', 'sonrisa', 40), ('normal', 'recta', 43), ('rasgado', 'gruesa', 40), ('normal', 'media', 40), ('normal', 'sonrisa', 40), ('serio', 'recta', 41),
-          ('cansado', 'corta', 42), ('abierto', 'morro', 41), ('rasgado', 'morro', 40), ('normal', 'corta', 41), ('normal', 'corta', 42), ('redondo', 'corta', 41),
-          ('serio', 'recta', 41), ('redondo', 'morro', 40), ('caido', 'corta', 41), ('rasgado', 'corta', 42), ('serio', 'recta', 41), ('normal', 'gruesa', 40),
-          ('redondo', 'morro', 41), ('normal', 'corta', 41), ('normal', 'corta', 41), ('caido', 'seria', 41), ('normal', 'corta', 41), ('normal', 'corta', 42)],
-}
-INK = {'L': LINE, 'P': LINE, 'W': WHITE, '.': SK + 1, 's': SK + 2, 'd': SK + 3, 'x': SK + 4}
-BASE_SKIN = SK + 1
-
-
-def retouch(c, g, i):
-    """Ojos y boca limpios y simétricos. Devuelve también dónde han quedado, para hablar y parpadear."""
-    eye, mouth, my = RETOUCH[g][i]
-    ey = 28
-    c[24:39, 44:52] = c[24:39, 12:20][:, ::-1]                 # las dos orejas, iguales
-    brow = c[21:28, 21:43]; brow[brow == LINE] = HAIR + 3      # cejas: siempre del color del pelo
-    if g == 'f' and i == 5: c[21:28, 30:34][c[21:28, 30:34] >= HAIR] = BASE_SKIN
-    for y in range(ey - 1, ey + 6):                            # fuera los ojos viejos (la ceja se respeta)
-        for x in list(range(20, 31)) + list(range(33, 44)):
-            if not (HAIR <= c[y, x] < HAIR + 4) and c[y, x] != 0 and not (x in (20, 43) and c[y, x] == LINE): c[y, x] = BASE_SKIN
-    T = EYES[eye]; y0 = ey
-    box = [99, 99, 0, 0]
-    for r, row in enumerate(T):
-        for k, ch in enumerate(row):
-            for x in (22 + k, 41 - k):
-                y = y0 + r
-                if ch == '.' or (HAIR <= c[y, x] < HAIR + 4 and ch != 'W' and r == 0): continue
-                c[y, x] = INK[ch]
-            if ch in 'WP': box = [min(box[0], 22 + k), min(box[1], y0 + r), max(box[2], 22 + k), max(box[3], y0 + r)]
-    span = [28, 35, my]
-    if mouth:
-        M = MOUTHS[mouth]
-        for y in range(max(37 if mouth == 'media' else 38, my - 3), my + 6):
-            for x in range(24, 40):
-                if c[y, x] in (LINE, SK, SK + 2, SK + 3, SK + 4) and y < 46: c[y, x] = BASE_SKIN
-        for r, row in enumerate(M):
-            for k, ch in enumerate(row):
-                if ch != '.': c[my + r, 27 + k] = INK[ch]
-        line = max(range(len(M)), key=lambda r: M[r].count('L'))
-        xs = [27 + k for k, ch in enumerate(M[line]) if ch == 'L']
-        span = [xs[0], xs[-1], my + line]
-    return {'b': span, 'o': [box, [63 - box[2], box[1], 63 - box[0], box[3]]]}
-
-
-def outline(solid, line, keep=False):
-    """Contorno de un píxel: cerrado donde falta y sin dobleces donde sobra. Devuelve (sólido, trazo)."""
-    solid, line = solid.copy(), line.copy()
-    H = 60
-    def open_(y, x): return any(not (0 <= y + dy < N and 0 <= x + dx < N) or not solid[y + dy, x + dx] for dy, dx in ((-1, 0), (0, 1), (0, -1)) ) or (y + 1 < N and not solid[y + 1, x])
-    seen = np.zeros_like(solid)                                # motas sueltas
-    for y in range(N):
-        for x in range(N):
-            if not solid[y, x] or seen[y, x]: continue
-            st, comp = [(y, x)], []; seen[y, x] = True
-            while st:
-                p = st.pop(); comp.append(p)
-                for dy in (-1, 0, 1):
-                    for dx in (-1, 0, 1):
-                        q = (p[0] + dy, p[1] + dx)
-                        if 0 <= q[0] < N and 0 <= q[1] < N and solid[q] and not seen[q]: seen[q] = True; st.append(q)
-            if len(comp) < 9:
-                for p in comp: solid[p] = False; line[p] = False
-    for y in range(H):
-        for x in range(N):
-            if solid[y, x] and not line[y, x] and open_(y, x): line[y, x] = True
-    if not keep:
-        again = True
-        while again:
-            again = False
-            for y in range(N):
-                for x in range(N):
-                    if not (solid[y, x] and line[y, x] and open_(y, x)): continue
-                    near = [(y + dy, x + dx) for dy, dx in ((-1, 0), (1, 0), (0, 1), (0, -1)) if 0 <= y + dy < N and 0 <= x + dx < N]
-                    if y >= H - 1 and x in (0, N - 1): continue
-                    if all(not solid[q] or line[q] for q in near): solid[y, x] = False; line[y, x] = False; again = True
-    return solid, line
-
-
-def tidy(c, keep=False):
-    solid, line = outline(c > 0, c == LINE, keep)
-    out = np.where(solid, np.where(line, LINE, c), 0).astype(np.uint8)
-    for y in range(1, 60):                                     # píxeles huérfanos dentro del pelo
-        for x in range(1, N - 1):
-            if HAIR <= out[y, x] < HAIR + 4:
-                n = out[y - 1:y + 2, x - 1:x + 2].ravel()
-                if (n == out[y, x]).sum() == 1 and ((n >= HAIR) & (n < HAIR + 4)).sum() >= 8: out[y, x] = np.bincount(n[n != out[y, x]]).argmax()
-    return out
+                if y >= brow - 11 and x0 < x < x1 - 1 and not grow[y, x] and m[y, x] in (LINE, HAIR, STUB): out[y, x] = SKIN; t[y, x] = 4
+            else: out[y, x] = LINE if m[y, x] == LINE and grow[y, x] and not face else STUB if m[y, x] == STUB and y < brow + 12 and not face else 0
+    return out, t
 
 
 def pack():
     js = ["/* Generado por tools/caras.py a partir de data/caras/ — no editar a mano */", 'window.TL_CARAS = window.TL_CARAS || {};']
     for g in ('m', 'f'):
         src = [os.path.join(ROOT, 'data/caras', f'{g}-{k}.png') for k in ('pelo', 'cara')]
-        if not all(map(os.path.exists, src)): continue
-        hair = [hair_layer(codes(c), BROW[g], g) for c in cells(Image.open(src[0]))]
-        face = [codes(c) for c in cells(Image.open(src[1]))]
-        info = [retouch(c, g, i) for i, c in enumerate(face)]
-        for i in STUBBLE[g]:                                   # barba de tres días: que se note
-            c = face[i]; beard = np.zeros_like(c, bool); beard[37:52, 19:45] = True
-            c[beard & np.isin(c, (SK, STUB))] = STUB
-        for i, c in enumerate(face): c[61:] = c[60]; face[i] = tidy(c)
-        for c in hair: c[61:] = np.where((c[60] >= HAIR) & (c[60] < SHIRT) | (c[60] == LINE), c[60], 0)
-        for i, c in enumerate(hair):                           # el peinado se afina puesto en una cabeza
-            if i in WISPS[g]: continue
-            full = np.where(c > 0, c, face[0]); full[:BROW[g]] = c[:BROW[g]]
-            full = tidy(full); low = c[BROW[g]:] > 0
-            c[:BROW[g]] = full[:BROW[g]]; c[BROW[g]:] = np.where(low, full[BROW[g]:], 0)
+        layers, info = [], []
+        for i, c in enumerate(cells(Image.open(src[0]).convert('RGB'))):
+            m, t = codes(c, (g, i) in BANDS); specks(m, t); flecks(m, t, np.asarray(c).astype(float) @ LUM); layers.append(hair_layer(m, t, BROW[g], g))
+        for i, c in enumerate(cells(Image.open(src[1]).convert('RGB'))):
+            m, t = codes(c); specks(m, t); info.append(features(m, t, g, i)); layers.append((m, t))
         atlas = np.zeros((6 * N, 8 * N), np.uint8)
-        for i, c in enumerate(hair + face): atlas[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = c
-        im = Image.fromarray(atlas * 17, 'L'); buf = io.BytesIO()
-        im.convert('L').save(buf, 'PNG', bits=4, optimize=True)
-        info = str(info).replace(' ', '').replace("'", '"').replace('None', 'null')
+        for i, (m, t) in enumerate(layers):
+            m, t = m.copy(), t.copy(); m[124:] = m[123]; t[124:] = t[123]                        # el busto llega hasta abajo
+            t[~np.isin(m, (SKIN, WARM, HAIR, SHIRT, BAND, IRIS, STUB))] = 0
+            atlas[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = np.where(m > 0, m * 16 + 2 + t, 0)
+        buf = io.BytesIO(); Image.fromarray(atlas).save(buf, 'PNG', optimize=True)
+        info = str(info).replace(' ', '').replace("'", '"')
         js.append(f"window.TL_CARAS.{g.upper()} = {{ brow: {BROW[g]}, marks: {info},\n  png: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}' }};")
-    who = os.path.join(ROOT, 'data/caras/reparto.png')
-    if os.path.exists(who):
-        im = Image.open(who).convert('RGBA'); rows = []
-        for i, k in enumerate(CAST):
-            st = Image.new('RGBA', (4 * N, N))
-            for r in range(4): st.paste(im.crop((i * N, r * N, i * N + N, r * N + N)), (r * N, 0))
-            buf = io.BytesIO(); st.quantize(48, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(buf, 'PNG', optimize=True)
-            rows.append(f"  {k}: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'")
-        js.append('window.TL_CARAS.reparto = {\n' + ',\n'.join(rows) + '\n};')
+    im = Image.open(os.path.join(ROOT, 'data/caras/reparto.png')).convert('RGB'); rows = []
+    for i, k in enumerate(CAST):
+        st = half(cast(im.crop((i * N + SHIFT.get(k, 0), 0, i * N + N + SHIFT.get(k, 0), ROWS * N)))); buf = io.BytesIO()
+        st.save(buf, 'PNG', optimize=True)
+        rows.append(f"  {k}: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'")
+    js.append('window.TL_CARAS.reparto = {\n' + ',\n'.join(rows) + '\n};')
     open(os.path.join(ROOT, 'data/game/caras.js'), 'w').write('\n'.join(js) + '\n')
     print('data/game/caras.js', os.path.getsize(os.path.join(ROOT, 'data/game/caras.js')) // 1024, 'KB')
 
 
+def half(im):
+    """De 128 a 64 haciendo la media; el fondo no mancha los bordes."""
+    a = np.asarray(im).astype(float); k = a[..., 3:] / 255
+    q = lambda b: (b[0::2, 0::2] + b[1::2, 0::2] + b[0::2, 1::2] + b[1::2, 1::2]) / 4
+    al = q(k); rgb = q(a[..., :3] * k) / np.maximum(al, 1e-6)
+    return Image.fromarray(np.dstack([rgb, al * 255]).round().astype(np.uint8), 'RGBA')
+
+
+def cast(col):
+    """Una columna del reparto -> tira de 4 gestos. El cuerpo es siempre el del primero: de los demás solo se toman, bien
+    alineados, la boca o los ojos. Así no tiembla al hablar."""
+    A = [np.asarray(col.crop((0, r * N, N, r * N + N))).astype(int) for r in range(ROWS)]
+    h, s, v = hsv(A[0].astype(float))
+    back = (A[0][..., 0] > 190) & (A[0][..., 2] > 190) & (A[0][..., 1] < 110)      # el morado de la bufanda no es fondo
+    fringe = (h >= 285) & (h <= 335) & (s > .5) & ~back
+    edge = back.copy()
+    for _ in range(2): e = edge.copy(); e[1:] |= edge[:-1]; e[:-1] |= edge[1:]; e[:, 1:] |= edge[:, :-1]; e[:, :-1] |= edge[:, 1:]; edge = e
+    base = A[0].copy(); base[fringe & edge] = (14, 12, 16)
+    m = np.where(back, 0, 1); specks(m, m.copy()); solid = np.zeros_like(back)
+    for p in max(blobs(m > 0), key=len): solid[p] = True       # solo la persona: nada de la casilla de al lado
+    base[back & solid] = (14, 12, 16)
+    base[124:] = base[123]; solid[124:] = solid[123]
+    out = Image.new('RGBA', (4 * N, N))
+    for r in range(ROWS):
+        f = base.copy()
+        if r:
+            y0, y1 = (40, 70) if r == 3 else (68, 98)
+            ref = A[0][20:120, 20:-20]
+            dy, dx = min(((dy, dx) for dy in range(-8, 9) for dx in range(-8, 9)), key=lambda d: np.abs(np.roll(A[r], d, (0, 1))[20:120, 20:-20] - ref).sum())
+            B = np.roll(A[r], (dy, dx), (0, 1)); bh, bs, bv = hsv(B.astype(float))
+            f[y0:y1, 38:92] = np.where(((bh >= 285) & (bh <= 325) & (bs > .5))[y0:y1, 38:92, None], f[y0:y1, 38:92], B[y0:y1, 38:92])
+        out.paste(Image.fromarray(np.dstack([f.astype(np.uint8), np.where(solid, 255, 0).astype(np.uint8)]), 'RGBA'), (r * N, 0))
+    return out
+
+
 if __name__ == '__main__':
-    if len(sys.argv) == 4 and sys.argv[1] == 'muestrear':
-        out = Image.new('RGB', (COLS * N, ROWS * N))
-        for i, c in enumerate(cells(Image.open(sys.argv[2]).convert('RGB'))): out.paste(sample(c), (i % COLS * N, i // COLS * N))
-        out.save(sys.argv[3], optimize=True)
-    elif len(sys.argv) == 4 and sys.argv[1] == 'reparto': cast(Image.open(sys.argv[2])).save(sys.argv[3], optimize=True)
+    if len(sys.argv) == 4 and sys.argv[1] == 'reducir': reduce(Image.open(sys.argv[2])).save(sys.argv[3], optimize=True)
     elif sys.argv[1:] == ['empaquetar']: pack()
     else: print(__doc__)

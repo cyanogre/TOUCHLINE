@@ -5,7 +5,9 @@ Cada persona del juego tiene una cara de 64 x 64 píxeles, hecha en el momento y
 ## Cómo se hace una cara (`js/cara.js`)
 
 - **Dos capas:** 24 peinados y 24 rostros por género. Encajan todos con todos porque salen de la misma plantilla.
-- **Color al pintar:** cada píxel es un código (trazo, piel, pelo, camiseta, blanco). La piel (7 tonos), el pelo, los ojos y la camiseta del club se ponen al dibujar.
+- **Color y luz por separado:** cada píxel de la lámina guarda qué es (piel, pelo, tela, diadema, iris…) y cómo de iluminado está (12 tonos). La piel (7 tonos base), el pelo, los ojos y la camiseta del club se ponen al dibujar; las sombras, los brillos y las arrugas son los del dibujo.
+- **La sombra del pelo** sobre la frente y el cuello se calcula al combinar, porque depende del peinado.
+- **De 128 a 64:** se pinta a 128 y al final se hace la media de cada cuatro píxeles. Así caben todos los matices en el tamaño del Profe.
 - **Quién es quién:** los rasgos salen del nombre, el país y la edad. No se guarda nada en la partida.
   - En todos los países hay de todo; lo que cambia es lo frecuente que es cada tono.
   - Con los años llegan las entradas, las canas y las arrugas. El peinado cambia cada cuatro temporadas.
@@ -21,18 +23,22 @@ Cada persona del juego tiene una cara de 64 x 64 píxeles, hecha en el momento y
 
 ## Las láminas
 
-Las originales se encargaron a Codex (`docs/IMAGENES.md`) con colores clave: fondo magenta, pelo azul, camiseta verde y piel melocotón. Después:
+Se encargan a Codex (`docs/IMAGENES.md`) en 1536 x 1024: 24 retratos, 6 por fila. Llevan colores clave: fondo magenta, pelo azul, camiseta verde, piel melocotón y diadema amarilla. **Hay que pedir sombreado rico** (6-7 tonos por material, luz desde arriba a la izquierda, como el Profe): si se piden «tonos planos», las caras salen sin volumen.
 
-1. `python3 tools/caras.py muestrear grande.png data/caras/m-pelo.png` la pasa a 384 x 256, con una rejilla fija inspirada en Pixel Snapper (así las capas no se descuadran).
-2. `python3 tools/caras.py reparto grande.png data/caras/reparto.png` hace lo mismo con los personajes: una columna por persona y una fila por gesto. El cuerpo es siempre el mismo dibujo; solo cambian la boca y los ojos.
-3. `python3 tools/caras.py empaquetar` lo junta en `data/game/caras.js`. Va dentro del código, y no como imagen, para que funcione también abriendo el archivo sin servidor.
+1. `python3 tools/caras.py reducir grande.png data/caras/m-pelo.png` la deja a la mitad con un escalado simple. Nada de rejillas ni de «pixel snapper»: se comen los detalles.
+2. `python3 tools/caras.py empaquetar` lo junta todo en `data/game/caras.js`. Va dentro del código, y no como imagen, para que funcione también abriendo el archivo sin servidor.
 
-Los PNG de `data/caras/` se pueden retocar a mano con cualquier editor de píxeles. Después hay que volver a empaquetar.
+| Archivo | Qué es |
+|---|---|
+| `m-pelo.png`, `f-pelo.png` | Peinados. De la cara no se usa nada. |
+| `m-cara.png`, `f-cara.png` | Rostros sin pelo. |
+| `reparto.png` | La gente del club, con sus colores: una columna por persona y una fila por gesto. El cuerpo es siempre el del primer gesto; de los demás se toman solo la boca y los ojos, para que no tiemble al hablar. |
 
-## El retoque
+Los PNG de `data/caras/` se pueden retocar a mano con cualquier editor. Después hay que volver a empaquetar.
 
-Se hace al empaquetar, en `tools/caras.py`:
+## Lo que se arregla al empaquetar (`tools/caras.py`)
 
-- **Ojos y bocas** (`EYES`, `MOUTHS`, `RETOUCH`): formas limpias y simétricas, elegidas una a una para cada rostro. Para cambiar una mirada se toca su línea en `RETOUCH`.
-- **Orejas** iguales a los dos lados y **cejas** del color del pelo.
-- **Contorno** (`outline`): un píxel de grosor, cerrado donde faltaba y sin dobleces donde sobraba. Quita también las motas sueltas y los restos de magenta.
+- **`features`** busca los ojos y la boca de cada rostro, pinta el iris y cambia las manchas de los hoyuelos por dos arquitos (`DIMPLES`).
+- **`specks` y `flecks`** quitan motas sueltas y brillos del pelo que parecían piel.
+- **`BANDS`** dice qué peinados llevan diadema. Su color lo elige el juego para que se distinga del pelo.
+- **`SHIFT`** mueve la casilla de quien se sale un poco de la suya (la melena de Rocío).

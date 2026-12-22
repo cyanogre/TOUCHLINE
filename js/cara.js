@@ -126,6 +126,8 @@
   function person(o) { return { ...traits(o), shirt: o.shirt || [38, 46, 58], stripe: null }; }
 
   // ------------------------------------------------------------ Dibujo
+  // Se pinta a 128 y al final se hace la media de cada cuatro píxeles: 64×64, con todos los matices del original.
+  const D = 128, LN = 1, SK = 2, WM = 3, HR = 4, SH = 5, WH = 6, BA = 7, EY = 8, IR = 9, ST = 10;   // qué es cada píxel
   const atlas = {};
   let left = 0;
   const waiting = [];
@@ -138,46 +140,103 @@
       const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
       const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
       const d = x.getImageData(0, 0, im.width, im.height).data, a = new Uint8Array(im.width * im.height);
-      for (let i = 0; i < a.length; i++) a[i] = Math.round(d[i * 4] / 17);
+      for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
       atlas[g] = { a, w: im.width, brow: src.brow, marks: src.marks };
       if (!--left) { waiting.splice(0).forEach(f => f()); paint(document); }
     };
     im.src = src.png;
   }
   const ready = f => { if (left) waiting.push(f); else f(); };
-  const at = (A, cell, x, y) => A.a[(Math.floor(cell / 8) * N + y) * A.w + cell % 8 * N + x];
 
-  /** Pinta a alguien. gesture: 'closed', 'small', 'open' o 'blink'. */
+  // De 5 (piel), 4 (pelo) o 1 color (tela) a los 12 tonos de luz de las láminas: de 0, el brillo, a 11, la sombra más honda
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  const spread = (r, at) => at.map(v => { const i = Math.min(r.length - 2, Math.floor(v)); return mix(r[i], r[i + 1], v - i); });
+  const tones = {};
+  const skinTones = i => tones[i] || (tones[i] = (() => {
+    const s = SKINS[i], t = spread(s, [0, 0.2, 0.6, 1, 1.35, 1.75, 2.15, 2.5, 2.9, 3.25, 3.6, 4]);
+    t[0] = mix(s[0], [255, 238, 210], i < 4 ? 0.34 : 0.2);
+    return { t, warm: t.map((c, k) => mix(c, i < 4 ? [206, 74, 66] : [138, 38, 34], k < 5 ? 0.17 : 0.24)), line: mix(s[4], LINE, 0.55) };
+  })());
+  const hairTones = k => tones[k] || (tones[k] = (() => {
+    const h = HAIRS[k], t = spread(h, [0, 0, 0.35, 0.7, 1, 1.35, 1.7, 2.05, 2.4, 2.7, 3, 3]);
+    t[0] = lift(h[0], lum(h[0]) < 90 ? 0.2 : 0.3); t[11] = mul(h[3], 0.7);
+    return { t, line: mix(mul(h[3], 0.6), LINE, 0.4) };
+  })());
+  const cloth = c => { const dark = lum(c) < 60; return { t: [0.34, 0.24, 0.12, 0, 0.9, 0.81, 0.72, 0.63, 0.54, 0.46, 0.38, 0.32].map((k, i) => (i < 4 ? lift(c, dark ? k * 0.7 : k) : mul(c, k))), line: mix(mul(c, 0.25), LINE, 0.4) }; };
+
+  const RGB = new Uint8Array(D * D * 3), ON = new Uint8Array(D * D), MAT = new Uint8Array(D * D);
+  /** Pinta a alguien en 64×64. gesture: 'closed', 'small', 'open' o 'blink'. */
   function draw(x, d, gesture, ox) {
     const A = atlas[d.g];
     if (!A) return;
-    const im = x.createImageData(N, N), o = im.data;
-    const sk = SKINS[d.skin], hr = HAIRS[d.dye], br = HAIRS[d.hair], S1 = [lift(d.shirt, 0.16), d.shirt, mul(d.shirt, 0.66)], S2 = d.stripe && [lift(d.stripe, 0.1), d.stripe, mul(d.stripe, 0.7)];
-    const stub = i => sk[1].map((v, k) => Math.round(v * (1 - i) + hr[2][k] * i));
-    const put = (px, py, c) => { const i = (py * N + px) * 4; o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255; };
-    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
-      const h = at(A, d.cut, px, py), f = at(A, 24 + d.face, px, py), brow = h > 1 && h < 7 && py < A.brow && py > A.brow - 6 && f > 6 && f < 11, top = !brow && (py < A.brow || h);
-      const c = top ? h : f;
-      if (!c) continue;
-      put(px, py, c === 1 ? LINE : c < 7 ? sk[c - 2] : c < 11 ? (top ? hr : br)[c - 7] : c < 14 ? (S2 && (px + 2) % 12 < 6 ? S2 : S1)[c - 11] : c === 14 ? WHITE : stub(top ? 0.55 : 0.38));
+    const col = (cell, px, py) => A.a[(Math.floor(cell / 8) * D + py) * A.w + cell % 8 * D + px];
+    const sk = skinTones(d.skin), hr = hairTones(d.dye), br = hairTones(d.hair), S1 = cloth(d.shirt), S2 = d.stripe && cloth(d.stripe), band = cloth(lum(HAIRS[d.dye][1]) > 120 ? (lum(d.shirt) > 150 ? [58, 66, 84] : d.shirt) : [238, 236, 230]);   // la diadema, que se distinga del pelo
+    const m = A.marks[d.face], fc = 24 + d.face;
+    const put = (px, py, c) => { const i = py * D + px, j = i * 3; RGB[j] = c[0]; RGB[j + 1] = c[1]; RGB[j + 2] = c[2]; ON[i] = 1; };
+    const isSkin = v => v === SK || v === WM;
+    // 1. Qué hay en cada sitio: el peinado encima, los rasgos debajo
+    const val = new Uint8Array(D * D);
+    for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
+      const h = col(d.cut, px, py), f = col(fc, px, py), hm = h >> 4, fm = f >> 4;
+      const brow = hm >= SK && hm !== HR && hm !== BA && hm !== ST && py < A.brow && (isSkin(fm) || fm === HR);   // la frente, las cejas y las arrugas son de la cara
+      const top = !brow && (py < A.brow || h);
+      const i = py * D + px, v = top ? h : f;
+      val[i] = v; MAT[i] = (v >> 4) + (top ? 16 : 0); ON[i] = 0;
     }
-    const m = A.marks[d.face];
-    // El color de los ojos, en la fila de abajo de la pupila
-    for (const e of m.o) for (let px = e[0]; px <= e[2]; px++) { const py = e[1] + (e[3] > e[1] ? 1 : 0); if (at(A, 24 + d.face, px, py) === 1 && !at(A, d.cut, px, py)) put(px, py, IRIS[d.iris]); }
+    const mat = (px, py) => (px < 0 || py < 0 || px >= D || py >= D ? 0 : MAT[py * D + px] & 15), over = (px, py) => py >= 0 && px >= 0 && px < D && MAT[py * D + px] >= 16 && ((MAT[py * D + px] & 15) === HR || (MAT[py * D + px] & 15) === BA);
+    // 2. Color, con la sombra que el pelo echa sobre la piel y la camiseta
+    for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
+      const i = py * D + px, k = MAT[i] & 15, top = MAT[i] >= 16;
+      if (!k) continue;
+      let t = Math.max(0, Math.min(11, (val[i] & 15) - 2)), c;
+      if (k === SK || k === WM || k === SH) {
+        let n = 0;
+        for (let q = 1; q <= 5 && !n; q++) if (over(px, py - q) || over(px - (q >> 1), py - q)) n = q < 3 ? 4 : q < 5 ? 2 : 1;
+        if (!n && over(px - 2, py)) n = 2;
+        if (n && !top) t = Math.min(10, Math.max(t, 3) + n);
+      }
+      if (k === SK) c = sk.t[t]; else if (k === WM) c = sk.warm[t];
+      else if (k === HR) c = (top ? hr : br).t[t];
+      else if (k === SH) c = (S2 && (px + 4) % 24 < 12 ? S2 : S1).t[t];
+      else if (k === WH) c = WHITE; else if (k === BA) c = band.t[t]; else if (k === EY) c = LINE;
+      else if (k === IR) c = mix(IRIS[d.iris], LINE, t > 5 ? 0.45 : 0);
+      else if (k === ST) c = mix(sk.t[Math.min(11, t)], (top ? hr : br).t[6], top ? 0.6 : 0.42);
+      else {                                                  // trazo: negro por fuera; por dentro, el color de lo que separa
+        let out = 0, s = 0, h = 0, w = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const q = mat(px + dx, Math.min(D - 1, py + dy)); if (!q) out++; else if (isSkin(q)) s++; else if (q === HR) h++; else if (q !== LN) w++; }
+        if (out && !(s + h + w)) continue;                    // contorno de un píxel, sin pegotes
+        c = out ? LINE : s >= h && s >= w ? sk.line : h >= w ? hr.line : S1.line;
+      }
+      put(px, py, c);
+    }
+    // 3. Gestos
     if (gesture === 'blink') {
-      for (const e of m.o) for (let py = e[1] - 1; py <= e[3]; py++) for (let px = e[0] - 1; px <= e[2] + 1; px++) {
-        const f = at(A, 24 + d.face, px, py);
-        if (at(A, d.cut, px, py) || (f > 6 && f < 11)) continue;
-        const lash = py === e[3] && px >= e[0] && px <= e[2];
-        put(px, py, lash ? LINE : py === e[3] - 1 ? sk[2] : sk[1]);
+      for (const e of m.o) {
+        const cx = (e[0] + e[2]) / 2, rx = (e[2] - e[0]) / 2 + 0.5, yb = Math.max(e[3] - 1, e[1] + 4);
+        for (let py = e[1] - 1; py <= yb + 2; py++) for (let px = e[0] - 1; px <= e[2] + 1; px++) {
+          const q = mat(px, py), u = (px - cx) / rx, y1 = yb - 2 + 2.4 * (1 - u * u);
+          if (over(px, py) || q === HR || (q !== EY && q !== WH && q !== IR && q !== LN && !isSkin(q))) continue;
+          if (Math.abs(u) <= 1 && py > y1 - 1 && py <= y1 + (Math.abs(u) < 0.75 ? 1 : 0)) put(px, py, sk.line);
+          else if (q === EY || q === WH || q === IR || q === LN) put(px, py, sk.t[py < e[1] + 1 ? 6 : py < y1 ? 4 : 3]);
+        }
       }
     } else if (gesture === 'small' || gesture === 'open') {
-      const [a, b, y] = m.b, mid = Math.round((a + b) / 2), r = Math.max(3, Math.min(5, Math.round((b - a) / 2) - 1)), H = gesture === 'open' ? 4 : 2;
-      for (let k = 0; k <= H; k++) for (let px = mid - r; px <= mid + r; px++) {
-        const edge = k === H || px === mid - r || px === mid + r;
-        if (k === H && (px === mid - r || px === mid + r)) continue;
-        put(px, y + k, edge || k === 0 ? LINE : k === 1 ? TEETH : MOUTH);
+      const [a, b, y] = m.b, mid = (a + b) / 2, big = gesture === 'open', H = big ? 10 : 5, R = Math.max(6.5, Math.min(big ? 9 : 8, (b - a) / 2 - 1));
+      for (let py = y - 2; py <= y + 3; py++) for (let px = a - 1; px <= b + 1; px++) if (mat(px, py) === LN && Math.abs(px - mid) < R + 3) put(px, py, sk.t[4]);
+      for (let k = -1; k <= H + 2; k++) for (let px = Math.floor(mid - R - 1); px <= mid + R + 1; px++) {
+        const u = (px - mid) / (R + 1), v = (k - H * 0.3) / (H * (k < H * 0.3 ? 0.62 : 0.86)), r = u * u + v * v, py = y + k;
+        if (r > 1.0) { if (k > H * 0.6 && r < 1.42 && Math.abs(u) < 0.72 && mat(px, py) !== HR) put(px, py, sk.warm[5]); continue; }   // labio de abajo
+        const tongue = big && (u * u) / 0.42 + ((k - H) / (H * 0.42)) ** 2 < 1;
+        put(px, py, r > 0.74 ? sk.line : k <= (big ? 2 : 1) ? TEETH : tongue ? [186, 82, 76] : MOUTH);
       }
+    }
+    // 4. A la mitad: la media de cada cuatro
+    const im = x.createImageData(N, N), o = im.data;
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let q = 0; q < 4; q++) { const i = (py * 2 + (q >> 1)) * D + px * 2 + (q & 1); if (ON[i]) { r += RGB[i * 3]; g += RGB[i * 3 + 1]; b += RGB[i * 3 + 2]; n++; } }
+      if (n) { const i = (py * N + px) * 4; o[i] = r / n; o[i + 1] = g / n; o[i + 2] = b / n; o[i + 3] = n * 63.75; }
     }
     x.putImageData(im, ox || 0, 0);
   }
