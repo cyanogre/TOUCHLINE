@@ -106,9 +106,11 @@
       this.last = key;
       const cr = this.crop;
       this.cx.clearRect(0, 0, cr.w + 2 * PAD, cr.h + 2 * PAD);
-      const sx = (frame % COLS) * SIZE + cr.x, sy = Math.floor(frame / COLS) * SIZE + cr.y;
+      const src = cr === HEAD && img._head ? img._head : cr;
+      const sx = (frame % COLS) * SIZE + src.x, sy = Math.floor(frame / COLS) * SIZE + src.y;
       const dy = this.sheet && !poses && !lift ? 1 : 0;
-      this.cx.drawImage(img, sx, sy, cr.w, cr.h, PAD, PAD + dy, cr.w, cr.h);
+      this.cx.imageSmoothingEnabled = src !== cr;
+      this.cx.drawImage(img, sx, sy, src.w, src.h, PAD, PAD + dy, cr.w, cr.h);
     }
     /** Fotograma para la letra que se está diciendo. */
     /** Primer fotograma de un gesto (para los estados estables). */
