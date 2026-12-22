@@ -390,6 +390,16 @@ Al prometer minutos (en el despacho, en una charla o en un evento), la promesa s
   - acertar con tu gente y con el rival vale en torno a 1,6 puntos de fuerza.
 - **Sin medir:** los goles por partido en el campo 2D, con el partido entero en directo.
 
+### Entrenadores rivales con memoria (`js/rivales.js`)
+
+- **Por qué.** Del rival solo se veían un nombre y un estilo. No te recordaba, y al que echaban desaparecía para siempre.
+- **Manías.** Cada uno tiene dos entre nueve: una conocida y otra que se descubre jugando contra él (la primera vez, el Profe sospecha; la segunda, lo confirma). Cambian lo que hace en el partido y todas se pueden aprovechar. Las que se contradicen no van juntas.
+- **Carácter.** Caliente, frío o vanidoso. Se descubre diciéndole algo antes del partido: elogiarle o picarle, una sola vez. Repetir el mismo truco en dos partidos seguidos no cuela. Si le picas y pierdes, lo pagas con el vestuario y con la directiva.
+- **Memoria.** Guarda el balance contra ti y a qué juegas cuando os veis. Cuantas más veces os cruzáis, más te prepara. La ficha dice qué espera de ti: ahí está la ocasión de sorprenderle.
+- **Trato.** De enemigos íntimos a respeto. Contra un enemigo hay más en juego para la grada y el vestuario; quien te respeta puede contarte la manía del próximo rival, y ese favor se gasta.
+- **Carrera.** El destituido espera y vuelve en otro banquillo con su memoria. En verano, a quien ha hecho mucho más de lo esperado se lo lleva un club mayor. Si le quitas el puesto a alguien, no te lo perdona fácilmente.
+- **Límites.** Las manías actúan sobre el plan y la mentalidad. Lo que toca la fuerza no pasa del 2 %.
+
 ### Guardado
 
 - La partida crece cada verano (de 1,6 a 3,4 MB en siete temporadas) y el navegador deja unos 5 MB. Los retirados de la base ahora se guardan con tres datos en vez de doce.

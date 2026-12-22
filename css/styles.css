@@ -3344,6 +3344,27 @@ td.pts .pen { margin-left: 3px; color: var(--danger); font-size: 10px; font-weig
 .pl-rod { flex: none; display: inline-flex; gap: 5px; align-items: center; color: var(--muted); font-size: 12px; }
 .pl-warn { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--warn); font-size: 13px; line-height: 1.4; }
 .pl-warn .ic { flex: none; margin-top: 1px; }
+/* Entrenadores rivales (js/rivales.js) */
+.riv-line { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; font-size: 13.5px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; }
+.riv-line .grow, .riv-line .feel { display: inline; opacity: 1; font-size: inherit; margin: 0; }
+.riv-line .grow { flex: 1; min-width: 0; }
+.riv-line small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.riv-line i { font-style: normal; font-size: 18px; }
+.riv-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.riv-top b { display: block; font-size: 17px; margin: 2px 0; }
+.riv small { color: var(--muted); font-size: 12px; }
+.riv-man { padding: 12px 0; border-top: 1px solid var(--line); }
+.riv-man:first-of-type { margin-top: 12px; }
+.riv-man b { display: block; margin: 2px 0 4px; font-size: 16px; }
+.riv-man p { margin: 0; font-size: 14px; line-height: 1.45; }
+.riv-man.off b, .riv-man.off p { color: var(--muted); }
+.riv-man .riv-use, .riv-res { display: flex; gap: 8px; margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--accent2); }
+.riv-use .ic, .riv-res .ic { flex: none; margin-top: 2px; }
+.riv-say { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.riv-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 2px; text-align: left; border-bottom: 1px solid var(--line); }
+.riv-row .grow { min-width: 0; }
+.riv-row small { display: block; color: var(--muted); font-size: 12px; }
+.riv-r { flex: none; text-align: right; font-size: 12.5px; }
 
 /* ------------------------------------------------------------ Minutos prometidos (apuntados solos: ficha, Tácticas, listas) */
 .tag.prom { background: rgb(184 245 61 / 0.13); color: var(--accent); display: inline-flex; align-items: center; gap: 3px; }

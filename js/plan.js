@@ -196,7 +196,7 @@
     for (const P of ALL) {
       let v = (T[P.b] || 0) + (P.p === 'media' && !T.media ? 0 : T[P.p] || 0) + (T[P.l] || 0);
       v += 0.7 * net(P, a, DEF, N);                                     // lo que le va a su plantilla
-      if (seen) v += co.flex * 0.8 * net(P, a, seen.plan, seen.traits);  // y lo que te hace daño, si repites
+      if (seen) v += co.flex * 0.8 * (seen.k || 1) * net(P, a, seen.plan, seen.traits);  // y lo que te hace daño, si repites
       v += U.rand(-1, 1) * (1.4 - co.prep);
       if (!best || v > best.v) best = { v, P };
     }
@@ -213,7 +213,10 @@
       if (t.isUser) t.plan = get(S);
       else {
         const u = M.teams[1 - i];
-        const last = u.isUser && S.tactics.last ? { plan: clean(S.tactics.last), traits: tr[1 - i] } : null;
+        // Quien ya se ha cruzado contigo no mira solo tu último partido: sabe a qué sueles jugar contra él, y te prepara más
+        const RV = TL.Rivales, hb = u.isUser && RV ? RV.habit(t.coach) : null;
+        const seen = u.isUser && (hb || S.tactics.last);
+        const last = seen ? { plan: clean(seen), traits: tr[1 - i], k: 1 + 0.2 * Math.min(4, RV ? RV.met(t.coach) : 0) } : null;
         t.plan = t.coach ? aiPlan(t.coach, tr[i], last) : Object.assign({}, DEF);
       }
       t.basePlan = Object.assign({}, t.plan);
@@ -238,10 +241,16 @@
     if (t.isUser) t.planLog = (t.planLog || []).concat([[M.min, k, v]]);
     return true;
   }
+  /** La mejor manera de atacar lo que está haciendo el otro ahora mismo (para quien lo arregla todo en el descanso). */
+  function answer(M, i) {
+    const me = M.teams[i], th = M.teams[1 - i];
+    const a = traits(M.S, xiOf(M, i), me.formation), b = traits(M.S, xiOf(M, 1 - i), th.formation);
+    return Object.keys(OPT.b.o).map(v => [v, net(Object.assign({}, me.plan, { b: v }), a, th.plan, b)]).sort((x, y) => y[1] - x[1])[0][0];
+  }
   /** El entrenador rival mueve también el plan al cambiar de idea: a por el partido o a guardar la ropa. */
   function react(M, i) {
     const t = M.teams[i];
-    if (!t.plan || M.min < 60) return;
+    if (!t.plan || !M.min) return;
     const P = t.mentality === t.baseMent && !t.desperate ? t.basePlan
       : t.mentality === 2 ? { b: t.desperate ? 'directo' : t.basePlan.b, p: 'arriba', l: 'alta' }
         : t.mentality === 0 ? { b: t.basePlan.b === 'toque' ? 'toque' : 'directo', p: 'espera', l: 'atras' } : t.basePlan;
@@ -378,6 +387,6 @@
     return out;
   }
 
-  TL.Plan = { OPT, DEF, KEYS, ALL, get, set, traits, myTraits, effect, net, aiPlan, setup, match, change, react, tireK, foulK, originK, week, played, rodOf, rodWord,
+  TL.Plan = { OPT, DEF, KEYS, ALL, get, set, traits, myTraits, effect, net, aiPlan, setup, match, answer, change, react, tireK, foulK, originK, week, played, rodOf, rodWord,
     card, liveHtml, clashNote, describe, review, lines };
 })();

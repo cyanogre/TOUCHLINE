@@ -497,6 +497,7 @@
         }
         t.start.mentality = t.mentality;
       }
+      if (TL.Rivales) TL.Rivales.start(this);   // manías del entrenador rival y lo que le hayas dicho (js/rivales.js)
       this._str = null;
       if (this.detail) {
         this._ev('ko', -1, null, null, `Arranca el partido en el ${U.esc(S.clubs[homeId].stadium)}. Árbitro: ${U.esc(this.ref.name)} (${this.ref.label}).`);
@@ -697,7 +698,7 @@
         // El entrenador rival reacciona al partido; el tuyo solo en "resultado
         // rápido" (tu segundo entrenador). En directo decides tú.
         const diff = this.score[i] - this.score[1 - i];
-        if (!t.isUser) { TL.Coach.react(this, i); if (TL.Plan) TL.Plan.react(this, i); }
+        if (!t.isUser) { if (!TL.Rivales || !TL.Rivales.react(this, i)) TL.Coach.react(this, i); if (TL.Plan) TL.Plan.react(this, i); }
         else {
           if (!this.detail && m >= 65) {
             const nm = diff < 0 ? 2 : diff > 0 && m >= 75 ? 0 : t.baseMent;
@@ -712,7 +713,7 @@
         this.stats.xg[i] += xg / 90;
         if (Math.random() < Math.min(0.6, xg / 90 / 0.105)) this._shot(i);
         // Faltas: las comete sobre todo el equipo sin balón
-        const fr = M.foulsPerTeam / 90 * (0.55 + 0.9 * (1 - possI)) * MENT_FOULS[t.mentality] * (TL.Plan ? TL.Plan.foulK(t.plan) : 1) * (m > 75 ? 1.12 : 1);
+        const fr = M.foulsPerTeam / 90 * (0.55 + 0.9 * (1 - possI)) * MENT_FOULS[t.mentality] * (TL.Plan ? TL.Plan.foulK(t.plan) : 1) * (t.foul || 1) * (m > 75 ? 1.12 : 1);
         if (Math.random() < fr) this._foul(i);
         if (Math.random() < M.offsidePerTeam / 90) {
           this.stats.offsides[i]++;
@@ -1739,6 +1740,7 @@
       const S = this.S;
       // Repaso a posteriori (antes de aplicar cansancio y bajas) y lo que verán los ojeadores rivales
       const review = this.teams.some(t => t.isUser) ? TL.Coach.review(this) : null;
+      if (TL.Rivales) { const rv = TL.Rivales.after(this); if (review) review.riv = rv; }
       S.lastForm = S.lastForm || {};
       for (const t of this.teams) S.lastForm[t.club] = t.start.formation;
       if (TL.Plan) TL.Plan.played(S, this);   // los rivales miran tu último plan

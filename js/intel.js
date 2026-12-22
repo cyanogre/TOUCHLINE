@@ -69,6 +69,7 @@
     if (outD >= 2) say.push(`Le faltan ${outD} defensas habituales.`);
     if (outA >= 1) say.push(outA > 1 ? `Sin ${outA} de sus ${S.gender === 'F' ? 'delanteras' : 'delanteros'}.` : (S.gender === 'F' ? 'Le falta una delantera habitual.' : 'Le falta un delantero habitual.'));
     say.push(`Su entrenador juega ${style.name === 'equilibrado' ? 'equilibrado' : 'al estilo ' + style.name}.`);
+    if (TL.Rivales && co) { const RV = TL.Rivales, t = RV.traits(co); say.push(`${co.name}: ${RV.MANIAS[t.pub].d}`); if (RV.X(co).ev >= 2) say.push(RV.MANIAS[t.hid].d); }
     if (key0) say.push(`Peligro: ${key0.short}${key0.fit < 78 ? `, aunque llega ${S.gender === 'F' ? 'justa' : 'justo'} de fuerzas` : ''}.`);
     return { ...nm, club: S.clubs[nm.opp], formation: R.formation, exact: R.exact, ment: R.ment, lines, out, key: key0 ? { id: key0.id, short: key0.short, fit: key0.fit } : null,
       style: style.id, styleName: style.name, form: formOf(S, nm.opp), pos, say };

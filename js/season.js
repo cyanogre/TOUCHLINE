@@ -242,6 +242,7 @@
     for (const k of ['cash', 'pos']) if (S.hist[k].length > 160) S.hist[k].splice(0, S.hist[k].length - 160);
     S.week++;
     TL.Coach.weekly(S);
+    if (TL.Rivales) TL.Rivales.weekly(S);
     TL.Locker.weekly(S);
     TL.Locker.windowStart(S);
     TL.News.afterRound(S, results);
@@ -388,6 +389,7 @@
       top: sum.myTop ? sum.myTop[0] + ' (' + sum.myTop[1] + ')' : '—', moved: sum.moved || ''
     });
     TL.Cups.seasonEnd(S, sum);
+    if (TL.Rivales) TL.Rivales.summer(S, tab);   // el que ha sorprendido da el salto
     TL.Career.cv(S); TL.Career.cvSeason(S, sum);
     if (TL.Persona) { if (sum.pos === 1) TL.Persona.signal(S, 'titulo'); if (sum.moved === 'up') TL.Persona.signal(S, 'ascenso'); }
 

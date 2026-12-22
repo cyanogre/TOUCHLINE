@@ -1201,6 +1201,7 @@
         ${calHtml(S)}<div class="cup-round">${esc(cp.round)}${cp.group ? '' : cp.legs > 1 ? (cp.leg ? ' · vuelta' : ' · ida') : ' · partido único'}${agg ? ` · ida ${agg}` : ''}</div>
         ${need ? `<p class="cmp-need">${esc(need)}</p>` : ''}
         <div class="nm-teams">${[h, a].map(cl => `<div class="nm-team">${crest(cl, 'lg')}<span class="nm-name">${esc(cl.name)}</span><span class="nm-info">${info(cl)}</span></div>`).join('<div class="nm-vs">VS</div>')}</div>
+        ${TL.Rivales.line(S, cp.home === S.user ? cp.away : cp.home)}
         ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
         <button class="btn" data-act="play-quick">Resultado rápido</button></div>`}</section>`;
@@ -1219,7 +1220,7 @@
         ${(() => {
           const oid = fx[0] === S.user ? fx[1] : fx[0], co = TL.Coach.of(S, oid);
           const pan = has(S, 'panel') ? `<button class="nm-panel" data-act="hud-rival">${TL.ic('chart')}Estudiar al rival en el Panel<span aria-hidden="true">›</span></button>` : '';
-          return co ? `<p class="nm-coach">Banquillo rival: <b>${esc(co.name)}</b> · fama de técnico ${TL.Coach.STYLES[co.style].name}. ${pan ? '' : '<span>Su once y su sistema, al empezar.</span>'}</p>${pan}` : pan;
+          return co ? `${TL.Rivales.line(S, oid)}${pan}` : pan;
         })()}
         ${beforeMatch(S)}
         ${TL.Setup && TL.Setup.blocking(S) ? TL.Setup.gateHtml(S) : `<div class="nm-actions"><button class="btn primary" data-act="play-live">▶ Jugar partido</button>
