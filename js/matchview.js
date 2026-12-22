@@ -972,6 +972,7 @@
         `<button class="chip ${t.formation === f ? 'on' : ''}" data-act="mv-form" data-f="${f}">${f}</button>`).join('')}</div>
       <div class="group-title">Mentalidad</div>
       <div class="seg">${UI.MENT.map((x, i) => `<button class="${t.mentality === i ? 'on' : ''}" data-act="mv-ment2" data-m="${i}">${x}</button>`).join('')}</div>
+      ${TL.Plan ? `<div class="group-title">Plan de juego</div><div class="pl-card">${TL.Plan.liveHtml(MV.m, MV.me)}</div>` : ''}
       <div class="group-title">En el campo</div>
       ${t.onPitch.map(o => { const p = G.S.players[o.pid]; return `<div class="row" style="padding:5px 0">${UI.posB(o.slot)}<span class="grow">${esc(p.name)}</span><span class="note">${TL.Feel.posFit(G.S, E.fit(p, o.slot)).word}</span></div>`; }).join('')}
       <button class="btn primary block mt" data-act="close-sheet">Listo</button>`,
@@ -986,6 +987,7 @@
     tacticSheet(MV.tacticWasPaused);
     if (MV.tab !== 'feed') renderTab();
   };
+  A['mv-plan'] = b => { if (TL.Plan.change(MV.m, MV.me, b.dataset.k, b.dataset.v)) tacticSheet(MV.tacticWasPaused); };
   A['mv-ment2'] = b => { MV.m.setMentality(MV.me, +b.dataset.m); tacticSheet(MV.tacticWasPaused); };
 
   // Cambios

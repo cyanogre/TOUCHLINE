@@ -47,7 +47,6 @@ Dos cosas que otro juego de mánager no puede copiar tal cual:
   - rasgos, estilos de prensa y caracteres se descubren al usarlos.
 - **Sin compilación:** HTML, CSS y JavaScript sin framework; se abre `index.html` y funciona, también sin conexión.
 - **Traducciones al final:** el contenido nuevo se escribe en castellano y se traduce después.
-- **Pendiente:** la descripción del `index.html` y del `manifest.webmanifest` aún dice «con los datos de EA SPORTS FC 27», y ya no es cierto.
 
 ## Brand Commitments
 

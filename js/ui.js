@@ -1780,6 +1780,7 @@
             <label class="row between mt" style="font-size:14px"><span>Cambios automáticos (cansancio y lesiones)</span>
               <input type="checkbox" style="width:22px;min-height:22px" data-change="tac-auto" ${T.autoSubs ? 'checked' : ''}></label>
           </div>
+          ${TL.Plan ? TL.Plan.card(S) : ''}
           ${TL.Train ? TL.Train.card(S) : ''}
           <div class="card" style="padding:6px 8px"><div class="group-title">Suplentes y reservas · ${rest.length}</div>
             <div class="plist">${restRows || `<div class="empty">No hay más ${fem(S) ? 'jugadoras' : 'jugadores'}.</div>`}</div></div>

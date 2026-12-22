@@ -129,7 +129,8 @@
     /** Puestos, líneas y estilo de juego de un equipo (se recalcula al cambiar el once o el sistema). */
     teamInfo(i) {
       const P = this.P, t = P.m.teams[i];
-      const key = t.formation + '|' + t.onPitch.map(o => o.pid + ':' + o.slot).join(',');
+      const pj = t.plan || {};   // plan de juego (js/plan.js)
+      const key = t.formation + '|' + (pj.b || '') + (pj.p || '') + '|' + t.onPitch.map(o => o.pid + ':' + o.slot).join(',');
       const c = this.ti[i];
       if (c && c.key === key) return c;
       const Fm = TL.Engine.FORMATIONS[t.formation] || TL.Engine.FORMATIONS['4-4-2'];
@@ -160,10 +161,10 @@
       const r1 = hash01(club.name + 'a'), r2 = hash01(club.name + 'b'), r3 = hash01(club.name + 'c');
       return (this.ti[i] = {
         key, pl, lines, back3, nST,
-        short: clamp((pas - 50) / 26 + (r1 - 0.5) * 0.6, 0.05, 1),   // 0 directo · 1 toque
-        width: clamp(0.35 + r2 * 0.6, 0, 1),                         // gusto por abrir el campo
-        fbHigh: clamp(0.25 + r3 * 0.7, 0, 1),                        // laterales que suben
-        press: clamp(0.35 + (pac + phy - 120) / 90 + (r1 - 0.5) * 0.4, 0.15, 1)
+        short: clamp((pas - 50) / 26 + (r1 - 0.5) * 0.6 + ({ toque: 0.4, directo: -0.5 }[pj.b] || 0), 0.05, 1),   // 0 directo · 1 toque
+        width: clamp(0.35 + r2 * 0.6 + (pj.b === 'bandas' ? 0.45 : 0), 0, 1),                         // gusto por abrir el campo
+        fbHigh: clamp(0.25 + r3 * 0.7 + (pj.b === 'bandas' ? 0.3 : 0), 0, 1),                        // laterales que suben
+        press: clamp(0.35 + (pac + phy - 120) / 90 + (r1 - 0.5) * 0.4 + ({ arriba: 0.35, espera: -0.4 }[pj.p] || 0), 0.15, 1)
       });
     }
     role(a) { const T = this.teamInfo(a.team); return T.pl[a.pid] || { role: this.P.isGK(a) ? 'GK' : 'CM', sx: 50, sgn: 0 }; }
@@ -380,6 +381,7 @@
       const ment = clamp(t.mentality + (t.desperate ? 1 : 0), 0, 3);
       const H = [[0.42, 4, 9, 30], [0.5, 7, 11, 40], [0.56, 10, 13, 50], [0.6, 14, 15, 56]][ment];
       let dl = clamp(bd * H[0] + H[1], H[2], H[3]);
+      dl = clamp(dl + ({ alta: 5, atras: -5 }[t.plan && t.plan.l] || 0), 8, 56);   // plan de juego: dónde se pone la defensa
       if (ph === 'press') dl = clamp(bd - 32, H[2], 52);
       if (car && car.team !== i) {
         const pr = this.pressOn(car);

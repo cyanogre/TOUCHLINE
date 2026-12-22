@@ -114,6 +114,7 @@ js/world.js              Mundo, plantillas mínimas, economía base, guardar/car
 js/engine.js             Motor de partido: faltas, tarjetas, árbitro, VAR, penaltis, charla, táctica
 js/season.js             Calendario, clasificación, jornada, fin de temporada, evolución
 js/market.js             Fichajes, ventas, contratos e IA de mercado (fichan según su línea más floja)
+js/plan.js               Plan de juego: con balón, sin balón y defensa; choque con el plan rival
 js/coach.js              Entrenadores de la IA, choque de sistemas y repaso del partido
 js/locker.js             Vestuario: rasgos, joyas, padrinos, despacho, actividades, relaciones, cesiones
 js/cups.js               Copas continentales
