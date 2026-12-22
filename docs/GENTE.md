@@ -4,7 +4,7 @@ Para que no hable solo el Profe. Seis personas con cara, voz y vida propia, más
 
 | Quién | Papel | Cómo es |
 |---|---|---|
-| **Paca Lozano** | Utillera | Treinta y un años lavando camisetas. Cariño con retranca. |
+| **Vera Lozano** | Utillera | 28 años, cinco en el club. Cariño con retranca. |
 | **Don Evaristo** | Presidente | Hizo fortuna con los embutidos. Solemne y supersticioso. |
 | **Noa Ferrer** | Analista | Lo ve todo en un vídeo y casi nada en una persona. |
 | **Anselmo** | Jardinero | El césped es suyo. Tú solo lo pisas. |
@@ -22,9 +22,9 @@ Los textos están en `data/game/gente.js`; el motor, en `js/gente.js`.
 
 ## Las historias
 
-- **Seis capítulos por persona**, que se abren con la confianza. Los dos últimos piden mucha y cierran lo que se venía contando: la hija de Paca, el yerno y el medio matrimonio de don Evaristo, la charla de Noa, las semillas de Anselmo, el monólogo de Samu y la libreta del padre de Rocío.
+- **Seis capítulos por persona**, que se abren con la confianza. Los dos últimos piden mucha y cierran lo que se venía contando: la hermana de Vera, el yerno y el medio matrimonio de don Evaristo, la charla de Noa, las semillas de Anselmo, el monólogo de Samu y la libreta del padre de Rocío.
 - **Tramas a plazos**, que corren por debajo y avanzan cada pocas semanas. Tardan dos o tres temporadas y no se repiten:
-  - **Las margaritas:** alguien le deja flores a Paca en el cesto de la ropa.
+  - **Las margaritas:** alguien le deja flores a Vera en el cesto de la ropa.
   - **La bufanda torcida:** Rocío, Samu y un tobillo que no estaba torcido.
   - **El secuestro del gnomo:** una foto en la playa y una letra conocida.
 - **Se acuerdan.** Una misma escena se cuenta distinta según lo que hiciste antes (la lavadora, el concierto, el fondo, el asiento).
@@ -35,7 +35,7 @@ Los textos están en `data/game/gente.js`; el motor, en `js/gente.js`.
 - **El trato**, que se lee en palabras. Dejar a alguien sin respuesta lo baja un poco.
 - **El club**, sin exagerar: moral, afición, directiva, piernas o dinero. Se dice después, en palabras.
 - **Los recuerdos.** Lo que decides en una historia queda escrito en su ficha y vuelve más adelante. Las historias se cruzan (el dorsal 13 de Samu, los ojos de Anselmo y las pantallas de Noa).
-- **Un favor por temporada**, cuando hay confianza: Paca anima al vestuario, don Evaristo te cubre ante el consejo, Noa descubre la manía oculta del próximo rival, Anselmo ablanda el campo, Samu acorta una baja y Rocío mueve a la peña.
+- **Un favor por temporada**, cuando hay confianza: Vera anima al vestuario, don Evaristo te cubre ante el consejo, Noa descubre la manía oculta del próximo rival, Anselmo ablanda el campo, Samu acorta una baja y Rocío mueve a la peña.
 
 ## Escribir más
 

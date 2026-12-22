@@ -10,6 +10,8 @@
   'use strict';
   const TL = window.TL;
   const N = 64, HEAD = { x: 12, y: 4, w: 40, h: 40 };
+  // Incluir la coronilla y la barbilla en los iconos sin cambiar la proporción.
+  const HEAD_F = { x: 6, y: 0, w: 52, h: 52 };
   const LINE = [14, 12, 16], WHITE = [244, 241, 234], MOUTH = [94, 32, 34], TEETH = [240, 234, 224];
   const rgb = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16));
   const ramp = s => s.split(' ').map(rgb);
@@ -88,7 +90,7 @@
       else if (age < 24 && FULL.includes(face)) face = 16;
       if (age > 48 && rnd(k, 'arrugas') < 0.45) face = 6;
     }
-    if (AGED.includes(face) && age < 33) face = 13;
+    if (g === 'M' && AGED.includes(face) && age < 33) face = 13;
     return { g, skin, hair, dye, iris, cut, face, long: LONG[g].includes(cut) };
   }
 
@@ -191,6 +193,13 @@
       if (!k) continue;
       let t = Math.max(0, Math.min(11, (val[i] & 15) - 2)), c;
       if (k === SK || k === WM || k === SH) {
+        // Luz alta desde la izquierda. La sombra sigue el pómulo y la curva de la mandíbula.
+        if (d.g === 'F' && k !== SH && py >= 32 && py < 100) {
+          const side = px + Math.max(0, py - 74) * 0.62;
+          const shade = side >= 87 ? 3 : side >= 80 ? 2 : side >= 73 ? 1 : 0;
+          if (t >= 3 && t < 9) t = Math.min(9, t + shade);
+          if (px < 59 && px > 40 && t >= 2 && t <= 4 && py < 81) t--;
+        }
         let n = 0;
         for (let q = 1; q <= 5 && !n; q++) if (over(px, py - q) || over(px - (q >> 1), py - q)) n = q < 3 ? 4 : q < 5 ? 2 : 1;
         if (!n && over(px - 2, py)) n = 2;
@@ -214,6 +223,16 @@
     if (gesture === 'blink') {
       for (const e of m.o) {
         const cx = (e[0] + e[2]) / 2, rx = (e[2] - e[0]) / 2 + 0.5, yb = Math.max(e[3] - 1, e[1] + 4);
+        // En las caras femeninas la pestaña se extiende más allá del blanco del ojo.
+        if (d.g === 'F') {
+          for (let py = e[1] - 2; py <= yb + 3; py++) for (let px = e[0] - 3; px <= e[2] + 3; px++) {
+            if (over(px, py) || mat(px, py) === HR) continue;
+            const u = (px - cx) / (rx + 2), lid = yb - 2 - 3 * u * u;
+            const shade = (px >= 75 ? 1 : 0) + (py <= e[1] ? 6 : py < lid ? 4 : 3);
+            put(px, py, Math.abs(u) <= 1 && Math.abs(py - lid) < 1.4 ? sk.line : sk.t[shade]);
+          }
+          continue;
+        }
         for (let py = e[1] - 1; py <= yb + 2; py++) for (let px = e[0] - 1; px <= e[2] + 1; px++) {
           const q = mat(px, py), u = (px - cx) / rx, y1 = yb - 2 + 2.4 * (1 - u * u);
           if (over(px, py) || q === HR || (q !== EY && q !== WH && q !== IR && q !== LN && !isSkin(q))) continue;
@@ -248,7 +267,12 @@
     if (!u) {
       const cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true });
       cv.width = cv.height = N; draw(x, d, 'closed');
-      if (head) { const c2 = document.createElement('canvas'); c2.width = HEAD.w; c2.height = HEAD.h; c2.getContext('2d').drawImage(cv, -HEAD.x, -HEAD.y); u = c2.toDataURL(); } else u = cv.toDataURL();
+      if (head) {
+        const c2 = document.createElement('canvas'), src = d.g === 'F' ? HEAD_F : HEAD;
+        c2.width = HEAD.w; c2.height = HEAD.h;
+        c2.getContext('2d').drawImage(cv, src.x, src.y, src.w, src.h, 0, 0, HEAD.w, HEAD.h);
+        u = c2.toDataURL();
+      } else u = cv.toDataURL();
       if (urls.size > 900) urls.clear();
       urls.set(k, u);
     }
@@ -260,6 +284,7 @@
     let cv = strips.get(k);
     if (!cv) {
       cv = document.createElement('canvas'); cv.width = N * 4; cv.height = N;
+      if (d.g === 'F') cv._head = HEAD_F;
       const x = cv.getContext('2d', { willReadFrequently: true });
       const go = () => { ['closed', 'small', 'open', 'blink'].forEach((g, i) => draw(x, d, g, i * N)); cv._ok = 1; };
       ready(go);

@@ -8,7 +8,7 @@ Cada lámina tiene 24 retratos de 128x128 (6 x 4). Las de pelo y cara llevan col
 camiseta verde, piel melocotón, diadema amarilla. Al empaquetar, cada píxel pasa a ser «qué es» (piel, pelo, tela…) y
 «cómo de iluminado está» (12 tonos): el juego (js/cara.js) pone los colores de cada persona y la luz se conserva.
 En pantalla cada cara mide 64x64, como el Profe: se pinta a 128 y se hace la media de cada cuatro píxeles.
-La del reparto (una columna por personaje, una fila por gesto) guarda sus propios colores. Necesita Pillow y numpy.
+La del reparto (6 columnas y 5 filas: reposo, inspiración, dos bocas y parpadeo) guarda sus propios colores. Necesita Pillow y numpy.
 """
 import base64, colorsys, io, os, sys
 import numpy as np
@@ -22,7 +22,7 @@ FACE_X = (40, 88)                                              # por debajo de l
 BANDS = {('f', 20)}                                            # peinados con diadema
 DIMPLES = {('m', 4), ('f', 4)}                                 # hoyuelos: dos arquitos, no dos manchas
 CAST = ('paca', 'evaristo', 'noa', 'anselmo', 'samu', 'rocio')   # columnas de data/caras/reparto.png
-SHIFT = {'rocio': -3}                                          # su melena se sale un poco de la casilla
+
 LUM = np.array([.3, .59, .11])
 
 
@@ -205,7 +205,11 @@ def pack():
         js.append(f"window.TL_CARAS.{g.upper()} = {{ brow: {BROW[g]}, marks: {info},\n  png: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}' }};")
     im = Image.open(os.path.join(ROOT, 'data/caras/reparto.png')).convert('RGB'); rows = []
     for i, k in enumerate(CAST):
-        st = half(cast(im.crop((i * N + SHIFT.get(k, 0), 0, i * N + N + SHIFT.get(k, 0), ROWS * N)))); buf = io.BytesIO()
+        col = im.crop((i * N, 0, (i + 1) * N, 5 * N))
+        st = Image.new('RGBA', (8 * N, N))
+        for pose in (0, 1):
+            st.paste(cast(col, pose, k), (pose * 4 * N, 0))
+        st = half(st); buf = io.BytesIO()
         st.save(buf, 'PNG', optimize=True)
         rows.append(f"  {k}: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'")
     js.append('window.TL_CARAS.reparto = {\n' + ',\n'.join(rows) + '\n};')
@@ -221,12 +225,11 @@ def half(im):
     return Image.fromarray(np.dstack([rgb, al * 255]).round().astype(np.uint8), 'RGBA')
 
 
-def cast(col):
-    """Una columna del reparto -> tira de 4 gestos. El cuerpo es siempre el del primero: de los demás solo se toman, bien
-    alineados, la boca o los ojos. Así no tiembla al hablar."""
-    A = [np.asarray(col.crop((0, r * N, N, r * N + N))).astype(int) for r in range(ROWS)]
+def cast(col, pose, name):
+    """Una postura completa y sus gestos dibujados, registrados sin estirar la cara."""
+    A = [np.asarray(col.crop((0, r * N, N, (r + 1) * N))).astype(int) for r in (pose, 2, 3, 4)]
     h, s, v = hsv(A[0].astype(float))
-    back = (A[0][..., 0] > 190) & (A[0][..., 2] > 190) & (A[0][..., 1] < 110)      # el morado de la bufanda no es fondo
+    back = (A[0][..., 0] > 190) & (A[0][..., 2] > 190) & (A[0][..., 1] < 110)      # fondo fucsia
     fringe = (h >= 285) & (h <= 335) & (s > .5) & ~back
     edge = back.copy()
     for _ in range(2): e = edge.copy(); e[1:] |= edge[:-1]; e[:-1] |= edge[1:]; e[:, 1:] |= edge[:, :-1]; e[:, :-1] |= edge[:, 1:]; edge = e
@@ -235,16 +238,18 @@ def cast(col):
     m = np.where(back, 0, 1); specks(m, m.copy()); solid = np.zeros_like(back)
     for p in max(blobs(m > 0), key=len): solid[p] = True       # solo la persona: nada de la casilla de al lado
     base[back & solid] = (14, 12, 16)
-    base[124:] = base[123]; solid[124:] = solid[123]
     out = Image.new('RGBA', (4 * N, N))
     for r in range(ROWS):
         f = base.copy()
         if r:
-            y0, y1 = (40, 70) if r == 3 else (68, 98)
+            y0, y1 = (37, 61) if r == 3 else (63, 88)
+            if name == "rocio":  # Sus ojos y labios quedan más arriba en la lámina.
+                y0, y1 = (39, 61) if r == 3 else (62, 82)
             ref = A[0][20:120, 20:-20]
             dy, dx = min(((dy, dx) for dy in range(-8, 9) for dx in range(-8, 9)), key=lambda d: np.abs(np.roll(A[r], d, (0, 1))[20:120, 20:-20] - ref).sum())
             B = np.roll(A[r], (dy, dx), (0, 1)); bh, bs, bv = hsv(B.astype(float))
-            f[y0:y1, 38:92] = np.where(((bh >= 285) & (bh <= 325) & (bs > .5))[y0:y1, 38:92, None], f[y0:y1, 38:92], B[y0:y1, 38:92])
+            x0, x1 = (43, 87) if name == "rocio" and r != 3 else (34, 94)
+            f[y0:y1, x0:x1] = np.where(((bh >= 285) & (bh <= 325) & (bs > .5))[y0:y1, x0:x1, None], f[y0:y1, x0:x1], B[y0:y1, x0:x1])
         out.paste(Image.fromarray(np.dstack([f.astype(np.uint8), np.where(solid, 255, 0).astype(np.uint8)]), 'RGBA'), (r * N, 0))
     return out
 

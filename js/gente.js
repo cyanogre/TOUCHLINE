@@ -1,6 +1,6 @@
 /* TOUCHLINE — la gente del club: para que no solo hable el Profe.
  *
- * Seis personas (y tu capitán o capitana) con cara, voz y vida propia: Paca la utillera, don Evaristo el presidente, Noa
+ * Seis personas (y tu capitán o capitana) con cara, voz y vida propia: Vera la utillera, don Evaristo el presidente, Noa
  * la analista, Anselmo el jardinero, Samu el fisio y Rocío la de la peña. Los textos están en data/game/gente.js.
  * - Visita de la semana: tras cada jornada, alguien se pasa por tu despacho. Se queda en Inicio, sin taparte nada; si le
  *   contestas, habláis. Reacciona a lo que ha pasado de verdad, o te cuenta un capítulo de su historia.
@@ -36,31 +36,12 @@
   }
   const TALK = { closed: [0], small: [1], open: [2], turn: [1], blink: [3] }, IDLE = { base: [0], blink: [3], turn: [0] };
   const wrap = (cv, id) => ({ cv, id, talkMap: TALK, idleMap: IDLE });
-  const imgs = {}, scarves = {};
+  const imgs = {};
   function image(id) {
     if (!imgs[id]) { imgs[id] = new Image(); imgs[id].src = ((window.TL_CARAS || {}).reparto || {})[id] || ''; }
     return imgs[id];
   }
-  /** La bufanda de Rocío, con los colores de tu club. */
-  function scarf(S) {
-    const kit = TL.Cara.kit(S.clubs[S.user]), c = kit[1] && Math.max(...kit[0]) < 70 ? kit[1] : kit[0], k = c.join();
-    if (scarves[k]) return scarves[k];
-    const cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true }), im = image('rocio');
-    cv.width = 256; cv.height = 64;
-    const go = () => {
-      x.drawImage(im, 0, 0);
-      const d = x.getImageData(0, 0, 256, 64), a = d.data;
-      const top = Math.max(...c), col = top < 60 ? c.map(v => v + 50) : c;
-      for (let i = 0; i < a.length; i += 4) {
-        const [r, g, b] = [a[i], a[i + 1], a[i + 2]];
-        if (a[i + 3] && b > r && r > g * 1.15 && b - g > 22) { const f = b / 116; for (let j = 0; j < 3; j++) a[i + j] = Math.min(255, Math.round(col[j] * f)); }
-      }
-      x.putImageData(d, 0, 0); cv._ok = 1;
-    };
-    if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true });
-    return (scarves[k] = cv);
-  }
-  const sheetOf = (S, id) => wrap(id === 'rocio' && S && S.clubs && S.user != null ? scarf(S) : image(id), id);
+  const sheetOf = (S, id) => wrap(image(id), id);
   const playerSheet = (S, p) => wrap(TL.Cara.strip(TL.Cara.player(S, p)), 'p' + p.id);
   /** Nombre, papel, voz y dibujo de quien habla (para la caja de diálogo). null: el Profe. */
   function actor(S, id) {

@@ -74,6 +74,8 @@
       this.emo = 'neutral';
       this.talking = false;
       this.hold = 0;
+      this.lift = 0;
+      this.nextBreath = performance.now() + 700 + Math.random() * 1100;
       this.nextBlink = performance.now() + 1800;
       this.nextTurn = performance.now() + 6000 + Math.random() * 5000;
       this.until = 0;
@@ -95,12 +97,20 @@
       if (!img) return;
       // Una tira pintada a mano (canvas) aún puede estar esperando a su lámina: avisa al terminar con cv._ok
       if (img.getContext ? !img._ok : !img.complete || !img.naturalWidth) { if (!img.getContext) img.addEventListener('load', () => this.show(kind, frame), { once: true }); return; }
-      const key = (this.sheet ? s.id : img.src) + ':' + frame;
+      // El reparto tiene dos series completas. Las caras procedurales conservan el dibujo entero.
+      const lift = this.sheet ? this.lift : 0;
+      const poses = this.sheet && img.width === 8 * SIZE;
+      if (poses && lift) frame += 4;
+      const key = (this.sheet ? s.id : img.src) + ':' + frame + ':' + lift;
       if (this.last === key) return;
       this.last = key;
       const cr = this.crop;
       this.cx.clearRect(0, 0, cr.w + 2 * PAD, cr.h + 2 * PAD);
-      this.cx.drawImage(img, (frame % COLS) * SIZE + cr.x, Math.floor(frame / COLS) * SIZE + cr.y, cr.w, cr.h, PAD, PAD, cr.w, cr.h);
+      const src = cr === HEAD && img._head ? img._head : cr;
+      const sx = (frame % COLS) * SIZE + src.x, sy = Math.floor(frame / COLS) * SIZE + src.y;
+      const dy = this.sheet && !poses && !lift ? 1 : 0;
+      this.cx.imageSmoothingEnabled = src !== cr;
+      this.cx.drawImage(img, sx, sy, src.w, src.h, PAD, PAD + dy, cr.w, cr.h);
     }
     /** Fotograma para la letra que se está diciendo. */
     /** Primer fotograma de un gesto (para los estados estables). */
@@ -137,6 +147,11 @@
     loop(now) {
       if (!this.el.isConnected) return;
       this.snap();
+      // El Profe ya respira en sus láminas. En las demás, el ritmo es independiente de los labios y del parpadeo.
+      if (this.sheet && now >= this.nextBreath) {
+        this.lift = 1 - this.lift;
+        this.nextBreath = now + (this.talking ? 800 : 1200) + Math.random() * 600;
+      }
       if (this.talking) {
         if (now - (this.lastSay || 0) > 180) this.want = 'closed';
         if (!(now < this.nextFrame)) {

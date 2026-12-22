@@ -32,7 +32,7 @@ Se encargan a Codex (`docs/IMAGENES.md`) en 1536 x 1024: 24 retratos, 6 por fila
 |---|---|
 | `m-pelo.png`, `f-pelo.png` | Peinados. De la cara no se usa nada. |
 | `m-cara.png`, `f-cara.png` | Rostros sin pelo. |
-| `reparto.png` | La gente del club, con sus colores: una columna por persona y una fila por gesto. El cuerpo es siempre el del primer gesto; de los demás se toman solo la boca y los ojos, para que no tiemble al hablar. |
+| `reparto.png` | Seis columnas de 128 píxeles, una por personaje. Las cinco filas son reposo, inspiración, boca entreabierta, boca abierta y parpadeo. |
 
 Los PNG de `data/caras/` se pueden retocar a mano con cualquier editor. Después hay que volver a empaquetar.
 
@@ -41,4 +41,4 @@ Los PNG de `data/caras/` se pueden retocar a mano con cualquier editor. Después
 - **`features`** busca los ojos y la boca de cada rostro, pinta el iris y cambia las manchas de los hoyuelos por dos arquitos (`DIMPLES`).
 - **`specks` y `flecks`** quitan motas sueltas y brillos del pelo que parecían piel.
 - **`BANDS`** dice qué peinados llevan diadema. Su color lo elige el juego para que se distinga del pelo.
-- **`SHIFT`** mueve la casilla de quien se sale un poco de la suya (la melena de Rocío).
+- **`cast`** conserva las dos posturas dibujadas y alinea los tres gestos con cada una. La tira final contiene cuatro gestos en reposo y los mismos cuatro al inspirar. El juego selecciona cada fotograma completo de 64 × 64.
