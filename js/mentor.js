@@ -97,17 +97,18 @@
       if (!img) return;
       // Una tira pintada a mano (canvas) aún puede estar esperando a su lámina: avisa al terminar con cv._ok
       if (img.getContext ? !img._ok : !img.complete || !img.naturalWidth) { if (!img.getContext) img.addEventListener('load', () => this.show(kind, frame), { once: true }); return; }
+      // El reparto tiene dos series completas. Las caras procedurales conservan el dibujo entero.
       const lift = this.sheet ? this.lift : 0;
+      const poses = this.sheet && img.width === 8 * SIZE;
+      if (poses && lift) frame += 4;
       const key = (this.sheet ? s.id : img.src) + ':' + frame + ':' + lift;
       if (this.last === key) return;
       this.last = key;
       const cr = this.crop;
       this.cx.clearRect(0, 0, cr.w + 2 * PAD, cr.h + 2 * PAD);
       const sx = (frame % COLS) * SIZE + cr.x, sy = Math.floor(frame / COLS) * SIZE + cr.y;
-      // Al inspirar sube la cabeza un píxel. Repetir una fila del cuello une las dos partes sin mover la base.
-      const split = lift && cr !== HEAD ? 52 : cr.h;
-      this.cx.drawImage(img, sx, sy + lift, cr.w, split, PAD, PAD, cr.w, split);
-      if (split < cr.h) this.cx.drawImage(img, sx, sy + split, cr.w, cr.h - split, PAD, PAD + split, cr.w, cr.h - split);
+      const dy = this.sheet && !poses && !lift ? 1 : 0;
+      this.cx.drawImage(img, sx, sy, cr.w, cr.h, PAD, PAD + dy, cr.w, cr.h);
     }
     /** Fotograma para la letra que se está diciendo. */
     /** Primer fotograma de un gesto (para los estados estables). */

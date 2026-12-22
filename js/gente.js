@@ -46,10 +46,10 @@
     const kit = TL.Cara.kit(S.clubs[S.user]), c = kit[1] && Math.max(...kit[0]) < 70 ? kit[1] : kit[0], k = c.join();
     if (scarves[k]) return scarves[k];
     const cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true }), im = image('rocio');
-    cv.width = 256; cv.height = 64;
+    cv.width = 8 * 64; cv.height = 64;
     const go = () => {
       x.drawImage(im, 0, 0);
-      const d = x.getImageData(0, 0, 256, 64), a = d.data;
+      const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
       const top = Math.max(...c), col = top < 60 ? c.map(v => v + 50) : c;
       for (let i = 0; i < a.length; i += 4) {
         const [r, g, b] = [a[i], a[i + 1], a[i + 2]];
