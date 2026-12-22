@@ -244,11 +244,11 @@ def cast(col, pose, name):
         if r:
             y0, y1 = (37, 61) if r == 3 else (63, 88)
             if name == "rocio":  # Sus ojos y labios quedan más arriba en la lámina.
-                y0, y1 = (32, 54) if r == 3 else (56, 76)
+                y0, y1 = (39, 61) if r == 3 else (62, 82)
             ref = A[0][20:120, 20:-20]
             dy, dx = min(((dy, dx) for dy in range(-8, 9) for dx in range(-8, 9)), key=lambda d: np.abs(np.roll(A[r], d, (0, 1))[20:120, 20:-20] - ref).sum())
             B = np.roll(A[r], (dy, dx), (0, 1)); bh, bs, bv = hsv(B.astype(float))
-            x0, x1 = (47, 83) if name == "rocio" and r != 3 else (34, 94)
+            x0, x1 = (43, 87) if name == "rocio" and r != 3 else (34, 94)
             f[y0:y1, x0:x1] = np.where(((bh >= 285) & (bh <= 325) & (bs > .5))[y0:y1, x0:x1, None], f[y0:y1, x0:x1], B[y0:y1, x0:x1])
         out.paste(Image.fromarray(np.dstack([f.astype(np.uint8), np.where(solid, 255, 0).astype(np.uint8)]), 'RGBA'), (r * N, 0))
     return out
