@@ -67,6 +67,9 @@
     const shape = k === 'ks' ? `<polygon class="body" points="${hex(r, 6)}"/>`
       : k === 'br' ? `<rect class="body" x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="5" transform="rotate(45)"/>`
       : `<circle class="body" r="${r}"/>`;
+    // Gelatina: el canto por debajo, la luz por dentro y el brillo de arriba
+    const low = shape.replace('class="body"', 'class="low"'), luz = shape.replace('class="body"', 'class="luz"');
+    const bri = `<ellipse class="bri" cx="${(-r * 0.2).toFixed(1)}" cy="${(-r * 0.62).toFixed(1)}" rx="${(r * 0.46).toFixed(1)}" ry="${(r * 0.17).toFixed(1)}" transform="rotate(-14)"/>`;
     const ring = k === 'ks' ? `<polygon class="ring" points="${hex(r + 5, 6)}"/>` : k === 'br' ? '' : `<circle class="ring" r="${r + 5}"/>`;
     const icn = n.branch === 'br' ? 'puzzle' : (M.BR[n.branch] || {}).ic || 'star';
     const is = k === 'ks' ? 24 : k === 'orbit' ? 16 : 19;
@@ -79,7 +82,7 @@
     const lbl = `<text class="lbl" y="${r + 15}">${lines.map((t, i) => `<tspan x="0" dy="${i ? 12 : 0}">${esc(t)}</tspan>`).join('')}</text>`;
     const cls = ['sk-n', `st-${v}`, `k-${k}`, can.ok ? 'can' : '', asleep ? 'asleep' : '', can.closed ? 'closed' : '', raw >= n.max ? 'max' : ''].join(' ');
     const grad = k === 'br' ? ` style="--c:${c};--c1:${bridgeCols(n)[0]};--c2:${bridgeCols(n)[1]}"` : ` style="--c:${c}"`;
-    return `<g class="${cls}${fresh}${burst}${sel}" data-sk="${x.id}" ${pos}${grad}><circle class="hit" r="${r + 10}"/>${ring}${shape}
+    return `<g class="${cls}${fresh}${burst}${sel}" data-sk="${x.id}" ${pos}${grad}><circle class="hit" r="${r + 10}"/>${ring}<g transform="translate(0 3.5)">${low}</g>${shape}${luz}${bri}
       <use href="#i-${icn}" x="${-is / 2}" y="${-is / 2}" width="${is}" height="${is}" class="icn"/>${pips}${lbl}${burst ? `<circle class="boom" r="${r}"/>` : ''}</g>`;
   }
   function edgesSvg(S, list) {
@@ -110,15 +113,15 @@
     return `<g class="sk-root${st.sel === 'root' ? ' sel' : ''}" data-sk="root"><circle class="hit" r="${R.root + 10}"/>
       <circle class="halo" r="${R.root + 16}"/><circle class="track" r="${r}"/>
       <circle class="xp" r="${r}" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
-      <circle class="body" r="${R.root}"/><text class="lv" y="6">${m.level}</text><text class="tu" y="${R.root - 9}">NIVEL</text></g>`;
+      <circle class="body" r="${R.root}"/><circle class="luz" r="${R.root}"/><ellipse class="bri" cx="-6" cy="${-R.root * 0.7}" rx="${R.root * 0.42}" ry="${R.root * 0.13}" transform="rotate(-12)"/><text class="lv" y="6">${m.level}</text><text class="tu" y="${R.root - 9}">nivel</text></g>`;
   }
   function svg(S) {
     const list = nodes(S);
     const rings = [120, 215, 305].map(r => `<circle r="${r}"/>`).join('');
-    const axes = MG().TREE.filter(b => b.ang != null).map(b => `<text class="ax" style="--c:${b.col}" transform="rotate(${b.ang}) translate(0 -${b.id === 'pre' ? 425 : 352}) rotate(${-b.ang})" y="4">${esc(b.name.toUpperCase())}</text>`).join('');
+    const axes = MG().TREE.filter(b => b.ang != null).map(b => `<text class="ax" style="--c:${b.col}" transform="rotate(${b.ang}) translate(0 -${b.id === 'pre' ? 425 : 352}) rotate(${-b.ang})" y="4">${esc(b.name)}</text>`).join('');
     return `<svg id="sk-svg" viewBox="${(st.vb || start(S)).join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Árbol de habilidades">
-      <defs><radialGradient id="sk-bg" cx="0" cy="0" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#173426"/><stop offset=".55" stop-color="#0c1912"/><stop offset="1" stop-color="#08110d"/></radialGradient>
-        <filter id="sk-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <defs><radialGradient id="sk-bg" cx="0" cy="0" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--mid)"/><stop offset=".5" style="stop-color:var(--surface2)"/><stop offset="1" style="stop-color:var(--bg2)"/></radialGradient>
+        <radialGradient id="sk-luz" cx=".5" cy="1" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
       <circle r="520" fill="url(#sk-bg)"/><g class="sk-rings">${rings}</g><g class="sk-axes">${axes}</g>
       <g class="sk-edges">${edgesSvg(S, list)}</g>${rootSvg(S)}<g class="sk-nodes">${list.map(x => nodeSvg(S, x)).join('')}</g></svg>`;
   }

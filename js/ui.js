@@ -118,6 +118,7 @@
     const [a, b] = clubTone(c), st = document.documentElement.style;
     let lt = a; for (let i = 0; i < 8 && lum(lt) < 0.24; i++) lt = mixC(lt, [255, 255, 255], 0.18);
     st.setProperty('--club', css(a)); st.setProperty('--club-ink', inkOn(a)); st.setProperty('--club2', css(b)); st.setProperty('--club-lt', css(lt));
+    TL.Gel.clubWorld(U.colorsOf(c));
   }
   UI.duelVars = duelVars;
   function posB(pos) { return `<span class="pos l${F.LINE[pos]}">${F.POS_ES[pos]}</span>`; }
@@ -195,6 +196,7 @@
   }
 
   function toast(msg, bad) {
+    if (!msg) return;   // sin texto no hay aviso
     if (bad && TL.SFX) TL.SFX.error();
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -467,7 +469,7 @@
       document.getElementById('topbar').innerHTML = `${crest(c)}
         <div class="grow"><div class="club-name ellipsis">${esc(c.name)}</div><div class="club-sub ellipsis">${cup.icon} ${esc(cup.name)} · ${esc(TL.Tour.stage(S))}</div></div>
         <button class="icon-btn help-btn" data-act="help" aria-label="Ayuda del Profe" title="Ayuda del Profe">?</button>
-        <button class="icon-btn" data-act="music" aria-label="Música">${icon(Music.on() ? 'musicOn' : 'musicOff')}</button>
+        <button class="icon-btn mus-btn" data-act="music" aria-label="Música">${icon(Music.on() ? 'musicOn' : 'musicOff')}</button>
       <button class="icon-btn" data-act="exit" aria-label="Salir al menú" title="Salir al menú">${icon('exit')}</button>`;
     } else {
     const L = W.userLeague(S);
@@ -478,7 +480,7 @@
       <div class="grow"><div class="club-name ellipsis">${esc(c.name)}</div><div class="club-sub ellipsis">${U.seasonLabel(S.season)} · ${wk}<span class="cs-lg"> · ${esc(L.name)}</span></div></div>
       <button class="cash ${c.cash < 0 ? 'neg' : ''} ${UI.lastCash != null && UI.lastCash !== Math.round(c.cash) ? (c.cash > UI.lastCash ? 'up pop' : 'down pop') : ''}" data-act="money" aria-label="Dinero del club: ${U.money(c.cash)}. Ver de dónde entra y por dónde se va">${U.money(c.cash)}<small>Saldo</small></button>
       <button class="icon-btn help-btn" data-act="help" aria-label="Ayuda del Profe" title="Ayuda del Profe">?</button>
-      <button class="icon-btn" data-act="music" aria-label="Música">${icon(Music.on() ? 'musicOn' : 'musicOff')}</button>
+      <button class="icon-btn mus-btn" data-act="music" aria-label="Música">${icon(Music.on() ? 'musicOn' : 'musicOff')}</button>
       <button class="icon-btn" data-act="exit" aria-label="Salir al menú" title="Salir al menú">${icon('exit')}</button>`;
     UI.lastCash = Math.round(c.cash);
     TL.Commerce.refreshBudget(S);
@@ -560,6 +562,7 @@
     renderTop(S);
     const view = document.getElementById('view');
     view.classList.toggle('enter', !keepScroll);
+    TL.Gel.mundo(UI.tab);   // cada pestaña, de su color
     if (UI.tab === 'stats' && !has(S, 'panel')) UI.tab = 'home';   // el panel llega con la progresión
     if (UI.tab === 'stats' && TL.Unlock) TL.Unlock.seen(S, 'stats');
     document.body.classList.remove('sk-lock');   // el árbol en pantalla completa vuelve a ponerlo si sigue abierto
@@ -1802,7 +1805,7 @@
       }
       const p = S.players[id];
       const f = E.fit(p, pos);
-      const col = F.LINE[pos] === 0 ? '#b07a1e' : F.LINE[pos] === 1 ? '#2665a8' : F.LINE[pos] === 2 ? '#1f8a52' : '#b23a3a';
+      const col = ['#ff9d1c', '#2f7bff', '#8f4dff', '#ff3d8b'][F.LINE[pos]];
       return `<button class="tok ${f < 0.9 ? 'bad' : ''}" style="left:${x}%;bottom:${y}%;--tc:${col}" data-act="tac-slot" data-i="${i}" aria-label="${F.POS_ES[pos]}: ${esc(p.name)}">
         <span class="dot">${Math.round(E.eff(p, pos))}<small>${F.POS_ES[pos]}</small></span><span class="nm">${esc(p.short)}</span></button>`;
     }).join('');
@@ -1830,7 +1833,7 @@
           <div class="card"><h2 style="margin-bottom:10px">Mentalidad</h2>
             <div class="seg">${MENT.map((m, i) => `<button class="${T.mentality === i ? 'on' : ''}" data-act="tac-ment" data-m="${i}">${m}</button>`).join('')}</div>
             <label class="row between mt" style="font-size:14px"><span>Cambios automáticos (cansancio y lesiones)</span>
-              <input type="checkbox" style="width:22px;min-height:22px" data-change="tac-auto" ${T.autoSubs ? 'checked' : ''}></label>
+              <input type="checkbox" data-change="tac-auto" ${T.autoSubs ? 'checked' : ''}></label>
           </div>
           ${TL.Oficio ? TL.Oficio.previa(S) : ''}
           ${TL.Eco ? TL.Eco.primaCard(S) : ''}
@@ -2288,7 +2291,7 @@
     const pts = h.slice(-40);
     const net = pts.slice(1).map((p, i) => ({ v: p[2] - pts[i][2], l: 'J' + p[1], t: `J${p[1]}: ${U.money(p[2] - pts[i][2])}` })).slice(-20);
     return `<section class="card span2"><div class="card-head"><h2>Evolución del dinero</h2><span class="muted">Últimas ${pts.length} jornadas</span></div>
-      <div class="chart-grid"><div><div class="group-title">Saldo</div>${TL.Charts.line([{ name: 'Saldo', color: 'var(--accent2)', data: pts.map(p => p[2]) }], { fmt: axisMoney(pts.map(p => p[2])), xl: pts.map((p, i) => (i === 0 || p[0] !== pts[i - 1][0] ? U.seasonLabel(p[0]) : 'J' + p[1])), zero: true })}</div>
+      <div class="chart-grid"><div><div class="group-title">Saldo</div>${TL.Charts.line([{ name: 'Saldo', color: 'var(--manzana-g)', data: pts.map(p => p[2]) }], { fmt: axisMoney(pts.map(p => p[2])), xl: pts.map((p, i) => (i === 0 || p[0] !== pts[i - 1][0] ? U.seasonLabel(p[0]) : 'J' + p[1])), zero: true })}</div>
       <div><div class="group-title">Balance de cada jornada</div>${TL.Charts.bars(net, { fmt: shortMoney })}</div></div></section>`;
   }
 
@@ -2391,7 +2394,7 @@
     const inc = fin.tickets + fin.tv + fin.sponsors + fin.merch + fin.tour + fin.prizes + fin.sales + (fin.commercial || 0)
       + (fin.socios || 0) + (fin.vip || 0) + (fin.bar || 0) + (fin.museo || 0) + Math.max(0, fin.tiendas || 0) + (fin.formacion || 0) + (fin.terrenos || 0) + (fin.fondo || 0) + (fin.raro || 0) + (fin.junta || 0) + (fin.internas || 0) + (fin.imagen || 0);
     const exp = fin.wages + fin.buys + fin.loans + fin.marketing + fin.fines + fin.other + (fin.staff || 0) + Math.max(0, -(fin.tiendas || 0)) + (fin.negro || 0) + (fin.plazos || 0) + (fin.ciudad || 0) + (fin.primas || 0);
-    const line = (k, v, cls) => `<tr><td class="l" style="text-align:left;width:auto">${k}</td><td class="${cls || ''}">${U.money(v)}</td></tr>`;
+    const line = (k, v, cls) => `<tr><td class="l" style="text-align:left;width:75%">${k}</td><td class="${cls || ''}">${U.money(v)}</td></tr>`;
     const total = U.sum(W.squad(S, S.user), p => W.value(S, p));
     const debt = TL.Commerce.debt(S);
     const hist = S.history.length ? `<table class="table"><thead><tr><th class="l" style="text-align:left">Temp.</th><th class="l">Club</th><th>Pos</th><th class="hide-m l">${fem(S) ? 'Máx. goleadora' : 'Máx. goleador'}</th></tr></thead><tbody>
@@ -2667,7 +2670,7 @@
       G.save();
     }
     const stats6 = p.st.map((v, i) => `<div class="stat"><div class="k">${labels[i]} <b>${v}</b></div>
-      <div class="bar"><i style="width:${v}%;background:${v >= 80 ? 'var(--accent2)' : v >= 65 ? 'var(--warn)' : 'var(--danger)'}"></i></div></div>`).join('');
+      <div class="bar"><i style="width:${v}%;background-color:${v >= 80 ? 'var(--manzana-g)' : v >= 65 ? 'var(--limon-g)' : 'var(--fresa-g)'}"></i></div></div>`).join('');
     const pot = TL.Feel.potential(S, p);
     const status = p.inj > 0 ? `${fem(S) ? 'Lesionada' : 'Lesionado'} (${p.inj} sem)` : p.sus > 0 ? `${fem(S) ? 'Sancionada' : 'Sancionado'} (${p.sus})` : 'Disponible';
     const st = S.stats[id];
@@ -3085,6 +3088,7 @@
     const ms = TL.Mentor.state(S);
     if (!ms.seen[fk]) { ms.seen[fk] = true; setTimeout(() => TL.Mentor.event(S, 'fired'), 700); }
     const pendingEnd = S.over && !S.endDone;
+    TL.Gel.mundo('fresa');
     app().innerHTML = `<div class="title-screen"><div class="logo"><h1>DESTI<span>TUIDO</span></h1>
       <p>${esc(S.clubs[S.user].name)} prescinde de ti</p></div>
       ${TL.Cine.scene('destitucion')}
@@ -3102,6 +3106,7 @@
   // ------------------------------------------------------------ Portada
   function renderTitle() {
     const meta = G.meta();
+    TL.Gel.mundo('azul');
     app().innerHTML = `<div class="title-screen front">
       <div class="front-art" aria-hidden="true"></div>
       <div class="logo"><h1>TOUCH<span>LINE</span></h1><p>Mánager de fútbol</p></div>
@@ -3196,7 +3201,7 @@
         const exp = k < 2 ? (up ? 'Favorito al ascenso' : 'Favorito al título') : k < Math.ceil(n / 3) ? 'Aspirante' : k < Math.ceil(n * 0.66) ? 'Media tabla' : 'Lucha por la permanencia';
         return `<button class="pick" data-act="wz-club" data-c="${c.i}">${crestFor(c.name)}
           <span class="grow"><div class="t ellipsis">${esc(c.name)}</div><div class="s">${stars(z.prev.reps[c.i])} · ${exp}</div></span>
-          <span class="num" style="font-size:20px;font-weight:700">${z.prev.reps[c.i].toFixed(0)}</span></button>`;
+          ${ovrB(Math.round(z.prev.reps[c.i]))}</button>`;
       }).join('')}</div>`;
     } else {
       const name = z.data.clubs[z.club][0];
@@ -3218,6 +3223,7 @@
         </div>
         <button class="btn primary block mt" data-act="wz-start">Empezar carrera</button></div>`;
     }
+    TL.Gel.mundo(['uva', 'azul', 'fresa', 'verde'][z.step] || 'azul');
     app().innerHTML = `<div class="wizard">${html}</div>`;
     if (z.step === 3 && z.face) TL.Face.mount(app(), z.face);
     window.scrollTo(0, 0);
@@ -3454,6 +3460,7 @@
         return `<button class="pick" data-act="tz-team" data-id="${id}"><span class="flag">${crest(c)}</span><span class="grow"><div class="t ellipsis">${esc(c.name)}</div><div class="s">${stars(c.rep)}${best ? ' · ' + esc(best.short) + ' ' + best.ovr : ''}</div></span></button>`;
       }).join('')}</div>`;
     }
+    TL.Gel.mundo('naranja');
     app().innerHTML = `<div class="wizard">${html}</div>`;
   }
   A['tour-new'] = () => { Music.start(); G.S = null; UI.tourParty = false; UI.tz = { step: 0 }; renderTourWizard(); };

@@ -384,7 +384,7 @@
           const hit = Math.abs(((sa + Math.PI / 2 - i / n * 6.283) % 6.283 + 6.283) % 6.283) < 0.25;
           c.fillStyle = a.alert ? '#ff4d6d' : '#b8f53d'; c.beginPath(); c.arc(x, y, a.alert ? 4 + Math.sin(t * 8) * 1.5 : hit ? 4.5 : 3, 0, 6.283); c.fill();
           if (a.alert) { c.strokeStyle = `rgba(255,77,109,${0.6 - (t * 1.5 % 1) * 0.6})`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 6 + (t * 1.5 % 1) * 16, 0, 6.283); c.stroke(); }
-          const [lx, ly] = pt(i, 1.22); c.fillStyle = a.alert ? '#ff8fa3' : 'rgba(215,249,255,.85)'; c.font = '700 10px Barlow Condensed, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a.k.toUpperCase(), lx, ly);
+          const [lx, ly] = pt(i, 1.22); c.fillStyle = a.alert ? '#ff8fa3' : 'rgba(215,249,255,.85)'; c.font = '700 10px Asap Condensed, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a.k.toUpperCase(), lx, ly);
         });
       }
       if (PT && rep) {
@@ -470,7 +470,7 @@
         for (let k = 1; k <= 3; k++) { c.strokeStyle = `rgba(62,240,255,${0.25 + k * 0.15})`; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy - r * 0.35, r * k / 3 * 1.15, 0, 6.283); c.stroke(); }
         const sa = age * 7; c.fillStyle = 'rgba(62,240,255,.35)'; c.beginPath(); c.moveTo(cx, cy - r * 0.35); c.arc(cx, cy - r * 0.35, r * 1.15, sa - 0.6, sa); c.closePath(); c.fill();
         if (TL.Balls) { try { TL.Balls.draw(c, TL.Balls.selected(), cx, cy - r * 0.35, r * 0.42, age * 9); } catch (e) { /* sin balón */ } }
-        const fs = Math.round(r * 0.55); c.font = `900 ${fs}px Barlow Condensed, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
+        const fs = Math.round(r * 0.55); c.font = `900 ${fs}px Asap Condensed, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
         const w1 = c.measureText('TOUCHLINE').width, w2 = c.measureText('//OS').width, x0 = cx - (w1 + w2) / 2, ty = cy + r * 1.25;
         c.fillStyle = '#000'; c.fillText('TOUCHLINE', x0 + 2, ty + 2); c.fillText('//OS', x0 + w1 + 2, ty + 2);
         c.fillStyle = '#ffffff'; c.fillText('TOUCHLINE', x0, ty); c.fillStyle = '#3ef0ff'; c.fillText('//OS', x0 + w1, ty);

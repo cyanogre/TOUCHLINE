@@ -68,7 +68,7 @@ Lo que se saca de aquí:
   - la tarjeta del partido (calendario, rivales, forma y un botón principal claro);
   - la alineación en el campo;
   - la hoja de resultados;
-  - la identidad visual (verde oscuro, lima y letra condensada).
+  - la identidad visual (un color por pantalla y botones de gelatina).
 
 ## 2. Qué copiar de Civilization VI
 
@@ -402,11 +402,11 @@ Al prometer minutos (en el despacho, en una charla o en un evento), la promesa s
 
 ### Identidad visual (`css/identidad.css`)
 
-- **Por qué.** Todo era del mismo verde, con cajas dentro de cajas y botones con relieve. Parecía una web, y se veía igual entrenaras a quien entrenaras.
-- **El color lo pone tu club.** La cabecera de cada pantalla, la clasificación, la ficha del jugador y el marcador llevan los colores del club. En el próximo partido se enfrentan los de los dos equipos; si se parecen demasiado, el visitante usa el segundo. La tinta de encima se elige sola para que se lea (`clubTone`, `duelVars` y `dress` en `js/ui.js`).
-- **La lima, solo para actuar.** Botón principal y lo que está encendido. Las notas van en oro, blanco y gris.
-- **Superficies planas.** Separan el tono y el aire, no los bordes. La esquina cortada es la firma.
-- **Portada.** La ilustración de la grada, que ya estaba en el juego.
+- **Un color por pantalla.** Inicio azul, Plantilla fresa, Tácticas y partido verde, Liga uva, Mercado naranja y Club del color de tu club. El fondo es vivo y las tarjetas, el mismo color más hondo.
+- **Gelatina.** Todo lo que se toca tiene luz por dentro, se aplasta y rebota.
+- **El limón es «adelante».** Un solo botón amarillo manda en cada pantalla. El rojo es para lo que no tiene vuelta atrás.
+- **El club también pone el suyo.** La cabecera, los duelos, la ficha del jugador y el marcador llevan los colores del club. En el próximo partido se enfrentan los de los dos equipos; si se parecen demasiado, el visitante usa el segundo (`clubTone`, `duelVars` y `dress` en `js/ui.js`).
+- **Probada por tamaños.** `node tools/pantallas.js` recorre el juego en doce pantallas distintas. Detalle en [INTERFAZ.md](INTERFAZ.md).
 
 ### Caras y gente del club (`js/cara.js`, `js/gente.js`)
 

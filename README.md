@@ -124,6 +124,7 @@ js/market.js             Fichajes, ventas, contratos e IA de mercado (fichan seg
 js/plan.js               Plan de juego: con balón, sin balón y defensa; choque con el plan rival
 js/rivales.js            Entrenadores rivales: manías, carácter, memoria, trato y carrera
 js/cara.js               La cara de cada persona, con boca y parpadeo (docs/CARAS.md)
+js/gel.js                El color de cada pantalla y el rebote de los botones (docs/INTERFAZ.md)
 js/gente.js              La gente del club: visitas, historias, favores y directo (docs/GENTE.md)
 js/coach.js              Entrenadores de la IA, choque de sistemas y repaso del partido
 js/locker.js             Vestuario: rasgos, joyas, padrinos, despacho, actividades, relaciones, cesiones
@@ -142,6 +143,7 @@ data/game/crests.js      Tabla club → escudo (URL en jsDelivr)
 assets/flags/            Banderas SVG (flag-icons, licencia MIT)
 tools/build-data.js      Genera los datos del juego desde data/players.csv
 tools/sin-emojis.js      Comprueba que ningún emoji se vea como emoji (todos son iconos SVG propios)
+tools/pantallas.js       Recorre el juego en doce tamaños de pantalla y avisa de lo que no cabe o no se lee (docs/INTERFAZ.md)
 data/players.csv         Dataset original (extraído de EA_FC_ANALYSIS-main.zip)
 data/players_clean.csv   Dataset limpio y enriquecido
 data/game/men.js         Datos compactos del juego (masculino)

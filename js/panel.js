@@ -212,7 +212,7 @@
       const pulse = reduce ? 0 : (t * 0.6) % 1;
       c.strokeStyle = `rgba(184,245,61,${0.5 - pulse * 0.5})`; c.beginPath(); c.arc(w / 2, h / 2, 8 + pulse * R0 * 0.5, 0, 6.283); c.stroke();
       c.fillStyle = '#b8f53d'; c.shadowColor = '#b8f53d'; c.shadowBlur = 12; c.beginPath(); c.arc(w / 2, h / 2, 7, 0, 6.283); c.fill(); c.shadowBlur = 0;
-      c.fillStyle = '#03070c'; c.font = '800 8px Barlow Condensed, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TÚ', w / 2, h / 2 + 0.5); c.textBaseline = 'alphabetic';
+      c.fillStyle = '#03070c'; c.font = '800 8px Asap Condensed, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TÚ', w / 2, h / 2 + 0.5); c.textBaseline = 'alphabetic';
       for (const e of G.edges) {
         const [x1, y1] = P(G.nodes[e.a]), [x2, y2] = P(G.nodes[e.b]), on = sel === e.a || sel === e.b;
         c.setLineDash(e.r < 0 ? [4, 4] : []);

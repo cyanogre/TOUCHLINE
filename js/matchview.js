@@ -34,9 +34,14 @@
     const L = W.userLeague(S);
     const root = document.createElement('div');
     root.className = 'match';
+    root.dataset.mundo = 'verde';
+    TL.Gel.mundo('verde');
+    // Los colores del duelo, desde tu lado: lo tuyo y lo del rival (la narración va teñida de quien tiene el balón)
+    const [mi, su] = MV.me === 0 ? ['h', 'a'] : ['a', 'h'];
+    root.style.cssText = `${UI.duelVars(h, a)};--mi:var(--${mi});--mi-ink:var(--${mi}-ink);--su:var(--${su});--su-ink:var(--${su}-ink)`;
     root.id = 'match';
     root.innerHTML = `
-      <div class="mh" style="${UI.duelVars(h, a)}">
+      <div class="mh">
         <div class="comp">${m.cup ? `${m.cup.cup.icon} ${esc(m.cup.label)}` : `${esc(L.name)} · J${S.week + 1}`} · Árbitro: ${esc(m.ref.name)} (${m.ref.label})</div>
         <div class="score">
           <div class="t">${UI.crest(h)}<b>${esc(h.name)}</b></div>
@@ -46,13 +51,13 @@
         <div class="mprog"><i id="mv-prog" style="width:0%"></i></div>
       </div>
       <div class="narr-call" id="mv-call" aria-live="polite"><small id="mv-call-k">📻 En directo</small><p id="mv-call-t">Los equipos saltan al campo.</p></div>
-      <div class="pitch-box"><span class="key-tag">▶ Jugada clave</span><canvas id="pitch" aria-label="Vista del partido"></canvas>
+      <div class="pitch-box"><span class="key-tag">Jugada clave</span><canvas id="pitch" aria-label="Vista del partido"></canvas>
         <div class="live-call" id="mv-live"><span class="lc-t">Los equipos saltan al campo.</span></div>
         <i class="pip-grip" aria-hidden="true"></i>
         <button class="pip-size" data-act="mv-pip-size" aria-label="Cambiar tamaño" title="Más grande / más pequeño">⇲</button>
         <button class="crt-btn" data-act="mv-crt" aria-label="Filtro CRT" title="Filtro de tele antigua (CRT)">📺</button>${testMode() ? `<button class="crt-btn wx-btn" data-act="mv-wx" title="Prueba: cambiar el tiempo">${TL.Weather.ICON[MV.m.weather || 'despejado']}</button>` : ''}
         <button class="cam-btn" data-act="mv-cam" aria-label="Cámara" title="Cámara: campo entero, TV o cerca"><span id="mv-cam-l">Cámara</span></button>
-        <button class="pitch-toggle" data-act="mv-mini" aria-label="Minimizar o ampliar el campo" title="Minimizar / ampliar el campo"><span class="pt-min">▾ Minimizar</span><span class="pt-max">⤢</span></button></div>
+        <button class="pitch-toggle" data-act="mv-mini" aria-label="Minimizar o ampliar el campo" title="Minimizar / ampliar el campo"><span class="pt-min">Minimizar</span><span class="pt-max">⤢</span></button></div>
       <div class="mtabs"><div class="seg tabs" id="mv-tabs">
           <button class="on" data-act="mv-tab" data-k="feed">Narración</button>
           <button data-act="mv-tab" data-k="stats">Estadísticas</button>
@@ -69,6 +74,8 @@
     MV.pitch.zoom = settings().zoom || 1;
     MV.pitch.onZoom = z => { settings().zoom = z; camLabel(); };
     setTimeout(camLabel, 0);
+    const cabe = () => { const m = el('match'); if (m && TL.Gel) TL.Gel.fit([...m.querySelectorAll('.score .t b')], 10); };
+    cabe(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(cabe);
     root.classList.toggle('crt', crtOn());
     const hr = MV.pitch.st && MV.pitch.st.hour, wx = MV.m.weather; if (hr) { const c = root.querySelector('.mh .comp'); if (c) c.insertAdjacentText('beforeend', ' · ' + hr + (wx && TL.Weather && wx !== 'despejado' ? ' · ' + TL.Weather.ICON[wx] + ' ' + TL.Weather.NAMES[wx] : '')); }
     clearInterval(MV.ballTimer);
@@ -525,6 +532,11 @@
       return;
     }
     pr.innerHTML = promptHtml();
+    // Lo que ya ofrece la tarjeta de la decisión no se repite abajo; «Saltar» va siempre con la velocidad
+    const has = k => !!pr.querySelector(`[data-act="${k}"]`), ctl = [];
+    if (!has('mv-resume')) ctl.push(`<button class="btn sm ${MV.paused ? 'primary' : ''}" data-act="${MV.paused ? 'mv-resume' : 'mv-pause'}">${MV.paused ? '▶ Seguir' : '⏸ Pausa'}</button>`);
+    if (!has('mv-subs')) ctl.push(`<button class="btn sm" data-act="mv-subs">Cambios ${t.subs}/${t.maxSubs}${m.subWindows(MV.me) ? ` · ${m.subWindows(MV.me)}/${E.MAX_WINDOWS} paradas` : ''}</button>`);
+    if (!has('mv-tactic')) ctl.push('<button class="btn sm" data-act="mv-tactic">Táctica</button>');
     const sp = settings().speed || 1;
     foot.innerHTML = (TL.Tecnicas ? TL.Tecnicas.footHtml(m) : '') + `
       <div class="row" style="gap:6px">
@@ -537,13 +549,9 @@
           `<button class="${sp === v ? 'on' : ''}" data-act="mv-speed" data-v="${v}">x${v}</button>`).join('')}</div>
         <button class="icon-btn narr-btn" data-act="mv-narr" aria-label="${narrOn() ? 'Ver el partido entero' : 'Solo narración y jugadas clave'}" title="${narrOn() ? 'Ver el partido entero' : 'Solo narración y jugadas clave'}">${narrOn() ? '🎥' : '📻'}</button>
         <button class="icon-btn" data-act="mv-settings" aria-label="Pausas automáticas" title="Pausas automáticas">⚙</button>
+        <button class="icon-btn go" data-act="mv-skipmenu" aria-label="Saltar" title="Saltar">⏭</button>
       </div>
-      <div class="btn-row ctl">
-        <button class="btn sm ${MV.paused ? 'primary' : ''}" data-act="${MV.paused ? 'mv-resume' : 'mv-pause'}">${MV.paused ? '▶ Seguir' : '⏸ Pausa'}</button>
-        <button class="btn sm" data-act="mv-subs">Cambios ${t.subs}/${t.maxSubs}${MV.m.subWindows(MV.me) ? ` · ${MV.m.subWindows(MV.me)}/${E.MAX_WINDOWS} paradas` : ''}</button>
-        <button class="btn sm" data-act="mv-tactic">Táctica</button>
-        <button class="btn sm" data-act="mv-skipmenu">⏭ Saltar</button>
-      </div>`;
+      ${ctl.length ? `<div class="btn-row ctl">${ctl.join('')}</div>` : ''}`;
   }
 
   // ------------------------------------------------------------ Órdenes (lo que te dan tus habilidades, js/oficio.js)
@@ -926,6 +934,7 @@
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
     window.addEventListener('resize', () => {
+      if (el('match') && TL.Gel) TL.Gel.fit([...el('match').querySelectorAll('.score .t b')], 10);
       if (el('match') && el('match').classList.contains('mini')) { const r = pipBox().getBoundingClientRect(); placePip(r.left, r.top, true); MV.pitch && MV.pitch.resize(); }
     });
   }
