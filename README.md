@@ -104,6 +104,7 @@ manifest.webmanifest     Manifest PWA
 .github/workflows/       Publicación automática en GitHub Pages
 css/styles.css           Estilos mobile-first (barra inferior en móvil, lateral en escritorio)
 css/identidad.css        Identidad visual: colores del club, botones, cabeceras, duelo, marcador y portada
+tools/imagen.js          Encarga ilustraciones a Codex con la suscripción de ChatGPT (docs/IMAGENES.md)
 js/formulas.js           Fórmulas compartidas juego/Node: valor, salario, potencial, contrato
 js/util.js               Azar, formato de dinero/fechas, escudos y colores de club
 js/events-data.js        Probabilidades de incidentes y polémicas (calibradas)

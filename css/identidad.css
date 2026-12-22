@@ -193,6 +193,16 @@
 @media (min-width: 560px) { .sheet { border-radius: var(--radius); } }
 #toast { border-radius: var(--radius-sm); background: var(--text); }
 
+/* La ficha del entrenador rival se abre con los dos banquillos; el nombre va sobre la franja oscura de abajo */
+.riv-art {
+  height: min(60vw, 340px); margin: -27px -16px 0; border-radius: 12px 12px 0 0;
+  background: linear-gradient(180deg, transparent 62%, #121716 97%), url(../assets/carrera/banquillos.webp) 50% 22% / cover;
+}
+.riv-art.f { background-image: linear-gradient(180deg, transparent 62%, #121716 97%), url(../assets/carrera/banquillos-f.webp); background-position: 50% 22%; }
+.sheet:has(> .riv-art) .grab { position: relative; z-index: 2; background: rgb(255 255 255 / 0.5); }
+.riv-art + .sheet-head { position: relative; margin-top: -40px; margin-bottom: 6px; }
+.riv-art + .sheet-head h2 { font-size: 32px; font-weight: 800; }
+
 /* ---------------------------------------------------------------- Partido: marcador de retransmisión */
 .mh, .match .mh { background: #0a0d0c; padding: 8px 0 0; border-bottom: 0; }
 .mh .comp { padding: 0 14px; font: 600 13px/1.2 var(--font-c); letter-spacing: 0.03em; }

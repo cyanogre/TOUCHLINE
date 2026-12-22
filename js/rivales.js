@@ -300,7 +300,7 @@
   }
   const UI = TL.UI, A = UI && UI.actions;
   if (A) {
-    const open = club => { const S = TL.Game.S; UI.sheet(UI.sheetHead(esc(TL.Coach.of(S, club).name)) + html(S, club), { onClose: UI.onSheetClose }); };
+    const open = club => { const S = TL.Game.S; UI.sheet(`<div class="riv-art${S.gender === 'F' ? ' f' : ''}" aria-hidden="true"></div>` + UI.sheetHead(esc(TL.Coach.of(S, club).name)) + html(S, club), { onClose: UI.onSheetClose }); };
     A['riv-open'] = el => open(+el.dataset.club);
     A['riv-list'] = () => UI.sheet(UI.sheetHead('Banquillos') + listHtml(TL.Game.S), { onClose: UI.onSheetClose });
     A['riv-say'] = el => { const S = TL.Game.S; if (say(S, el.dataset.k)) TL.Game.save(); open(+el.dataset.club); };
