@@ -1,6 +1,6 @@
 /* TOUCHLINE — la gente del club: para que no solo hable el Profe.
  *
- * Seis personas (y tu capitán o capitana) con cara, voz y vida propia: Paca la utillera, don Evaristo el presidente, Noa
+ * Seis personas (y tu capitán o capitana) con cara, voz y vida propia: Vera la utillera, don Evaristo el presidente, Noa
  * la analista, Anselmo el jardinero, Samu el fisio y Rocío la de la peña. Los textos están en data/game/gente.js.
  * - Visita de la semana: tras cada jornada, alguien se pasa por tu despacho. Se queda en Inicio, sin taparte nada; si le
  *   contestas, habláis. Reacciona a lo que ha pasado de verdad, o te cuenta un capítulo de su historia.
