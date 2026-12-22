@@ -230,7 +230,8 @@ def cast(col):
     fringe = (h >= 285) & (h <= 335) & (s > .5) & ~back
     edge = back.copy()
     for _ in range(2): e = edge.copy(); e[1:] |= edge[:-1]; e[:-1] |= edge[1:]; e[:, 1:] |= edge[:, :-1]; e[:, :-1] |= edge[:, 1:]; edge = e
-    base = A[0].copy(); base[fringe & edge] = (14, 12, 16)
+    r, g, b = (A[0][..., k] for k in range(3)); rest = (np.minimum(r, b) - g > 45) & (np.abs(r - b) < .14 * np.maximum(r, b)) & ~back      # restos de magenta entre mechones
+    base = A[0].copy(); base[(fringe & edge) | rest] = (14, 12, 16)
     m = np.where(back, 0, 1); specks(m, m.copy()); solid = np.zeros_like(back)
     for p in max(blobs(m > 0), key=len): solid[p] = True       # solo la persona: nada de la casilla de al lado
     base[back & solid] = (14, 12, 16)
