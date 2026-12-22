@@ -208,7 +208,7 @@ def pack():
         col = im.crop((i * N, 0, (i + 1) * N, 5 * N))
         st = Image.new('RGBA', (8 * N, N))
         for pose in (0, 1):
-            st.paste(cast(col, pose), (pose * 4 * N, 0))
+            st.paste(cast(col, pose, k), (pose * 4 * N, 0))
         st = half(st); buf = io.BytesIO()
         st.save(buf, 'PNG', optimize=True)
         rows.append(f"  {k}: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'")
@@ -225,11 +225,11 @@ def half(im):
     return Image.fromarray(np.dstack([rgb, al * 255]).round().astype(np.uint8), 'RGBA')
 
 
-def cast(col, pose):
+def cast(col, pose, name):
     """Una postura completa y sus gestos dibujados, registrados sin estirar la cara."""
     A = [np.asarray(col.crop((0, r * N, N, (r + 1) * N))).astype(int) for r in (pose, 2, 3, 4)]
     h, s, v = hsv(A[0].astype(float))
-    back = (A[0][..., 0] > 190) & (A[0][..., 2] > 190) & (A[0][..., 1] < 110)      # el morado de la bufanda no es fondo
+    back = (A[0][..., 0] > 190) & (A[0][..., 2] > 190) & (A[0][..., 1] < 110)      # fondo fucsia
     fringe = (h >= 285) & (h <= 335) & (s > .5) & ~back
     edge = back.copy()
     for _ in range(2): e = edge.copy(); e[1:] |= edge[:-1]; e[:-1] |= edge[1:]; e[:, 1:] |= edge[:, :-1]; e[:, :-1] |= edge[:, 1:]; edge = e
@@ -243,10 +243,13 @@ def cast(col, pose):
         f = base.copy()
         if r:
             y0, y1 = (37, 61) if r == 3 else (63, 88)
+            if name == "rocio":  # Sus ojos y labios quedan más arriba en la lámina.
+                y0, y1 = (32, 54) if r == 3 else (56, 76)
             ref = A[0][20:120, 20:-20]
             dy, dx = min(((dy, dx) for dy in range(-8, 9) for dx in range(-8, 9)), key=lambda d: np.abs(np.roll(A[r], d, (0, 1))[20:120, 20:-20] - ref).sum())
             B = np.roll(A[r], (dy, dx), (0, 1)); bh, bs, bv = hsv(B.astype(float))
-            f[y0:y1, 34:94] = np.where(((bh >= 285) & (bh <= 325) & (bs > .5))[y0:y1, 34:94, None], f[y0:y1, 34:94], B[y0:y1, 34:94])
+            x0, x1 = (47, 83) if name == "rocio" and r != 3 else (34, 94)
+            f[y0:y1, x0:x1] = np.where(((bh >= 285) & (bh <= 325) & (bs > .5))[y0:y1, x0:x1, None], f[y0:y1, x0:x1], B[y0:y1, x0:x1])
         out.paste(Image.fromarray(np.dstack([f.astype(np.uint8), np.where(solid, 255, 0).astype(np.uint8)]), 'RGBA'), (r * N, 0))
     return out
 
