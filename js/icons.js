@@ -42,6 +42,7 @@
     check: `<path d="M4.5 12.5l4.5 4.5 10.5-10.5" stroke="${GREEN}" stroke-width="2.6"/>`,
     tv: '<rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8 21h8M12 17.5V21"/><path d="M10 8.3v5.4l4.4-2.7z" fill="currentColor" stroke="none"/>',
     ban: `<g stroke="${RED}" stroke-width="2.2"><circle cx="12" cy="12" r="8.6"/><path d="M5.9 5.9l12.2 12.2"/></g>`,
+    comillas: '<path d="M11 6L5.5 12l5.5 6M18.5 6L13 12l5.5 6" stroke-width="2.4"/>',
     scales: '<path d="M12 3.5V20M7.5 20.5h9M4.5 7h15M12 3.5v0"/><path d="M4.5 7L2 13a2.5 2.5 0 0 0 5 0zM19.5 7L17 13a2.5 2.5 0 0 0 5 0z"/>',
     clash: `<circle cx="5.5" cy="8.5" r="2.3"/><circle cx="18.5" cy="8.5" r="2.3"/><path d="M2.5 21c0-4 1.4-7 4.4-8.3l3.6 2.6M21.5 21c0-4-1.4-7-4.4-8.3l-3.6 2.6"/><path d="M12.6 2.5l-1.8 3.2h2.4l-1.8 3.2" stroke="${ORANGE}" stroke-width="1.7"/>`,
     speech: '<path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9.5l-5 3.8V17H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z"/><path d="M7 9.5h10M7 13h6"/>',
