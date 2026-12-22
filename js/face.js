@@ -577,18 +577,18 @@
       }
       x.save(); x.beginPath(); x.rect(0, 0, S, S); this.path(x, S, true); x.fillStyle = 'rgb(8 17 13 / 0.72)'; x.fill('evenodd'); x.restore();
       x.save();
-      this.path(x, S); x.setLineDash([10, 8]); x.lineWidth = 3; x.strokeStyle = '#b8f53d'; x.stroke();
-      x.setLineDash([6, 8]); x.lineWidth = 1.5; x.strokeStyle = 'rgb(184 245 61 / 0.7)';
+      this.path(x, S); x.setLineDash([10, 8]); x.lineWidth = 3; x.strokeStyle = '#ffd21f'; x.stroke();
+      x.setLineDash([6, 8]); x.lineWidth = 1.5; x.strokeStyle = 'rgb(255 210 31 / 0.7)';
       for (const [y, t] of [[EYE, tr('ojos')], [MOUTH, tr('boca')]]) {
         x.beginPath(); x.moveTo(0.30 * S, y * S); x.lineTo(0.70 * S, y * S); x.stroke();
-        x.fillStyle = 'rgb(184 245 61 / 0.85)'; x.font = '600 22px Barlow, sans-serif'; x.fillText(t, 0.72 * S, y * S + 6);
+        x.fillStyle = 'rgb(255 210 31 / 0.85)'; x.font = '600 22px Asap, sans-serif'; x.fillText(t, 0.72 * S, y * S + 6);
       }
       x.restore();
       if (this.mode !== 'edit' || this.live) return;
       x.save();
       this.pts.forEach((p, i) => {
         const on = i === this.sel || (this.symOn() && this.sel >= 0 && i === this.mirror(this.sel));
-        x.lineWidth = 3; x.strokeStyle = '#0b1606'; x.fillStyle = on ? '#b8f53d' : '#e8f1ec';
+        x.lineWidth = 3; x.strokeStyle = '#0b1606'; x.fillStyle = on ? '#ffd21f' : '#e8f1ec';
         x.beginPath();
         if (p.c) x.rect(p.x * S - 9, p.y * S - 9, 18, 18); else x.arc(p.x * S, p.y * S, on ? 12 : 10, 0, Math.PI * 2);
         x.fill(); x.stroke();
@@ -799,11 +799,11 @@
         for (let k = 0; k <= N; k++) { const p = Math.round(v.ox + k * v.z) + 0.5, q = Math.round(v.oy + k * v.z) + 0.5; x.moveTo(p, v.oy); x.lineTo(p, v.oy + size); x.moveTo(v.ox, q); x.lineTo(v.ox + size, q); }
         x.stroke();
       }
-      x.strokeStyle = 'rgb(184 245 61 / 0.5)'; x.strokeRect(v.ox + 0.5, v.oy + 0.5, size - 1, size - 1);
+      x.strokeStyle = 'rgb(255 210 31 / 0.5)'; x.strokeRect(v.ox + 0.5, v.oy + 0.5, size - 1, size - 1);
       if (this.hover) {
         // El píxel (o el pincel) donde vas a pintar
         const b = this.tool === 'pen' || this.tool === 'erase' ? this.brush : 1, o = Math.floor((b - 1) / 2);
-        x.lineWidth = 2; x.strokeStyle = '#b8f53d';
+        x.lineWidth = 2; x.strokeStyle = '#ffd21f';
         x.strokeRect(v.ox + (this.hover[0] - o) * v.z, v.oy + (this.hover[1] - o) * v.z, b * v.z, b * v.z);
       }
     }

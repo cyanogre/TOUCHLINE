@@ -24,9 +24,9 @@
   }
 
   const PALETTE = {
-    confetti: ['#b8f53d', '#2fd17c', '#f2c94c', '#5db8ff', '#ff6b9a', '#ffffff'],
+    confetti: ['#ffd91a', '#35e069', '#ff3348', '#4c8bff', '#ff6fbd', '#38e0cc', '#ffffff'],
     gold: ['#f2c94c', '#ffe08a', '#c79a2b', '#fff3c4'],
-    green: ['#b8f53d', '#2fd17c', '#d6ff7a'],
+    green: ['#ffd91a', '#fff07a', '#35e069', '#ffffff'],
     red: ['#ff5d5d', '#ff9a9a', '#ffd1d1']
   };
 
@@ -112,7 +112,7 @@
       if (reduce) return;
       const d = document.createElement('div');
       d.className = 'flash';
-      d.style.background = color || 'rgb(184 245 61 / 0.35)';
+      d.style.background = color || 'rgb(255 210 31 / 0.35)';
       document.body.appendChild(d);
       setTimeout(() => d.remove(), 600);
     },
@@ -122,20 +122,11 @@
     }
   };
 
-  // Onda + chispa al pulsar botones
+  // Chispa al pulsar el botón que manda (el rebote de todos los demás va en js/gel.js)
   document.addEventListener('pointerdown', e => {
-    const b = e.target.closest('.btn, .chip, .pick, .seg button, .nav button, .prow, .tok');
+    const b = e.target.closest('.btn');
     if (!b || b.disabled) return;
     if (reduce) return;
-    const r = b.getBoundingClientRect();
-    const s = document.createElement('span');
-    s.className = 'ripple';
-    const size = Math.max(r.width, r.height) * 1.6;
-    s.style.width = s.style.height = size + 'px';
-    s.style.left = (e.clientX - r.left - size / 2) + 'px';
-    s.style.top = (e.clientY - r.top - size / 2) + 'px';
-    b.appendChild(s);
-    setTimeout(() => s.remove(), 600);
     if (b.classList.contains('primary')) spawn(e.clientX, e.clientY, { count: 8, shape: 'spark', palette: 'green', speed: 3.5, gravity: 0.05, size: 5, life: 26 });
   }, { passive: true });
 

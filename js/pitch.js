@@ -1558,7 +1558,7 @@
         beats.push({ d: 0.1, start: () => {
           const mine = i === this.me;
           const big = ['long', 'volley', 'chip', 'fk'].includes(type);
-          this._banner(e.ogDef ? '¡AUTOGOL!' : e.late || this.m.min >= 88 ? '¡GOL EN EL ÚLTIMO MINUTO!' : big ? '¡GOLAZO!' : '¡GOOOL!', mine ? '#b8f53d' : '#ffffff', 2.2, true);
+          this._banner(e.ogDef ? '¡AUTOGOL!' : e.late || this.m.min >= 88 ? '¡GOL EN EL ÚLTIMO MINUTO!' : big ? '¡GOLAZO!' : '¡GOOOL!', mine ? '#ffd91a' : '#ffffff', 2.2, true);
           if (!this.instant && TL.SFX) { TL.SFX.goal(mine); TL.SFX.net(); }
           if (mine && TL.FX) { TL.FX.confetti(); TL.FX.flash(); } else if (TL.FX) TL.FX.shake(document.getElementById('mv-score'));
           this._sparkStand(i === 0 ? 0 : 1);
@@ -1984,7 +1984,7 @@
           else this._kick(gx + dir * 2, Wd / 2 + side * U.rand(GW / 2 + 0.5, GW / 2 + 3), { by: taker, team: i, fz: 0, tz: Math.random() < 0.5 ? 3 : 0.5, h: 0.4, T: 0.45, done: () => { this._reveal(e); } });
         } },
         ...(goal ? [
-          { d: 0.1, start: () => { const mine = i === this.me; this._banner(e.ogDef ? '¡AUTOGOL!' : '¡GOOOL!', mine ? '#b8f53d' : '#ffffff', 2, true); if (!this.instant && TL.SFX) { TL.SFX.goal(mine); TL.SFX.net(); } if (mine && TL.FX) TL.FX.confetti(); this._sparkStand(i); } },
+          { d: 0.1, start: () => { const mine = i === this.me; this._banner(e.ogDef ? '¡AUTOGOL!' : '¡GOOOL!', mine ? '#ffd91a' : '#ffffff', 2, true); if (!this.instant && TL.SFX) { TL.SFX.goal(mine); TL.SFX.net(); } if (mine && TL.FX) TL.FX.confetti(); this._sparkStand(i); } },
           ...this._celebrate(i, taker, 3),
           ...(() => { const ded = this._take(x => x.type === 'dedic' && x.team === i); return ded ? [this._dedicBeat(ded)] : []; })(),
           ...this._kickoffSeq(1 - i)
@@ -2470,7 +2470,7 @@
       c.save();
       c.globalAlpha = 0.35;
       c.fillStyle = this.st.seat2;
-      c.font = `900 ${Math.max(8, 2.2 * s)}px Barlow Condensed, sans-serif`;
+      c.font = `900 ${Math.max(8, 2.2 * s)}px Asap Condensed, sans-serif`;
       c.textAlign = 'center'; c.textBaseline = 'middle';
       for (const tx of [L * 0.18, L * 0.82]) c.fillText(this.st.code, X(tx), Y(VIEW.y0 + 1));
       c.restore();
@@ -2494,7 +2494,7 @@
         }
       }
       // Vallas publicitarias
-      const boards = [this.st.seat, '#ffffff', this.st.seat2, '#b8f53d'];
+      const boards = [this.st.seat, '#ffffff', this.st.seat2, '#ffd21f'];
       for (let k = 0; k < 14; k++) {
         c.fillStyle = boards[k % boards.length]; c.globalAlpha = 0.28;
         c.fillRect(X(k * L / 14 + 0.5), Y(Wd + 1.7), (L / 14 - 1) * s, 0.6 * s);
@@ -2622,7 +2622,7 @@
       if (b.owner != null && this.A[b.owner] && !b.path) {
         const a = this.A[b.owner];
         const name = this.P(b.owner).short;
-        c.font = `600 ${Math.max(10, Math.round(R * 1.05))}px Barlow, sans-serif`;
+        c.font = `600 ${Math.max(10, Math.round(R * 1.05))}px Asap, sans-serif`;
         const tw = c.measureText(name).width + 8;
         const x = X(a.x), y = Y(a.y) + R + 9;
         c.fillStyle = 'rgb(0 0 0 / 0.62)';
@@ -2642,7 +2642,7 @@
       if (this.board && this.board.until > this.t) {
         const x = X(this.fourth.x), y = Y(this.fourth.y) - R * 3;
         c.fillStyle = '#111'; c.fillRect(x - R * 2.2, y - R, R * 4.4, R * 2);
-        c.font = `800 ${Math.round(R * 1.2)}px Barlow Condensed, sans-serif`;
+        c.font = `800 ${Math.round(R * 1.2)}px Asap Condensed, sans-serif`;
         c.fillStyle = '#ff5050'; c.fillText(String(this.board.outN || ''), x - R, y);
         c.fillStyle = '#5dff7a'; c.fillText(String(this.board.inN || ''), x + R, y);
       }
@@ -2668,7 +2668,7 @@
         c.translate(this.w / 2, this.h * (bn.big ? 0.5 : 0.18));
         c.scale(scale, scale);
         const fs = bn.big ? Math.min(58, this.h * 0.2, this.w / Math.max(6, bn.text.length) * 1.5) : Math.min(24, this.h * 0.1);
-        c.font = `italic 800 ${fs}px Barlow Condensed, sans-serif`;
+        c.font = `italic 800 ${fs}px Asap Condensed, sans-serif`;
         const tw = c.measureText(bn.text).width + fs;
         c.fillStyle = 'rgb(8 17 13 / 0.8)';
         c.beginPath(); c.roundRect ? c.roundRect(-tw / 2, -fs * 0.72, tw, fs * 1.44, 12) : c.rect(-tw / 2, -fs * 0.72, tw, fs * 1.44); c.fill();
@@ -2717,7 +2717,7 @@
       const c = this.cx;
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       c.fillStyle = '#0b1611'; c.fillRect(0, 0, this.w, this.h);
-      c.fillStyle = 'rgb(255 255 255 / 0.75)'; c.font = '600 14px Barlow, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = 'rgb(255 255 255 / 0.75)'; c.font = '600 14px Asap, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const dots = '.'.repeat(1 + (Math.floor(performance.now() / 400) % 3));
       c.fillText((TL.t ? TL.t('Preparando el estadio') : 'Preparando el estadio') + dots, this.w / 2, this.h / 2);
     }
@@ -2836,7 +2836,7 @@
         if (B.msg) {
           const txt = TL.t ? TL.t(B.msg) : B.msg;
           c.fillStyle = Math.floor(this.t * 4) % 2 ? '#2a1600' : '#001a2a'; c.fillRect(X(x0), Y(y0), w * s, hgt * s);
-          c.font = `900 ${Math.max(8, 1.05 * s)}px Barlow Condensed, sans-serif`; c.textBaseline = 'middle';
+          c.font = `900 ${Math.max(8, 1.05 * s)}px Asap Condensed, sans-serif`; c.textBaseline = 'middle';
           const tw = c.measureText(txt).width + 6 * s, off = ((this.t - B.born) * 7 * s) % tw;
           c.fillStyle = Math.floor(this.t * 4) % 2 ? '#ffd23f' : '#ffffff';
           for (let xx = X(x0) - off; xx < X(x0) + w * s; xx += tw) c.fillText(txt, xx, Y(y0 + hgt / 2));
@@ -2851,7 +2851,7 @@
     }
     /** Un juego de anuncios: colores, «logotipos» de píxeles que parecen algo sin ser nada, texto y efectos. */
     _makeAds() {
-      const pal = [['#e63946', '#ffffff'], ['#1d3557', '#a8dadc'], ['#ffb703', '#023047'], ['#2a9d8f', '#e9f5db'], ['#7b2cbf', '#ffd6ff'], ['#06d6a0', '#073b4c'], ['#ef476f', '#fff3b0'], ['#111111', '#b8f53d'], ['#f77f00', '#fcbf49'], ['#0077b6', '#caf0f8']];
+      const pal = [['#e63946', '#ffffff'], ['#1d3557', '#a8dadc'], ['#ffb703', '#023047'], ['#2a9d8f', '#e9f5db'], ['#7b2cbf', '#ffd6ff'], ['#06d6a0', '#073b4c'], ['#ef476f', '#fff3b0'], ['#111111', '#ffd21f'], ['#f77f00', '#fcbf49'], ['#0077b6', '#caf0f8']];
       const syl = ['ZU', 'KO', 'RA', 'MI', 'TEX', 'VOL', 'NEX', 'LO', 'PA', 'GRO', 'FI', 'TA', 'XO', 'BRU', 'QI', 'NOR'];
       const ads = [], n = 4 + Math.floor(Math.random() * 3);
       for (let k = 0; k < n; k++) {
@@ -2878,7 +2878,7 @@
       const ps = h / 7;
       c.fillStyle = fg;
       ad.logo.forEach((row, j) => row.forEach((on, i) => { if (on) c.fillRect(x + ps + i * ps, y + ps + j * ps, ps, ps); }));
-      c.font = `900 ${Math.max(7, h * 0.62)}px Barlow Condensed, sans-serif`; c.textBaseline = 'middle';
+      c.font = `900 ${Math.max(7, h * 0.62)}px Asap Condensed, sans-serif`; c.textBaseline = 'middle';
       const tx = x + ps * 9 - (ad.fx === 'scroll' ? ((t * h * 1.5) % (w * 0.6)) : 0);
       c.fillText(ad.word, tx, y + h / 2);
       c.restore();
@@ -3298,7 +3298,7 @@
         else {
           c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
           const T0 = this.spTitle, fs = Math.max(14, Math.round(H * 0.075)), k = Math.min(1, a / 0.18, (2.6 - a) / 0.3);
-          c.font = `italic 900 ${fs}px Barlow Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
+          c.font = `italic 900 ${fs}px Asap Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
           const tw = c.measureText(T0.name.toUpperCase()).width, x = W / 2 - tw / 2 + (1 - k) * -W * 0.6, y = H * 0.86;
           const sk = fs * 0.35;
           c.fillStyle = hexA(T0.c, 0.92); c.beginPath(); c.moveTo(x - fs * 0.6 + sk, y - fs * 0.62); c.lineTo(x + tw + fs * 0.6 + sk, y - fs * 0.62); c.lineTo(x + tw + fs * 0.6 - sk, y + fs * 0.62); c.lineTo(x - fs * 0.6 - sk, y + fs * 0.62); c.closePath(); c.fill();
@@ -3314,10 +3314,10 @@
         else {
           c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
           const k = Math.min(1, a / 0.2, (2.6 - a) / 0.3), fs = Math.max(12, Math.round(H * 0.048));
-          c.font = `800 ${fs}px Barlow Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
+          c.font = `800 ${fs}px Asap Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
           const tw = c.measureText(this.lowerCap.t).width, x = 14 - (1 - k) * (tw + 60), y = H - fs * 2.4;
           c.fillStyle = 'rgb(5 8 16 / 0.86)'; c.fillRect(x, y - fs * 0.75, tw + fs * 1.4, fs * 1.5);
-          c.fillStyle = (this.colors && this.colors[0].main) || '#b8f53d'; c.fillRect(x, y - fs * 0.75, fs * 0.28, fs * 1.5);
+          c.fillStyle = (this.colors && this.colors[0].main) || '#ffd21f'; c.fillRect(x, y - fs * 0.75, fs * 0.28, fs * 1.5);
           c.fillStyle = '#ffffff'; c.fillText(this.lowerCap.t, x + fs * 0.6, y);
         }
       }
@@ -3377,11 +3377,11 @@
         c.fillStyle = 'rgb(5 8 16 / 0.85)'; c.beginPath(); c.arc(cx - r * 2.6, cy, r * 1.35, 0, 6.283); c.fill();
         for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + age * 3; c.fillStyle = k % 2 ? '#ffd23f' : '#ffffff'; const px = Math.round(cx - r * 2.6 + Math.cos(a) * r * 1.15), py = Math.round(cy + Math.sin(a) * r * 1.15); c.fillRect(px - 1, py - 1, 3, 3); }
         if (TL.Balls) TL.Balls.draw(c, TL.Balls.selected(), cx - r * 2.6, cy, r * 0.75, age * 9);
-        c.font = `900 ${Math.round(r * 1.25)}px Barlow Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
+        c.font = `900 ${Math.round(r * 1.25)}px Asap Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
         c.fillStyle = '#0b1020'; c.fillText('TOUCHLINE', cx - r * 1.05 + 2, cy + 2);
         c.fillStyle = '#ffffff'; c.fillText('TOUCHLINE', cx - r * 1.05, cy);
         if (this.wipeCap) {
-          const fs = Math.round(r * 0.62); c.font = `800 ${fs}px Barlow Condensed, sans-serif`; c.textAlign = 'center';
+          const fs = Math.round(r * 0.62); c.font = `800 ${fs}px Asap Condensed, sans-serif`; c.textAlign = 'center';
           const tw = c.measureText(this.wipeCap).width;
           c.fillStyle = 'rgb(5 8 16 / 0.85)'; c.fillRect(cx - tw / 2 - fs * 0.6, cy + r * 1.7 - fs * 0.7, tw + fs * 1.2, fs * 1.4);
           c.fillStyle = '#ffd23f'; c.fillText(this.wipeCap, cx, cy + r * 1.7); c.textAlign = 'left';
@@ -3435,7 +3435,7 @@
       c.save(); c.globalAlpha = k;
       const ring = (a, col) => { if (!a) return; c.strokeStyle = col; c.lineWidth = Math.max(2, P * 2); c.beginPath(); c.ellipse(X(a.x), Y(a.y), 1.4 * s, 1.1 * s, 0, 0, 6.283); c.stroke(); };
       const tag = (txt, col) => {
-        const fs = Math.max(12, Math.round(this.h * 0.05)); c.font = `900 ${fs}px Barlow Condensed, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const fs = Math.max(12, Math.round(this.h * 0.05)); c.font = `900 ${fs}px Asap Condensed, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
         const w = c.measureText(txt).width + fs, x = this.w / 2, y = Math.round(this.h * 0.06) + fs;
         c.fillStyle = 'rgb(5 8 16 / 0.85)'; c.fillRect(x - w / 2, y - fs * 0.7, w, fs * 1.4); c.fillStyle = col; c.fillRect(x - w / 2, y + fs * 0.62, w, P * 2);
         c.fillStyle = '#ffffff'; c.fillText(txt, x, y); c.textAlign = 'left';
@@ -3505,7 +3505,7 @@
       c.fillStyle = 'rgb(20 30 60 / 0.12)'; c.fillRect(0, 0, W, H);
       c.fillStyle = '#05070c'; c.fillRect(0, 0, W, bar); c.fillRect(0, H - bar, W, bar);
       const fs = Math.max(11, Math.round(H * 0.045));
-      c.font = `900 ${fs}px Barlow Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
+      c.font = `900 ${fs}px Asap Condensed, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
       const label = 'REPETICIÓN', tw = c.measureText(label).width, x = 14, y = H - bar - fs * 0.9;
       c.fillStyle = 'rgb(5 8 16 / 0.75)'; c.fillRect(x - 6, y - fs * 0.7, tw + fs * 1.6, fs * 1.4);
       if (Math.floor(performance.now() / 450) % 2) { c.fillStyle = '#ff3b3b'; c.beginPath(); c.arc(x + 4, y, fs * 0.26, 0, 6.283); c.fill(); }
@@ -3878,12 +3878,12 @@
         if (!gk) { c.save(); c.clip(sh); this._kitPattern(this.colors[i], x, y, r); c.restore(); }
         const carrier = this.ball.owner === a.pid;
         c.lineWidth = carrier ? 2.4 : 1.4;
-        c.strokeStyle = carrier ? '#b8f53d' : a.state === 'celebrate' ? '#ffffff' : (i === this.me ? '#ffffff' : 'rgb(0 0 0 / 0.55)');
+        c.strokeStyle = carrier ? '#ffd21f' : a.state === 'celebrate' ? '#ffffff' : (i === this.me ? '#ffffff' : 'rgb(0 0 0 / 0.55)');
         c.stroke(sh);
         if (a.state !== 'down' && a.state !== 'sit' && a.state !== 'slide' && a.state !== 'dive') {
           const inkCol = gk ? this.colors[i].gkInk : this.colors[i].ink, dark = lum(inkCol) < 0.5;
           c.fillStyle = inkCol;
-          c.font = `700 ${Math.round(r * 1.05)}px Barlow Condensed, sans-serif`;
+          c.font = `700 ${Math.round(r * 1.05)}px Asap Condensed, sans-serif`;
           c.shadowColor = dark ? 'rgb(255 255 255 / 0.65)' : 'rgb(0 0 0 / 0.8)'; c.shadowBlur = 3;
           // Halo del dorsal: un contorno suave en todos, algo más marcado en camisetas con dibujo (rayas, cuadros…)
           const patt = !gk && this.colors[i].p;
@@ -3909,7 +3909,7 @@
         }
         if (upright && e < 0.6) this._sweat(x, y, r, e, a.bob);
         // Mirada, manitas y bocadillos (js/expr.js)
-        if (this._exprOver) this._exprOver(a, x, y, r, R, upright, carrier ? '#b8f53d' : (gk ? this.colors[i].gkInk : this.colors[i].ink) || '#ffffff');
+        if (this._exprOver) this._exprOver(a, x, y, r, R, upright, carrier ? '#ffd21f' : (gk ? this.colors[i].gkInk : this.colors[i].ink) || '#ffffff');
         c.globalAlpha = 1;
         return;
       }
@@ -3935,12 +3935,12 @@
         c.beginPath(); c.ellipse(x + 1, y0 + r * 0.85, r * 0.9, r * 0.33, 0, 0, 6.283); c.fillStyle = 'rgb(0 0 0 / 0.25)'; c.fill();
         c.beginPath(); c.arc(x, y, r, 0, 6.283);
         c.fillStyle = a.team === this.me ? '#f4f4f0' : '#2b3a33'; c.fill();
-        c.lineWidth = 2.2; c.strokeStyle = a.team === this.me ? '#b8f53d' : this.colors[a.team].main; c.stroke();
+        c.lineWidth = 2.2; c.strokeStyle = a.team === this.me ? '#ffd21f' : this.colors[a.team].main; c.stroke();
         if (a.state === 'wave' && a.until > this.t) { c.strokeStyle = '#ffffff'; c.lineWidth = 2; const sw = Math.sin(this.t * 10) * r * 1.2; c.beginPath(); c.moveTo(x - r, y - r * 0.4); c.lineTo(x - r * 1.6, y - r * 1.4 + sw * 0.4); c.moveTo(x + r, y - r * 0.4); c.lineTo(x + r * 1.6, y - r * 1.4 - sw * 0.4); c.stroke(); }
         if (a.state === 'sad' && a.until > this.t) { c.fillStyle = 'rgb(0 0 0 / 0.35)'; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill(); }
         if (a.team === this.me) {
-          c.font = `800 ${Math.max(9, Math.round(R * 0.95))}px Barlow Condensed, sans-serif`;
-          c.fillStyle = '#b8f53d'; c.fillText(TL.t ? TL.t('TÚ') : 'TÚ', x, y - r * 2);
+          c.font = `800 ${Math.max(9, Math.round(R * 0.95))}px Asap Condensed, sans-serif`;
+          c.fillStyle = '#ffd21f'; c.fillText(TL.t ? TL.t('TÚ') : 'TÚ', x, y - r * 2);
         }
         return;
       }
@@ -3965,7 +3965,7 @@
         c.beginPath(); c.ellipse(x + 1, y + r * 0.9, r * 0.9, r * 0.33, 0, 0, 6.283); c.fillStyle = 'rgb(0 0 0 / 0.25)'; c.fill();
         // Peto fosforito (distinto para cada equipo) sobre la camiseta
         c.beginPath(); c.arc(x, y - (st ? 0 : Math.abs(Math.sin(this.t * 8 + a.k)) * r * 0.25), r, 0, 6.283);
-        c.fillStyle = a.team === 0 ? '#d4ff3a' : '#ff7b1c'; c.fill();
+        c.fillStyle = a.team === 0 ? '#ffd21f' : '#ff7b1c'; c.fill();
         c.lineWidth = 1.6; c.strokeStyle = this.colors[a.team].main; c.stroke();
         if (st) { c.fillStyle = '#f2d2b6'; c.fillRect(x - r * 1.5, y - r * 0.2, r * 0.6, r * 0.4); c.fillRect(x + r * 0.9, y - r * 0.2, r * 0.6, r * 0.4); }   // brazos estirando
       }

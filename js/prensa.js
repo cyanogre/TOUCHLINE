@@ -954,7 +954,7 @@
     R.cols = [c1, c2];
     const jp = TL.Gente ? TL.Gente.other({ name: 'Prensa ' + club.name, g: seedOf(club.name) % 2 ? 'F' : 'M', shirt: [30, 36, 44] }) : '';
     const root = document.createElement('div');
-    root.id = 'prensa'; root.className = 'prensa' + (pre ? ' previa' : '');
+    root.id = 'prensa'; root.className = 'prensa' + (pre ? ' previa' : ''); root.dataset.mundo = 'uva';
     root.innerHTML = `<div class="pr-iz"><div class="pr-stage" style="--c1:${c1};--c2:${c2}">
         <img class="pr-bg" src="assets/prensa/sala.webp" alt="">
         <canvas class="pr-wall"></canvas>
