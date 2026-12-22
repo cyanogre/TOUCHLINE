@@ -102,6 +102,7 @@
     const mo = p => (p.mor == null ? 70 : p.mor);
     const seq = TL.Mentor.results(S), run = k => { let n = 0; for (let i = seq.length - 1; i >= 0 && seq[i] === k; i--) n++; return n; };
     const c = { week: S.week, left: S.fixtures.length - S.week, w: run('V'), l: run('D'), cash: S.clubs[S.user].cash, mem: g.mem, t: { club: S.clubs[S.user].name } };
+    c.t.left = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis'][c.left] || String(c.left);
     if (r) {
       c.home = r.h === S.user; c.gf = c.home ? r.hg : r.ag; c.ga = c.home ? r.ag : r.hg; c.r = c.gf > c.ga ? 'V' : c.gf < c.ga ? 'D' : 'E';
       const best = (r.scorers || []).map(id => S.players[id]).filter(p => p && p.club === S.user);
@@ -125,6 +126,8 @@
     .replace(/\[\[(.*?)\|(.*?)\]\]/g, (m, a, b) => (S.gender === 'F' ? b : a)).replace(/<<(.*?)\|(.*?)>>/g, (m, a, b) => (S.mgrG === 'F' ? b : a));
 
   // ------------------------------------------------------------ Quién viene esta semana
+  /** Las líneas de una visita. Una línea puede ser una función de lo que recuerdan de ti: si no devuelve nada, no se dice. */
+  const linesOf = (S, list) => { const m = st(S).mem; return list.map(l => (typeof l === 'function' ? l(m) : l)).filter(Boolean); };
   const sceneOf = v => (v.st ? D().stories[v.who].find(x => x.id === v.id) : D().scenes.find(x => x.id === v.id));
   function chapter(S, id) {
     const g = st(S), ch = D().stories[id][g.ch[id] || 0], now = absW(S);
@@ -135,10 +138,10 @@
   function pickScene(S, c, only) {
     const g = st(S), now = absW(S);
     // Primero se presentan (su primer capítulo); después ya se dejan caer
-    const L = D().scenes.filter(x => (only || x.who === 'capi' || g.ch[x.who]) && (!only || x.who === only) && (g.log[x.id] == null || now - g.log[x.id] > (x.when ? 26 : 70)) && !(/\{triste\}/.test(x.lines.join()) && !c.sad))
+    const L = D().scenes.filter(x => (only || x.who === 'capi' || g.ch[x.who]) && (!only || x.who === only) && (g.log[x.id] == null || (!x.once && now - g.log[x.id] > (x.when ? 26 : 70))) && (!x.after || (g.log[x.after[0]] != null && now - g.log[x.after[0]] >= x.after[1])) && !(/\{triste\}/.test(x.lines.join()) && !c.sad))
       .filter(x => { try { return !x.when || x.when(c); } catch (e) { return false; } });
     if (!L.length) return null;
-    return L[U.weighted(L.map((_, i) => i), i => (L[i].when ? 3 : 1) * (L[i].who === g.last ? 0.2 : 1))];
+    return L[U.weighted(L.map((_, i) => i), i => (L[i].after ? 10 : L[i].once ? 6 : L[i].when ? 3 : 1) * (L[i].who === g.last ? 0.2 : 1))];
   }
   function weekly(S, results, injured) {
     if (S.mode === 'tour' || S.fired || !D() || !on()) return;
@@ -194,9 +197,9 @@
   function talk(S, v) {
     const sc = sceneOf(v);
     if (!sc) return Promise.resolve();
-    const lines = sc.lines.map(l => norm(S, v, l));
+    const lines = linesOf(S, sc.lines).map(l => norm(S, v, l));
     if (sc.ch && !v.done) {
-      const say = l => (Array.isArray(l) && Array.isArray(l[0]) ? l : Array.isArray(l) && typeof l[1] === 'string' && (D().cast[l[0]] || l[0] === 'capi' || l[0] === 'profe') ? [l] : [].concat(l)).map(x => norm(S, v, x));
+      const say = l0 => { const l = Array.isArray(l0) ? linesOf(S, l0) : l0; return (Array.isArray(l) && Array.isArray(l[0]) ? l : Array.isArray(l) && typeof l[1] === 'string' && (D().cast[l[0]] || l[0] === 'capi' || l[0] === 'profe') ? [l] : [].concat(l)).map(x => norm(S, v, x)); };
       lines[lines.length - 1].choices = sc.ch.map(([label, reply, fx]) => ({ label: fill(S, label, v.t), value: label, reply: say(reply), fx: S2 => close(S2, v, fx || {}) }));
     }
     return TL.Mentor.say(lines, { dim: true, who: who(v, v.who) }).then(() => {
@@ -340,7 +343,7 @@
     A['gente-talk'] = () => {
       const S = TL.Game.S, v = st(S).v, sc = v && sceneOf(v);
       if (!sc) return;
-      if (!sc.ch && sc.lines.length === 1) { bump(S, v.who, 1); close(S, v, null); TL.Game.save(); TL.UI.refresh(); return; }
+      if (!sc.ch && linesOf(S, sc.lines).length === 1) { bump(S, v.who, 1); close(S, v, null); TL.Game.save(); TL.UI.refresh(); return; }
       talk(S, v);
     };
     A['gente-go'] = el => go(TL.Game.S, el.dataset.k);
@@ -356,5 +359,5 @@
   }
   IDS.forEach(image);
 
-  TL.Gente = { IDS, other, femName, sheetFor, on, setOn, st, af, bump, trato, captain, actor, sheetOf, playerSheet, face, context, weekly, talk, card, mount, utter, open, go, live, pop, FAV, fill, _apply: apply, _pick: pickScene, _chapter: chapter };
+  TL.Gente = { IDS, other, femName, sheetFor, on, setOn, st, af, bump, trato, captain, actor, sheetOf, playerSheet, face, context, weekly, talk, card, mount, utter, open, go, live, pop, FAV, fill, _apply: apply, _pick: pickScene, _chapter: chapter, _lines: linesOf };
 })();
