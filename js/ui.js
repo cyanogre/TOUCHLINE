@@ -178,11 +178,15 @@
 
   /** Un decimal, con coma (como se escribe en castellano). */
   const d1 = v => (+v).toFixed(1).replace('.', ',');
+  /** La cabeza de un jugador, para listas. */
+  const pface = (S, p) => (TL.Cara ? TL.Cara.html(TL.Cara.player(S, p), 'row', { head: true }) : '');
+  /** Su cara animada (parpadea y habla si el texto lleva su voz). */
+  const pgf = (p, cls) => (TL.Gente ? TL.Gente.face(p.id, cls) : '');
   function playerRow(S, p, o) {
     o = o || {};
     const sub = o.sub != null ? o.sub : `${flag(S, p)} ${p.age} años · ${U.money(W.value(S, p))}`;
     return `<button class="prow ${o.cls || ''}" data-act="${o.act || 'player'}" data-id="${p.id}"${o.attrs || ''}>
-      ${posB(p.pos)}
+      ${posB(p.pos)}${pface(S, p)}
       <span class="pmain"><span class="pname">${esc(p.name)}${o.nameTag || ''}${o.tags === false ? '' : playerTags(S, p)}</span><span class="psub">${sub}</span></span>
       ${o.cols ? `<span class="pcols">${o.cols}</span>` : ''}
       ${o.right || ''}
@@ -215,6 +219,7 @@
     const sh = back.querySelector('.sheet');
     sh.innerHTML = `<div class="grab"></div>${html}`;
     sh.scrollTop = keep;
+    mountFaces(sh);
     UI.onSheetClose = opts.onClose || null;
     return sh;
   }
@@ -441,6 +446,7 @@
   A['opt-crt'] = () => { try { localStorage.setItem('touchline.crt', localStorage.getItem('touchline.crt') !== '0' ? '0' : '1'); } catch (e) { /* nada */ } UI.refresh(); };
   A['opt-campo'] = () => { try { localStorage.setItem('touchline.campo', localStorage.getItem('touchline.campo') !== '0' ? '0' : '1'); } catch (e) { /* nada */ } UI.toast('Se aplicará al recargar la página'); UI.refresh(); };
   A['opt-sfx'] = () => { TL.SFX.setOn(!TL.SFX.on()); TL.SFX.toggle(TL.SFX.on()); UI.refresh(); };
+  A['opt-gente'] = () => { TL.Gente.setOn(!TL.Gente.on()); UI.refresh(); };
   A['opt-mentor'] = () => { TL.Mentor.setOn(!TL.Mentor.on()); UI.refresh(); };
   UI.Music = Music;
 
@@ -561,6 +567,7 @@
     view.innerHTML = VIEWS[UI.tab](S);
     if (VIEWS[UI.tab + 'After']) VIEWS[UI.tab + 'After'](S);
     mountFaces(view);
+    if (UI.tab === 'home' && TL.Gente) TL.Gente.mount(view);
     window.scrollTo(0, keepScroll ? y : 0);
     Music.mood(S);
   }
@@ -741,12 +748,13 @@
   UI.showEvent = showEvent;
 
   /** Chips de jugador en la cabecera de un evento. */
-  const evWho = (S, id) => { const p = id != null ? S.players[id] : null; return p ? `<button class="ev-who" data-act="player" data-id="${p.id}">${posB(p.pos)}<span>${esc(p.short)}</span>${ovrB(p.ovr)}</button>` : ''; };
+  const evWho = (S, id) => { const p = id != null ? S.players[id] : null; return p ? `<button class="ev-who" data-act="player" data-id="${p.id}">${pgf(p, id === UI._evTalk ? 'sm talk' : 'sm')}${posB(p.pos)}<span>${esc(p.short)}</span>${ovrB(p.ovr)}</button>` : ''; };
   function openEvent(S) {
     const EV = TL.Events, inst = EV.st(S).pend;
     if (!inst) return;
     const v = EV.view(S, inst);
     if (!v) { EV.st(S).pend = null; return; }
+    UI._evTalk = v.pid;
     const chips = v.chips.map(([t, g]) => `<span class="ev-chip ${g > 0 ? 'up' : g < 0 ? 'down' : ''}">${esc(t)}</span>`).join('');
     const lb = v.lb ? `<div class="ev-lb"><b>Potencial ${v.lb.from} ➜ ${v.lb.to}</b><span>Media ${v.lb.o0} ➜ ${v.lb.o1}</span><span>Ahora crecerá a toda velocidad.</span></div>` : '';
     sheet(`<div class="ev-sheet cat-${v.cat} tone-${v.tone}">
@@ -1267,7 +1275,7 @@
     const from = U.clamp(i - 2, 0, Math.max(0, tab.length - 5));
     const mini = `<section class="card home-table span2"><div class="card-head"><h2>Clasificación</h2><button class="link" data-act="tab" data-tab="league">Completa</button></div>
       ${tableHtml(S, tab.slice(from, from + 5), from, true)}</section>`;
-    return `<div class="grid two three home-grid">${resBar(S)}${next}<div class="span2 home-stack">${noticeRow(S)}${pathCard(S)}${headline(S)}</div>${mini}</div>`;
+    return `<div class="grid two three home-grid">${resBar(S)}${next}<div class="span2 home-stack">${noticeRow(S)}${TL.Gente ? TL.Gente.card(S) : ''}${pathCard(S)}${headline(S)}</div>${mini}</div>`;
   };
   /** Tu camino: lo próximo que te enseñará el Profe y cuánto falta. */
   function pathCard(S) {
@@ -1359,7 +1367,12 @@
   // ------------------------------------------------------------ Vestuario
   const face = cls => `<div class="vn-portrait ${cls || 'sm'}"><div class="vn-face" data-face="1"></div></div>`;
   UI.face = face;
-  function mountFaces(root) { if (TL.Mentor && root) root.querySelectorAll('[data-face]').forEach(el => { if (!el.firstChild) new TL.Mentor.Face(el, { head: el.dataset.face === 'head' }); }); }
+  function mountFaces(root) { if (TL.Mentor && root) root.querySelectorAll('[data-face]').forEach(el => {
+    if (el.firstChild) return;
+    const who = el.dataset.who, sheet = who && TL.Gente && G.S ? TL.Gente.sheetFor(G.S, who) : null;
+    if (who && !sheet) { el.remove(); return; }
+    el._face = new TL.Mentor.Face(el, { head: el.dataset.face === 'head', fit: !!el.dataset.fit, sheet });
+  }); }
   /** La cabeza del Profe (a 1:1) para usarla como icono en lugar de un emoji. */
   const profeIc = () => '<span class="vn-face head" data-face="head" aria-hidden="true"></span>';
   UI.profeIc = profeIc;
@@ -1543,7 +1556,7 @@
     if (!m) { toast('Ese momento ya pasó.'); render(false); return; }
     const K = SO.KINDS[m.k], p = S.players[m.pid], pr = SO.profile(S, p), left = SO.agendaLeft(S);
     const ch = m.k === 'crisis' || m.k === 'feud' ? '' : pr.known >= 2 ? `${pr.icon} <b>${esc(pr.name)}</b> · ${esc(pr.desc)}` : pr.known === 1 ? `❔ <span>Intuyes que ${esc(pr.hint)}.</span>` : '❔ <span>Aún no conoces su carácter: lo descubrirás al hablar.</span>';
-    sheet(sheetHead(K.icon + ' ' + K.title(S, p, m.d)) + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;color:var(--text);line-height:1.45">${esc(K.text(S, p, m.d))}</p></div>
+    sheet(sheetHead(K.icon + ' ' + K.title(S, p, m.d)) + `<div class="office"><div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;color:var(--text);line-height:1.45">${esc(K.text(S, p, m.d))}</p></div>
       ${ch ? `<p class="note mo-char">${ch}</p>` : ''}
       ${left ? '' : '<p class="note mo-full">Tu agenda de esta semana está llena. Si no caduca, podrás atenderlo la semana que viene.</p>'}
       <div class="col mt">${SO.options(S, m).map(o => `<button class="btn block office-opt mo-opt" data-act="mo-do" data-id="${m.id}" data-k="${o.key}" ${left ? '' : 'disabled'}><span class="mo-txt"><b>${esc(o.label)}</b>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</span>${o.mark ? `<span class="mo-mark ${o.mark === '✓' ? 'ok' : o.mark === '✗' ? 'ko' : ''}" title="${o.mark === '✓' ? 'Le va' : o.mark === '✗' ? 'No le va' : 'Ni fu ni fa'}">${o.mark}</span>` : ''}</button>`).join('')}</div>
@@ -1562,15 +1575,17 @@
     el.textContent = ''; el.classList.add('saying');
     const voice = who && TL.SFX && TL.SFX.babble && TL.SFX.on && TL.SFX.on() ? TL.SFX.babble.typer(text, who) : null;
     let i = 0, stop = false;
-    const end = () => { if (stop) return; stop = true; el.innerHTML = html; el.classList.remove('saying'); if (done) done(); };
+    const box = who && el.closest('.sheet'), gf = box && box.querySelector('.gf.talk'), mouth = () => gf && gf._face;   // la boca va con la voz
+    const end = () => { if (stop) return; stop = true; el.innerHTML = html; el.classList.remove('saying'); if (mouth()) mouth().stop(); if (done) done(); };
     el.addEventListener('click', end, { once: true });
     el.addEventListener('tl:fin', end, { once: true });   // el Profe lo señala: se completa de golpe
     const tick = () => {
       if (stop || !el.isConnected) return;
-      if (TL.Mentor && TL.Mentor.hold(tick)) return;   // mientras habla el Profe, el texto espera
+      if (TL.Mentor && TL.Mentor.hold(tick)) { if (mouth()) mouth().stop(); return; }   // mientras habla el Profe, el texto espera
       i++; el.textContent = text.slice(0, i);
       if (voice) voice(i - 1);
       const ch = text[i - 1];
+      if (mouth()) mouth().say(ch);
       if (i < text.length) setTimeout(tick, /[.!?…]/.test(ch) ? 260 : /[,;:]/.test(ch) ? 150 : 34); else end();
     };
     setTimeout(tick, delay || 0);
@@ -1592,7 +1607,7 @@
     G.save();
     if (!r.ok) { toast(r.msg, true); return; }
     const p = S.players[r.pid];
-    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>
+    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>
       <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Ver su ficha</button><button class="btn primary" data-act="close-sheet">Cerrar</button></div></div>`);
     TL.Face.mount(document.querySelector('.sheet'), S.face);
     speakEl(document.querySelector('.sheet .office-head p'), { pid: p.id, fem: S.gender === 'F' }, said ? 300 + said.length * 40 : 200);
@@ -1602,7 +1617,7 @@
   A['lk-meet'] = el => {
     const S = G.S, p = S.players[+el.dataset.id];
     const opts = TL.Locker.meetOptions(S, p);
-    sheet(sheetHead('Despacho') + `<div class="office">${meSay(S, 'Pasa, siéntate.')}<div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p class="note" style="margin:0;color:var(--text)">${esc(p.name)} entra en tu despacho y se sienta. ¿De qué quieres hablar?</p></div>
+    sheet(sheetHead('Despacho') + `<div class="office">${meSay(S, 'Pasa, siéntate.')}<div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p class="note" style="margin:0;color:var(--text)">${esc(p.name)} entra en tu despacho y se sienta. ¿De qué quieres hablar?</p></div>
       <div class="col mt">${opts.map(([k, l, d]) => `<button class="btn block office-opt" data-act="lk-meet-do" data-id="${p.id}" data-k="${k}"><b>${esc(l)}</b><small>${esc(d)}</small></button>`).join('')}</div></div>`);
     mountFaces(document.querySelector('.sheet'));
     TL.Face.mount(document.querySelector('.sheet'), S.face);
@@ -1613,7 +1628,7 @@
     const r = TL.Locker.meet(S, p, el.dataset.k);
     G.save();
     const fol = (r.follow || []).length ? `<div class="col mt office-follow"><div class="group-title">¿Qué le dices?</div>${r.follow.map(([k, l]) => `<button class="btn block office-opt" data-act="lk-meet-do" data-id="${p.id}" data-k="${k}"><b>«${esc(l)}»</b></button>`).join('')}</div>` : '';
-    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>${fol}
+    sheet(sheetHead('Despacho') + `<div class="office">${said ? meSay(S, '«' + said + '»') : ''}<div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45">${mdb(r.msg)}</p></div>${fol}
       <div class="btn-row mt"><button class="btn" data-act="player" data-id="${p.id}">Volver a su ficha</button><button class="btn primary" data-act="close-sheet">Cerrar</button></div></div>`);
     mountFaces(document.querySelector('.sheet'));
     TL.Face.mount(document.querySelector('.sheet'), S.face);
@@ -2345,7 +2360,7 @@
       scout: ['Tengo ojos en medio mundo. Si hay un diamante, lo encontraremos.', `Encantad${a('o', 'a')} de estar aquí. Ya tengo una lista de nombres para enseñarte.`]
     }[c.role] || [`Encantad${a('o', 'a')} de llegar al ${club}. Vamos a trabajar.`];
     const q = Q[c.name.length % Q.length];
-    sheet(sheetHead(R.icon + ' ' + R.name) + `<div class="office"><div class="office-head"><p style="margin:0;line-height:1.45"><b>${esc(c.name)}</b> se incorpora al cuerpo técnico y saluda:</p></div>
+    sheet(sheetHead(R.icon + ' ' + R.name) + `<div class="office"><div class="office-head">${TL.Gente ? TL.Gente.face(TL.Gente.other({ name: c.name, g: fem ? 'F' : 'M' }), 'talk') : ''}<p style="margin:0;line-height:1.45"><b>${esc(c.name)}</b> se incorpora al cuerpo técnico y saluda:</p></div>
       <p class="sign-quote">«${esc(q)}»</p>
       <div class="btn-row mt"><button class="btn primary" data-act="close-sheet">¡Bienvenid${a('o', 'a')}!</button></div></div>`);
     let h = 0; for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) % 9973;
@@ -2421,7 +2436,8 @@
           <button data-act="opt-balls">⚽ Balón del partido</button>
           <button data-act="opt-crt">📺 Filtro CRT: <b>${localStorage.getItem('touchline.crt') !== '0' ? 'Sí' : 'No'}</b></button>
           <button data-act="opt-campo">🏟️ Estadio dibujado: <b>${localStorage.getItem('touchline.campo') !== '0' ? 'Sí' : 'No'}</b></button>
-          <button data-act="opt-mentor">${profeIc()} Consejos del Profe: <b>${TL.Mentor.on() ? 'Sí' : 'No'}</b></button></div>
+          <button data-act="opt-mentor">${profeIc()} Consejos del Profe: <b>${TL.Mentor.on() ? 'Sí' : 'No'}</b></button>
+          <button data-act="opt-gente">${TL.ic('people')} Gente del club: <b>${TL.Gente.on() ? 'Sí' : 'No'}</b></button></div>
         <div class="mt">${TL.I18N.picker()}</div>
         <p class="note mt">La partida se guarda automáticamente en este navegador tras cada jornada. Datos de ${fem(S) ? 'jugadoras' : 'jugadores'}: ${esc(S.source)}.</p></section>
     </div>`;
@@ -2637,7 +2653,7 @@
       <div><div class="k">Tarjetas</div><div class="v">🟨 ${st[4]} · 🟥 ${st[5]}</div></div>
       <div><div class="k">Faltas</div><div class="v">${st[7] || 0}</div></div><div><div class="k">Ciclo amarillas</div><div class="v">${st[4] % 5}/5</div></div></div>` : '';
     const head = `<div class="sheet-head" style="margin-bottom:6px"><div class="grow"></div><button class="icon-btn" data-act="close-sheet" aria-label="Cerrar">${icon('close')}</button></div>
-      <div class="phead" style="${p.club >= 0 ? duelVars(S.clubs[p.club], S.clubs[p.club]) : ''}"><div class="big-ovr ovr ${ovrCls(p.ovr)}">${p.ovr}<small>${F.POS_ES[p.pos]}</small></div>
+      <div class="phead" style="${p.club >= 0 ? duelVars(S.clubs[p.club], S.clubs[p.club]) : ''}">${pgf(p, 'lg')}<div class="big-ovr ovr ${ovrCls(p.ovr)}">${p.ovr}<small>${F.POS_ES[p.pos]}</small></div>
       <div class="grow"><h2>${esc(p.name)}</h2>
         <div class="note" style="margin-top:4px">${flag(S, p)} ${esc(S.nations[p.nat][0])} · ${p.age} años · ${p.alt.length ? 'También ' + p.alt.map(a => F.POS_ES[a]).join(', ') : 'Sin posición secundaria'}</div>
         <div class="row" style="margin-top:6px;gap:6px">${club ? crest(club, 'sm') + `<span style="font-weight:600">${esc(club.name)}</span>` : `<span style="font-weight:600">${clubName(S, p.club)}</span>`}${playerTags(S, p)}</div>
@@ -2839,7 +2855,7 @@
     const arrival = S.gender === 'F' ? 'llega cedida' : 'llega cedido';
     const title = loan ? arrival.charAt(0).toUpperCase() + arrival.slice(1) : 'Presentación';
     const so = TL.Events?.soulOf(S, p.id);
-    const sh = sheet(sheetHead(title, crest(S.clubs[S.user], 'sm')) + TL.Cine.scene('firma') + `<div class="office"><div class="office-head">${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? arrival : 'firma el contrato'} y dice unas palabras:</p></div>
+    const sh = sheet(sheetHead(title, crest(S.clubs[S.user], 'sm')) + TL.Cine.scene('firma') + `<div class="office"><div class="office-head">${pgf(p, 'talk')}${posB(p.pos)}${ovrB(p.ovr)}<p style="margin:0;line-height:1.45"><b>${esc(p.name)}</b> ${loan ? arrival : 'firma el contrato'} y dice unas palabras:</p></div>
       <p class="sign-quote sign-quote--typed" data-noi18n><span class="sign-quote-space" aria-hidden="true">${quote}</span><span class="sign-quote-line">${quote}</span></p>
       ${so ? `<div class="gear-it soul on" style="--c1:${so.def.c}"><span class="gi-ic">${soulArt(so.k, so.def.icon)}</span><span class="grow">
         <b>${esc(so.def.name)}</b><small>${loan ? `El alma viaja con ${fem(S) ? 'la jugadora' : 'el jugador'} durante la cesión.` : 'Añadida al inventario y equipada.'}</small></span></div>` : ''}

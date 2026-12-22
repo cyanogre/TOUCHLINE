@@ -27,6 +27,7 @@
   // Mientras no haya arte, la emoción se nota en la voz (semitonos)
   const MOOD_VOICE = { happy: 2, proud: 1, laugh: 3, surprised: 3, thinking: -0.5, worried: -1.5, angry: -2.5, sad: -3, neutral: 0 };
   function sheetFor(emo) { return EMOTIONS[emo] || EMOTIONS.neutral; }
+  const HEAD = { x: 12, y: 7, w: 40, h: 40 };   // la cabeza de los demás personajes y de los jugadores
   const preload = {};
   Object.values(EMOTIONS).forEach(e => [e.talk, e.idle].forEach(src => { const i = new Image(); i.src = src; preload[src] = i; }));
 
@@ -56,8 +57,11 @@
       // de margen: el navegador suaviza los bordes de los elementos transformados y así
       // ese suavizado cae fuera del dibujo. Con head: solo la cabeza (34×34), también 1:1.
       opts = opts || {};
+      // sheet: tira de otra persona ({ cv, id, talkMap, idleMap }); fit: a la escala entera que quepa en su hueco
+      this.sheet = opts.sheet || null;
+      this.fit = !!opts.fit;
       this.kf = typeof opts.scale === 'function' ? opts.scale : () => opts.scale || 1;
-      this.crop = opts.head ? { x: 14, y: 2, w: 36, h: 36 } : { x: 0, y: 0, w: SIZE, h: SIZE };
+      this.crop = opts.head && this.sheet ? HEAD : opts.head ? { x: 14, y: 2, w: 36, h: 36 } : { x: 0, y: 0, w: SIZE, h: SIZE };
       el.innerHTML = '';
       const cv = document.createElement('canvas');
       cv.width = this.crop.w + 2 * PAD; cv.height = this.crop.h + 2 * PAD;
@@ -77,19 +81,23 @@
       this.show('idle', 0);
       this.raf = requestAnimationFrame(this.loop);
     }
+    /** Cambia de persona (null: el Profe). */
+    setSheet(sh) { if (this.sheet === sh || (sh && this.sheet && this.sheet.cv === sh.cv)) return; this.sheet = sh || null; this.last = null; this.baseF = null; this.show('idle', this.first('idle', 'base')); }
+    maps() { return this.sheet || sheetFor(this.emo); }
     setEmotion(e) { this.emo = e || 'neutral'; this.show(this.talking ? 'talk' : 'idle', this.talking ? this.pick('talk', 'closed') : this.pick('idle', 'base')); }
     pick(kind, gesture) {
-      const s = sheetFor(this.emo), map = kind === 'talk' ? s.talkMap : s.idleMap;
+      const s = this.maps(), map = kind === 'talk' ? s.talkMap : s.idleMap;
       const list = map[gesture] || map.closed || map.base || [0];
       return list[Math.floor(Math.random() * list.length)];
     }
     show(kind, frame) {
-      const s = sheetFor(this.emo);
-      const img = preload[kind === 'talk' ? s.talk : s.idle];
+      const s = this.maps(), img = this.sheet ? s.cv : preload[kind === 'talk' ? s.talk : s.idle];
       if (!img) return;
-      if (!img.complete || !img.naturalWidth) { img.addEventListener('load', () => this.show(kind, frame), { once: true }); return; }
-      if (this.last === img.src + frame) return;
-      this.last = img.src + frame;
+      // Una tira pintada a mano (canvas) aún puede estar esperando a su lámina: avisa al terminar con cv._ok
+      if (img.getContext ? !img._ok : !img.complete || !img.naturalWidth) { if (!img.getContext) img.addEventListener('load', () => this.show(kind, frame), { once: true }); return; }
+      const key = (this.sheet ? s.id : img.src) + ':' + frame;
+      if (this.last === key) return;
+      this.last = key;
       const cr = this.crop;
       this.cx.clearRect(0, 0, cr.w + 2 * PAD, cr.h + 2 * PAD);
       this.cx.drawImage(img, (frame % COLS) * SIZE + cr.x, Math.floor(frame / COLS) * SIZE + cr.y, cr.w, cr.h, PAD, PAD, cr.w, cr.h);
@@ -97,7 +105,7 @@
     /** Fotograma para la letra que se está diciendo. */
     /** Primer fotograma de un gesto (para los estados estables). */
     first(kind, gesture) {
-      const s = sheetFor(this.emo), map = kind === 'talk' ? s.talkMap : s.idleMap;
+      const s = this.maps(), map = kind === 'talk' ? s.talkMap : s.idleMap;
       return (map[gesture] || map.closed || map.base || [0])[0];
     }
     /** La letra que se dice marca la forma de la boca; el dibujo cambia a ritmo de animación (8 fps). */
@@ -116,14 +124,15 @@
       const dpr = window.devicePixelRatio || 1;
       const r = this.el.parentNode.getBoundingClientRect();
       const dx = (Math.round(r.left * dpr) - r.left * dpr) / dpr, dy = (Math.round(r.top * dpr) - r.top * dpr) / dpr;
-      const k = this.kf();
-      const key = dpr + ':' + k + ':' + dx.toFixed(4) + ':' + dy.toFixed(4);
+      const cr = this.crop, k = this.fit ? Math.max(1, Math.floor(r.width * dpr / cr.w + 0.12)) : this.kf();
+      if (this.fit) { this.ox = Math.round((r.width * dpr - cr.w * k) / 2) / dpr; this.oy = Math.round((r.height * dpr - cr.h * k) / (cr === HEAD ? 2 : 1)) / dpr; }
+      const key = (this.fit ? r.width + 'x' + r.height + ':' : '') + dpr + ':' + k + ':' + dx.toFixed(4) + ':' + dy.toFixed(4);
       if (key === this.snapKey) return;
       this.snapKey = key;
       // Escala entera (k píxeles reales por píxel del sprite): nítido, sin suavizado
       const box = this.el.closest('.vn');
       if (box && box.style.getPropertyValue('--pk') !== String(k)) box.style.setProperty('--pk', String(k));
-      this.el.style.transform = `translate(${dx - PAD * k / dpr}px, ${dy - PAD * k / dpr}px) scale(${k / dpr})`;
+      this.el.style.transform = `translate(${dx + (this.ox || 0) - PAD * k / dpr}px, ${dy + (this.oy || 0) - PAD * k / dpr}px) scale(${k / dpr})`;
     }
     loop(now) {
       if (!this.el.isConnected) return;
@@ -347,9 +356,24 @@
     r.classList.toggle('dim', cur.opts.dim !== false);
     r.querySelector('.vn-skip').style.display = cur.opts.skippable === false ? 'none' : '';
     r.classList.add('show');
+    cast(cur.lines[0]);
     document.body.classList.add('vn-talking');
     if (TL.SFX && TL.SFX.babble && TL.SFX.babble.stop) TL.SFX.babble.stop();   // nadie habla a la vez que el Profe
     next();
+  }
+
+  /** Quién dice esta frase: su nombre, su papel, su cara y su voz. Sin who, el Profe. */
+  function cast(line) {
+    if (!cur) return;
+    const id = line && line.who != null ? line.who : cur.opts.who, a = TL.Gente && TL.Game.S ? TL.Gente.actor(TL.Game.S, id) : null, r = root();
+    if (cur.actor === a && cur.castOnce) return;
+    const was = cur.actor && cur.actor.id;
+    cur.actor = a; cur.castOnce = true;
+    r.classList.toggle('guest', !!a);
+    r.querySelector('.vn-tag b').textContent = a ? a.short : CHAR.short;
+    r.querySelector('.vn-tag span').textContent = a ? a.role : CHAR.role;
+    r.querySelector('.vn-box').setAttribute('aria-label', a ? a.short : CHAR.short);
+    if (!a || a.id !== was) cur.face.setSheet(a ? a.sheet : null);
   }
 
   function next() {
@@ -395,18 +419,20 @@
       hole.style.display = 'none';
       r.classList.remove('spot', 'top');
     }
+    cast(line);
     const emo = line.emo || cur.opts.emo || 'neutral';
     cur.face.setEmotion(emo);
     cur.mood = MOOD_VOICE[emo] || 0;
     const raw = typeof line.text === 'function' ? line.text(TL.Game.S) : line.text;
-    const text = TL.t ? TL.t(raw) : raw; // traducido antes de escribirse
+    const said = cur.actor && TL.Gente ? TL.Gente.fill(TL.Game.S, raw) : raw;
+    const text = TL.t ? TL.t(said) : said; // traducido antes de escribirse
     cur.tk = tokens(text);
     cur.n = 0;
     cur.typing = true;
     cur.line = line;
     // Mientras suena la frase doblada, no hay pitidos encima
     cur.quietUntil = 0;
-    if (voiceOn(cur)) speak(lineVoice(cur, cur.i));
+    if (voiceOn(cur) && !cur.actor) speak(lineVoice(cur, cur.i));   // las frases dobladas son del Profe
     // Altura de la caja: la fija, salvo que esta frase (con sus respuestas) necesite más. Se decide
     // ahora, antes de escribir, para que la caja no crezca mientras el Profe habla.
     const body = r.querySelector('.vn-body'), textEl = r.querySelector('.vn-text'), chEl = r.querySelector('.vn-choices');
@@ -435,7 +461,7 @@
     r.querySelector('.vn-text').innerHTML = renderTokens(cur.tk, cur.n);
     keepEnd(r);
     cur.face.say(t.ch);
-    if (TL.SFX && TL.SFX.voice && !(cur.quietUntil > performance.now())) TL.SFX.voice(t.ch, { pitch: CHAR.voice.pitch, mood: cur.mood, rate: CHAR.voice.rate });
+    if (TL.SFX && TL.SFX.voice && !(cur.quietUntil > performance.now())) { const v = cur.actor || CHAR.voice; TL.SFX.voice(t.ch, { pitch: v.pitch, mood: cur.mood, rate: v.rate }); }
     let ms = 28;
     if ('.!?…'.includes(t.ch)) ms = 230;
     else if (',;:'.includes(t.ch)) ms = 120;
@@ -462,7 +488,7 @@
       chEl.querySelectorAll('button').forEach(b => b.removeAttribute('tabindex'));
     } else {
       r.classList.add('done');
-      if (cur.i === cur.lines.length - 1 && voiceOn(cur)) speak(closeVoice(cur));
+      if (cur.i === cur.lines.length - 1 && voiceOn(cur) && !cur.actor) speak(closeVoice(cur));
     }
   }
 
@@ -572,6 +598,7 @@
 
   // ------------------------------------------------------------ Ruta del Profe
   // Eventos que se comprueban tras cada jornada (uno como máximo por jornada).
+  // alt: quién lo cuenta si la gente del club está activada (js/gente.js), para que no hable siempre el Profe.
   const ROUTE = [
     { id: 'firstWin', once: true, when: S => userResults(S).slice(-1)[0] === 'V', trust: 3, lines: [
       { text: '¡Así se hace! **Primera victoria**. Ahora disfrútala diez minutos… y piensa ya en el siguiente.', emo: 'happy', voice: 'primera' }] },
@@ -589,31 +616,62 @@
           reply: { text: 'Hecho. Les he visto más enchufados en el entrenamiento. (+3 de moral a la plantilla)', emo: 'happy' } },
         { label: 'Explícame qué hago mal', value: 'lesson', fx: S => { trust(S, 1); setTimeout(() => TL.School.play('losing'), 300); } },
         { label: 'Seguir igual', value: 'stay', fx: S => trust(S, -1),
-          reply: { text: 'Tú mandas. Pero no te enamores de un plan que no funciona.', emo: 'neutral' } }] }] },
+          reply: { text: 'Tú mandas. Pero no te enamores de un plan que no funciona.', emo: 'neutral' } }] }],
+      alt: () => [
+        { who: 'capi', text: 'Míster, ¿tiene un minuto? Tres seguidas perdiendo. Nadie lo dice en voz alta, así que lo digo yo: **estamos tocados**.' },
+        { who: 'capi', id: 'racha', text: 'La gente quiere saber qué hacemos. ¿Qué les digo?', choices: [
+          { label: 'Que cambiamos el sistema', value: 'tactics', fx: () => setTimeout(() => { TL.UI.tab = 'tactics'; TL.UI.render(false); }, 300), reply: { who: 'capi', text: 'Bien. Que se note que aquí alguien ha tomado una decisión.' } },
+          { label: 'Que bajo a hablar con ellos', value: 'talk', fx: S => { for (const p of TL.World.squad(S, S.user)) p.mor = Math.min(100, (p.mor || 70) + 3); }, reply: { who: 'capi', text: 'Se lo digo ahora mismo. Eso [[les|las]] levanta más que cualquier vídeo.' } },
+          { label: 'No sé qué estoy haciendo mal', value: 'lesson', fx: () => setTimeout(() => TL.School.play('losing'), 300), reply: { who: 'capi', text: 'Pues pregúntele al Profe. Ese hombre ha perdido más partidos que nadie. Por eso sabe tanto.' } },
+          { label: 'Que confíen en el plan', value: 'stay', reply: { who: 'capi', text: 'Se lo digo. Pero el domingo hay que ganar, míster. Los planes también se cansan.' } }] }] },
     { id: 'winningStreak', cooldown: 10, when: S => streak(S, 'V') >= 4, trust: 2, lines: [
       { text: '¡Cuatro seguidas! La gente ya canta tu nombre.', emo: 'proud', voice: 'racha' },
-      { text: 'Ahora viene lo difícil: que los chavales no se lo crean. Rota a los cansados.', emo: 'thinking' }] },
+      { text: 'Ahora viene lo difícil: que los chavales no se lo crean. Rota a los cansados.', emo: 'thinking' }],
+      alt: () => [
+        { who: 'rocio', text: '¡CUATRO! ¡CUATRO SEGUIDAS! ¡Que en el bar me han invitado a una ronda y no saben ni cómo me llamo!' },
+        { who: 'profe', text: 'Déjale respirar, Rocío. Míster: ahora viene lo difícil, que nadie se lo crea. **Rota a los cansados**.', emo: 'thinking' },
+        { who: 'rocio', text: 'Qué aguafiestas es usted, Profe. ¡Cuatro!' }] },
     { id: 'firstDecision', once: true, when: S => S.inbox.some(m => m.kind === 'decision' && !m.done), lines: [
       { text: 'Te ha llegado tu primer **marrón** al buzón. Esto ya es fútbol de verdad.', emo: 'thinking' },
       { text: 'No hay respuesta perfecta: proteger al jugador, al vestuario o a la directiva. Elige y sé coherente.', emo: 'neutral' }] },
     { id: 'firstOffer', once: true, when: S => S.inbox.some(m => m.kind === 'offer' && !m.done), lines: [
       { text: 'Hay clubes preguntando por tus jugadores. Las ofertas **caducan en una semana**, así que no las dejes enfriar.', emo: 'thinking' }] },
     { id: 'windowClosing', season: true, when: S => S.week === 3, lines: [
-      { text: 'Última semana de mercado de verano. Lo que no hagas ahora, tendrá que esperar al invierno.', emo: 'thinking' }] },
+      { text: 'Última semana de mercado de verano. Lo que no hagas ahora, tendrá que esperar al invierno.', emo: 'thinking' }],
+      alt: () => [
+        { who: 'noa', text: 'Perdona que te moleste. Es la **última semana de mercado** y el teléfono del despacho lleva sonando desde las siete. He dejado de cogerlo. Me da ansiedad.' },
+        { who: 'noa', text: 'Lo que no fiches ahora tendrá que esperar al invierno. Te he dejado una lista. Bueno, una lista de listas.' }] },
     { id: 'boardLow', cooldown: 10, when: S => S.board.conf < 30, lines: [
       { text: 'El presidente me ha preguntado por ti en el palco. No te voy a mentir: **la confianza está bajo mínimos**.', emo: 'worried', voice: 'presidente' },
-      { text: 'Necesitamos resultados ya. Juega a lo seguro unas semanas.', emo: 'neutral' }] },
+      { text: 'Necesitamos resultados ya. Juega a lo seguro unas semanas.', emo: 'neutral' }],
+      alt: () => [
+        { who: 'evaristo', text: 'Siéntese. No, ahí no, que está roto. Mire, yo le defiendo, pero los del consejo ya me preguntan por usted **en pasado**.' },
+        { who: 'evaristo', text: 'Necesito resultados. Pronto. Juegue feo si hace falta; las fotos ya las elijo yo.' }] },
     { id: 'cashNegative', cooldown: 12, when: S => S.clubs[S.user].cash < 0, lines: [
-      { text: 'Estamos en **números rojos**. Vende a alguien que no juegue, firma patrocinios o pide un préstamo pequeño.', emo: 'worried', voice: 'rojos' }] },
+      { text: 'Estamos en **números rojos**. Vende a alguien que no juegue, firma patrocinios o pide un préstamo pequeño.', emo: 'worried', voice: 'rojos' }],
+      alt: () => [
+        { who: 'evaristo', text: 'Tengo delante la cuenta del club y está en **números rojos**. He probado a girar el papel. Sigue igual.' },
+        { who: 'evaristo', text: 'Venda a alguien que no juegue, firme un patrocinio o pida un préstamo pequeño. Pequeño, ¿eh? Que le conozco.' }] },
     { id: 'firstMoment', once: true, when: S => TL.Social && S.lk && TL.Social.active(S).length > 0, lines: [
       { text: 'Míster, en el vestuario ha pasado algo que pide una **charla**. Mira en **Plantilla → Vestuario → Momentos**.', emo: 'thinking' },
       { text: 'Cada jugador es un mundo: a unos les va que les arropes y a otros que les aprietes. Al principio no sabrás cómo es cada uno: lo **descubrirás hablando**.', emo: 'neutral' },
-      { text: 'Solo tienes **dos charlas por semana** y los momentos caducan. Elige bien a quién atiendes: un acierto da un subidón en el campo y un error, un bajón.', emo: 'happy' }] },
+      { text: 'Solo tienes **dos charlas por semana** y los momentos caducan. Elige bien a quién atiendes: un acierto da un subidón en el campo y un error, un bajón.', emo: 'happy' }],
+      alt: () => [
+        { who: 'paca', text: 'Cierra la puerta. En el vestuario ha pasado algo. Yo no he dicho nada, pero ve a **Plantilla → Vestuario → Momentos**. Y ve hoy.' },
+        { who: 'profe', text: 'Cada persona es un mundo: a unas les va que las arropes y a otras que les aprietes. Al principio no sabrás cómo es cada cual: lo **descubrirás hablando**.', emo: 'neutral' },
+        { who: 'profe', text: 'Solo tienes **dos charlas por semana** y los momentos caducan. Un acierto da un subidón en el campo y un error, un bajón.', emo: 'thinking' },
+        { who: 'paca', text: 'Lo que ha dicho él, pero con pañuelos. Lleva pañuelos.' }] },
+
     { id: 'tiredXI', cooldown: 12, when: S => (S.tactics.slots || []).map(id => S.players[id]).filter(p => p && p.club === S.user && p.fit < 75 && p.inj <= 0).length >= 3, lines: [
       { text: 'Míster, el once **llega fundido**. El cansancio se acumula: si juegan siempre los mismos, rinden menos y se lesionan más.', emo: 'worried' },
       { text: 'Rota a los que estén por debajo del 75 % y dales una semana de descanso: quien descansa recupera mucho más.', emo: 'thinking', choices: [
         { label: 'Ir a la alineación', value: 'go', fx: () => setTimeout(() => { TL.UI.tab = 'tactics'; TL.UI.render(false); }, 300) },
-        { label: 'Luego lo miro', value: 'no', reply: { text: 'Tú verás. Pero los partidos se pierden en las piernas antes que en la pizarra.', emo: 'neutral' } }] }] },
+        { label: 'Luego lo miro', value: 'no', reply: { text: 'Tú verás. Pero los partidos se pierden en las piernas antes que en la pizarra.', emo: 'neutral' } }] }],
+      alt: () => [
+        { who: 'samu', text: 'Jefe, tengo la camilla con lista de espera. El once **llega fundido**: si juegan siempre los mismos, rinden menos y se rompen más. Y luego me toca a mí pegarlos.' },
+        { who: 'samu', text: 'Quien esté por debajo del 75 %, una semana al sofá. Es medicina. La única que sé recetar sin que me miren raro.', choices: [
+          { label: 'Ir a la alineación', value: 'go', fx: () => setTimeout(() => { TL.UI.tab = 'tactics'; TL.UI.render(false); }, 300) },
+          { label: 'Luego lo miro', value: 'no', reply: { who: 'samu', text: 'Luego. Vale. Voy comprando vendas.' } }] }] },
     { id: 'halfSeason', season: true, when: S => S.week === Math.floor(S.fixtures.length / 2), lines: [
       { text: S => { const tab = TL.Season.table(S); const pos = tab.findIndex(r => r.id === S.user) + 1; return pos <= S.board.target
         ? `Media temporada y vamos **${pos}º**. Vamos por buen camino para el objetivo.` : `Media temporada y vamos **${pos}º**. Hay que apretar: el objetivo es quedar entre los ${S.board.target} primeros.`; }, voice: 'mitad' },
@@ -633,7 +691,7 @@
       m.seen[key] = true;
       if (ev.cooldown) m.cool[ev.id] = S.season * 100 + S.week;
       if (ev.trust) trust(S, ev.trust);
-      say(ev.lines, { dim: true }).then(() => TL.Game.save());
+      say(ev.alt && TL.Gente && TL.Gente.on() ? ev.alt(S) : ev.lines, { dim: true }).then(() => TL.Game.save());
       return true;
     }
     return false;
@@ -673,5 +731,5 @@
     if (lines.length && on()) say(lines, { dim: true }).then(() => TL.Game.save());
   }
 
-  TL.Mentor = { VOICE, voice: { clips, missing, load, play }, CHAR, EMOTIONS, Face, say, help, check, event, on, setOn, state, trust, active: talking, hold, HELP, ROUTE };
+  TL.Mentor = { VOICE, voice: { clips, missing, load, play }, CHAR, EMOTIONS, Face, say, help, check, event, on, setOn, results: userResults, state, trust, active: talking, hold, HELP, ROUTE };
 })();

@@ -217,8 +217,9 @@
 
   // ------------------------------------------------------------ Interfaz
   const stars = q => `<span class="stars-q">${'★'.repeat(q)}<i>${'★'.repeat(5 - q)}</i></span>`;
+  const who = (S, it) => (TL.Gente ? TL.Gente.face(TL.Gente.other({ name: it.s.name, g: sf(S, it.s) ? 'F' : 'M' }), 'sm') : `<span class="reu-ic">${TL.ic(ROLE[it.role][2])}</span>`);
   function card(S, it) {
-    return `<div class="reu-it" data-k="${esc(it.k)}"><div class="reu-who"><span class="reu-ic">${TL.ic(ROLE[it.role][2])}</span><span class="grow"><b>${esc(it.s.name)}</b><small>${esc(roleName(S, it.s, it.role))} ${stars(it.s.q)}</small></span></div>
+    return `<div class="reu-it" data-k="${esc(it.k)}"><div class="reu-who">${who(S, it)}<span class="grow"><b>${esc(it.s.name)}</b><small>${esc(roleName(S, it.s, it.role))} ${stars(it.s.q)}</small></span></div>
       <h3 class="reu-t">${esc(it.title)}</h3><p class="reu-say">«${esc(it.say)}»</p>
       ${it.why.length ? `<ul class="reu-why">${it.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
       <div class="btn-row"><button class="btn sm primary" ${it.nav ? it.nav + ' data-reu="1"' : `data-act="reu-do" data-k="${esc(it.k)}"`}>${esc(it.go)}</button><button class="btn sm ghost" data-act="reu-no" data-k="${esc(it.k)}">Ahora no</button></div></div>`;
@@ -234,7 +235,7 @@
   /** Las del entrenamiento, dentro de la tarjeta de Tácticas. */
   function inline(S) {
     const L = items(S).filter(it => it.kind === 'ent');
-    return L.map(it => `<div class="reu-inl"><span class="reu-ic">${TL.ic(ROLE[it.role][2])}</span><span class="grow"><small>${esc(first(it.s))} · ${esc(roleName(S, it.s, it.role).toLowerCase())}</small><b>«${esc(it.say)}»</b><em>${esc(it.why.join(' '))}</em></span>
+    return L.map(it => `<div class="reu-inl">${who(S, it)}<span class="grow"><small>${esc(first(it.s))} · ${esc(roleName(S, it.s, it.role).toLowerCase())}</small><b>«${esc(it.say)}»</b><em>${esc(it.why.join(' '))}</em></span>
       <button class="btn sm primary" data-act="reu-do" data-k="${esc(it.k)}">${esc(it.go)}</button></div>`).join('');
   }
   function open(S) {

@@ -458,6 +458,8 @@ function fit() {
   /** Un jugador de tu club (por su id: piel, pelo y coleta siempre iguales). */
   function playerPal(S, pid, club) {
     const k = kitOf(club), h = (pid || 7) * 2654435761 >>> 0, F = S && S.gender === 'F';
+    const p = S && pid != null && S.players[pid];
+    if (p && TL.Cara) { const d = TL.Cara.player(S, p); return pal(k[0], k[2] ? k[1] : k[0], [34, 40, 44], TL.Cara.HAIRS[d.dye][1], TL.Cara.SKINS[d.skin][1], d.long); }   // como en su cara
     return pal(k[0], k[2] ? k[1] : k[0], [34, 40, 44], HAIRS[h % HAIRS.length], SKINS[(h >>> 5) % 4], F && (h >>> 9) % 10 < 7);
   }
   const managerPal = S => pal([40, 48, 70], null, [30, 34, 46], [52, 38, 28], SKINS[0], S && S.mgrG === 'F');

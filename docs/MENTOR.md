@@ -58,6 +58,10 @@ Las frases ya llevan su emoción (`emo`). Mientras no exista el arte se ve la ca
 | `angry` | Reservada: escándalos graves, agresiones (no usada aún) | −2,5 |
 | `surprised` | Reservada: campanadas, goleadas (no usada aún) | +3 |
 
+## Ya no habla solo
+
+La caja de diálogo es de todos: una frase con `who` la dice otra persona, con su nombre, su cara y su voz (`docs/GENTE.md`). Sin `who`, habla el Profe. Las frases dobladas son solo suyas.
+
 ## La ruta del Profe
 
 Su historia avanza con tu carrera (`S.mentor.chapter`). Tiene un medidor de **confianza** (`S.mentor.trust`, de 0 a 100, empieza en 50) que sube con buenos resultados, siguiendo sus consejos y acertando las lecciones, y baja con descensos o si ignoras sus avisos.

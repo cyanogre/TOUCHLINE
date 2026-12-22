@@ -89,7 +89,7 @@
   }
 
   function addEvent(e, again) {
-    if (!again) { MV.log.push({ kind: 'ev', e }); if (e.type === 'goal') MV.shown[e.team]++; }
+    if (!again) { MV.log.push({ kind: 'ev', e }); if (e.type === 'goal') MV.shown[e.team]++; if (TL.Gente) TL.Gente.live(e, MV); }
     const feed = el('mv-feed');
     if (!feed || !e.text) return;
     if (!again && e.type === 'sub' && e.crowd && !MV.skip && TL.SFX) {
@@ -928,12 +928,13 @@
       // Lo que queda se juega con el motor por minutos (sin campo): si se quedara en «en vivo», nadie tiraría
       m.live = false; m.livePoss = null; m.userAway = true;
       if (MV.pitch) MV.pitch.live = false;
+      MV.ffwd = true;   // a toda velocidad: nadie comenta jugadas que no has visto
       while (!m.done) {
         const evs = m.step();
         stepEvents(evs, true);
         if (m.htDone && !MV.htDone) { MV.htDone = true; m.teamTalk(MV.me, 'calm'); }
       }
-      MV.htDone = true;
+      MV.htDone = true; MV.ffwd = false;
       onFinal();
       if (MV.tab !== 'feed') renderTab();
       return;

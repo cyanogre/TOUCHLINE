@@ -249,6 +249,7 @@
     TL.News.morale(S, results, injured);
     TL.News.weekly(S);
     TL.Market.weekly(S);
+    if (TL.Gente) TL.Gente.weekly(S, results);   // quién se pasa por tu despacho esta semana
     if (TL.Deleg) TL.Deleg.weekly(S);   // lo que llevan por ti (renovaciones, patrocinios, cantera)
     if (TL.Tecnicas) TL.Tecnicas.weekly(S);   // modo fantasía: las almas suben de nivel
     // Avisos

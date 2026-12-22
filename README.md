@@ -41,6 +41,7 @@ Después entra en <http://localhost:8000>.
 - **Nueva partida:** fútbol masculino (34 ligas jugables) o femenino (5 ligas), elige liga y club.
 - **Partido en directo con vista 2D creíble:** cada jugador tiene un papel (bloque que sube y baja con el balón, presión, coberturas, marcajes, desmarques al espacio) y se cansa (más lento, con gotas de sudor). El balón tiene altura y sombra: pases rasos, globos, centros, cabezazos, voleas, vaselinas y disparos lejanos. En el campo están el árbitro (en diagonal), los jueces de línea con banderín, el cuarto árbitro con la tablilla, los banquillos con suplentes que calientan, las asistencias y los dos entrenadores (tú, «TÚ»). Las jugadas a balón parado se colocan como en la tele: córners con el área llena (el portero sube si vas a la desesperada), faltas con barrera a 9,15 m, penaltis con todos fuera del área, saques de banda, de puerta y de centro. Hay segadas, tarjetas mostradas por el árbitro, protestas, tanganas, VAR, fueras de juego, celebraciones en el banderín y cámara lenta con zoom en los momentos épicos. El reloj espera mientras se ve la jugada.
 - **Rivales con su propio entrenador** (`js/coach.js`): estilo, sistema favorito, capacidad de adaptarse y de preparar partidos. Su plan no se conoce hasta que empieza el partido; reacciona al marcador y a las expulsiones, y puede ser destituido. Los sistemas chocan entre sí (puntas contra centrales, bandas, centro del campo).
+- **Caras y gente del club** (`js/cara.js`, `js/gente.js`): cada jugador, técnico y entrenador rival tiene su propia cara en pixel art, que habla y parpadea. Seis personas del club te visitan, te cuentan su historia, recuerdan lo que les dices y comentan los partidos.
 - **Competiciones continentales** (`js/cups.js`): Copa de Campeones de Europa y Copa Continental (32 clubes), y copas de campeones de América y Asia (16). Se clasifican los mejores de cada liga; eliminatorias a ida y vuelta entre semana, final a partido único, premios, títulos e historial.
 - **Vestuario** (`js/locker.js`): rasgos de jugador (con guiños al fútbol del manga), joyas de la cantera con ADN de leyenda cada 5-10 temporadas, padrinos veteranos (elegirlos compromete unas jornadas) que pasan al cuerpo técnico, crecimiento semana a semana que se nota el miércoles en el entrenamiento (con su parte), plan a medida para invertir en un jugador, aviso de recién llegados en la plantilla, reuniones de despacho, barbacoas, días libres y concentraciones, relaciones entre compañeros y con el míster, y cesiones.
 - **Historial de traspasos** de la temporada (Mercado → Historial) y **campo minimizable** durante el partido para leer la narración.
@@ -104,6 +105,7 @@ manifest.webmanifest     Manifest PWA
 .github/workflows/       Publicación automática en GitHub Pages
 css/styles.css           Estilos mobile-first (barra inferior en móvil, lateral en escritorio)
 css/identidad.css        Identidad visual: colores del club, botones, cabeceras, duelo, marcador y portada
+tools/caras.py           Láminas de rostros: rejilla, retoque de ojos, bocas y contorno (docs/CARAS.md)
 tools/imagen.js          Encarga ilustraciones a Codex con la suscripción de ChatGPT (docs/IMAGENES.md)
 js/formulas.js           Fórmulas compartidas juego/Node: valor, salario, potencial, contrato
 js/util.js               Azar, formato de dinero/fechas, escudos y colores de club
@@ -118,6 +120,8 @@ js/season.js             Calendario, clasificación, jornada, fin de temporada, 
 js/market.js             Fichajes, ventas, contratos e IA de mercado (fichan según su línea más floja)
 js/plan.js               Plan de juego: con balón, sin balón y defensa; choque con el plan rival
 js/rivales.js            Entrenadores rivales: manías, carácter, memoria, trato y carrera
+js/cara.js               La cara de cada persona, con boca y parpadeo (docs/CARAS.md)
+js/gente.js              La gente del club: visitas, historias, favores y directo (docs/GENTE.md)
 js/coach.js              Entrenadores de la IA, choque de sistemas y repaso del partido
 js/locker.js             Vestuario: rasgos, joyas, padrinos, despacho, actividades, relaciones, cesiones
 js/cups.js               Copas continentales

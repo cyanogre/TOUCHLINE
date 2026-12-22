@@ -273,13 +273,18 @@
     return `<button class="nm-coach riv-line" data-act="riv-open" data-club="${opp}"><span class="grow">Banquillo rival: <b>${esc(co.name)}</b><small>${tail}</small></span>${TL.ic('eye')}<i aria-hidden="true">›</i></button>`;
   }
   /** La ficha de un entrenador. */
+  /** La cara del entrenador: con el color de su club por debajo de la chaqueta. */
+  function coFace(S, club, cls) {
+    const co = TL.Coach.of(S, club), L = S.leagues[S.clubs[club].league], nat = (S.nations || []).find(n => n[0] === (L && L.country));
+    return TL.Gente ? TL.Gente.face(TL.Gente.other({ name: co.name, code: nat && nat[1], shirt: TL.Cara.kit(S.clubs[club])[0].map(v => Math.round(v * 0.55)) }), cls) : '';
+  }
   function html(S, club) {
     const co = TL.Coach.of(S, club), t = traits(co), x = X(co), n = met(co), r = relWord(co), hb = habit(co);
     const nm = TL.Intel && TL.Intel.next(S), isNext = nm && nm.opp === club, w = isNext ? said(S) : null;
     const man = (id, tag) => `<div class="riv-man"><small>${tag}</small><b>${MANIAS[id].n}</b><p>${MANIAS[id].d}</p><p class="riv-use">${TL.ic('bulb')}<span>${MANIAS[id].use}</span></p></div>`;
     const last = x.last ? `La última vez, ${x.last.g}-${x.last.a}${x.last.s === S.season ? ` en la jornada ${x.last.w + 1}` : ' hace alguna temporada'}.` : 'Nunca os habéis enfrentado.';
     return `<div class="riv">
-      <p class="note">${esc(S.clubs[club].name)} · fama de técnico ${TL.Coach.styleOf(co).name}</p>
+      <div class="riv-id">${coFace(S, club, 'talk')}<p class="note">${esc(S.clubs[club].name)} · fama de técnico ${TL.Coach.styleOf(co).name}</p></div>
       <div class="riv-top"><div><small>Contra tu equipo</small><b class="num">${n ? bal(co) : '—'}</b>${n ? '<small>ganados · empatados · perdidos</small>' : ''}</div>
         <div><small>Trato</small><b class="feel ${r[1]}">${r[0]}</b></div></div>
       <p class="note">${last}${hb ? ` <b>Te tiene estudiado:</b> espera que juegues ${P().describe(hb)}.` : n >= 2 ? ' No sabe por dónde le vas a salir.' : ''}</p>
@@ -303,7 +308,8 @@
     const open = club => { const S = TL.Game.S; UI.sheet(`<div class="riv-art${S.gender === 'F' ? ' f' : ''}" aria-hidden="true"></div>` + UI.sheetHead(esc(TL.Coach.of(S, club).name)) + html(S, club), { onClose: UI.onSheetClose }); };
     A['riv-open'] = el => open(+el.dataset.club);
     A['riv-list'] = () => UI.sheet(UI.sheetHead('Banquillos') + listHtml(TL.Game.S), { onClose: UI.onSheetClose });
-    A['riv-say'] = el => { const S = TL.Game.S; if (say(S, el.dataset.k)) TL.Game.save(); open(+el.dataset.club); };
+    A['riv-say'] = el => { const S = TL.Game.S; const club = +el.dataset.club, ok = say(S, el.dataset.k); if (ok) TL.Game.save(); open(club);
+      const co = TL.Coach.of(S, club); if (ok) UI.speakEl(document.querySelector('.sheet .riv-res span'), { seed: TL.Cara._hash(co.name) % 9973, fem: TL.Gente.femName(co.name) }, 250); };
   }
 
   TL.Rivales = { MANIAS, TEMPS, traits, has, X, met, rel, bump, enemy, friend, habit, said, say, start, react, after, lines, release, hire, backNote, summer, weekly, pack, unpack, line, html, listHtml };

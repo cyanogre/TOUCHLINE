@@ -254,3 +254,69 @@
 .pick:hover { transform: none; box-shadow: none; border-color: #46524e; }
 
 @media (max-width: 380px) { .page-title h1 { font-size: 34px; } .nm-team .crest.lg { --s: 80px; margin-bottom: 36px; } }
+
+/* ------------------------------------------------------------ Caras
+   Dibujo de 64 x 64 (la cabeza, 40 x 40), siempre a escala entera de píxel. */
+.cara, .gf canvas { image-rendering: pixelated; }
+.gf { position: relative; flex: none; display: block; width: 64px; height: 64px; overflow: hidden; }
+.gf canvas { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.gf.sm, .gf.xs { width: 40px; height: 40px; border-radius: 4px; background: var(--surface2); }
+.gf.talk { width: 72px; height: 72px; }
+.gf.lg { width: 96px; height: 96px; }
+.gf.sm.talk { width: 40px; height: 40px; }
+.cara.row { flex: none; width: 40px; height: 40px; margin: -4px 0; border-radius: 4px; background: var(--surface2); }
+.office-head .gf { align-self: flex-end; border-bottom: 2px solid var(--line); }
+.ev-who .gf { width: 32px; height: 32px; margin: -4px 0; }
+.phead .gf { align-self: flex-end; margin: 0 -4px -18px -6px; }
+/* En el móvil, la media va a la derecha, bajo la X, y el nombre se queda con el sitio */
+@media (max-width: 480px) {
+  .phead:has(> .gf) { min-height: 150px; padding-right: 84px !important; gap: 12px; }
+  .phead > .gf ~ .big-ovr { position: absolute; right: 14px; bottom: 14px; width: 60px; height: 60px; font-size: 27px; }
+  .phead > .gf ~ .big-ovr small { font-size: 12px; }
+}
+.reu-who .gf, .reu-inl .gf { align-self: flex-start; }
+.mv-row i .gf { display: inline-block; vertical-align: middle; }
+.riv-id { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.riv-id .note { margin: 0 0 10px; }
+.vn.guest .vn-glow { filter: hue-rotate(40deg); }
+
+/* ------------------------------------------------------------ La gente del club */
+.gente { padding: 0; overflow: hidden; container-type: inline-size; }
+.gente-top { display: flex; gap: 14px; align-items: flex-end; padding: 14px 16px 0; }
+.gente-top > .grow { padding-bottom: 14px; min-width: 0; }
+.gente-top small { display: block; color: var(--muted); font-size: 12.5px; }
+.gente-top small b { margin-right: 4px; color: var(--text); font: 800 16px/1 var(--font-c); letter-spacing: 0.03em; text-transform: uppercase; }
+.gente-say { margin: 4px 0 10px; font-size: 15.5px; line-height: 1.45; text-wrap: pretty; }
+.gente.done .gente-say { margin-bottom: 0; color: var(--muted); }
+.gente-fx { display: block; margin-top: 6px; font-weight: 700; font-size: 13.5px; color: var(--accent2); }
+.gente-row { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 56px; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 13.5px/1.2 var(--font); text-align: right; cursor: pointer; }
+.gente.solo .gente-row { border-top: 0; }
+.gente-row:hover, .gente-row:focus-visible { color: var(--text); background: var(--surface2); }
+.gente-row .gf { opacity: 0.72; }
+.gente-row .gf.on { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+.gente-row > i { font-style: normal; font-size: 18px; }
+.gente-row > span:not(.gf) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 430px) { .gente-row .gf { width: 32px; height: 32px; } .gente-row { gap: 4px; padding: 8px 12px; } }
+@container (max-width: 330px) { .gente-row > span:not(.gf):not(.grow) { display: none; } .gente-row > i { margin-left: auto; } }
+
+.gp-list { display: grid; gap: 0; }
+.gp { padding: 16px 0; border-top: 1px solid var(--line); }
+.gp-top { display: flex; gap: 12px; align-items: center; }
+.gp-top .grow { min-width: 0; }
+.gp h3 { margin: 0; font: 800 20px/1.05 var(--font-c); }
+.gp small { color: var(--muted); }
+.gp-tr { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; font-weight: 600; }
+.gp-tr i { flex: none; width: 64px; height: 4px; background: var(--surface3, var(--line)); }
+.gp-tr i b { display: block; height: 100%; background: var(--accent); }
+.gp > p { margin: 10px 0 0; line-height: 1.5; }
+.gp-mem { margin: 10px 0 0; padding: 0 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.gp-fav { margin-top: 12px; }
+.gp .gp-fav + .note { margin-top: 6px; }
+
+/* En directo: alguien dice algo desde la grada o el banquillo */
+.gv { position: absolute; z-index: 6; left: 14px; bottom: calc(2.7em + 34px); display: flex; align-items: flex-end; gap: 8px; max-width: min(330px, calc(100% - 28px)); pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .2s ease-out, transform .2s ease-out; }
+.gv.in { opacity: 1; transform: none; }
+.gv p { margin: 0 0 6px; padding: 7px 11px 8px; border-radius: 6px 6px 6px 0; background: #f4f1ea; color: #15110d; font-size: 14px; line-height: 1.3; }
+.gv p b { display: block; font: 800 12px/1.2 var(--font-c); letter-spacing: 0.05em; text-transform: uppercase; color: #6a4a12; }
+.gv.low { position: fixed; bottom: 92px; }
+@media (prefers-reduced-motion: reduce) { .gv { transition: none; } }

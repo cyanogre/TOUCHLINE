@@ -42,3 +42,4 @@ node tools/imagen.js assets/carrera/nombre.webp "descripción de la escena"
 ## Hechas así
 
 - `assets/carrera/banquillos.webp` y `banquillos-f.webp`: la ficha del entrenador rival.
+- Las láminas de rostros de `data/caras/`: cinco encargos con colores clave, pasados a pixel art con `tools/caras.py` (`docs/CARAS.md`).

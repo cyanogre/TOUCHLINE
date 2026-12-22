@@ -692,7 +692,7 @@
     return S;
   }
 
-  TL.World = {
+  TL.World = { NAMES,
     PYR: window.TL_PYRAMID_V || 0, pyramid,
     migrate,
     create, restore, serialize, makePlayer, maintainSquads, genName, squad, reserve, dirty, value, repOf, wageBill, userLeague,

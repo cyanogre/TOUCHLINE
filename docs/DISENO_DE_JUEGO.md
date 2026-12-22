@@ -408,6 +408,14 @@ Al prometer minutos (en el despacho, en una charla o en un evento), la promesa s
 - **Superficies planas.** Separan el tono y el aire, no los bordes. La esquina cortada es la firma.
 - **Portada.** La ilustración de la grada, que ya estaba en el juego.
 
+### Caras y gente del club (`js/cara.js`, `js/gente.js`)
+
+- **Qué es.** Cada jugador, técnico y entrenador rival tiene su cara, y seis personas del club te acompañan toda la carrera.
+- **Por qué.** Hablabas con nombres y números, y todo te lo contaba el Profe. Ahora ves a quien tienes delante y no juegas solo.
+- **Cómo se decide.** Escuchas o no, contestas y eso se recuerda. Con confianza, cada persona te hace un favor por temporada.
+- **Lo que no hace.** No tapa la pantalla, no avisa de lo que va a pasar y no te castiga por ignorarla.
+- **Más detalle.** `docs/CARAS.md` y `docs/GENTE.md`.
+
 ### Guardado
 
 - La partida crece cada verano (de 1,6 a 3,4 MB en siete temporadas) y el navegador deja unos 5 MB. Los retirados de la base ahora se guardan con tres datos en vez de doce.
