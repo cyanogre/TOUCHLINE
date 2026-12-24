@@ -9,9 +9,8 @@
 (function () {
   'use strict';
   const TL = window.TL;
-  const N = 64, HEAD = { x: 12, y: 4, w: 40, h: 40 };
-  // Incluir la coronilla y la barbilla en los iconos sin cambiar la proporción.
-  const HEAD_F = { x: 6, y: 0, w: 52, h: 52 };
+  // Incluir la coronilla y la barbilla en los iconos de ambos equipos.
+  const N = 64, HEAD = { w: 40, h: 40 }, CROP = { x: 6, y: 0, w: 52, h: 52 };
   const LINE = [14, 12, 16], WHITE = [244, 241, 234], MOUTH = [94, 32, 34], TEETH = [240, 234, 224];
   const rgb = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16));
   const ramp = s => s.split(' ').map(rgb);
@@ -47,13 +46,46 @@
   const ZONE = {};
   for (const z in ZONES) ZONES[z].c.split(' ').forEach(c => { ZONE[c] = ZONES[z]; });
 
+  // Pesos artísticos, no datos demográficos. Los 24 retratos se pueden combinar en cualquier país.
+  // Los índices de ambas láminas se corresponden salvo por las barbas de la masculina.
+  const pools = {
+    norte: [0,1,2,4,5,21], islas: [0,2,3,4,15,22], centro: [0,1,2,3,4,5],
+    este: [0,1,2,3,4,8], sur: [2,3,4,5,9,10,11,21],
+    magreb: [3,4,5,9,10,11,14,17], africa: [12,13,14,15,16,17],
+    caribe: [12,13,14,15,16,17,18,19], andes: [3,8,15,16,17,18,19,20],
+    plata: [1,3,4,5,15,18,19,20], brasil: [3,4,12,13,14,15,16,17,18,19,20],
+    asia: [6,7,8,19,20], india: [9,10,11,13,14,17]
+  };
+  for (const [region, ids] of Object.entries(pools)) ZONES[region].faces = ids;
+  const countryFaces = {
+    co: [3,4,12,13,15,16,17,18,19,20], jp: [6,7,8,19], kr: [6,7,8,20],
+    cn: [6,7,8,19,20], mx: [3,4,10,15,18,19,20], pe: [8,15,17,18,19,20],
+    ph: [6,7,8,10,18,19,20], id: [6,7,8,9,10,19,20], bd: pools.india
+  };
+
+  function faceIndex(g, country, key, age) {
+    const local = countryFaces[country] || ZONE[country]?.faces;
+    // Mantener la cara al cumplir años salvo cuando se desbloquea su propia barba o edad.
+    const weights = Array.from({ length: 24 }, (_, i) => {
+      const w = local?.includes(i) ? 8 : 1;
+      return [i, g === 'M' && BEARD.includes(i) ? 1.5 : w];
+    });
+    const face = weigh(weights, rnd(key, 'cara'));
+    if (g !== 'M') return face;
+    if (age >= 48 && rnd(key, 'arrugas') < 0.45) return 6;
+    if ((face === 6 && age < 45) || (BEARD.includes(face) && age < 21) || (FULL.includes(face) && age < 24)) {
+      return weigh(weights.filter(([i]) => i !== 6 && !BEARD.includes(i)), rnd(key, 'joven'));
+    }
+    return face;
+  }
+
   // Peinados (el orden es el de la lámina): r rizo muy cerrado, l liso u ondulado, n de cualquiera. El número es lo que se ve.
   const CUTS = {
     M: [['n', 9], ['r', 14], ['n', 7], ['r', 5], ['r', 4], ['r', 6], ['l', 3], ['l', 11], ['l', 8], ['l', 3], ['l', 7], ['old', 0], ['x', 0], ['r', 9], ['l', 6], ['n', 13], ['n', 9], ['r', 6], ['old', 0], ['r', 10], ['l', 10], ['l', 5], ['bald', 4], ['l', 9]],
     F: [['n', 13], ['n', 10], ['l', 6], ['n', 7], ['n', 9], ['n', 7], ['l', 7], ['r', 7], ['r', 8], ['r', 6], ['r', 5], ['l', 4], ['n', 2], ['l', 3], ['l', 5], ['l', 3], ['l', 6], ['l', 7], ['n', 6], ['l', 6], ['l', 6], ['r', 5], ['n', 5], ['l', 2]]
   };
   const LONG = { M: [4, 5, 9], F: [0, 1, 2, 5, 6, 14, 15, 16, 17, 18, 19, 20, 21, 23] };
-  const BEARD = [16, 17, 18, 19, 20, 21, 22, 23], FULL = [19, 20, 23], AGED = [6];
+  const BEARD = [16, 17, 18, 19, 20, 21, 22, 23], FULL = [19, 20, 23];
 
   // ------------------------------------------------------------ Azar que siempre da lo mismo
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return h >>> 0; }
@@ -65,14 +97,14 @@
     return list[list.length - 1][0];
   }
 
-  /** Rasgos de alguien. o: { key (nombre), g, code (país), age, year } */
+  /** Rasgos de alguien. o: { key (nombre), id opcional, g, code (país), age, year } */
   function traits(o) {
-    const g = o.g === 'F' ? 'F' : 'M', z = ZONE[o.code] || ZONES.sur, k = o.key, age = o.age || 25;
+    const g = o.g === 'F' ? 'F' : 'M', country = String(o.code || '').toLowerCase(), z = ZONE[country] || ZONES.sur, k = o.key, age = o.age || 25;
     const skin = weigh(z.s.map((w, i) => [i, w]), rnd(k, 'piel'));
     let hair = weigh(Object.entries(skin >= 4 ? { negro: 88, moreno: 12 } : skin === 3 ? { negro: 58, moreno: 36, castano: 6 } : z.h), rnd(k, 'pelo'));
     // El peinado dura unos años
     const era = Math.floor(((o.year || 0) + hash(k) % 4) / 4);
-    const curly = skin >= 4 ? 0.8 : skin === 3 ? 0.24 : 0.02;
+    const curly = skin >= 4 ? 0.75 : skin === 3 ? 0.28 : 0.07;
     const want = rnd(k, 'rizo') < curly ? 'r' : 'l';
     let cut = weigh(CUTS[g].map((c, i) => [i, c[0] === want ? c[1] : c[0] === 'n' ? c[1] * 0.55 : c[0] === 'bald' ? (age >= 30 ? c[1] * 2.4 : c[1] * 0.5) : 0]).filter(c => c[1]), rnd(k, 'corte' + era));
     // Con los años, entradas
@@ -84,13 +116,7 @@
     const grey = (age - 41) * 0.05;
     if (rnd(k, 'canas') < grey) hair = dye = age > 60 && rnd(k, 'blanco') < 0.5 ? 'blanco' : 'gris';
     // Los rasgos no cambian nunca; la barba, según la edad
-    let face = Math.floor(rnd(k, 'cara') * 24);
-    if (g === 'M') {
-      if (age < 21 && BEARD.includes(face)) face = Math.floor(rnd(k, 'lampiño') * 16);
-      else if (age < 24 && FULL.includes(face)) face = 16;
-      if (age > 48 && rnd(k, 'arrugas') < 0.45) face = 6;
-    }
-    if (g === 'M' && AGED.includes(face) && age < 33) face = 13;
+    const face = faceIndex(g, country, o.id == null ? k : k + '|' + o.id, age);
     return { g, skin, hair, dye, iris, cut, face, long: LONG[g].includes(cut) };
   }
 
@@ -114,11 +140,11 @@
   }
   const memo = new Map();
   function player(S, p) {
-    const year = S.season || 0, id = `${S.gender}|${p.name}|${p.age}|${year}|${p.club}`;
+    const year = S.season || 0, id = `${S.gender}|${p.id}|${code(S, p)}|${p.name}|${p.age}|${year}|${p.club}`;
     let d = memo.get(id);
     if (!d) {
       const [a, b] = kit(p.club >= 0 ? S.clubs[p.club] : null);
-      d = { ...traits({ key: p.name, g: S.gender, code: code(S, p), age: p.age, year }), shirt: a, stripe: b };
+      d = { ...traits({ key: p.name, id: p.id, g: S.gender, code: code(S, p), age: p.age, year }), shirt: a, stripe: b };
       if (memo.size > 1500) memo.clear();
       memo.set(id, d);
     }
@@ -190,11 +216,15 @@
     // 2. Color, con la sombra que el pelo echa sobre la piel y la camiseta
     for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
       const i = py * D + px, k = MAT[i] & 15, top = MAT[i] >= 16;
-      if (!k) continue;
+      if (!k) {
+        // Extiende el contorno hacia fuera sin tapar rasgos ni mechones.
+        if (mat(px - 1, py) || mat(px + 1, py) || mat(px, py - 1) || mat(px, py + 1)) put(px, py, LINE);
+        continue;
+      }
       let t = Math.max(0, Math.min(11, (val[i] & 15) - 2)), c;
       if (k === SK || k === WM || k === SH) {
         // Luz alta desde la izquierda. La sombra sigue el pómulo y la curva de la mandíbula.
-        if (d.g === 'F' && k !== SH && py >= 32 && py < 100) {
+        if (k !== SH && py >= 32 && py < 100) {
           const side = px + Math.max(0, py - 74) * 0.62;
           const shade = side >= 87 ? 3 : side >= 80 ? 2 : side >= 73 ? 1 : 0;
           if (t >= 3 && t < 9) t = Math.min(9, t + shade);
@@ -214,7 +244,6 @@
       else {                                                  // trazo: negro por fuera; por dentro, el color de lo que separa
         let out = 0, s = 0, h = 0, w = 0;
         for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const q = mat(px + dx, Math.min(D - 1, py + dy)); if (!q) out++; else if (isSkin(q)) s++; else if (q === HR) h++; else if (q !== LN) w++; }
-        if (out && !(s + h + w)) continue;                    // contorno de un píxel, sin pegotes
         c = out ? LINE : s >= h && s >= w ? sk.line : h >= w ? hr.line : S1.line;
       }
       put(px, py, c);
@@ -223,21 +252,12 @@
     if (gesture === 'blink') {
       for (const e of m.o) {
         const cx = (e[0] + e[2]) / 2, rx = (e[2] - e[0]) / 2 + 0.5, yb = Math.max(e[3] - 1, e[1] + 4);
-        // En las caras femeninas la pestaña se extiende más allá del blanco del ojo.
-        if (d.g === 'F') {
-          for (let py = e[1] - 2; py <= yb + 3; py++) for (let px = e[0] - 3; px <= e[2] + 3; px++) {
-            if (over(px, py) || mat(px, py) === HR) continue;
-            const u = (px - cx) / (rx + 2), lid = yb - 2 - 3 * u * u;
-            const shade = (px >= 75 ? 1 : 0) + (py <= e[1] ? 6 : py < lid ? 4 : 3);
-            put(px, py, Math.abs(u) <= 1 && Math.abs(py - lid) < 1.4 ? sk.line : sk.t[shade]);
-          }
-          continue;
-        }
-        for (let py = e[1] - 1; py <= yb + 2; py++) for (let px = e[0] - 1; px <= e[2] + 1; px++) {
-          const q = mat(px, py), u = (px - cx) / rx, y1 = yb - 2 + 2.4 * (1 - u * u);
-          if (over(px, py) || q === HR || (q !== EY && q !== WH && q !== IR && q !== LN && !isSkin(q))) continue;
-          if (Math.abs(u) <= 1 && py > y1 - 1 && py <= y1 + (Math.abs(u) < 0.75 ? 1 : 0)) put(px, py, sk.line);
-          else if (q === EY || q === WH || q === IR || q === LN) put(px, py, sk.t[py < e[1] + 1 ? 6 : py < y1 ? 4 : 3]);
+        // La pestaña se extiende más allá del blanco del ojo.
+        for (let py = e[1] - 2; py <= yb + 3; py++) for (let px = e[0] - 3; px <= e[2] + 3; px++) {
+          if (over(px, py) || !mat(px, py) || mat(px, py) === HR) continue;
+          const u = (px - cx) / (rx + 2), lid = yb - 2 - 3 * u * u;
+          const shade = (px >= 75 ? 1 : 0) + (py <= e[1] ? 6 : py < lid ? 4 : 3);
+          put(px, py, Math.abs(u) <= 1 && Math.abs(py - lid) < 1.4 ? sk.line : sk.t[shade]);
         }
       }
     } else if (gesture === 'small' || gesture === 'open') {
@@ -268,7 +288,7 @@
       const cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true });
       cv.width = cv.height = N; draw(x, d, 'closed');
       if (head) {
-        const c2 = document.createElement('canvas'), src = d.g === 'F' ? HEAD_F : HEAD;
+        const c2 = document.createElement('canvas'), src = CROP;
         c2.width = HEAD.w; c2.height = HEAD.h;
         c2.getContext('2d').drawImage(cv, src.x, src.y, src.w, src.h, 0, 0, HEAD.w, HEAD.h);
         u = c2.toDataURL();
@@ -284,7 +304,7 @@
     let cv = strips.get(k);
     if (!cv) {
       cv = document.createElement('canvas'); cv.width = N * 4; cv.height = N;
-      if (d.g === 'F') cv._head = HEAD_F;
+      cv._head = CROP;
       const x = cv.getContext('2d', { willReadFrequently: true });
       const go = () => { ['closed', 'small', 'open', 'blink'].forEach((g, i) => draw(x, d, g, i * N)); cv._ok = 1; };
       ready(go);
