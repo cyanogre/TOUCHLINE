@@ -34,8 +34,53 @@
     const sq = TL.World.squad(S, S.user), lead = p => (TL.Locker && S.lk && TL.Locker.hasTrait(S, p.id, 'leader') ? 40 : 0);
     return sq.slice().sort((a, b) => (lead(b) + b.age * 1.5 + b.ovr) - (lead(a) + a.age * 1.5 + a.ovr))[0] || null;
   }
-  const TALK = { closed: [0], small: [1], open: [2], turn: [1], blink: [3] }, IDLE = { base: [0], blink: [3], turn: [0] };
-  const wrap = (cv, id) => ({ cv, id, talkMap: TALK, idleMap: IDLE });
+  // Las dos hojas del Profe comparten cuatro posturas. Aquí caben juntas en 32 celdas.
+  const TALK = { closed: [0,1,2,3], small: [4,5,6,7], open: [8,9,10,11], turn: [12,13],
+    smallBlink: [14,15,16,17], openBlink: [18,19,20,21] };
+  const IDLE = { base: TALK.closed, half: [22,23,24,25], blink: [26,27,28,29], turn: [30,31] };
+  const animated = new WeakMap();
+  function wrap(source, id) {
+    let cv = animated.get(source);
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 256;
+      cv._head = source._head;
+      animated.set(source, cv);
+      const build = () => {
+        const x = cv.getContext('2d');
+        const split = source._split || (id === 'rocio' ? 27 : 29);
+        // Copiar siempre a escala 1:1, con el mismo desplazamiento en ojos y boca.
+        function copy(dst, src, dy, top = 0, bottom = 64) {
+          const h = Math.min(bottom, 64 - dy) - top;
+          x.drawImage(source, src % 8 * 64, (src >> 3) * 64 + top, 64, h,
+            dst % 8 * 64, (dst >> 3) * 64 + top + dy, 64, h);
+        }
+        for (let p = 0; p < 4; p++) {
+          const base = p === 1 || p === 2 ? 4 : 0, dy = p < 2 ? 1 : 0;
+          for (const [j, g] of ['closed', 'small', 'open'].entries()) {
+            copy(TALK[g][p], base + j, dy);
+            const dst = j ? TALK[g + 'Blink'][p] : IDLE.blink[p];
+            copy(dst, base + 3, dy, 0, split);
+            copy(dst, base + j, dy, split);
+          }
+          copy(IDLE.half[p], base, dy);
+          x.globalAlpha = 0.55;
+          copy(IDLE.half[p], base + 3, dy, split - 11, split);
+          x.globalAlpha = 1;
+        }
+        for (let i = 0; i < 2; i++) {
+          copy(IDLE.turn[i], 8 + i, 0);
+          copy(TALK.turn[i], 10 + i, 0);
+        }
+        cv._ok = 1;
+      };
+      if (source.getContext) TL.Cara.ready(build);
+      else if (source.complete && source.naturalWidth) build();
+      else source.addEventListener('load', build, { once: true });
+    }
+    return { cv, id, talkMap: TALK, idleMap: IDLE };
+  }
   const imgs = {};
   function image(id) {
     if (!imgs[id]) { imgs[id] = new Image(); imgs[id].src = ((window.TL_CARAS || {}).reparto || {})[id] || ''; }

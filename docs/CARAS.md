@@ -32,6 +32,7 @@ Se encargan a Codex (`docs/IMAGENES.md`) en 1536 x 1024: 24 retratos, 6 por fila
 |---|---|
 | `m-pelo.png`, `f-pelo.png` | Peinados. De la cara no se usa nada. |
 | `m-cara.png`, `f-cara.png` | Rostros sin pelo. |
+| `giros.png` | Seis columnas RGBA, una por personaje. Las filas contienen los giros izquierdo y derecho en reposo y al hablar. |
 | `reparto.png` | Ocho columnas de 128 píxeles. Las siete primeras corresponden al reparto y al Profe. La octava guarda los cuatro giros del Profe, dos en reposo y dos hablando. Las cinco filas son reposo, inspiración, boca entreabierta, boca abierta y parpadeo. |
 
 Los PNG de `data/caras/` se pueden retocar a mano con cualquier editor. Después hay que volver a empaquetar.
@@ -41,4 +42,10 @@ Los PNG de `data/caras/` se pueden retocar a mano con cualquier editor. Después
 - **`features`** busca los ojos y la boca de cada rostro, pinta el iris y cambia las manchas de los hoyuelos por dos arquitos (`DIMPLES`).
 - **`specks` y `flecks`** quitan motas sueltas y brillos del pelo que parecían piel.
 - **`BANDS`** dice qué peinados llevan diadema. Su color lo elige el juego para que se distinga del pelo.
-- **`cast`** conserva las dos posturas dibujadas y alinea los tres gestos con cada una. La tira final contiene cuatro gestos en reposo y los mismos cuatro al inspirar. El juego selecciona cada fotograma completo de 64 × 64.
+- **`cast`** conserva dos posturas dibujadas y alinea los gestos. Se limpia el magenta del borde antes y después de reducir el dibujo, manteniendo el canal alfa.
+
+## Animación de los diálogos
+
+`js/gente.js` combina las dos posturas y los giros en 32 celdas por personaje. Las 14 de reposo y las 22 de diálogo comparten las cuatro posturas de boca cerrada. Se alternan las posturas con un desplazamiento de un píxel. El parpadeo conserva la boca en cada fase. En futbolistas y técnicos generados se usan miradas laterales y se muestrea el retrato a 128 px para obtener el paso intermedio.
+
+`Face.animate` en `js/mentor.js` mantiene un ciclo de cuatro segundos al hablar y al callarse. Los índices de los gestos están en `TALK` e `IDLE` para el reparto y en `NEUTRAL_TALK` y `NEUTRAL_IDLE` para el Profe, que usa dos hojas independientes.
