@@ -8,11 +8,11 @@ Cada lámina tiene 24 retratos de 128x128 (6 x 4). Las de pelo y cara llevan col
 camiseta verde, piel melocotón, diadema amarilla. Al empaquetar, cada píxel pasa a ser «qué es» (piel, pelo, tela…) y
 «cómo de iluminado está» (12 tonos): el juego (js/cara.js) pone los colores de cada persona y la luz se conserva.
 En pantalla cada cara mide 64x64, como el Profe: se pinta a 128 y se hace la media de cada cuatro píxeles.
-La del reparto (6 columnas y 5 filas: reposo, inspiración, dos bocas y parpadeo) guarda sus propios colores. Necesita Pillow y numpy.
+La del reparto (8 columnas y 5 filas: reposo, inspiración, dos bocas y parpadeo) guarda sus propios colores. Necesita Pillow y numpy.
 """
 import base64, colorsys, io, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 N, COLS, ROWS, T = 128, 6, 4, 12
@@ -21,7 +21,7 @@ BROW = {'m': 46, 'f': 48}                                      # por encima mand
 FACE_X = (40, 88)                                              # por debajo de las cejas, la cara manda entre estas columnas
 BANDS = {('f', 20)}                                            # peinados con diadema
 DIMPLES = {('m', 4), ('f', 4)}                                 # hoyuelos: dos arquitos, no dos manchas
-CAST = ('paca', 'evaristo', 'noa', 'anselmo', 'samu', 'rocio')   # columnas de data/caras/reparto.png
+CAST = ('paca', 'evaristo', 'noa', 'anselmo', 'samu', 'rocio', 'profe')   # columnas de data/caras/reparto.png
 
 LUM = np.array([.3, .59, .11])
 
@@ -131,7 +131,12 @@ def features(m, t, g, i):
     y, x = np.mgrid[:N, :N]
     zone = (y >= 52) & (y <= 72) & (((x >= 43) & (x <= 61)) | ((x >= 66) & (x <= 84)))
     W = zone & (m == WHITE)
-    if W.sum() < 8: W = zone & (m == LINE) & (y > 57) & (y < 68)      # ojos casi cerrados: sin blanco
+    for lo, hi in ((43, 61), (66, 84)):
+        side = zone & (x >= lo) & (x <= hi)
+        if (W & side).sum() < 4:
+            W |= side & (m == LINE) & (y >= 53) & (y < 65)
+        if not (W & side).any():
+            raise ValueError(f"Ojo sin localizar en {g} {i}, x={lo}")
     ys = np.nonzero(W)[0]; top, bot = int(np.percentile(ys, 4)), int(np.percentile(ys, 96))      # los dos ojos, a la misma altura
     eyes = []
     for x0, x1 in ((43, 61), (66, 84)):
@@ -210,6 +215,19 @@ def pack():
         for pose in (0, 1):
             st.paste(cast(col, pose, k), (pose * 4 * N, 0))
         st = half(st); buf = io.BytesIO()
+        if k == 'profe':
+            turns = im.crop((7 * N, 0, 8 * N, 5 * N))
+            # Conservar los índices que utiliza el diálogo del Profe.
+            for kind, order in [('idle', (0, 4, 3, 4, 7, 0, 4, 0, 4, 0)), ('talk', (0, 1, 2, 5, 3, 4, 5, 6, 1, 5))]:
+                sheet = Image.new('RGBA', (512, 128))
+                for j, frame in enumerate(order):
+                    tile = st.crop((64 * frame, 0, 64 * (frame + 1), 64))
+                    if j in (3, 8):
+                        row = int(j == 8) + (2 if kind == "talk" else 0)
+                        tile = half(cast(turns, row, k, still=True)).crop((0, 0, 64, 64))
+                    sheet.paste(tile, (j % 8 * 64, j // 8 * 64))
+                sheet.save(os.path.join(ROOT, 'assets/mentor', 'neutral-' + kind + '.png'), optimize=True)
+            continue
         st.save(buf, 'PNG', optimize=True)
         rows.append(f"  {k}: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'")
     js.append('window.TL_CARAS.reparto = {\n' + ',\n'.join(rows) + '\n};')
@@ -225,7 +243,7 @@ def half(im):
     return Image.fromarray(np.dstack([rgb, al * 255]).round().astype(np.uint8), 'RGBA')
 
 
-def cast(col, pose, name):
+def cast(col, pose, name, still=False):
     """Una postura completa y sus gestos dibujados, registrados sin estirar la cara."""
     A = [np.asarray(col.crop((0, r * N, N, (r + 1) * N))).astype(int) for r in (pose, 2, 3, 4)]
     h, s, v = hsv(A[0].astype(float))
@@ -238,17 +256,21 @@ def cast(col, pose, name):
     m = np.where(back, 0, 1); specks(m, m.copy()); solid = np.zeros_like(back)
     for p in max(blobs(m > 0), key=len): solid[p] = True       # solo la persona: nada de la casilla de al lado
     base[back & solid] = (14, 12, 16)
+    # Un píxel extra de contorno a la resolución de juego, sin unir las casillas.
+    border = np.asarray(Image.fromarray(solid).convert('L').filter(ImageFilter.MaxFilter(5))) > 0
+    base[border & ~solid] = (14, 12, 16)
+    solid = border
     out = Image.new('RGBA', (4 * N, N))
-    for r in range(ROWS):
+    for r in range(1 if still else ROWS):
         f = base.copy()
         if r:
-            y0, y1 = (37, 61) if r == 3 else (63, 88)
+            y0, y1 = (32, 60) if r == 3 else (58, 86)
             if name == "rocio":  # Sus ojos y labios quedan más arriba en la lámina.
-                y0, y1 = (39, 61) if r == 3 else (62, 82)
+                y0, y1 = (35, 54) if r == 3 else (54, 74)
             ref = A[0][20:120, 20:-20]
             dy, dx = min(((dy, dx) for dy in range(-8, 9) for dx in range(-8, 9)), key=lambda d: np.abs(np.roll(A[r], d, (0, 1))[20:120, 20:-20] - ref).sum())
             B = np.roll(A[r], (dy, dx), (0, 1)); bh, bs, bv = hsv(B.astype(float))
-            x0, x1 = (43, 87) if name == "rocio" and r != 3 else (34, 94)
+            x0, x1 = (43, 87) if r != 3 else (34, 94)
             f[y0:y1, x0:x1] = np.where(((bh >= 285) & (bh <= 325) & (bs > .5))[y0:y1, x0:x1, None], f[y0:y1, x0:x1], B[y0:y1, x0:x1])
         out.paste(Image.fromarray(np.dstack([f.astype(np.uint8), np.where(solid, 255, 0).astype(np.uint8)]), 'RGBA'), (r * N, 0))
     return out
