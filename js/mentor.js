@@ -133,14 +133,16 @@
     snap() {
       const dpr = window.devicePixelRatio || 1;
       const r = this.el.parentNode.getBoundingClientRect();
-      const dx = (Math.round(r.left * dpr) - r.left * dpr) / dpr, dy = (Math.round(r.top * dpr) - r.top * dpr) / dpr;
+      const box = this.el.closest('.vn');
+      // En el diálogo redondea hacia abajo: el retrato se apoya en el cuadro y no puede quedar una rendija
+      const top = r.top * dpr, py = box ? Math.ceil(top - 0.05) : Math.round(top);
+      const dx = (Math.round(r.left * dpr) - r.left * dpr) / dpr, dy = (py - top) / dpr;
       const cr = this.crop, k = this.fit ? Math.max(1, Math.floor(r.width * dpr / cr.w + 0.12)) : this.kf();
       if (this.fit) { this.ox = Math.round((r.width * dpr - cr.w * k) / 2) / dpr; this.oy = Math.round((r.height * dpr - cr.h * k) / (cr === HEAD ? 2 : 1)) / dpr; }
       const key = (this.fit ? r.width + 'x' + r.height + ':' : '') + dpr + ':' + k + ':' + dx.toFixed(4) + ':' + dy.toFixed(4);
       if (key === this.snapKey) return;
       this.snapKey = key;
       // Escala entera (k píxeles reales por píxel del sprite): nítido, sin suavizado
-      const box = this.el.closest('.vn');
       if (box && box.style.getPropertyValue('--pk') !== String(k)) box.style.setProperty('--pk', String(k));
       this.el.style.transform = `translate(${dx + (this.ox || 0) - PAD * k / dpr}px, ${dy + (this.oy || 0) - PAD * k / dpr}px) scale(${k / dpr})`;
     }

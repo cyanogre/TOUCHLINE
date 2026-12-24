@@ -715,7 +715,8 @@ details summary { list-style: revert; }
 @keyframes vnPop { from { transform: translateY(10px); opacity: 0.55; } }
 /* El Profe asoma por encima de la caja, sin marco: 64 píxeles del sprite = 64 píxeles físicos.
    Se apoya en una repisa del color del borde, con remates y barritas, para que no flote sin más. */
-.vn-stage { position: absolute; z-index: 2; left: 24px; bottom: calc(100% + 2px); width: calc(64px * var(--pk, 1) / var(--dpr, 1)); height: calc(64px * var(--pk, 1) / var(--dpr, 1)); pointer-events: none; }
+/* El retrato se apoya a ras del cuadro; Face.snap lo cuadra al píxel sin dejar hueco */
+.vn-stage { position: absolute; z-index: 2; left: 24px; bottom: 100%; width: calc(64px * var(--pk, 1) / var(--dpr, 1)); height: calc(64px * var(--pk, 1) / var(--dpr, 1)); pointer-events: none; }
 .vn-box.pop .vn-stage { animation: vnHop 0.34s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes vnHop { 40% { transform: translateY(-5px); } }
 .vn-ledge, .vn-glow { display: none; }
@@ -726,7 +727,7 @@ details summary { list-style: revert; }
 .vn-portrait { flex: none; position: relative; width: calc(64px / var(--dpr, 1)); height: calc(64px / var(--dpr, 1)); }
 .vn-portrait::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 210%; height: 95%; transform: translateX(-50%); border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); pointer-events: none; }
-.vn-portrait::after { content: ''; position: absolute; left: -6px; right: -6px; bottom: -5px; height: 2px; border-radius: 2px; pointer-events: none;
+.vn-portrait::after { content: ''; position: absolute; left: -6px; right: -6px; bottom: -1.5px; height: 2px; border-radius: 2px; pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--accent) 22%, var(--accent) 78%, transparent); opacity: 0.85; }
 /* 1:1 real: 64 píxeles del sprite = 64 píxeles físicos (sin escalar) */
 .vn-face { width: calc(64px * var(--pk, 1) / var(--dpr, 1)); height: calc(64px * var(--pk, 1) / var(--dpr, 1)); display: block; position: relative; }
