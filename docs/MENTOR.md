@@ -14,7 +14,9 @@
 
 ## Sprites
 
-Cada emoción usa **dos hojas PNG de 512×128 px**: frames de **64×64** en 8 columnas, con 10 frames usados (8 en la primera fila y 2 en la segunda) y fondo transparente.
+En reposo se usan 14 fotogramas (512×128 px) y al hablar, 22 (512×192 px). Ambas hojas tienen ocho columnas de 64×64 px con fondo transparente y comparten cuatro posturas de boca cerrada.
+
+El ciclo de respiración dura cuatro segundos y continúa al hablar y al callarse. Cada fila de `data/caras/profe.png` aporta una fase con sus gestos. Los giros proceden de la octava columna de `data/caras/reparto.png`. Para reconstruir las hojas ejecuta `python3 tools/caras.py empaquetar`.
 
 | Hoja | Archivo | Uso |
 |---|---|---|
@@ -24,14 +26,16 @@ Cada emoción usa **dos hojas PNG de 512×128 px**: frames de **64×64** en 8 co
 Mapa de gestos de las hojas neutras, en `js/mentor.js`:
 
 ```js
-NEUTRAL_TALK = { closed: [0, 5], small: [1, 6, 9], open: [2, 7], turn: [3, 8], blink: [4] }
-NEUTRAL_IDLE = { base: [0, 1, 5, 6, 7, 9], blink: [2], turn: [3, 8] }
+NEUTRAL_TALK = { closed: [0, 1, 2, 3], small: [4, 5, 6, 7], open: [8, 9, 10, 11], turn: [12, 13],
+    smallBlink: [14, 15, 16, 17], openBlink: [18, 19, 20, 21] };
+NEUTRAL_IDLE = { base: [0, 1, 2, 3], half: [4, 5, 6, 7], blink: [8, 9, 10, 11], turn: [12, 13] };
 ```
 
 - **Vocales:** boca abierta (`open`).
 - **Consonantes:** boca entreabierta (`small`).
 - **Espacios y puntuación:** boca cerrada (`closed`).
 - **Cabeza girada (`turn`):** de vez en cuando, al hablar.
+- Al parpadear durante una sílaba se conserva la apertura de la boca (`smallBlink` y `openBlink`).
 - **Reposo:** parpadeo (`blink`) cada 2–5 s y giro de cabeza (`turn`) cada 6–12 s.
 
 ### Añadir una emoción

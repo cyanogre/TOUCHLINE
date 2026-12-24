@@ -210,29 +210,54 @@ def pack():
         js.append(f"window.TL_CARAS.{g.upper()} = {{ brow: {BROW[g]}, marks: {info},\n  png: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}' }};")
     im = Image.open(os.path.join(ROOT, 'data/caras/reparto.png')).convert('RGB'); rows = []
     for i, k in enumerate(CAST):
+        if k == 'profe':
+            pack_profe(im.crop((7 * N, 0, 8 * N, 5 * N)))
+            continue
         col = im.crop((i * N, 0, (i + 1) * N, 5 * N))
         st = Image.new('RGBA', (8 * N, N))
         for pose in (0, 1):
             st.paste(cast(col, pose, k), (pose * 4 * N, 0))
         st = half(st); buf = io.BytesIO()
-        if k == 'profe':
-            turns = im.crop((7 * N, 0, 8 * N, 5 * N))
-            # Conservar los índices que utiliza el diálogo del Profe.
-            for kind, order in [('idle', (0, 4, 3, 4, 7, 0, 4, 0, 4, 0)), ('talk', (0, 1, 2, 5, 3, 4, 5, 6, 1, 5))]:
-                sheet = Image.new('RGBA', (512, 128))
-                for j, frame in enumerate(order):
-                    tile = st.crop((64 * frame, 0, 64 * (frame + 1), 64))
-                    if j in (3, 8):
-                        row = int(j == 8) + (2 if kind == "talk" else 0)
-                        tile = half(cast(turns, row, k, still=True)).crop((0, 0, 64, 64))
-                    sheet.paste(tile, (j % 8 * 64, j // 8 * 64))
-                sheet.save(os.path.join(ROOT, 'assets/mentor', 'neutral-' + kind + '.png'), optimize=True)
-            continue
         st.save(buf, 'PNG', optimize=True)
         rows.append(f"  {k}: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'")
     js.append('window.TL_CARAS.reparto = {\n' + ',\n'.join(rows) + '\n};')
     open(os.path.join(ROOT, 'data/game/caras.js'), 'w').write('\n'.join(js) + '\n')
     print('data/game/caras.js', os.path.getsize(os.path.join(ROOT, 'data/game/caras.js')) // 1024, 'KB')
+
+
+def pack_profe(turns):
+    """Cuatro fases de respiración. Los gestos se montan sobre la postura de su propia fila."""
+    src = Image.open(os.path.join(ROOT, 'data/caras/profe.png')).convert('RGB')
+    idle = Image.new('RGBA', (512, 128))
+    talk = Image.new('RGBA', (512, 192))
+
+    def put(sheet, index, tile):
+        sheet.paste(half(tile), (index % 8 * 64, index // 8 * 64))
+
+    for phase in range(4):
+        row = phase * N
+        base = cast(src.crop((0, 0, N, 4 * N)), phase, 'profe', still=True).crop((0, 0, N, N))
+        for mouth in range(3):
+            tile = base.copy()
+            if mouth:
+                x = mouth * N
+                tile.paste(src.crop((x + 42, row + 63, x + 87, row + 87)), (42, 63))
+            for blink, col in enumerate((0, 4, 3)):
+                pose = tile.copy()
+                if blink:
+                    x = col * N
+                    pose.paste(src.crop((x + 38, row + 42, x + 91, row + 55)), (38, 42))
+                if not mouth:
+                    put(idle, 4 * blink + phase, pose)
+                if not blink:
+                    put(talk, 4 * mouth + phase, pose)
+                elif mouth and blink == 2:
+                    put(talk, 14 + (mouth - 1) * 4 + phase, pose)
+    for i in range(4):
+        tile = cast(turns, i, 'profe', still=True).crop((0, 0, N, N))
+        put(idle if i < 2 else talk, 12 + i % 2, tile)
+    for kind, sheet in [('idle', idle), ('talk', talk)]:
+        sheet.save(os.path.join(ROOT, 'assets/mentor', 'neutral-' + kind + '.png'), optimize=True)
 
 
 def half(im):
