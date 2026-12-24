@@ -44,7 +44,7 @@
       : L.shape === 'hex' ? '<path d="M20 2l16 9v18l-16 9L4 29V11z"/>'
       : '<rect x="2" y="9" width="36" height="22" rx="11"/>';
     return `<svg class="spn-logo" viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><g fill="${L.c}" stroke="${L.l}" stroke-opacity=".35" stroke-width="1.2">${sh}</g>
-      <text x="20" y="25.5" text-anchor="middle" fill="${L.l}" font-family="Asap Condensed, Asap, sans-serif" font-weight="800" font-size="${L.ini.length > 1 ? 14 : 17}">${esc(L.ini)}</text></svg>`;
+      <text x="20" y="25.5" text-anchor="middle" fill="${L.l}" font-family="Archivo Estrecha, Archivo, sans-serif" font-weight="800" font-size="${L.ini.length > 1 ? 14 : 17}">${esc(L.ini)}</text></svg>`;
   }
 
   // ------------------------------------------------------------ Condiciones de los contratos
@@ -442,10 +442,10 @@
     const name = shirtS ? shirtS.brand.toUpperCase() : '';
     const fs = name ? Math.min(24, 128 / Math.max(4, name.length * 0.62)) : 0;
     const tl = Math.min(104, name.length * fs * 0.58);
-    const mark = shirtS ? (fit(shirtS.brand, 100, 113, 100, 32) || `<text x="100" y="118" text-anchor="middle" font-family="Asap Condensed, Asap, sans-serif" font-weight="800" font-size="${fs.toFixed(1)}" fill="${ink}" textLength="${tl.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(name)}</text>`)
+    const mark = shirtS ? (fit(shirtS.brand, 100, 113, 100, 32) || `<text x="100" y="118" text-anchor="middle" font-family="Archivo Estrecha, Archivo, sans-serif" font-weight="800" font-size="${fs.toFixed(1)}" fill="${ink}" textLength="${tl.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(name)}</text>`)
       : `<g class="spn-empty"><rect x="58" y="98" width="84" height="28" rx="6"/><text x="100" y="116" text-anchor="middle">TU MARCA AQUÍ</text></g>`;
     const maker = kitS ? (MK && MK.known(kitS.brand) ? `<g transform="translate(125 44) scale(.4)">${MK.markMono(kitS.brand, ink, c1)}</g>` : `<g transform="translate(124 44)"><g transform="scale(.42)">${logo(kitS, 40).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g></g>`) : '';
-    const slv = sleeve ? (MK && MK.known(sleeve.brand) ? `<g transform="translate(23 63) rotate(-51)">${fit(sleeve.brand, 0, 0, 30, 10)}</g>` : `<text transform="translate(25 60) rotate(-51)" text-anchor="middle" font-family="Asap Condensed, sans-serif" font-weight="800" font-size="7" fill="${ink}">${esc(sleeve.brand.toUpperCase())}</text>`) : '';
+    const slv = sleeve ? (MK && MK.known(sleeve.brand) ? `<g transform="translate(23 63) rotate(-51)">${fit(sleeve.brand, 0, 0, 30, 10)}</g>` : `<text transform="translate(25 60) rotate(-51)" text-anchor="middle" font-family="Archivo Estrecha, sans-serif" font-weight="800" font-size="7" fill="${ink}">${esc(sleeve.brand.toUpperCase())}</text>`) : '';
     const crest = `<g transform="translate(66 52)"><path d="M0 -9l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9v-6z" fill="${c2}" stroke="${ink}" stroke-opacity=".3"/></g>`;
     return `<svg class="spn-shirt-svg" viewBox="0 0 200 210" role="img" aria-label="Vuestra camiseta${shirtS ? ' con ' + esc(shirtS.brand) : ''}">
       <defs><clipPath id="spn-clip"><path d="${body}"/></clipPath><linearGradient id="spn-shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>

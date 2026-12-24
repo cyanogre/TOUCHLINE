@@ -581,7 +581,7 @@
       x.setLineDash([6, 8]); x.lineWidth = 1.5; x.strokeStyle = 'rgb(255 210 31 / 0.7)';
       for (const [y, t] of [[EYE, tr('ojos')], [MOUTH, tr('boca')]]) {
         x.beginPath(); x.moveTo(0.30 * S, y * S); x.lineTo(0.70 * S, y * S); x.stroke();
-        x.fillStyle = 'rgb(255 210 31 / 0.85)'; x.font = '600 22px Asap, sans-serif'; x.fillText(t, 0.72 * S, y * S + 6);
+        x.fillStyle = 'rgb(255 210 31 / 0.85)'; x.font = '600 22px Archivo, sans-serif'; x.fillText(t, 0.72 * S, y * S + 6);
       }
       x.restore();
       if (this.mode !== 'edit' || this.live) return;

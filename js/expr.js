@@ -273,11 +273,11 @@
     if (bu.k === 'anger') {
       // tacos de cómic («#@!») en blanco sobre rojo
       c.fillStyle = '#ffffff';
-      c.font = `900 ${Math.round(sz * 0.62)}px Asap Condensed, sans-serif`;
+      c.font = `900 ${Math.round(sz * 0.62)}px Archivo Estrecha, sans-serif`;
       c.fillText('#@!', bx, by + sz * 0.04);
     } else {
       c.fillStyle = '#111';
-      c.font = `900 ${Math.round(sz * 0.95)}px Asap Condensed, sans-serif`;
+      c.font = `900 ${Math.round(sz * 0.95)}px Archivo Estrecha, sans-serif`;
       c.fillText(bu.k, bx, by + sz * 0.05);
     }
     c.globalAlpha = 1;

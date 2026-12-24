@@ -103,11 +103,13 @@ function mide() {
       const q = getComputedStyle(p), pb = getComputedStyle(p, '::before');
       if (/url\(/.test(q.backgroundImage) || p.tagName === 'IMG' || (/absolute/.test(pb.position) && pb.content !== 'none' && pb.backgroundImage !== 'none' && p.closest('.seg, .chips, .chip'))) { raro = true; break; }
       if (q.backgroundImage !== 'none' && /linear-gradient/.test(q.backgroundImage) && !/repeating/.test(q.backgroundImage)) { raro = true; break; }
+      // La marca de lo elegido va en ::before y hace de fondo
+      if (/absolute/.test(pb.position) && pb.content !== 'none' && p.closest('.seg, .chips, .chip') && rgb(pb.backgroundColor)[3] === 255) { bg = rgb(pb.backgroundColor); capas.push(bg); break; }
       const c = rgb(q.backgroundColor); if (c[3] > 0) { capas.push(c); if (c[3] === 255) { bg = c; break; } }
     }
     if (raro || !bg) continue;
     let base = bg; for (let i = capas.length - 2; i >= 0; i--) base = mix(capas[i], base);
-    const ink = mix(rgb(s.color), base), px = parseFloat(s.fontSize), big = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) || (px >= 18 && /Changa/.test(s.fontFamily)), c = cr(ink, base);
+    const ink = mix(rgb(s.color), base), px = parseFloat(s.fontSize), big = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) || (px >= 18.66 && /Titular/.test(s.fontFamily)), c = cr(ink, base);
     if (c < (big ? 3 : 4.5) - 0.05) say('contraste', e, `${c.toFixed(1)} : 1  ${s.color} sobre ${base.slice(0, 3).join(',')}`);
   }
   return out;

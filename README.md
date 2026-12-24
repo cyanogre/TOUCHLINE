@@ -124,7 +124,7 @@ js/market.js             Fichajes, ventas, contratos e IA de mercado (fichan seg
 js/plan.js               Plan de juego: con balón, sin balón y defensa; choque con el plan rival
 js/rivales.js            Entrenadores rivales: manías, carácter, memoria, trato y carrera
 js/cara.js               La cara de cada persona, con boca y parpadeo (docs/CARAS.md)
-js/gel.js                El color de cada pantalla y el rebote de los botones (docs/INTERFAZ.md)
+js/gel.js                Los colores del club y el tacto de los botones (docs/INTERFAZ.md)
 js/gente.js              La gente del club: visitas, historias, favores y directo (docs/GENTE.md)
 js/coach.js              Entrenadores de la IA, choque de sistemas y repaso del partido
 js/locker.js             Vestuario: rasgos, joyas, padrinos, despacho, actividades, relaciones, cesiones

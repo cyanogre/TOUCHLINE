@@ -34,8 +34,6 @@
     const L = W.userLeague(S);
     const root = document.createElement('div');
     root.className = 'match';
-    root.dataset.mundo = 'verde';
-    TL.Gel.mundo('verde');
     // Los colores del duelo, desde tu lado: lo tuyo y lo del rival (la narración va teñida de quien tiene el balón)
     const [mi, su] = MV.me === 0 ? ['h', 'a'] : ['a', 'h'];
     root.style.cssText = `${UI.duelVars(h, a)};--mi:var(--${mi});--mi-ink:var(--${mi}-ink);--su:var(--${su});--su-ink:var(--${su}-ink)`;

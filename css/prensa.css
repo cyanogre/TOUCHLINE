@@ -36,11 +36,11 @@
 /* ---- La columna de la sala (con los tres y el acta) y el panel de la pregunta. En pantalla ancha van lado a lado */
 .pr-iz { flex: none; display: flex; flex-direction: column; align-items: center; width: min(100%, 980px); }
 .pr-iz > .pr-ears, .pr-iz > .pr-acta { box-sizing: border-box; width: 100%; position: relative; z-index: 6; }
-.pr-panel { box-sizing: border-box; width: min(100%, 980px); flex: 1 0 auto; display: flex; flex-direction: column; gap: 9px; margin-top: 9px; padding: 14px 14px 14px; border-radius: 26px 26px 0 0; background: var(--surface); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .24); }
+.pr-panel { box-sizing: border-box; width: min(100%, 980px); flex: 1 0 auto; display: flex; flex-direction: column; gap: 9px; margin-top: 9px; padding: 14px 14px 14px; border-radius: 20px 20px 0 0; background: var(--surface); box-shadow: var(--edge); }
 
 /* Los tres que te escuchan */
 .pr-ears { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: -12px 0 0; padding: 0 8px; }
-.pe { border-radius: 18px; background: var(--surface); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .24), 0 10px 14px -10px var(--abyss); position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-content: start; padding: 8px 7px 9px 9px; transition: background .3s; }
+.pe { border-radius: 13px; background: var(--surface); box-shadow: var(--edge); position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-content: start; padding: 8px 7px 9px 9px; transition: background .3s; }
 .pe-f { position: relative; grid-row: 1 / 3; height: 40px; }
 .pe > b { align-self: end; font: 800 14px/1.1 var(--font-c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pe-m { position: absolute; right: -6px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg2); line-height: 0; }
@@ -57,7 +57,7 @@
 /* El acta: los datos con los que te pueden pillar */
 .pr-acta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; padding: 8px 14px 0; font: 600 13px/1.3 var(--font); color: #fff; }
 .pr-acta:empty { display: none; }
-.pr-acta > b { color: #fff; font: 400 15px/1.2 var(--font-d); }
+.pr-acta > b { color: #fff; font: 400 13.5px/1.2 var(--font-d); }
 .pr-acta .ac { display: inline-flex; align-items: center; gap: 4px; padding: 1px 0; border-radius: 4px; transition: background .3s, color .3s; }
 .pr-acta .ic, .pr-acta svg { width: 14px; height: 14px; flex: none; }
 .pr-acta .ac.luz { background: var(--warn); color: #1c1403; box-shadow: 0 0 0 4px var(--warn); }
@@ -65,7 +65,7 @@
 /* Quien pregunta y su pregunta */
 .pr-q { min-width: 0; }
 .pr-q > small { display: block; margin-bottom: 3px; color: var(--muted); font: 600 13px/1.3 var(--font); }
-.pr-ask { display: block; font: 400 27px/1.05 var(--font-d); }
+.pr-ask { display: block; font: 400 22px/1.05 var(--font-d); }
 .pr-hook { display: block; margin-top: 4px; color: var(--muted); font: 500 14.5px/1.4 var(--font); text-wrap: pretty; }
 .pr-who { display: flex; align-items: flex-end; gap: 10px; margin-top: -8px; border-bottom: 2px solid var(--line); }
 .pr-who > div { position: relative; flex: 1; min-width: 0; padding: 0 0 7px; }
@@ -78,27 +78,27 @@
 .pr-abre { margin: 7px 0 -3px; color: var(--muted); font: 500 14px/1.32 var(--font); text-wrap: pretty; }
 .pr-abre:empty { display: none; }
 .pr-abre.typing::after { content: ''; }
-.pr-qt { min-height: 1.2em; margin: 8px 0 2px; font: 400 20px/1.18 var(--font-d); text-wrap: pretty; }
+.pr-qt { min-height: 1.2em; margin: 8px 0 2px; font: 400 18px/1.25 var(--font-d); text-wrap: pretty; }
 .pr-gif { float: right; width: 40px; height: 40px; margin: 6px 0 0 8px; image-rendering: pixelated; }
 
 /* Lo que puedes decir */
 .pr-as { display: flex; flex-direction: column; gap: 8px; }
 .btn.pr-a { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-height: 48px; padding: 9px 14px; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal;
-  font: 600 15.5px/1.32 var(--font); border-radius: 22px; animation: prGo .28s ease both; }
+  font: 600 15.5px/1.32 var(--font); border-radius: 14px; animation: prGo .28s ease both; }
 .btn.pr-a:nth-of-type(2) { animation-delay: .05s; } .btn.pr-a:nth-of-type(3) { animation-delay: .1s; } .btn.pr-a:nth-of-type(4) { animation-delay: .15s; }
 .btn.pr-a > span { text-wrap: pretty; }
 .btn.pr-a.corta { gap: 2px; min-height: 44px; padding: 6px 12px; font-size: 14px; line-height: 1.28; }
 .pr-cat { display: inline-flex; align-items: center; gap: 4px; font: 700 12.5px/1 var(--font); font-style: normal; }
 .pr-cat .ic, .pr-cat svg { width: 14px; height: 14px; }
 .btn.pr-ap { gap: 3px; padding: 9px 14px; }
-.btn.pr-ap > b { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; font: 400 18px/1.1 var(--font-d); }
+.btn.pr-ap > b { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; font: 400 16px/1.2 var(--font-d); }
 .btn.pr-ap > b .ic, .btn.pr-ap > b svg { width: 17px; height: 17px; }
 .btn.pr-ap > b small { color: var(--muted); font: 500 13px/1.2 var(--font); letter-spacing: 0; text-transform: none; }
-/* Mantener, matizar, cortar: cada una de su sabor */
-.btn.pr-ap.m { --a: var(--limon-a); --g: var(--limon-g); --b: var(--limon-b); --d: var(--limon-d); --i: var(--limon-i); --muted: var(--limon-i); text-shadow: none; }
-.btn.pr-ap.z { --a: var(--mora-a); --g: var(--mora-g); --b: var(--mora-b); --d: var(--mora-d); --muted: #fff; }
-.btn.pr-ap.c { --a: var(--fresa-a); --g: var(--fresa-g); --b: var(--fresa-b); --d: var(--fresa-d); --muted: #fff; }
-.btn.pr-bruto { --a: var(--fresa-a); --g: var(--fresa-g); --b: var(--fresa-b); --d: var(--fresa-d); }
+/* Mantener, matizar, cortar: la que manda, la prudente y la que corta */
+.btn.pr-ap.m { --g: var(--cta); --i: var(--cta-ink); --muted: var(--cta-ink); }
+.btn.pr-ap.z { --muted: var(--m-g); }
+.btn.pr-ap.c { --g: var(--danger-t); --muted: #f0c4c2; }
+.btn.pr-bruto { --g: var(--danger-t); }
 .btn.pr-bruto > b { display: flex; align-items: center; gap: 8px; color: #fff; font: 700 15.5px/1.2 var(--font); }
 .btn.pr-bruto > b .ic, .btn.pr-bruto > b svg { width: 18px; height: 18px; }
 .btn.pr-a.mule > span { font-style: italic; }
@@ -109,7 +109,7 @@
 /* Lo que no se usa siempre: pasar el micro, la muletilla, pensarlo mejor, perder los modales */
 .pr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pr-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px 6px 9px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--abyss) 62%, transparent); color: #fff; cursor: pointer;
-  font: 600 14px/1.1 var(--font); transition: scale .6s var(--spring), background .15s; } .pr-chip:active { scale: 1.05 .86; transition-duration: .07s; }
+  font: 600 14px/1.1 var(--font); transition: scale .6s var(--spring), background .15s; } .pr-chip:active { scale: .96; transition-duration: .07s; }
 .pr-chip .ic, .pr-chip svg { width: 17px; height: 17px; flex: none; color: var(--muted); }
 .pr-chip b { font-weight: 600; } .pr-chip small { color: var(--muted); font: 500 13px/1.1 var(--font); }
 .pr-chip:hover, .pr-chip:focus-visible { background: var(--surface2); }
@@ -118,14 +118,14 @@
 /* Quién te acompaña */
 .btn.pr-comp { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 58px; padding: 7px 14px 7px 10px; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; font: 500 14px/1.3 var(--font); }
 .pr-comp > span:last-child { min-width: 0; }
-.pr-comp b { font: 400 18px/1.1 var(--font-d); }
+.pr-comp b { font: 400 16px/1.2 var(--font-d); }
 .pr-comp em { font-style: normal; font-weight: 700; color: #fff; }
 .pr-comp small { display: block; margin-top: 1px; font: 500 13.5px/1.3 var(--font); color: #fff; }
 .pr-comp.solo { padding-left: 14px; }
 
 /* Lo dicho, y lo que pasa después */
-.pr-me { margin: 0; padding: 11px 16px 12px; border-radius: 22px 22px 22px 6px; background: #fff; color: #1b0f33; font: 600 16px/1.38 var(--font); text-wrap: pretty; animation: prGo .25s ease both; }
-.pr-me > b { display: block; margin-bottom: 1px; font: 800 13px/1.2 var(--font-c); color: #6b3bd0; }
+.pr-me { margin: 0; padding: 11px 16px 12px; border-radius: 14px 14px 14px 4px; background: #fff; color: #14161b; font: 600 16px/1.38 var(--font); text-wrap: pretty; animation: prGo .25s ease both; }
+.pr-me > b { display: block; margin-bottom: 1px; font: 800 13px/1.2 var(--font-c); color: #565d6a; }
 .pr-me.dim { background: none; padding: 0; color: var(--muted); font-size: 14.5px; font-weight: 500; line-height: 1.35; }
 .pr-me.dim > b { display: inline; margin-right: 6px; color: var(--text); }
 .pr-me.comp { background: #e6e3f4; } .pr-me.bruto { background: #ffd9d2; } .pr-me.mule { background: #fbeeb8; font-style: italic; }
@@ -143,13 +143,13 @@
 .pr-stars i { line-height: 0; } .pr-stars i:not(.on) { filter: grayscale(1); opacity: .28; } .pr-stars i.on { animation: prEstrella .45s cubic-bezier(.2, .9, .3, 1.2) both; }
 .pr-stars i:nth-child(2) { animation-delay: .15s; } .pr-stars i:nth-child(3) { animation-delay: .3s; }
 @keyframes prEstrella { from { opacity: 0; scale: .3; } }
-.pr-v { display: block; font: 400 33px/1 var(--font-d); text-wrap: balance; }
-.pr-v.win { color: var(--limon-g); } .pr-v.mid { color: var(--gold); } .pr-v.lose { color: var(--danger); }
+.pr-v { display: block; font: 400 27px/1 var(--font-d); text-wrap: balance; }
+.pr-v.win { color: var(--accent2); } .pr-v.mid { color: var(--gold); } .pr-v.lose { color: var(--danger); }
 .pr-vt { display: block; margin-top: 3px; font: 500 15.5px/1.4 var(--font); text-wrap: pretty; }
 .pr-fin { display: grid; margin: 0; padding: 0; list-style: none; gap: 7px; }
-.pr-fin li { display: flex; gap: 11px; padding: 11px 12px; border-radius: 20px; background: var(--surface2); }
+.pr-fin li { display: flex; gap: 11px; padding: 11px 12px; border-radius: 14px; background: var(--surface2); }
 .pr-fin li > div { min-width: 0; }
-.pr-fin b { display: flex; align-items: center; gap: 8px; font: 400 17px/1.1 var(--font-d); }
+.pr-fin b { display: flex; align-items: center; gap: 8px; font: 400 15.5px/1.2 var(--font-d); }
 .pr-fin em { display: inline-flex; align-items: center; gap: 4px; font: 600 13px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .pr-fin em .ic, .pr-fin em svg { width: 16px; height: 16px; }
 .pr-fin p { margin: 3px 0 2px; font: 500 15px/1.35 var(--font); text-wrap: pretty; }
@@ -172,8 +172,8 @@
   .pr-ears { margin-top: 8px; padding: 0; }
   .pe { padding: 10px 14px; } .pe-t { min-height: 2.5em; font-size: 14px; }
   .pr-acta { padding: 11px 0 0; font-size: 13.5px; }
-  .pr-panel { gap: 11px; padding: 18px 20px 22px; border-radius: 28px; }
-  .pr-qt { font-size: 24px; } .pr-abre { font-size: 15px; }
+  .pr-panel { gap: 11px; padding: 18px 20px 22px; border-radius: 18px; }
+  .pr-qt { font-size: 21px; } .pr-abre { font-size: 15px; }
   .btn.pr-a { font-size: 16px; padding: 11px 16px; }
 }
 @media (min-width: 760px) and (max-width: 1019px) { .pr-iz, .pr-panel { width: calc(100% - 40px); } }
@@ -182,7 +182,7 @@
   .prensa .pr-iz { position: sticky; top: 0; width: min(54vw, 820px); }
   .prensa .pr-stage { width: 100%; }
   .prensa .pr-panel { flex: 0 1 560px; }
-  .pr-iz .pr-ears { margin-top: 8px; padding: 0; } .prensa .pr-panel { margin-top: 0; padding: 22px 22px 24px; border-radius: 28px; }
+  .pr-iz .pr-ears { margin-top: 8px; padding: 0; } .prensa .pr-panel { margin-top: 0; padding: 22px 22px 24px; border-radius: 18px; }
 }
 /* En el móvil se recorta el techo de la sala: ese hueco es para las respuestas */
 @media (max-width: 480px) {
@@ -201,6 +201,6 @@
 @media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
   .prensa { flex-direction: row; align-items: flex-start; justify-content: center; gap: 10px; box-sizing: border-box; padding: 0 10px 0 0; overflow: hidden; }
   .prensa .pr-iz { width: 44vw; height: 100dvh; overflow-y: auto; scrollbar-width: none; } .prensa .pr-stage { width: 100%; min-width: 0; margin-top: calc(-3vw - var(--sube, 0px)); }
-  .prensa .pr-panel { flex: 1 1 0; width: auto; height: 100dvh; margin: 0; padding: 12px 14px; border-radius: 26px 26px 0 0; overflow-y: auto; }
+  .prensa .pr-panel { flex: 1 1 0; width: auto; height: 100dvh; margin: 0; padding: 12px 14px; border-radius: 20px 20px 0 0; overflow-y: auto; }
   .pe-w { display: none; } .pe > b { align-self: center; grid-row: 1 / 3; } .pe-t { min-height: 0; font-size: 12.5px; } .pr-acta { padding: 8px 10px 12px; }
 }

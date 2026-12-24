@@ -118,7 +118,7 @@
     const [a, b] = clubTone(c), st = document.documentElement.style;
     let lt = a; for (let i = 0; i < 8 && lum(lt) < 0.24; i++) lt = mixC(lt, [255, 255, 255], 0.18);
     st.setProperty('--club', css(a)); st.setProperty('--club-ink', inkOn(a)); st.setProperty('--club2', css(b)); st.setProperty('--club-lt', css(lt));
-    TL.Gel.clubWorld(U.colorsOf(c));
+    TL.Gel.clubWorld(U.colorsOf(c).map(x => '#' + rgbOf(x).map(v => v.toString(16).padStart(2, '0')).join('')));
   }
   UI.duelVars = duelVars;
   function posB(pos) { return `<span class="pos l${F.LINE[pos]}">${F.POS_ES[pos]}</span>`; }
@@ -562,7 +562,6 @@
     renderTop(S);
     const view = document.getElementById('view');
     view.classList.toggle('enter', !keepScroll);
-    TL.Gel.mundo(UI.tab);   // cada pestaña, de su color
     if (UI.tab === 'stats' && !has(S, 'panel')) UI.tab = 'home';   // el panel llega con la progresión
     if (UI.tab === 'stats' && TL.Unlock) TL.Unlock.seen(S, 'stats');
     document.body.classList.remove('sk-lock');   // el árbol en pantalla completa vuelve a ponerlo si sigue abierto
@@ -2291,7 +2290,7 @@
     const pts = h.slice(-40);
     const net = pts.slice(1).map((p, i) => ({ v: p[2] - pts[i][2], l: 'J' + p[1], t: `J${p[1]}: ${U.money(p[2] - pts[i][2])}` })).slice(-20);
     return `<section class="card span2"><div class="card-head"><h2>Evolución del dinero</h2><span class="muted">Últimas ${pts.length} jornadas</span></div>
-      <div class="chart-grid"><div><div class="group-title">Saldo</div>${TL.Charts.line([{ name: 'Saldo', color: 'var(--manzana-g)', data: pts.map(p => p[2]) }], { fmt: axisMoney(pts.map(p => p[2])), xl: pts.map((p, i) => (i === 0 || p[0] !== pts[i - 1][0] ? U.seasonLabel(p[0]) : 'J' + p[1])), zero: true })}</div>
+      <div class="chart-grid"><div><div class="group-title">Saldo</div>${TL.Charts.line([{ name: 'Saldo', color: 'var(--bien-g)', data: pts.map(p => p[2]) }], { fmt: axisMoney(pts.map(p => p[2])), xl: pts.map((p, i) => (i === 0 || p[0] !== pts[i - 1][0] ? U.seasonLabel(p[0]) : 'J' + p[1])), zero: true })}</div>
       <div><div class="group-title">Balance de cada jornada</div>${TL.Charts.bars(net, { fmt: shortMoney })}</div></div></section>`;
   }
 
@@ -2670,7 +2669,7 @@
       G.save();
     }
     const stats6 = p.st.map((v, i) => `<div class="stat"><div class="k">${labels[i]} <b>${v}</b></div>
-      <div class="bar"><i style="width:${v}%;background-color:${v >= 80 ? 'var(--manzana-g)' : v >= 65 ? 'var(--limon-g)' : 'var(--fresa-g)'}"></i></div></div>`).join('');
+      <div class="bar"><i style="width:${v}%;background-color:${v >= 80 ? 'var(--bien-g)' : v >= 65 ? 'var(--ambar-g)' : 'var(--mal-g)'}"></i></div></div>`).join('');
     const pot = TL.Feel.potential(S, p);
     const status = p.inj > 0 ? `${fem(S) ? 'Lesionada' : 'Lesionado'} (${p.inj} sem)` : p.sus > 0 ? `${fem(S) ? 'Sancionada' : 'Sancionado'} (${p.sus})` : 'Disponible';
     const st = S.stats[id];
@@ -3088,7 +3087,6 @@
     const ms = TL.Mentor.state(S);
     if (!ms.seen[fk]) { ms.seen[fk] = true; setTimeout(() => TL.Mentor.event(S, 'fired'), 700); }
     const pendingEnd = S.over && !S.endDone;
-    TL.Gel.mundo('fresa');
     app().innerHTML = `<div class="title-screen"><div class="logo"><h1>DESTI<span>TUIDO</span></h1>
       <p>${esc(S.clubs[S.user].name)} prescinde de ti</p></div>
       ${TL.Cine.scene('destitucion')}
@@ -3106,7 +3104,6 @@
   // ------------------------------------------------------------ Portada
   function renderTitle() {
     const meta = G.meta();
-    TL.Gel.mundo('azul');
     app().innerHTML = `<div class="title-screen front">
       <div class="front-art" aria-hidden="true"></div>
       <div class="logo"><h1>TOUCH<span>LINE</span></h1><p>Mánager de fútbol</p></div>
@@ -3223,7 +3220,6 @@
         </div>
         <button class="btn primary block mt" data-act="wz-start">Empezar carrera</button></div>`;
     }
-    TL.Gel.mundo(['uva', 'azul', 'fresa', 'verde'][z.step] || 'azul');
     app().innerHTML = `<div class="wizard">${html}</div>`;
     if (z.step === 3 && z.face) TL.Face.mount(app(), z.face);
     window.scrollTo(0, 0);
@@ -3460,7 +3456,6 @@
         return `<button class="pick" data-act="tz-team" data-id="${id}"><span class="flag">${crest(c)}</span><span class="grow"><div class="t ellipsis">${esc(c.name)}</div><div class="s">${stars(c.rep)}${best ? ' · ' + esc(best.short) + ' ' + best.ovr : ''}</div></span></button>`;
       }).join('')}</div>`;
     }
-    TL.Gel.mundo('naranja');
     app().innerHTML = `<div class="wizard">${html}</div>`;
   }
   A['tour-new'] = () => { Music.start(); G.S = null; UI.tourParty = false; UI.tz = { step: 0 }; renderTourWizard(); };
