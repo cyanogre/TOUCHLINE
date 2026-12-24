@@ -1,61 +1,46 @@
-# Interfaz: color y gelatina
+# Interfaz: grafito y los colores de tu club
+
+## Para quién
+
+Un aficionado al fútbol de unos 33 años que juega a mánagers. Quiere algo adulto, claro y con pinta de producto deportivo de primera: ni un juego infantil ni una hoja de cálculo.
 
 ## La idea
 
-Tres decisiones que valen para todo el juego:
+1. **El fondo es neutro.** Grafito para todo lo que se lee.
+2. **El color fuerte lo pone tu club.** La cabecera, la luz del fondo, la pestaña activa y el botón que manda. Cambias de club y cambia el juego entero.
+3. **Un solo botón macizo por pantalla.** Los demás son grises.
+4. **Rojo, ámbar y verde solo significan mal, regular y bien.** Nunca adornan.
+5. **Lo que se toca cede un poco y vuelve.** Sin brillos, sin temblores y sin trama de fondo.
 
-1. **Cada sitio tiene su color.** El fondo es vivo, no un gris oscuro con acentos. Al cambiar de pestaña cambia el mundo entero.
-2. **Todo lo que se toca es de gelatina.** Tiene luz por dentro y canto, se aplasta con el dedo y rebota al soltarlo.
-3. **El limón es «adelante».** Hay un solo botón amarillo que manda en cada pantalla. El rojo queda para lo que no tiene vuelta atrás.
+## Color
 
-## Los seis mundos
-
-| Mundo | Dónde |
-|---|---|
-| `azul` | Inicio y portada |
-| `fresa` | Plantilla y despido |
-| `verde` | Tácticas y partido |
-| `uva` | Liga y sala de prensa |
-| `naranja` | Mercado y torneos |
-| `turquesa` | Club. En realidad toma el color de tu club; si ese color no da un fondo limpio (gris, amarillo), queda el turquesa |
-
-Están calculados en OKLCH, con la misma luz y distinto color, para que el texto se lea igual en todos. Se cambian con el atributo `data-mundo`, en la página o en una pieza suelta. Lo pone `TL.Gel.mundo(pestaña)`.
-
-Cada mundo define las mismas variables (`css/identidad.css`):
+Las variables están al principio de `css/identidad.css`. En piezas nuevas se usan estas, nunca un color escrito a mano.
 
 | Variable | Para qué |
 |---|---|
-| `--ground`, `--ground-l` | El fondo vivo y su versión clara |
-| `--surface`, `--surface2` | Tarjetas, y piezas dentro de tarjetas |
-| `--bg2`, `--abyss` | Huecos (campos, carriles) y la tinta más honda |
-| `--mid` | El color de los botones normales |
-| `--pop`, `--pop-l` | Lo elegido y los enlaces |
-| `--m-s`, `--f-s` | Texto secundario sobre tarjeta |
+| `--ground`, `--surface`, `--surface2` | Fondo, tarjetas y piezas dentro de tarjetas |
+| `--bg2`, `--abyss`, `--mid`, `--line` | Huecos, lo más oscuro, carriles y líneas |
+| `--text`, `--m-s`, `--f-s` | Texto principal, secundario y terciario |
+| `--cta`, `--cta-ink` | El botón que manda y su tinta |
+| `--luz` | El color del club que cae desde arriba |
+| `--club`, `--club-ink`, `--club-lt` | El color exacto del club, su tinta y su versión para texto |
+| `--pop` | Lo elegido en pestañas y filtros (blanco) |
+| `--bien-g`, `--ambar-g`, `--mal-g`, `--mal-t` | Bien, regular y mal. `--mal-t` admite letra blanca pequeña |
 
-En las piezas nuevas se usan estas variables, nunca un color escrito a mano. Para el fondo de una casilla, `--tile`: se ajusta sola si está dentro de una tarjeta.
+`TL.Gel.clubWorld(colores)` (`js/gel.js`) calcula `--cta` y `--luz` en OKLCH a partir del club, para que se vean siempre sobre el grafito. Un club en blanco y negro manda en blanco. `dress` (`js/ui.js`) pone los colores exactos.
 
-## Los sabores
+## El tacto (`js/gel.js`)
 
-Los botones y las chapas usan sabores con cinco tonos: `--limon-a` (luz), `-g` (cuerpo), `-b` (fondo), `-d` (canto) e `-i` (tinta). Hay `limon`, `fresa`, `manzana`, `mora`, `naranja`, `chicle` y `menta`. Para dar un sabor a un botón se cambian sus variables `--a --g --b --d --i`.
+- `TL.Gel.wobble(el)`: el botón vuelve a su sitio aunque el clic haya repintado la pantalla.
+- La marca de las pestañas se desliza de una a otra.
+- `TL.Gel.fill(range)`: el relleno de los deslizadores.
+- `TL.Gel.fit(elementos, mínimo)`: encoge la letra hasta que la palabra más larga quepa (los nombres del marcador).
 
-Para letra blanca pequeña sobre rojo se usa `--fresa-t`, que es más hondo y se lee.
+Con «reducir movimiento» no hay animaciones.
 
-## El muelle (`js/gel.js`)
+## Letra
 
-- `TL.Gel.wobble(el)`: el rebote. Se lanza solo en cada clic, también cuando la pantalla se repinta y el botón ya es otro.
-- La gominola de las pestañas viaja de una a otra y se estira por el camino.
-- `TL.Gel.fill(range)`: el tubo de los deslizadores.
-- `TL.Gel.fit(elementos, mínimo)`: encoge la letra hasta que la palabra más larga quepa entera (los nombres del marcador).
-
-Quien tiene activado «reducir movimiento» en su sistema ve los mismos colores sin rebotes.
-
-## Letras
-
-- **Changa One**: títulos, cifras y botones.
-- **Asap Condensed**: etiquetas, pestañas y listas apretadas.
-- **Asap**: todo lo que se lee.
-
-Van dentro del proyecto (`assets/fonts/`), así que también funcionan sin conexión. Licencia libre SIL OFL 1.1 (`assets/fonts/OFL.txt`).
+Una sola familia, **Archivo**, en tres anchos: normal para leer (`--font`), estrecha para etiquetas y listas (`--font-c`) y titular para nombres y cifras (`--font-d`). Va en `assets/fonts/`, así que funciona sin conexión. Licencia SIL OFL 1.1 (`assets/fonts/OFL.txt`).
 
 ## Tamaños de pantalla
 

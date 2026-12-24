@@ -136,7 +136,7 @@
       // Cuerpo del puntito
       c.fillStyle = col; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
       c.lineWidth = 3; c.strokeStyle = charge > 0.6 ? '#fff6d6' : gold; c.stroke();
-      if (info.num) { c.fillStyle = info.ink || '#fff'; c.font = `800 ${Math.round(R * 1.05)}px Asap Condensed, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(info.num), x, y + 1); }
+      if (info.num) { c.fillStyle = info.ink || '#fff'; c.font = `800 ${Math.round(R * 1.05)}px Archivo Estrecha, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(info.num), x, y + 1); }
       // Carga: partículas que convergen
       if (t > T_ZIP && t < T_SLAM && sparks.length < 160) for (let i = 0; i < 3; i++) {
         const a = Math.random() * Math.PI * 2, d = Math.max(W, H) * (0.25 + Math.random() * 0.2);

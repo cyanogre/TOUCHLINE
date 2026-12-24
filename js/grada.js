@@ -278,7 +278,7 @@
         // estrellitas
         for (let q = 0; q < 3; q++) {
           const a = t * 4 + q * 2.1, sx = cx0 + Math.cos(a) * rr * 0.9, sy = cy0 - rr * 0.6 + Math.sin(a) * rr * 0.3;
-          c.fillStyle = '#ffd23f'; c.font = `900 ${Math.max(9, Math.round(s * 1.2))}px Asap Condensed, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillStyle = '#ffd23f'; c.font = `900 ${Math.max(9, Math.round(s * 1.2))}px Archivo Estrecha, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.fillText('✶', sx, sy);
         }
         c.globalAlpha = 1;
@@ -294,7 +294,7 @@
       c.beginPath(); if (c.roundRect) c.roundRect(x - sz * 0.75, y - sz * 0.55, sz * 1.5, sz * 1.1, sz * 0.35); else c.rect(x - sz * 0.75, y - sz * 0.55, sz * 1.5, sz * 1.1);
       c.fill(); c.stroke();
       c.beginPath(); c.moveTo(x - sz * 0.2, y + sz * 0.5); c.lineTo(x - sz * 0.05, y + sz * 0.95); c.lineTo(x + sz * 0.2, y + sz * 0.5); c.closePath(); c.fill();
-      c.fillStyle = '#ffffff'; c.font = `900 ${Math.round(sz * 0.62)}px Asap Condensed, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#ffffff'; c.font = `900 ${Math.round(sz * 0.62)}px Archivo Estrecha, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText('#@!', x, y + sz * 0.04);
       c.globalAlpha = 1;
     }
