@@ -14,12 +14,14 @@
   };
 
   // ------------------------------------------------------------ Sprites
-  // Hojas de 512×128: frames de 64×64 en 8 columnas (10 frames usados).
+  // Fotogramas de 64×64 en 8 columnas. El Profe usa 14 en reposo y 22 al hablar.
   // Cada emoción tiene una hoja "talk" (hablando) y otra "idle" (en reposo) y un
   // mapa que dice qué frame es cada gesto. Las emociones sin arte usan la neutra.
   const SIZE = 64, COLS = 8, PAD = 1;
-  const NEUTRAL_TALK = { closed: [0, 5], small: [1, 6, 9], open: [2, 7], turn: [3, 8], blink: [4] };
-  const NEUTRAL_IDLE = { base: [0, 1, 5, 6, 7, 9], blink: [2], turn: [3, 8] };
+  // Cada grupo de cuatro recorre las mismas fases de respiración.
+  const NEUTRAL_TALK = { closed: [0, 1, 2, 3], small: [4, 5, 6, 7], open: [8, 9, 10, 11], turn: [12, 13],
+    smallBlink: [14, 15, 16, 17], openBlink: [18, 19, 20, 21] };
+  const NEUTRAL_IDLE = { base: [0, 1, 2, 3], half: [4, 5, 6, 7], blink: [8, 9, 10, 11], turn: [12, 13] };
   const EMOTIONS = {
     neutral: { talk: 'assets/mentor/neutral-talk.png', idle: 'assets/mentor/neutral-idle.png', talkMap: NEUTRAL_TALK, idleMap: NEUTRAL_IDLE }
     // Próximas (ver docs/MENTOR.md): happy, proud, worried, angry, sad, surprised, thinking, laugh
@@ -74,19 +76,29 @@
       this.emo = 'neutral';
       this.talking = false;
       this.hold = 0;
-      this.lift = 0;
-      this.nextBreath = performance.now() + 700 + Math.random() * 1100;
-      this.nextBlink = performance.now() + 1800;
+      this.breathStart = performance.now() - (this.sheet ? Math.random() * 4000 : 0);
+      this.glanceEnd = 0;
+      this.blinkEnd = 0;
+      this.nextBlink = performance.now() + 1200 + Math.random() * 1600;
       this.nextTurn = performance.now() + 6000 + Math.random() * 5000;
-      this.until = 0;
       this.loop = this.loop.bind(this);
       this.show('idle', 0);
       this.raf = requestAnimationFrame(this.loop);
     }
     /** Cambia de persona (null: el Profe). */
-    setSheet(sh) { if (this.sheet === sh || (sh && this.sheet && this.sheet.cv === sh.cv)) return; this.sheet = sh || null; this.last = null; this.baseF = null; this.show('idle', this.first('idle', 'base')); }
+    setSheet(sh) {
+      if (this.sheet === sh || (sh && this.sheet && this.sheet.cv === sh.cv)) return;
+      this.sheet = sh || null;
+      this.last = null;
+      this.curG = 'closed';
+      this.nextFrame = this.glanceEnd = this.blinkEnd = 0;
+      this.show('idle', 0);
+    }
     maps() { return this.sheet || sheetFor(this.emo); }
-    setEmotion(e) { this.emo = e || 'neutral'; this.show(this.talking ? 'talk' : 'idle', this.talking ? this.pick('talk', 'closed') : this.pick('idle', 'base')); }
+    setEmotion(e) {
+      this.emo = e || 'neutral';
+      this.animate(performance.now());
+    }
     pick(kind, gesture) {
       const s = this.maps(), map = kind === 'talk' ? s.talkMap : s.idleMap;
       const list = map[gesture] || map.closed || map.base || [0];
@@ -96,30 +108,21 @@
       const s = this.maps(), img = this.sheet ? s.cv : preload[kind === 'talk' ? s.talk : s.idle];
       if (!img) return;
       // Una tira pintada a mano (canvas) aún puede estar esperando a su lámina: avisa al terminar con cv._ok
-      if (img.getContext ? !img._ok : !img.complete || !img.naturalWidth) { if (!img.getContext) img.addEventListener('load', () => this.show(kind, frame), { once: true }); return; }
-      // El reparto tiene dos series completas. Las caras procedurales conservan el dibujo entero.
-      const lift = this.sheet ? this.lift : 0;
-      const poses = this.sheet && img.width === 8 * SIZE;
-      if (poses && lift) frame += 4;
-      const key = (this.sheet ? s.id : img.src) + ':' + frame + ':' + lift;
+      // El bucle vuelve a intentarlo cuando la imagen esté lista.
+      if (img.getContext ? !img._ok : !img.complete || !img.naturalWidth) return;
+      const key = (this.sheet ? s.id : img.src) + ':' + frame;
       if (this.last === key) return;
       this.last = key;
       const cr = this.crop;
       this.cx.clearRect(0, 0, cr.w + 2 * PAD, cr.h + 2 * PAD);
       const src = cr === HEAD && img._head ? img._head : cr;
       const sx = (frame % COLS) * SIZE + src.x, sy = Math.floor(frame / COLS) * SIZE + src.y;
-      const dy = this.sheet && !poses && !lift ? 1 : 0;
       this.cx.imageSmoothingEnabled = src !== cr;
-      this.cx.drawImage(img, sx, sy, src.w, src.h, PAD, PAD + dy, cr.w, cr.h);
-    }
-    /** Fotograma para la letra que se está diciendo. */
-    /** Primer fotograma de un gesto (para los estados estables). */
-    first(kind, gesture) {
-      const s = this.maps(), map = kind === 'talk' ? s.talkMap : s.idleMap;
-      return (map[gesture] || map.closed || map.base || [0])[0];
+      this.cx.drawImage(img, sx, sy, src.w, src.h, PAD, PAD, cr.w, cr.h);
     }
     /** La letra que se dice marca la forma de la boca; el dibujo cambia a ritmo de animación (8 fps). */
     say(ch) {
+      if (!this.talking) { this.nextFrame = 0; this.glanceEnd = 0; }
       this.talking = true;
       const l = (ch || ' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
       let g = /[aeiou]/.test(l) ? 'open' : /[a-z0-9ñ]/.test(l) ? 'small' : 'closed';
@@ -128,7 +131,11 @@
       if (g === 'turn') this.turnUntil = performance.now() + 320;
       this.lastSay = performance.now();
     }
-    stop() { this.talking = false; this.want = null; this.show('idle', this.first('idle', 'base')); this.baseF = null; this.until = performance.now() + 300; }
+    stop() {
+      this.talking = false;
+      this.want = null;
+      this.animate(performance.now());
+    }
     /** Alinea el lienzo con la rejilla de píxeles físicos (1 píxel del sprite = 1 píxel de pantalla). */
     snap() {
       const dpr = window.devicePixelRatio || 1;
@@ -144,40 +151,43 @@
       if (box && box.style.getPropertyValue('--pk') !== String(k)) box.style.setProperty('--pk', String(k));
       this.el.style.transform = `translate(${dx + (this.ox || 0) - PAD * k / dpr}px, ${dy + (this.oy || 0) - PAD * k / dpr}px) scale(${k / dpr})`;
     }
+    // El ciclo no se reinicia al hablar, callarse o cambiar de vocal.
+    animate(now) {
+      const { idleMap, talkMap } = this.maps();
+      const ms = (now - this.breathStart) % 4000;
+      const phase = ms < 1500 ? 0 : ms < 2200 ? 1 : ms < 3000 ? 2 : 3;
+      if (this.talking && now >= (this.nextFrame || 0)) {
+        const g = now - this.lastSay > 180 ? 'closed' : this.want || 'closed';
+        this.curG = g;
+        this.nextFrame = now + (g === 'turn' ? 320 : 125);
+        if (g === 'turn') this.turnF = this.pick('talk', 'turn');
+      }
+      if (now >= this.nextBlink && now >= this.glanceEnd) {
+        this.blinkEnd = now + 180;
+        this.nextBlink = now + 2600 + Math.random() * 2700;
+      }
+      if (this.talking && this.curG === 'turn') {
+        this.show('talk', this.turnF);
+      } else if (now < this.blinkEnd && this.talking && (this.curG === 'small' || this.curG === 'open')) {
+        this.show('talk', talkMap[this.curG + 'Blink'][phase]);
+      } else if (now < this.blinkEnd) {
+        const left = this.blinkEnd - now;
+        this.show('idle', (left > 125 || left < 55 ? idleMap.half : idleMap.blink)[phase]);
+      } else if (this.talking) {
+        this.show('talk', talkMap[this.curG || 'closed'][phase]);
+      } else {
+        if (now >= this.nextTurn) {
+          this.glanceEnd = now + 750;
+          this.turnF = this.pick('idle', 'turn');
+          this.nextTurn = now + 7000 + Math.random() * 6000;
+        }
+        this.show('idle', now < this.glanceEnd ? this.turnF : idleMap.base[phase]);
+      }
+    }
     loop(now) {
       if (!this.el.isConnected) return;
       this.snap();
-      // El Profe ya respira en sus láminas. En las demás, el ritmo es independiente de los labios y del parpadeo.
-      if (this.sheet && now >= this.nextBreath) {
-        this.lift = 1 - this.lift;
-        this.nextBreath = now + (this.talking ? 800 : 1200) + Math.random() * 600;
-      }
-      if (this.talking) {
-        if (now - (this.lastSay || 0) > 180) this.want = 'closed';
-        if (!(now < this.nextFrame)) {
-          const g = this.want || 'closed';
-          // Cerrada: siempre el mismo dibujo (nada de parpadeos); abierta/entreabierta alternan a 8 fps
-          if (g === 'closed') this.show('talk', this.first('talk', 'closed'));
-          else if (g !== this.curG || g !== 'turn') this.show('talk', this.pick('talk', g));
-          this.curG = g;
-          this.nextFrame = now + (g === 'turn' ? 320 : 125);
-        }
-      } else if (now > this.until) {
-        if (now > this.nextBlink) {
-          this.show('idle', this.first('idle', 'blink'));
-          this.until = now + 150;
-          this.nextBlink = now + 2500 + Math.random() * 3000;
-        } else if (now > this.nextTurn) {
-          this.show('idle', this.pick('idle', 'turn'));
-          this.until = now + 900;
-          this.nextTurn = now + 7000 + Math.random() * 6000;
-        } else {
-          // Reposo: una pose estable que cambia muy de vez en cuando (respiración)
-          if (this.baseF == null || now > (this.nextBase || 0)) { this.baseF = this.baseF == null ? this.first('idle', 'base') : this.pick('idle', 'base'); this.nextBase = now + 1200 + Math.random() * 1400; }
-          this.show('idle', this.baseF);
-          this.until = now + 100;
-        }
-      }
+      this.animate(now);
       this.raf = requestAnimationFrame(this.loop);
     }
     destroy() { cancelAnimationFrame(this.raf); }

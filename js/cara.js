@@ -4,7 +4,7 @@
  * en lugar de colores. Aquí se combinan (el peinado encima, los rasgos debajo) y se pintan con la piel, el pelo y la
  * camiseta de cada cual. El nombre decide los rasgos; el país, lo más frecuente en piel y pelo; la edad, las canas, las
  * entradas y la barba. Cada pocas temporadas alguno cambia de peinado, como en la vida.
- * Un retrato mide 64×64, como el del Profe, y sabe hablar y parpadear: strip() da los cuatro gestos.
+ * Un retrato mide 64×64, como el del Profe, y sabe hablar y parpadear: strip() incluye dos posturas y miradas laterales.
  * Las mismas piel y melena se usan en los muñecos del campo y de los dioramas. Cómo añadir caras: docs/CARAS.md. */
 (function () {
   'use strict';
@@ -195,7 +195,7 @@
 
   const RGB = new Uint8Array(D * D * 3), ON = new Uint8Array(D * D), MAT = new Uint8Array(D * D);
   /** Pinta a alguien en 64×64. gesture: 'closed', 'small', 'open' o 'blink'. */
-  function draw(x, d, gesture, ox) {
+  function draw(x, d, gesture, ox, oy = 0, gaze = 0, inhale = false) {
     const A = atlas[d.g];
     if (!A) return;
     const col = (cell, px, py) => A.a[(Math.floor(cell / 8) * D + py) * A.w + cell % 8 * D + px];
@@ -249,6 +249,19 @@
       put(px, py, c);
     }
     // 3. Gestos
+    // Desplazar la mirada dentro del ojo, conservando el contorno y las pestañas.
+    if (gaze) {
+      for (const [l, t, r, b] of m.o) {
+        for (let y = t + 3; y < b; y++) {
+          for (let px = gaze > 0 ? r : l; px >= l && px <= r; px -= gaze) {
+            const from = px - gaze * 2;
+            if (![WH, EY, IR].includes(mat(px, y)) || ![WH, EY, IR].includes(mat(from, y))) continue;
+            const i = (y * D + from) * 3;
+            put(px, y, RGB.subarray(i, i + 3));
+          }
+        }
+      }
+    }
     if (gesture === 'blink') {
       for (const e of m.o) {
         const cx = (e[0] + e[2]) / 2, rx = (e[2] - e[0]) / 2 + 0.5, yb = Math.max(e[3] - 1, e[1] + 4);
@@ -272,12 +285,13 @@
     }
     // 4. A la mitad: la media de cada cuatro
     const im = x.createImageData(N, N), o = im.data;
+    const offset = inhale ? 1 : 0;  // medio píxel de pantalla, muestreado en la lámina original
     for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
       let r = 0, g = 0, b = 0, n = 0;
-      for (let q = 0; q < 4; q++) { const i = (py * 2 + (q >> 1)) * D + px * 2 + (q & 1); if (ON[i]) { r += RGB[i * 3]; g += RGB[i * 3 + 1]; b += RGB[i * 3 + 2]; n++; } }
+      for (let q = 0; q < 4; q++) { const i = Math.min(D - 1, py * 2 + (q >> 1) + offset) * D + Math.min(D - 1, px * 2 + (q & 1) + offset); if (ON[i]) { r += RGB[i * 3]; g += RGB[i * 3 + 1]; b += RGB[i * 3 + 2]; n++; } }
       if (n) { const i = (py * N + px) * 4; o[i] = r / n; o[i + 1] = g / n; o[i + 2] = b / n; o[i + 3] = n * 63.75; }
     }
-    x.putImageData(im, ox || 0, 0);
+    x.putImageData(im, ox || 0, oy);
   }
   const keyOf = d => [d.g, d.skin, d.hair, d.dye, d.iris, d.cut, d.face, d.shirt.join('.'), d.stripe ? d.stripe.join('.') : ''].join('_');
   const urls = new Map(), strips = new Map(), known = new Map();
@@ -303,10 +317,18 @@
     const k = keyOf(d);
     let cv = strips.get(k);
     if (!cv) {
-      cv = document.createElement('canvas'); cv.width = N * 4; cv.height = N;
+      cv = document.createElement('canvas'); cv.width = N * 8; cv.height = N * 2;
       cv._head = CROP;
       const x = cv.getContext('2d', { willReadFrequently: true });
-      const go = () => { ['closed', 'small', 'open', 'blink'].forEach((g, i) => draw(x, d, g, i * N)); cv._ok = 1; };
+      const go = () => {
+        cv._split = 38;
+        for (const [i, g] of ['closed', 'small', 'open', 'blink'].entries()) {
+          draw(x, d, g, i * N);
+          draw(x, d, g, (4 + i) * N, 0, 0, true);
+          draw(x, d, i < 2 ? 'closed' : 'small', i * N, N, i % 2 ? 1 : -1);
+        }
+        cv._ok = 1;
+      };
       ready(go);
       if (strips.size > 60) strips.clear();
       strips.set(k, cv);

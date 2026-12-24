@@ -209,25 +209,13 @@ def pack():
         info = str(info).replace(' ', '').replace("'", '"')
         js.append(f"window.TL_CARAS.{g.upper()} = {{ brow: {BROW[g]}, marks: {info},\n  png: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}' }};")
     im = Image.open(os.path.join(ROOT, 'data/caras/reparto.png')).convert('RGB'); rows = []
+    turns = Image.open(os.path.join(ROOT, 'data/caras/giros.png')).convert('RGBA')
     for i, k in enumerate(CAST):
-        col = im.crop((i * N, 0, (i + 1) * N, 5 * N))
-        st = Image.new('RGBA', (8 * N, N))
-        for pose in (0, 1):
-            st.paste(cast(col, pose, k), (pose * 4 * N, 0))
-        st = half(st); buf = io.BytesIO()
         if k == 'profe':
-            turns = im.crop((7 * N, 0, 8 * N, 5 * N))
-            # Conservar los índices que utiliza el diálogo del Profe.
-            for kind, order in [('idle', (0, 4, 3, 4, 7, 0, 4, 0, 4, 0)), ('talk', (0, 1, 2, 5, 3, 4, 5, 6, 1, 5))]:
-                sheet = Image.new('RGBA', (512, 128))
-                for j, frame in enumerate(order):
-                    tile = st.crop((64 * frame, 0, 64 * (frame + 1), 64))
-                    if j in (3, 8):
-                        row = int(j == 8) + (2 if kind == "talk" else 0)
-                        tile = half(cast(turns, row, k, still=True)).crop((0, 0, 64, 64))
-                    sheet.paste(tile, (j % 8 * 64, j // 8 * 64))
-                sheet.save(os.path.join(ROOT, 'assets/mentor', 'neutral-' + kind + '.png'), optimize=True)
+            pack_profe(im.crop((7 * N, 0, 8 * N, 5 * N)))
             continue
+        col = im.crop((i * N, 0, (i + 1) * N, 5 * N))
+        st = cast_sheet(col, turns.crop((i * N, 0, (i + 1) * N, 4 * N)), k); buf = io.BytesIO()
         st.save(buf, 'PNG', optimize=True)
         rows.append(f"  {k}: 'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'")
     js.append('window.TL_CARAS.reparto = {\n' + ',\n'.join(rows) + '\n};')
@@ -235,11 +223,67 @@ def pack():
     print('data/game/caras.js', os.path.getsize(os.path.join(ROOT, 'data/game/caras.js')) // 1024, 'KB')
 
 
+def cast_sheet(col, turns, name):
+    """Dos posturas con cuatro gestos cada una y cuatro giros."""
+    sheet = Image.new('RGBA', (8 * N, 2 * N))
+    for pose in (0, 1):
+        sheet.paste(cast(col, pose, name), (4 * pose * N, 0))
+    for i in range(4):
+        turn = turns.crop((0, i * N, N, (i + 1) * N))
+        alpha = turn.getchannel('A').point(lambda a: 255 if a >= 128 else 0)
+        border = Image.new('RGBA', turn.size, (14, 12, 16, 0))
+        border.putalpha(alpha.filter(ImageFilter.MaxFilter(5)))
+        border.paste(turn.convert('RGB'), mask=alpha)
+        sheet.paste(border, (i * N, N))
+    return half(sheet)
+
+
+def pack_profe(turns):
+    """Cuatro fases de respiración. Los gestos se montan sobre la postura de su propia fila."""
+    src = Image.open(os.path.join(ROOT, 'data/caras/profe.png')).convert('RGB')
+    idle = Image.new('RGBA', (512, 128))
+    talk = Image.new('RGBA', (512, 192))
+
+    def put(sheet, index, tile):
+        sheet.paste(half(tile), (index % 8 * 64, index // 8 * 64))
+
+    for phase in range(4):
+        row = phase * N
+        base = cast(src.crop((0, 0, N, 4 * N)), phase, 'profe', still=True).crop((0, 0, N, N))
+        for mouth in range(3):
+            tile = base.copy()
+            if mouth:
+                x = mouth * N
+                tile.paste(src.crop((x + 42, row + 63, x + 87, row + 87)), (42, 63))
+            for blink, col in enumerate((0, 4, 3)):
+                pose = tile.copy()
+                if blink:
+                    x = col * N
+                    pose.paste(src.crop((x + 38, row + 42, x + 91, row + 55)), (38, 42))
+                if not mouth:
+                    put(idle, 4 * blink + phase, pose)
+                if not blink:
+                    put(talk, 4 * mouth + phase, pose)
+                elif mouth and blink == 2:
+                    put(talk, 14 + (mouth - 1) * 4 + phase, pose)
+    for i in range(4):
+        tile = cast(turns, i, 'profe', still=True).crop((0, 0, N, N))
+        put(idle if i < 2 else talk, 12 + i % 2, tile)
+    for kind, sheet in [('idle', idle), ('talk', talk)]:
+        sheet.save(os.path.join(ROOT, 'assets/mentor', 'neutral-' + kind + '.png'), optimize=True)
+
+
 def half(im):
     """De 128 a 64 haciendo la media; el fondo no mancha los bordes."""
     a = np.asarray(im).astype(float); k = a[..., 3:] / 255
     q = lambda b: (b[0::2, 0::2] + b[1::2, 0::2] + b[0::2, 1::2] + b[1::2, 1::2]) / 4
     al = q(k); rgb = q(a[..., :3] * k) / np.maximum(al, 1e-6)
+    # Eliminar magenta residual de huecos entre mechones y bordes semitransparentes.
+    r, g, b = rgb.transpose(2, 0, 1)
+    magenta = (np.minimum(r, b) - g > 5) & (np.abs(r - b) < .32 * np.maximum(r, b))
+    near = np.asarray(Image.fromarray(al[..., 0] < 1).convert('L').filter(ImageFilter.MaxFilter(7))) > 0
+    dark_spill = (g < 18) & (np.minimum(r, b) - g > 9) & (np.abs(r - b) < 14)
+    rgb[(magenta & near) | dark_spill] = (14, 12, 16)
     return Image.fromarray(np.dstack([rgb, al * 255]).round().astype(np.uint8), 'RGBA')
 
 
@@ -252,7 +296,11 @@ def cast(col, pose, name, still=False):
     edge = back.copy()
     for _ in range(2): e = edge.copy(); e[1:] |= edge[:-1]; e[:-1] |= edge[1:]; e[:, 1:] |= edge[:, :-1]; e[:, :-1] |= edge[:, 1:]; edge = e
     r, g, b = (A[0][..., k] for k in range(3)); rest = (np.minimum(r, b) - g > 45) & (np.abs(r - b) < .14 * np.maximum(r, b)) & ~back      # restos de magenta entre mechones
-    base = A[0].copy(); base[(fringe & edge) | rest] = (14, 12, 16)
+    # El fondo se mezcla con el trazo oscuro incluso por debajo del umbral de saturación.
+    # El morado interior del pelo queda fuera de esta banda.
+    spill = (np.minimum(r, b) - g > 8) & (r >= .55 * b) & (b >= .55 * r)
+    base = A[0].copy()
+    base[(edge & (fringe | spill)) | rest] = (14, 12, 16)
     m = np.where(back, 0, 1); specks(m, m.copy()); solid = np.zeros_like(back)
     for p in max(blobs(m > 0), key=len): solid[p] = True       # solo la persona: nada de la casilla de al lado
     base[back & solid] = (14, 12, 16)
